@@ -1,0 +1,23 @@
+hold repair (research's ask, FOR-NPNR 2026-12-23 03:41 UTC) -- predictions written before any run of the new binary
+(2026-12-23 ~00:30 local).
+
+P1 (agreement). nextpnr's in-process check (NEXTPNR_HOLD_CHECK / _FIX "before") on horner x8 s2's shipped route (sdf
+   5378bc4f, replayed: same netlist, seed 2, the sizer's five rounds) gives the same endpoints as research's hold_fast.py
+   (exact CRPR, U = 0, xray_delay.py ec1908c88c + dynsta patches, XRAY_DB_ORDER=1): 3585 timed, 1 < 0 at -21 ps
+   ($auto$ff.cc:337:slice$8920/D <- slice$8919/Q), and every endpoint's exact slack within 1 ps (expected: identical,
+   since both read the same rounded ps from bit-exact delay models).
+P2 (ORDER rule). M1's model with Options::db_order equals the patched xray_delay.py (XRAY_DB_ORDER=1) on the same route:
+   arcs.tsv identical (compare.py PASS, 0 arcs over 1 ps) and the SDF byte-identical, if the patch's DSP part does not
+   fire on horner (its DSP48E1s are combinational, so I expect no registered-DSP block).
+P3 (repair). With NEXTPNR_HOLD_FIX=1: one detour, on net bridge_i.sig[0]'s arc to the LUT's A5 pin (today
+   LOGIC_OUTS0 -> IMUX8 in INT_R_X5Y32, one pip), of 2-3 pips through free wires of the same INT tile or its
+   neighbours, adding 21-60 ps FAST_MIN; hold_fast.py (research's calculator, on the routed JSON + SDF nextpnr writes)
+   then shows 0 FAIL, its worst exact slack >= 0, and no endpoint worse than before (the detour only adds delay; the
+   other sinks of the same net get a few ps of extra RC, hold only improves).
+P4 (setup cost). The detoured arc's SLOW_MAX grows by 40-120 ps; the bench clock (nextpnr's report) stays 83.47 MHz or
+   moves by < 0.5 MHz (the signature shift register is far from critical at 12 ns).
+P5 (other routes). Every net except the detoured one keeps its ROUTING string (as a set of wire;pip pairs); the kernel
+   (bridge_i.udut.*) nets all unchanged.  The FASM differs only in the detour's pips.
+P6 (negative control). NEXTPNR_HOLD_PLANT_HOLD=0 (every hold read as 0 ps): 0 failing endpoints (the shortest FF->FF
+   path, 810 ps data against a ~569 ps capture clock, is far above 0); without it the check reports the -21 ps pair.
+P7 (time). The check: ~3-6 s per pass (listing 2-4 s + parse 1 s + search 1 s); the repair adds < 10 s on horner.

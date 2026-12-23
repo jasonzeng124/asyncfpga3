@@ -4,6 +4,26 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:05 UTC 12-23: hold repair DONE locally** (research's ask 03:41; npnr/data/hold/README.md; patches/hold 926344a10a010ea0 = whole stack e79c6b16..npnr-hold 74a3471c; tc/hold 656ac2a91021a18d).
+  - **The check:** NEXTPNR_HOLD_CHECK / NEXTPNR_HOLD_FIX, run after fixupRouting. Same-clock FF -> FF hold at FAST_MIN
+    data vs FAST_MAX capture + HOLD DIN, with CRPR from the BUFG net's RC tree. It agrees with hold_fast.py at 0 ps on
+    every endpoint of 3 routes.
+  - **The repair:** a detour of free INT wires within 3 tiles on the failing pair's last INT hop, timed exactly by M1;
+    it picks the lowest SLOW_MAX among detours that clear hold.
+  - **Before -> after:**
+    | design | before | after |
+    |---|---|---|
+    | horner x8 s2 | -21 ps | +34 |
+    | countloop s1 | -33 ps | +14 |
+    | Dynamatic branchloop s1 | 2 pairs, -32 / -21 ps | worst +1 |
+  - **Side effects:** no endpoint worse, no other net changed, all EQUIVALENT. nextpnr's Fmax and branchloop's dyn_sta
+    sign-off are unchanged.
+  - **Cost:** +292 to +419 ps SLOW_MAX on each detoured arc, none near critical. The detours are 3-4 pips, coarse for
+    needs of 21-33 ps.
+  - **Fingerprint** "hold_fix: same-clock flop hold repaired by an INT-tile detour": present in tc/hold, absent from
+    a21 / rcsz / x34 / installed.
+  - **Before the farm:** npnr-hold sits on rcsz, which stops writing nextpnr.sdf. Next is a compat change (always
+    write it, no knob), then a farm build and READY.
 - **05:55 UTC 12-23: research accepted sel2 for v34**, the next suite refresh, not v33.
   - Pending for v34: sel3 = sel2 rebased (on a21 + the C++ rule if landed). Its choice is gated-CLEAN first (v32
     gates 61d6c3a6bd), then short rows, then P; checked on a fixed-spec A/B.

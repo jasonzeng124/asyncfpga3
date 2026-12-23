@@ -1,0 +1,1689 @@
+diff --git a/xilinx/arch.cc b/xilinx/arch.cc
+index f39ffb16..a2e04e84 100644
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -2801,6 +2801,8 @@ bool Arch::route()
+     if (router == "router2" && (getenv("NEXTPNR_SIZER") != nullptr || getenv("NEXTPNR_SIZE_SET") != nullptr))
+         sizeLines();
+     fixupRouting();
++    // asyncfpga3 npnr: hold check / repair on the route as it will be written (xilinx/hold_fix.cc; opt-in)
++    holdFix();
+     // router1 runs its own final timing analysis; the router2 flow
+     // historically ended without one, so the last "Max frequency" lines the
+     // user saw were the placer's pre-route ESTIMATES (printed mid-flow by
+diff --git a/xilinx/arch.h b/xilinx/arch.h
+index 401835a6..b8e9d22a 100644
+--- a/xilinx/arch.h
++++ b/xilinx/arch.h
+@@ -1710,6 +1710,8 @@ struct Arch : BaseCtx
+     void fixupRouting(bool lut_perm_only = false);
+     // asyncfpga3 npnr: delay-line sizing in place after routing (xilinx/line_size.cc; NEXTPNR_SIZER, NEXTPNR_SIZE_SET)
+     void sizeLines();
++    // asyncfpga3 npnr: hold check / repair after routing (xilinx/hold_fix.cc; NEXTPNR_HOLD_CHECK, NEXTPNR_HOLD_FIX)
++    void holdFix();
+     // write_xray (M1b): called with the routed design as written (after routed.json, the permutation applied); true:
+     // it wrote the round's xray files in-process and nextpnr.sdf is not needed
+     double sizerWrite(const std::string &dir, const std::function<bool()> &write_xray = std::function<bool()>());
+diff --git a/xilinx/hold_fix.cc b/xilinx/hold_fix.cc
+new file mode 100644
+index 00000000..c2b7c8eb
+--- /dev/null
++++ b/xilinx/hold_fix.cc
+@@ -0,0 +1,1333 @@
++/*
++ *  asyncfpga3 npnr: hold check and hold repair of a routed design at the fast corner (research's ask, FOR-NPNR
++ *  2026-12-23 03:41 UTC).  Opt-in:
++ *
++ *    NEXTPNR_HOLD_CHECK=1   after routing (after the sizer's last round and fixupRouting(), on the route nextpnr
++ *                           writes), compute research/tools/static/hold_fast.py's exact hold check in-process and log it
++ *    NEXTPNR_HOLD_FIX=1     the same, then repair: every same-clock flop -> flop (or flop -> RAM) connection whose
++ *                           FAST_MIN data path is below the capture's hold plus the clock skew gets a detour on one of
++ *                           its routed arcs (a longer chain of free INT-tile wires between the net's tree and the arc's
++ *                           last INT wire) until the check passes; then the check again
++ *    NEXTPNR_HOLD_REPORT=<f> every endpoint's slacks as TSV: <f> (before), <f>.after.tsv (after the repair)
++ *    NEXTPNR_HOLD_DB_ORDER=0  the delay model without research's ORDER rule (default on: hold_fast.py's numbers come
++ *                           from xray_delay.py run with XRAY_DB_ORDER=1)
++ *    NEXTPNR_HOLD_PLANT_HOLD=<ps>  negative control: every hold value read as <ps> (0: nothing may fail)
++ *    NEXTPNR_HOLD_MARGIN=<ps> (default 0), NEXTPNR_HOLD_DEPTH=<pips> (default 5), NEXTPNR_HOLD_BOX=<tiles> (default 3),
++ *    NEXTPNR_HOLD_ROUNDS (default 8), NEXTPNR_HOLD_EXCLUDE=<prefix>: nets never re-routed
++ *
++ *  The check is hold_fast.py's, on the same numbers: M1's in-process port of xray_delay.py (xray_rc_core) writes the
++ *  route's SDF (the listing pass, as the sizer's rounds do), which is parsed exactly as hold_fast.py parses xray.sdf;
++ *  the capture clock's FAST_MAX comes from the same pass's arcs (xray_delay.py --arcs); the common-path credit from
++ *  the BUFGCTRL output net's RC tree, element by element as research/tools/static/clock_crpr.py takes it.  Per capture
++ *  pin: data = min over launches (clock FAST_MIN + clk->Q FAST_MIN + path FAST_MIN), slack = data - (capture clock
++ *  "crpr" arrival - credit(launch, capture) + hold), U = 0; the exact search of hold_fast.py's crpr_exact().
++ */
++
++#include <algorithm>
++#include <array>
++#include <chrono>
++#include <functional>
++#include <limits>
++#include <set>
++#include <tuple>
++#include <cmath>
++#include <fstream>
++#include <map>
++#include <queue>
++#include <sstream>
++#include <unordered_map>
++#include <unordered_set>
++
++#include "log.h"
++#include "nextpnr.h"
++#include "timing.h"
++#include "util.h"
++#include "xray_rc.h"
++
++NEXTPNR_NAMESPACE_BEGIN
++
++namespace {
++
++// the fingerprint (cells/verify/toolchain.sh greps the binary for it)
++const char *HOLD_FIX_FINGERPRINT = "hold_fix: same-clock flop hold repaired by an INT-tile detour";
++
++bool env_on(const char *k)
++{
++    const char *e = getenv(k);
++    return e != nullptr && *e && std::string(e) != "0";
++}
++double env_num(const char *k, double dflt)
++{
++    const char *e = getenv(k);
++    return (e != nullptr && *e) ? atof(e) : dflt;
++}
++
++double now_s()
++{
++    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++
++// ------------------------------------------------------------------------------------------------ SDF (dyn_sta.py)
++struct SNode
++{
++    bool atom = false;
++    std::string s;
++    std::vector<SNode> k;
++};
++
++struct SdfReader
++{
++    const std::string &t;
++    size_t i = 0;
++    explicit SdfReader(const std::string &t) : t(t) {}
++    void ws()
++    {
++        while (i < t.size() && isspace((unsigned char)t[i]))
++            i++;
++    }
++    // dyn_sta.py tokenize(): '(' ... ')' lists; '"..."' kept with its quotes; atoms with backslash escapes kept
++    bool parse(SNode &out)
++    {
++        ws();
++        if (i >= t.size())
++            return false;
++        char c = t[i];
++        if (c == '(') {
++            i++;
++            out.atom = false;
++            for (;;) {
++                ws();
++                if (i >= t.size())
++                    return false;
++                if (t[i] == ')') {
++                    i++;
++                    return true;
++                }
++                out.k.emplace_back();
++                if (!parse(out.k.back()))
++                    return false;
++            }
++        }
++        if (c == ')')
++            return false;
++        out.atom = true;
++        if (c == '"') {
++            size_t j = t.find('"', i + 1);
++            if (j == std::string::npos)
++                return false;
++            out.s = t.substr(i, j + 1 - i);
++            i = j + 1;
++            return true;
++        }
++        size_t j = i;
++        while (j < t.size() && !isspace((unsigned char)t[j]) && t[j] != '(' && t[j] != ')')
++            j += t[j] == '\\' ? 2 : 1;
++        if (j > t.size())
++            j = t.size();
++        out.s = t.substr(i, j - i);
++        i = j;
++        return true;
++    }
++};
++
++std::string unescape(const std::string &s)
++{
++    std::string o;
++    o.reserve(s.size());
++    for (size_t i = 0; i < s.size(); i++) {
++        if (s[i] == '\\' && i + 1 < s.size()) {
++            o += s[++i];
++            continue;
++        }
++        o += s[i];
++    }
++    return o;
++}
++
++// dyn_sta.py split_pin(): at the last unescaped '/'
++std::pair<std::string, std::string> split_pin(const std::string &ref)
++{
++    for (int k = (int)ref.size() - 1; k >= 0; k--)
++        if (ref[k] == '/' && (k == 0 || ref[k - 1] != '\\'))
++            return {ref.substr(0, k), ref.substr(k + 1)};
++    return {"", ref};
++}
++
++bool clock_pin(const std::string &p)
++{
++    static const std::unordered_set<std::string> s = {"CK",         "CLK",        "C",          "CLKARDCLK",
++                                                      "CLKBWRCLK",  "CLKARDCLKL", "CLKARDCLKU", "CLKBWRCLKL",
++                                                      "CLKBWRCLKU", "REGCLKARDRCLK"};
++    return s.count(p) != 0;
++}
++
++// hold_fast.py fields(): ['a:b:c'] / ['a'] -> 3 numbers; false for '()'.  RE_TRI on "(" + " ".join(lst) + ")".
++bool fields(const SNode &lst, double out[3], bool &bad)
++{
++    if (lst.atom || lst.k.empty())
++        return false;
++    std::string s = "(";
++    for (size_t i = 0; i < lst.k.size(); i++) {
++        if (!lst.k[i].atom) {
++            bad = true;
++            return false;
++        }
++        s += (i ? " " : "") + lst.k[i].s;
++    }
++    s += ")";
++    s.erase(std::remove(s.begin(), s.end(), ' '), s.end());
++    size_t p = 1;
++    auto num = [&](double &v) {
++        size_t q = p;
++        if (q < s.size() && s[q] == '-')
++            q++;
++        size_t d0 = q;
++        while (q < s.size() && isdigit((unsigned char)s[q]))
++            q++;
++        if (q == d0)
++            return false;
++        if (q < s.size() && s[q] == '.') {
++            size_t d1 = q + 1, r = d1;
++            while (r < s.size() && isdigit((unsigned char)s[r]))
++                r++;
++            if (r > d1)
++                q = r;
++        }
++        v = strtod(s.substr(p, q - p).c_str(), nullptr);
++        p = q;
++        return true;
++    };
++    double a, b, c;
++    if (!num(a)) {
++        bad = true;
++        return false;
++    }
++    size_t save = p;
++    bool three = false;
++    if (p < s.size() && s[p] == ':') {
++        p++;
++        if (num(b) && p < s.size() && s[p] == ':') {
++            p++;
++            if (num(c))
++                three = true;
++        }
++        if (!three)
++            p = save;
++    }
++    if (p >= s.size() || s[p] != ')') {
++        bad = true;
++        return false;
++    }
++    out[0] = a;
++    out[1] = three ? b : a;
++    out[2] = three ? c : a;
++    return true;
++}
++
++// ------------------------------------------------------------------------------------------------ the check
++struct Arc
++{
++    int s, d;
++    double w;
++    bool ic;
++};
++
++struct Endpoint
++{
++    int n = -1;           // capture (D) node
++    double hv = 0;        // hold ps
++    double c[3] = {0, 0, 0}; // capture clock arrival: FAST_MIN, crpr, FAST_MAX
++    double dist = 0;      // earliest data arrival (FAST_MIN)
++    bool checked = false; // a launch found by the exact search
++    double exact = 0;     // exact slack
++    int launch = -1;
++    std::vector<int> path; // arc indices, launch first (for the worst launch)
++};
++
++struct HoldCheck
++{
++    // nodes: escaped instance + '\x01' + pin
++    std::unordered_map<std::string, int> nid;
++    std::vector<std::string> inst, pin; // escaped instance, pin
++    std::vector<Arc> arcs, clk_arcs;
++    std::unordered_map<int, double> launch; // Q node -> clk->Q FAST_MIN
++    std::unordered_map<int, int> lpin;
++    std::vector<int> hold_order;
++    std::unordered_map<int, double> hold;
++    std::unordered_map<int, int> cpin;
++    std::unordered_map<std::string, std::string> ctypes; // escaped instance -> cell type
++    std::unordered_set<std::string> has_arc;
++    long long bad_fields = 0;
++    double plant_hold = -1e18; // >= -1e17: the negative control
++
++    int node(const std::string &i, const std::string &p)
++    {
++        std::string k = i + '\x01' + p;
++        auto f = nid.find(k);
++        if (f != nid.end())
++            return f->second;
++        int n = (int)inst.size();
++        nid.emplace(std::move(k), n);
++        inst.push_back(i);
++        pin.push_back(p);
++        return n;
++    }
++    std::string key(int n) const { return unescape(inst[n]) + "/" + pin[n]; }
++
++    // hold_fast.py fmin(): the smaller of the columns' FAST_MIN
++    double fmin(const SNode &a, size_t from)
++    {
++        bool any = false;
++        double v = 0;
++        for (size_t i = from; i < from + 2 && i < a.k.size(); i++) {
++            double t[3];
++            bool bad = false;
++            if (fields(a.k[i], t, bad)) {
++                v = any ? std::min(v, t[0]) : t[0];
++                any = true;
++            }
++            if (bad)
++                bad_fields++;
++        }
++        return any ? v : 0.0;
++    }
++
++    static const std::string &last_atom(const SNode &x)
++    {
++        static const std::string empty;
++        if (x.atom)
++            return x.s;
++        return (!x.k.empty() && x.k.back().atom) ? x.k.back().s : empty;
++    }
++
++    void cell(const SNode &item)
++    {
++        std::string ctype, in;
++        bool have_inst = false;
++        for (size_t i = 1; i < item.k.size(); i++) {
++            const SNode &sub = item.k[i];
++            if (sub.atom || sub.k.empty() || !sub.k[0].atom)
++                continue;
++            if (sub.k[0].s == "CELLTYPE" && sub.k.size() > 1) {
++                ctype = sub.k[1].s;
++                if (ctype.size() >= 2 && ctype.front() == '"' && ctype.back() == '"')
++                    ctype = ctype.substr(1, ctype.size() - 2);
++            } else if (sub.k[0].s == "INSTANCE") {
++                in = sub.k.size() > 1 ? sub.k[1].s : "";
++                have_inst = true;
++            }
++        }
++        (void)have_inst;
++        if (!in.empty())
++            ctypes[in] = ctype;
++        for (size_t i = 1; i < item.k.size(); i++) {
++            const SNode &sub = item.k[i];
++            if (sub.atom || sub.k.empty() || !sub.k[0].atom)
++                continue;
++            if (sub.k[0].s == "DELAY") {
++                for (size_t j = 1; j < sub.k.size(); j++) {
++                    const SNode &ab = sub.k[j];
++                    if (ab.atom || ab.k.empty() || ab.k[0].s != "ABSOLUTE")
++                        continue;
++                    for (size_t q = 1; q < ab.k.size(); q++) {
++                        const SNode &a = ab.k[q];
++                        if (a.atom || a.k.size() < 3)
++                            continue;
++                        if (a.k[0].s == "INTERCONNECT") {
++                            auto s_ = split_pin(a.k[1].s), d_ = split_pin(a.k[2].s);
++                            int s = node(s_.first, s_.second), d = node(d_.first, d_.second);
++                            double w = fmin(a, 3);
++                            arcs.push_back({s, d, w, true});
++                            clk_arcs.push_back({s, d, w, true});
++                        } else if (a.k[0].s == "IOPATH") {
++                            has_arc.insert(in);
++                            const std::string &pin_in = last_atom(a.k[1]);
++                            double w = fmin(a, 3);
++                            int pi = node(in, pin_in), po = node(in, a.k[2].s);
++                            if (ctype == "BUFGCTRL")
++                                clk_arcs.push_back({pi, po, w, false});
++                            if (clock_pin(pin_in)) {
++                                auto f = launch.find(po);
++                                launch[po] = f == launch.end() ? w : std::min(f->second, w);
++                                lpin[po] = pi;
++                            } else
++                                arcs.push_back({pi, po, w, false});
++                        }
++                    }
++                }
++            } else if (sub.k[0].s == "TIMINGCHECK") {
++                for (size_t j = 1; j < sub.k.size(); j++) {
++                    const SNode &t = sub.k[j];
++                    if (t.atom || t.k.empty() || t.k[0].s != "SETUPHOLD" || t.k.size() < 3)
++                        continue;
++                    has_arc.insert(in);
++                    const std::string &dpin = last_atom(t.k[1]), &cp = last_atom(t.k[2]);
++                    if (!clock_pin(cp))
++                        continue;
++                    if (t.k.size() <= 4)
++                        continue;
++                    double h[3];
++                    bool bad = false;
++                    if (!fields(t.k[4], h, bad)) {
++                        if (bad)
++                            bad_fields++;
++                        continue;
++                    }
++                    double hv = std::max(h[0], std::max(h[1], h[2]));
++                    if (plant_hold > -1e17)
++                        hv = plant_hold;
++                    int n = node(in, dpin);
++                    auto f = hold.find(n);
++                    if (f == hold.end()) {
++                        hold[n] = hv;
++                        hold_order.push_back(n);
++                    } else
++                        f->second = std::max(f->second, hv);
++                    cpin[n] = node(in, cp);
++                }
++            }
++        }
++    }
++
++    bool parse(const std::string &text, std::string &why)
++    {
++        SdfReader r(text);
++        r.ws();
++        if (r.i >= text.size() || text[r.i] != '(') {
++            why = "not an SDF";
++            return false;
++        }
++        r.i++;
++        SNode head;
++        if (!r.parse(head) || !head.atom || head.s != "DELAYFILE") {
++            why = "not an SDF (no DELAYFILE)";
++            return false;
++        }
++        for (;;) {
++            r.ws();
++            if (r.i >= text.size()) {
++                why = "unbalanced SDF";
++                return false;
++            }
++            if (text[r.i] == ')')
++                break;
++            SNode item;
++            if (!r.parse(item)) {
++                why = "bad SDF";
++                return false;
++            }
++            if (!item.atom && !item.k.empty() && item.k[0].atom && item.k[0].s == "CELL")
++                cell(item);
++        }
++        return true;
++    }
++
++    // ---- hold_fast.py clock_tree()
++    std::unordered_map<int, std::array<double, 3>> carr;
++    std::vector<int> roots;
++    long long missing_fmax = 0;
++    void clock_tree(const std::unordered_map<std::string, double> &fmax)
++    {
++        std::unordered_map<int, std::vector<std::pair<int, double>>> succ;
++        std::vector<int> order; // dict insertion order
++        for (auto &a : clk_arcs) {
++            auto f = succ.find(a.s);
++            if (f == succ.end()) {
++                order.push_back(a.s);
++                succ[a.s].push_back({a.d, a.w});
++            } else
++                f->second.push_back({a.d, a.w});
++        }
++        auto ctype = [&](int n) -> std::string {
++            auto f = ctypes.find(inst[n]);
++            return f == ctypes.end() ? std::string() : f->second;
++        };
++        for (int n : order)
++            if (ctype(n) == "PS7_PS7" && pin[n].compare(0, 7, "FCLKCLK") == 0)
++                roots.push_back(n);
++        struct St
++        {
++            int n;
++            double a_min, c_min, leg_max, a_max;
++            bool past;
++        };
++        std::vector<St> stack;
++        for (int r : roots)
++            stack.push_back({r, 0, 0, 0, 0, false});
++        const double INF = std::numeric_limits<double>::infinity();
++        while (!stack.empty()) {
++            St s = stack.back();
++            stack.pop_back();
++            auto f = succ.find(s.n);
++            if (f == succ.end())
++                continue;
++            for (auto &dw : f->second) {
++                int d = dw.first;
++                double w = dw.second;
++                auto g = fmax.find(key(s.n) + '\x02' + key(d));
++                double wmax;
++                if (g == fmax.end()) {
++                    missing_fmax++;
++                    wmax = INF;
++                } else
++                    wmax = g->second;
++                double nm = s.a_min + w, nc, nleg;
++                std::string ct_d = ctype(d), ct_n = ctype(s.n);
++                if (ct_d == "BUFGCTRL" || (inst[s.n] == inst[d] && ct_n == "BUFGCTRL")) {
++                    nc = s.c_min + w;
++                    nleg = 0;
++                } else if (s.past) {
++                    nc = s.c_min;
++                    nleg = s.leg_max + wmax;
++                } else {
++                    nc = s.c_min + w;
++                    nleg = 0;
++                }
++                double nmax = s.a_max + wmax;
++                if (ct_d == "BUFGCTRL" && pin[d].compare(0, 1, "O") == 0)
++                    stack.push_back({d, nm, nc, 0, nmax, true});
++                else if (ct_d == "BUFGCTRL")
++                    stack.push_back({d, nm, nc, 0, nmax, false});
++                else {
++                    std::array<double, 3> nw{nm, nc + nleg, nmax};
++                    auto o = carr.find(d);
++                    if (o != carr.end())
++                        nw = {std::min(o->second[0], nm), std::max(o->second[1], nc + nleg),
++                              std::max(o->second[2], nmax)};
++                    carr[d] = nw;
++                }
++            }
++        }
++    }
++
++    // ---- hold_fast.py earliest()
++    std::unordered_map<int, double> dist;
++    long long nolclk = 0;
++    std::vector<std::vector<std::pair<int, int>>> succ_ix, rsucc_ix; // (other node, arc index)
++    void earliest()
++    {
++        succ_ix.assign(inst.size(), {});
++        rsucc_ix.assign(inst.size(), {});
++        for (size_t i = 0; i < arcs.size(); i++) {
++            succ_ix[arcs[i].s].push_back({arcs[i].d, (int)i});
++            rsucc_ix[arcs[i].d].push_back({arcs[i].s, (int)i});
++        }
++        typedef std::tuple<double, long long, int> QE;
++        std::priority_queue<QE, std::vector<QE>, std::greater<QE>> h;
++        long long cnt = 0;
++        for (auto &l : launch) {
++            auto c = carr.find(lpin.at(l.first));
++            if (c == carr.end()) {
++                nolclk++;
++                continue;
++            }
++            double t = c->second[0] + l.second;
++            auto f = dist.find(l.first);
++            if (f == dist.end() || t < f->second) {
++                dist[l.first] = t;
++                h.push(QE(t, cnt++, l.first));
++            }
++        }
++        while (!h.empty()) {
++            double t = std::get<0>(h.top());
++            int u = std::get<2>(h.top());
++            h.pop();
++            auto f = dist.find(u);
++            if (f != dist.end() && t > f->second)
++                continue;
++            for (auto &vi : succ_ix[u]) {
++                double nt = t + std::max(arcs[vi.second].w, 0.0);
++                auto g = dist.find(vi.first);
++                if (g == dist.end() || nt < g->second) {
++                    dist[vi.first] = nt;
++                    h.push(QE(nt, cnt++, vi.first));
++                }
++            }
++        }
++    }
++
++    // ---- clock_crpr.py data: per clock pin key, the element path; the element spreads
++    std::unordered_map<std::string, std::vector<int>> cpaths;
++    std::vector<double> spread;
++    bool have_crpr = false;
++
++    double credit(const std::string &lk, const std::string &ck, bool &miss) const
++    {
++        auto p1 = cpaths.find(lk), p2 = cpaths.find(ck);
++        if (p1 == cpaths.end() || p2 == cpaths.end()) {
++            miss = true;
++            return 0;
++        }
++        double s = 0;
++        for (size_t i = 0; i < p1->second.size() && i < p2->second.size(); i++) {
++            if (p1->second[i] != p2->second[i])
++                break;
++            s += spread[p1->second[i]];
++        }
++        return s;
++    }
++
++    // ---- hold_fast.py crpr_exact(): every endpoint
++    std::vector<Endpoint> eps;
++    long long nmiss = 0, nlate = 0, nocap_clk = 0, unreached = 0;
++    void exact()
++    {
++        std::unordered_map<std::string, double> legsp;
++        for (auto &p : cpaths) {
++            double s = 0;
++            for (int i : p.second)
++                s += spread[i];
++            legsp[p.first] = s;
++        }
++        std::unordered_map<int, double> A;
++        double amin = 1e18;
++        for (auto &l : launch) {
++            auto c = carr.find(lpin.at(l.first));
++            if (c != carr.end()) {
++                A[l.first] = c->second[0] + l.second;
++                amin = std::min(amin, A[l.first]);
++            }
++        }
++        typedef std::tuple<double, long long, int> QE;
++        std::unordered_map<int, double> seen;
++        std::unordered_map<int, int> via; // node -> arc index towards the capture
++        for (int n : hold_order) {
++            double hv = hold.at(n);
++            auto c = carr.find(cpin.at(n));
++            if (c == carr.end()) {
++                nocap_clk++;
++                continue;
++            }
++            auto dn = dist.find(n);
++            if (dn == dist.end()) {
++                unreached++;
++                continue;
++            }
++            Endpoint e;
++            e.n = n;
++            e.hv = hv;
++            for (int i = 0; i < 3; i++)
++                e.c[i] = c->second[i];
++            e.dist = dn->second;
++            std::string ck = key(cpin.at(n));
++            auto lg = legsp.find(ck);
++            double bound = dn->second + (lg == legsp.end() ? 0.0 : lg->second);
++            double best = 1e18, found_min = 1e18;
++            int bl = -1;
++            seen.clear();
++            via.clear();
++            seen[n] = 0;
++            std::priority_queue<QE, std::vector<QE>, std::greater<QE>> h;
++            long long cnt = 1;
++            h.push(QE(0.0, 0, n));
++            while (!h.empty()) {
++                double t = std::get<0>(h.top());
++                int u = std::get<2>(h.top());
++                h.pop();
++                auto su = seen.find(u);
++                if (su != seen.end() && t > su->second)
++                    continue;
++                auto au = A.find(u);
++                if (au != A.end() && au->second + t <= bound + 1e-6) {
++                    double arr = au->second + t;
++                    found_min = std::min(found_min, arr);
++                    bool miss = false;
++                    double cr = have_crpr ? credit(key(lpin.at(u)), ck, miss) : 0.0;
++                    if (miss)
++                        nmiss++;
++                    double sl = arr - (c->second[1] - cr + hv);
++                    if (sl < best) {
++                        best = sl;
++                        bl = u;
++                    }
++                }
++                for (auto &vi : rsucc_ix[u]) {
++                    double nt = t + std::max(arcs[vi.second].w, 0.0);
++                    auto sv = seen.find(vi.first);
++                    if (nt + amin <= bound + 1e-6 && (sv == seen.end() || nt < sv->second)) {
++                        seen[vi.first] = nt;
++                        via[vi.first] = vi.second;
++                        h.push(QE(nt, cnt++, vi.first));
++                    }
++                }
++            }
++            if (std::abs(found_min - dn->second) > 0.01)
++                nlate++;
++            if (bl >= 0) {
++                e.checked = true;
++                e.exact = best;
++                e.launch = bl;
++                if (best < 0) {
++                    int v = bl;
++                    while (v != n) {
++                        auto f = via.find(v);
++                        if (f == via.end())
++                            break;
++                        e.path.push_back(f->second);
++                        v = arcs[f->second].d;
++                    }
++                }
++            }
++            eps.push_back(std::move(e));
++        }
++    }
++};
++
++// ------------------------------------------------------------------------------------------------ the repair
++struct HoldFixer
++{
++    Context *ctx;
++    XrayDesign d;
++    std::unique_ptr<xray_rc::XrayRc> x;
++    bool db_order;
++    double plant_hold;
++    std::unordered_map<int, bool> int_tile_type; // tile type index -> INT_L / INT_R
++    std::set<std::pair<NetInfo *, size_t>> exhausted;
++    std::string exclude;
++    int depth_max, box;
++    double margin;
++    std::set<IdString> changed_nets;
++    int n_fixed = 0;
++
++    explicit HoldFixer(Context *ctx) : ctx(ctx), d(ctx)
++    {
++        const char *o = getenv("NEXTPNR_HOLD_DB_ORDER");
++        db_order = !(o != nullptr && std::string(o) == "0");
++        xray_rc::Options opt;
++        opt.db_order = db_order;
++        x.reset(new xray_rc::XrayRc(d, opt));
++        plant_hold = getenv("NEXTPNR_HOLD_PLANT_HOLD") ? env_num("NEXTPNR_HOLD_PLANT_HOLD", 0) : -1e18;
++        if (const char *e = getenv("NEXTPNR_HOLD_EXCLUDE"))
++            exclude = e;
++        depth_max = (int)env_num("NEXTPNR_HOLD_DEPTH", 5);
++        box = (int)env_num("NEXTPNR_HOLD_BOX", 3);
++        margin = env_num("NEXTPNR_HOLD_MARGIN", 0);
++    }
++
++    // the whole check on the route as it stands
++    std::unique_ptr<HoldCheck> analyse(const char *when)
++    {
++        double t0 = now_s();
++        std::unique_ptr<HoldCheck> hc(new HoldCheck());
++        hc->plant_hold = plant_hold;
++        xray_rc::Result res;
++        std::ostringstream so;
++        bool listed = xray_rc_listing(ctx, *x, &so, res);
++        if (!listed) {
++            std::ostringstream t;
++            ctx->writeSDF(t, false);
++            x->run(t.str(), &so, res);
++        }
++        if (res.unresolved > 0)
++            log_warning("hold_fix: %lld routing elements unresolved by the delay model (xray_delay.py would fail)\n",
++                        res.unresolved);
++        double t1 = now_s();
++        std::string why;
++        if (!hc->parse(so.str(), why))
++            log_error("hold_fix: the in-process SDF: %s\n", why.c_str());
++        std::unordered_map<std::string, double> fmax;
++        for (auto &r : res.rows) {
++            if (r.kind != "IC" && r.kind != "IO")
++                continue;
++            std::string k = r.src + '\x02' + r.dst;
++            auto f = fmax.find(k);
++            fmax[k] = f == fmax.end() ? (double)r.v[1] : std::max(f->second, (double)r.v[1]);
++        }
++        hc->clock_tree(fmax);
++        if (hc->roots.empty()) {
++            log_warning("hold_fix: no PS7 FCLKCLK clock root; nothing checked\n");
++            return hc;
++        }
++        hc->earliest();
++        crpr(*hc);
++        hc->exact();
++        double t2 = now_s();
++        int nf = 0;
++        double worst = 1e18;
++        const Endpoint *we = nullptr;
++        int nchk = 0;
++        for (auto &e : hc->eps)
++            if (e.checked) {
++                nchk++;
++                if (e.exact < 0)
++                    nf++;
++                if (e.exact < worst) {
++                    worst = e.exact;
++                    we = &e;
++                }
++            }
++        log_info("hold_fix: %s: %d hold checks timed (%lld without a clock, %lld not reached), %d < 0, worst exact "
++                 "slack %.1f ps%s%s (model %s; SDF %.2f s, check %.2f s)\n",
++                 when, nchk, hc->nocap_clk, hc->unreached, nf, worst == 1e18 ? 0.0 : worst, we ? " at " : "",
++                 we ? hc->key(we->n).c_str() : "", db_order ? "with the ORDER rule" : "without the ORDER rule",
++                 t1 - t0, t2 - t1);
++        if (hc->bad_fields)
++            log_warning("hold_fix: %lld SDF delay fields not parsed\n", hc->bad_fields);
++        if (hc->nlate || hc->nmiss)
++            log_info("hold_fix: %lld checks whose earliest launch the exact search did not reproduce, %lld pairs "
++                     "without a clock path (credited 0)\n",
++                     hc->nlate, hc->nmiss);
++        for (auto &e : hc->eps)
++            if (e.checked && e.exact < 0)
++                log_info("hold_fix:   FAIL %8.1f ps  %s <- %s  (data %.1f, hold %.1f, capture clock %.1f/%.1f/%.1f)\n",
++                         e.exact, hc->key(e.n).c_str(), hc->key(e.launch).c_str(), e.dist, e.hv, e.c[0], e.c[1],
++                         e.c[2]);
++        return hc;
++    }
++
++    // clock_crpr.py: the BUFGCTRL output net's tree, per clock pin
++    void crpr(HoldCheck &hc)
++    {
++        std::vector<CellInfo *> bufgs;
++        for (auto &cp : ctx->cells)
++            if (cp.second->type.str(ctx) == "BUFGCTRL")
++                bufgs.push_back(cp.second.get());
++        if (bufgs.size() != 1) {
++            log_warning("hold_fix: %d BUFGCTRL cells (one expected): no common-path credit\n", (int)bufgs.size());
++            return;
++        }
++        CellInfo *b = bufgs[0];
++        NetInfo *net = nullptr;
++        for (auto &p : b->ports)
++            if (p.first.str(ctx) == "O")
++                net = p.second.net;
++        if (net == nullptr) {
++            log_warning("hold_fix: the BUFG output has no net: no common-path credit\n");
++            return;
++        }
++        x->invalidate(net);
++        const xray_rc::NetRc *rc = x->net(net);
++        if (rc == nullptr) {
++            log_warning("hold_fix: the BUFG output net has no route: no common-path credit\n");
++            return;
++        }
++        static const std::unordered_set<std::string> cports = {"CK", "CLK", "C", "CLKARDCLK", "CLKBWRCLK"};
++        std::unordered_map<int, int> elem_ix;
++        int nskip = 0;
++        for (auto &u : net->users) {
++            if (u.cell == b)
++                continue;
++            std::string port = u.port.str(ctx);
++            if (!cports.count(port))
++                continue;
++            int w = rc->sinkWire(d.cellType(u.cell), d.cellBel(u.cell), port);
++            std::vector<std::pair<int, xray_rc::D4>> els;
++            if (w < 0 || !rc->pathElements(w, els)) {
++                nskip++;
++                continue;
++            }
++            std::vector<int> path;
++            for (auto &e : els) {
++                auto f = elem_ix.find(e.first);
++                if (f == elem_ix.end()) {
++                    int i = (int)hc.spread.size();
++                    elem_ix[e.first] = i;
++                    hc.spread.push_back((double)((long long)std::nearbyint(e.second[1] * 1000.0) -
++                                                 (long long)std::nearbyint(e.second[0] * 1000.0)));
++                    path.push_back(i);
++                } else
++                    path.push_back(f->second);
++            }
++            hc.cpaths[u.cell->name.str(ctx) + "/" + port] = path;
++        }
++        hc.have_crpr = !hc.cpaths.empty();
++        log_info("hold_fix: clock net %s: %d clock pins in the common-path tree, %d tree elements, %d skipped\n",
++                 net->name.c_str(ctx), (int)hc.cpaths.size(), (int)hc.spread.size(), nskip);
++    }
++
++    void report(const HoldCheck &hc, const std::string &path)
++    {
++        std::ofstream f(path);
++        f << "capture\tlaunch\texact_ps\tsame_ps\tdata_ps\thold_ps\tclk_fmin\tclk_crpr\tclk_fmax\n";
++        for (auto &e : hc.eps) {
++            if (!e.checked)
++                continue;
++            f << hc.key(e.n) << "\t" << hc.key(e.launch) << "\t" << e.exact << "\t" << (e.dist - (e.c[0] + e.hv))
++              << "\t" << e.dist << "\t" << e.hv << "\t" << e.c[0] << "\t" << e.c[1] << "\t" << e.c[2] << "\n";
++        }
++    }
++
++    // ---- the arcs of a net user at the four corners (ps, rounded as xray_delay.py's ps())
++    bool arcPs(NetInfo *net, const PortRef &u, long long v[4])
++    {
++        const xray_rc::NetRc *rc = x->net(net);
++        if (rc == nullptr)
++            return false;
++        int w = rc->sinkWire(d.cellType(u.cell), d.cellBel(u.cell), u.port.str(ctx));
++        xray_rc::SinkDelay sd;
++        if (w < 0 || !rc->delayTo(w, sd))
++            return false;
++        for (int i = 0; i < 4; i++)
++            v[i] = (long long)std::nearbyint((sd.tot[i] + sd.rc) * 1000.0);
++        return true;
++    }
++
++    bool intTilePip(PipId p)
++    {
++        int tt = ctx->chip_info->tile_insts[p.tile].type;
++        auto f = int_tile_type.find(tt);
++        if (f == int_tile_type.end()) {
++            std::string n = IdString(ctx->chip_info->tile_types[tt].type).str(ctx);
++            f = int_tile_type.emplace(tt, n == "INT_L" || n == "INT_R").first;
++        }
++        return f->second;
++    }
++
++    bool usablePip(PipId p)
++    {
++        auto &pd = ctx->locInfo(p).pip_data[p.index];
++        if (pd.flags != PIP_TILE_ROUTING || !intTilePip(p))
++            return false;
++        auto &pt = ctx->chip_info->timing_data->pip_timing_classes[pd.timing_class];
++        if (!pt.is_buffered)
++            return false;
++        return ctx->checkPipAvail(p);
++    }
++
++    bool usableWire(WireId w, NetInfo *net)
++    {
++        int it = ctx->wireIntent(w);
++        if (it == ID_NODE_GLOBAL_VDISTR || it == ID_NODE_GLOBAL_HROUTE || it == ID_NODE_GLOBAL_VROUTE ||
++            it == ID_NODE_GLOBAL_HDISTR || it == ID_NODE_GLOBAL_LEAF || it == ID_NODE_GLOBAL_BUFG ||
++            it == ID_NODE_HLONG || it == ID_NODE_VLONG)
++            return false;
++        if (!ctx->checkWireAvail(w))
++            return false;
++        NetInfo *r = ctx->getReservedWireNet(w);
++        return r == nullptr || r == net;
++    }
++
++    std::string pipText(PipId p) { return d.pipName(p); }
++
++    // detour one arc (net user ui) until its FAST_MIN delay is at least need ps longer; true: done
++    bool detour(NetInfo *net, size_t ui, double need, std::string &msg)
++    {
++        PortRef &u = net->users.at(ui);
++        WireId S = ctx->getNetinfoSinkWire(net, u);
++        if (S == WireId() || !net->wires.count(S)) {
++            msg = "sink wire not routed";
++            return false;
++        }
++        // the chain from the sink up to the source: (wire, its driving pip)
++        std::vector<std::pair<WireId, PipId>> chain;
++        std::unordered_set<WireId> onchain;
++        for (WireId w = S;;) {
++            auto it = net->wires.find(w);
++            if (it == net->wires.end() || onchain.count(w)) {
++                msg = "broken route";
++                return false;
++            }
++            onchain.insert(w);
++            chain.push_back({w, it->second.pip});
++            if (it->second.pip == PipId())
++                break;
++            w = ctx->getPipSrcWire(it->second.pip);
++        }
++        int kT = -1;
++        for (int k = 0; k < (int)chain.size(); k++)
++            if (chain[k].second != PipId()) {
++                auto &pd = ctx->locInfo(chain[k].second).pip_data[chain[k].second.index];
++                if (pd.flags == PIP_TILE_ROUTING && intTilePip(chain[k].second)) {
++                    kT = k;
++                    break;
++                }
++            }
++        if (kT < 0) {
++            msg = "no INT-tile pip on the arc";
++            return false;
++        }
++        WireId T = chain[kT].first;
++        std::unordered_map<WireId, int> nchild;
++        for (auto &w : net->wires)
++            if (w.second.pip != PipId())
++                nchild[ctx->getPipSrcWire(w.second.pip)]++;
++        std::unordered_set<WireId> other_sinks;
++        for (size_t i = 0; i < net->users.size(); i++)
++            if (i != ui) {
++                WireId s = ctx->getNetinfoSinkWire(net, net->users[i]);
++                if (s != WireId())
++                    other_sinks.insert(s);
++            }
++        // the branch point B: the first wire above T that other sinks share, or where the INT routing starts (a wire
++        // not driven by an INT-tile pip: LOGIC_OUTS from the CLB, the source) -- only INT wires are ripped
++        int kB = -1;
++        for (int j = kT + 1; j < (int)chain.size(); j++) {
++            WireId w = chain[j].first;
++            PipId pj = chain[j].second;
++            bool int_driven = pj != PipId() && ctx->locInfo(pj).pip_data[pj.index].flags == PIP_TILE_ROUTING &&
++                              intTilePip(pj);
++            if (nchild[w] > 1 || other_sinks.count(w) || !int_driven) {
++                kB = j;
++                break;
++            }
++        }
++        if (kB < 0) {
++            msg = "no branch point";
++            return false;
++        }
++        for (int j = kT; j < kB; j++)
++            if (net->wires.at(chain[j].first).strength >= STRENGTH_LOCKED) {
++                msg = "locked routing";
++                return false;
++            }
++        // T's subtree (kept bound, never a start: a path from it would close a loop)
++        std::unordered_set<WireId> subT;
++        for (auto &w : net->wires) {
++            std::vector<WireId> walk;
++            WireId c = w.first;
++            bool in = false;
++            for (int guard = 0; guard < 10000; guard++) {
++                if (c == T) {
++                    in = true;
++                    break;
++                }
++                auto it = net->wires.find(c);
++                if (it == net->wires.end() || it->second.pip == PipId())
++                    break;
++                walk.push_back(c);
++                c = ctx->getPipSrcWire(it->second.pip);
++            }
++            if (in)
++                for (auto &v : walk)
++                    subT.insert(v);
++        }
++        subT.insert(T);
++        long long old[4];
++        x->invalidate(net);
++        if (!arcPs(net, u, old)) {
++            msg = "no delay for the arc";
++            return false;
++        }
++        double target = old[0] + need + margin;
++        // the other users' delays before (setup cost)
++        std::vector<std::array<long long, 4>> before(net->users.size());
++        for (size_t i = 0; i < net->users.size(); i++) {
++            long long v[4] = {0, 0, 0, 0};
++            arcPs(net, net->users[i], v);
++            before[i] = {v[0], v[1], v[2], v[3]};
++        }
++        std::vector<PipId> orig;
++        for (int j = kB - 1; j >= kT; j--)
++            orig.push_back(chain[j].second);
++        std::string orig_txt;
++        for (auto p : orig)
++            orig_txt += (orig_txt.empty() ? "" : " ") + pipText(p);
++        // rip the private part (T included: it gets a new driving pip)
++        for (int j = kT; j < kB; j++)
++            ctx->unbindWire(chain[j].first);
++        std::unordered_set<WireId> tree;
++        for (auto &w : net->wires)
++            if (!subT.count(w.first))
++                tree.insert(w.first);
++        Loc lt = ctx->getPipLocation(chain[kT].second);
++        // candidates: backward DFS from T over free INT-tile wires, at most `depth` pips, ending on a tree wire
++        struct Cand
++        {
++            std::vector<PipId> pips; // tree side first
++            long long v[4];
++        };
++        std::set<std::vector<PipId>> seen_c;
++        std::vector<Cand> evaluated;
++        int best_i = -1;
++        long long expansions = 0, n_eval = 0;
++        const long long max_exp = 400000, max_eval = 4000;
++        auto bindPath = [&](const std::vector<PipId> &ps) {
++            for (auto p : ps)
++                ctx->bindPip(p, net, STRENGTH_WEAK);
++        };
++        auto unbindPath = [&](const std::vector<PipId> &ps) {
++            for (auto it = ps.rbegin(); it != ps.rend(); ++it)
++                ctx->unbindWire(ctx->getPipDstWire(*it));
++        };
++        int found_depth = -1;
++        for (int depth = 1; depth <= depth_max && best_i < 0; depth++) {
++            std::vector<std::vector<PipId>> cands;
++            std::vector<PipId> stack;
++            std::unordered_set<WireId> onstack{T};
++            std::function<void(WireId, int)> dfs = [&](WireId w, int dd) {
++                if (expansions++ > max_exp)
++                    return;
++                for (PipId p : ctx->getPipsUphill(w)) {
++                    if (!usablePip(p))
++                        continue;
++                    Loc l = ctx->getPipLocation(p);
++                    if (std::abs(l.x - lt.x) > box || std::abs(l.y - lt.y) > box)
++                        continue;
++                    WireId src = ctx->getPipSrcWire(p);
++                    if (onstack.count(src) || subT.count(src))
++                        continue;
++                    if (tree.count(src)) {
++                        std::vector<PipId> path; // tree side first: p, then the stack from its top down to T
++                        path.push_back(p);
++                        for (auto it = stack.rbegin(); it != stack.rend(); ++it)
++                            path.push_back(*it);
++                        if (!seen_c.count(path)) {
++                            seen_c.insert(path);
++                            cands.push_back(path);
++                        }
++                        continue;
++                    }
++                    if (dd + 1 >= depth || !usableWire(src, net))
++                        continue;
++                    stack.push_back(p);
++                    onstack.insert(src);
++                    dfs(src, dd + 1);
++                    onstack.erase(src);
++                    stack.pop_back();
++                }
++            };
++            dfs(T, 0);
++            for (auto &c : cands) {
++                if (n_eval >= max_eval)
++                    break;
++                n_eval++;
++                bindPath(c);
++                x->invalidate(net);
++                Cand e;
++                e.pips = c;
++                bool ok = arcPs(net, u, e.v);
++                unbindPath(c);
++                if (!ok)
++                    continue;
++                evaluated.push_back(e);
++            }
++            for (int i = 0; i < (int)evaluated.size(); i++) {
++                const Cand &e = evaluated[i];
++                if (e.v[0] < target)
++                    continue;
++                const Cand *b = best_i < 0 ? nullptr : &evaluated[best_i];
++                if (b == nullptr || e.v[3] < b->v[3] || (e.v[3] == b->v[3] && e.v[0] < b->v[0]) ||
++                    (e.v[3] == b->v[3] && e.v[0] == b->v[0] && e.pips.size() < b->pips.size()))
++                    best_i = i;
++            }
++            if (best_i >= 0)
++                found_depth = depth;
++        }
++        x->invalidate(net);
++        const Cand *best = best_i < 0 ? nullptr : &evaluated[best_i];
++        if (best == nullptr) {
++            bindPath(orig);
++            x->invalidate(net);
++            char buf[256];
++            snprintf(buf, sizeof(buf), "no detour reaches +%.0f ps (%lld candidates evaluated, %lld expansions)", need,
++                     n_eval, expansions);
++            msg = buf;
++            return false;
++        }
++        bindPath(best->pips);
++        x->invalidate(net);
++        std::string new_txt;
++        for (auto p : best->pips)
++            new_txt += (new_txt.empty() ? "" : " ") + pipText(p);
++        // the other users' change (setup cost on the net)
++        long long worst_other = 0;
++        std::string worst_other_name;
++        for (size_t i = 0; i < net->users.size(); i++) {
++            if (i == ui)
++                continue;
++            long long v[4] = {0, 0, 0, 0};
++            if (!arcPs(net, net->users[i], v))
++                continue;
++            if (v[3] - before[i][3] > worst_other) {
++                worst_other = v[3] - before[i][3];
++                worst_other_name = net->users[i].cell->name.str(ctx) + "/" + net->users[i].port.str(ctx);
++            }
++        }
++        char buf[2048];
++        snprintf(buf, sizeof(buf),
++                 "net %s -> %s/%s: FAST_MIN %lld -> %lld ps (need +%.0f), FAST_MAX %lld -> %lld, SLOW_MIN %lld -> "
++                 "%lld, SLOW_MAX %lld -> %lld (+%lld); other sinks' SLOW_MAX +%lld%s%s; %d -> %d pips, depth %d, %lld "
++                 "candidates; was [%s] now [%s]",
++                 net->name.c_str(ctx), u.cell->name.c_str(ctx), u.port.c_str(ctx), old[0], best->v[0], need, old[1],
++                 best->v[1], old[2], best->v[2], old[3], best->v[3], best->v[3] - old[3], worst_other,
++                 worst_other_name.empty() ? "" : " at ", worst_other_name.c_str(), (int)orig.size(),
++                 (int)best->pips.size(), found_depth, n_eval, orig_txt.c_str(), new_txt.c_str());
++        msg = buf;
++        changed_nets.insert(net->name);
++        return true;
++    }
++
++    // map an INTERCONNECT arc of the check to (net, user index)
++    bool arcUser(const HoldCheck &hc, const Arc &a, NetInfo *&net, size_t &ui)
++    {
++        std::string cname = unescape(hc.inst[a.d]);
++        auto f = ctx->idstring_str_to_idx->find(cname);
++        if (f == ctx->idstring_str_to_idx->end())
++            return false;
++        IdString cid;
++        cid.index = f->second;
++        auto c = ctx->cells.find(cid);
++        if (c == ctx->cells.end())
++            return false;
++        auto g = ctx->idstring_str_to_idx->find(hc.pin[a.d]);
++        if (g == ctx->idstring_str_to_idx->end())
++            return false;
++        IdString pid;
++        pid.index = g->second;
++        auto p = c->second->ports.find(pid);
++        if (p == c->second->ports.end() || p->second.net == nullptr)
++            return false;
++        net = p->second.net;
++        for (size_t i = 0; i < net->users.size(); i++)
++            if (net->users[i].cell == c->second.get() && net->users[i].port == pid) {
++                ui = i;
++                return true;
++            }
++        return false;
++    }
++
++    double benchFmax(const char *when)
++    {
++        Arch *arch = ctx;
++        bool old = arch->lut_pin_routing;
++        if (arch->lut_pin_wire.empty())
++            arch->setupLutPinWires();
++        arch->lut_pin_routing = true;
++        std::map<IdString, double> fm;
++        log_info("hold_fix: nextpnr's own timing %s the repair (each LUT input pin's site-pin delay charged):\n", when);
++        timing_analysis(ctx, false, true, false, false, &fm);
++        arch->lut_pin_routing = old;
++        double f = 0;
++        for (auto &c : fm)
++            if (f == 0 || c.second < f)
++                f = c.second;
++        return f;
++    }
++
++    void run(bool fix)
++    {
++        double t0 = now_s();
++        log_info("%s (asyncfpga3 npnr; NEXTPNR_HOLD_%s)\n", HOLD_FIX_FINGERPRINT, fix ? "FIX" : "CHECK");
++        if (plant_hold > -1e17)
++            log_info("hold_fix: NEGATIVE CONTROL: every hold value read as %.1f ps (NEXTPNR_HOLD_PLANT_HOLD)\n",
++                     plant_hold);
++        const char *rep = getenv("NEXTPNR_HOLD_REPORT");
++        std::unique_ptr<HoldCheck> hc = analyse("before");
++        if (rep && *rep)
++            report(*hc, rep);
++        if (!fix)
++            return;
++        int nf0 = 0;
++        for (auto &e : hc->eps)
++            nf0 += e.checked && e.exact < 0;
++        if (nf0 == 0) {
++            log_info("hold_fix: nothing to repair\n");
++            return;
++        }
++        double fmax0 = benchFmax("before");
++        int rounds = (int)env_num("NEXTPNR_HOLD_ROUNDS", 8);
++        std::map<std::pair<NetInfo *, size_t>, int> tries;
++        for (int round = 1; round <= rounds; round++) {
++            // per arc: the largest need among the failing endpoints whose worst path it is the last detourable arc of
++            std::vector<const Endpoint *> fails;
++            for (auto &e : hc->eps)
++                if (e.checked && e.exact < 0)
++                    fails.push_back(&e);
++            if (fails.empty())
++                break;
++            std::sort(fails.begin(), fails.end(),
++                      [](const Endpoint *a, const Endpoint *b) { return a->exact < b->exact; });
++            std::map<std::pair<NetInfo *, size_t>, std::pair<double, const Endpoint *>> want;
++            std::vector<std::pair<NetInfo *, size_t>> order;
++            for (auto e : fails) {
++                bool picked = false;
++                for (auto it = e->path.rbegin(); it != e->path.rend() && !picked; ++it) {
++                    const Arc &a = hc->arcs[*it];
++                    if (!a.ic)
++                        continue;
++                    NetInfo *net;
++                    size_t ui;
++                    if (!arcUser(*hc, a, net, ui))
++                        continue;
++                    if (!exclude.empty() && net->name.str(ctx).compare(0, exclude.size(), exclude) == 0)
++                        continue;
++                    auto k = std::make_pair(net, ui);
++                    if (exhausted.count(k))
++                        continue;
++                    // an arc with no INT-tile pip (inside a site) is skipped here; detour() says why otherwise
++                    WireId S = ctx->getNetinfoSinkWire(net, net->users[ui]);
++                    bool has_int = false;
++                    for (WireId w = S; w != WireId() && net->wires.count(w);) {
++                        PipId p = net->wires.at(w).pip;
++                        if (p == PipId())
++                            break;
++                        if (ctx->locInfo(p).pip_data[p.index].flags == PIP_TILE_ROUTING && intTilePip(p)) {
++                            has_int = true;
++                            break;
++                        }
++                        w = ctx->getPipSrcWire(p);
++                    }
++                    if (!has_int)
++                        continue;
++                    picked = true;
++                    auto f = want.find(k);
++                    if (f == want.end()) {
++                        want[k] = {-e->exact, e};
++                        order.push_back(k);
++                    } else
++                        f->second.first = std::max(f->second.first, -e->exact);
++                }
++                if (!picked)
++                    log_warning("hold_fix: %s (%.1f ps): no detourable arc left on its path\n",
++                                hc->key(e->n).c_str(), e->exact);
++            }
++            if (order.empty())
++                break;
++            int done = 0;
++            for (auto &k : order) {
++                auto &w = want.at(k);
++                std::string msg;
++                tries[k]++;
++                bool ok = detour(k.first, k.second, w.first, msg);
++                if (ok) {
++                    done++;
++                    n_fixed++;
++                    log_info("hold_fix: round %d: %s (%.1f ps) <- %s: %s\n", round, hc->key(w.second->n).c_str(),
++                             w.second->exact, hc->key(w.second->launch).c_str(), msg.c_str());
++                } else {
++                    exhausted.insert(k);
++                    log_warning("hold_fix: round %d: %s (%.1f ps): net %s -> %s/%s: %s\n", round,
++                                hc->key(w.second->n).c_str(), w.second->exact, k.first->name.c_str(ctx),
++                                k.first->users[k.second].cell->name.c_str(ctx),
++                                k.first->users[k.second].port.c_str(ctx), msg.c_str());
++                }
++                if (tries[k] >= 3)
++                    exhausted.insert(k);
++            }
++            char when[64];
++            snprintf(when, sizeof(when), "after round %d", round);
++            hc = analyse(when);
++            if (done == 0)
++                break;
++        }
++        int nf1 = 0;
++        for (auto &e : hc->eps)
++            nf1 += e.checked && e.exact < 0;
++        if (rep && *rep)
++            report(*hc, std::string(rep) + ".after.tsv");
++        double fmax1 = benchFmax("after");
++        std::string nets;
++        for (auto &n : changed_nets)
++            nets += (nets.empty() ? "" : " ") + n.str(ctx);
++        log_info("hold_fix: %d failing endpoints before, %d after; %d detours on %d nets [%s]; nextpnr bench clock "
++                 "%.2f -> %.2f MHz; %.1f s\n",
++                 nf0, nf1, n_fixed, (int)changed_nets.size(), nets.c_str(), fmax0, fmax1, now_s() - t0);
++    }
++};
++
++} // namespace
++
++void Arch::holdFix()
++{
++    bool fix = env_on("NEXTPNR_HOLD_FIX"), check = env_on("NEXTPNR_HOLD_CHECK");
++    if (!fix && !check)
++        return;
++    try {
++        HoldFixer h(getCtx());
++        h.run(fix);
++    } catch (std::exception &e) {
++        log_error("hold_fix: %s\n", e.what());
++    }
++}
++
++NEXTPNR_NAMESPACE_END
+diff --git a/xilinx/xray_rc.cc b/xilinx/xray_rc.cc
+index e4298ef1..ba261428 100644
+--- a/xilinx/xray_rc.cc
++++ b/xilinx/xray_rc.cc
+@@ -517,6 +517,15 @@ bool xray_rc_same(const std::string &sdf_a, const xray_rc::Result &a, const std:
+     return why.empty();
+ }
+ 
++// the hook's options: XRAY_DB_ORDER=1 applies research's ORDER rule, as the patched xray_delay.py reads the same variable
++static xray_rc::Options hook_options()
++{
++    xray_rc::Options o;
++    const char *e = getenv("XRAY_DB_ORDER");
++    o.db_order = e != nullptr && std::string(e) == "1";
++    return o;
++}
++
+ void xray_rc_test_hook(Context *ctx, const std::string &sdf_path)
+ {
+     using clk = std::chrono::steady_clock;
+@@ -558,7 +567,7 @@ void xray_rc_test_hook(Context *ctx, const std::string &sdf_path)
+         auto t2 = clk::now();
+         // M1b: the arcs straight from the design (the listing), no SDF template; the template path if a name is
+         // not plain
+-        xray_rc::XrayRc x(d);
++        xray_rc::XrayRc x(d, hook_options());
+         xray_rc::Result res;
+         std::ostringstream sdf;
+         std::string tmpl;
+@@ -614,7 +623,7 @@ void xray_rc_test_hook(Context *ctx, const std::string &sdf_path)
+                      !lp ? "NOT MADE (names)" : lt == tmpl ? "==" : "DIFFERS FROM", lt.size(), tmpl.size(),
+                      sec(c0, c1));
+             // 2. the template path (a fresh XrayRc, run() on writeSDF's text) gives the same output
+-            xray_rc::XrayRc xt(d);
++            xray_rc::XrayRc xt(d, hook_options());
+             xray_rc::Result rt;
+             std::ostringstream st;
+             xt.run(tmpl, &st, rt);
+@@ -636,10 +645,10 @@ void xray_rc_test_hook(Context *ctx, const std::string &sdf_path)
+             // (no cached nets), the whole design the same way for comparison
+             xray_rc::Result whole, sub;
+             {
+-                xray_rc::XrayRc xw(d);
++                xray_rc::XrayRc xw(d, hook_options());
+                 xw.run(tmpl, nullptr, whole);
+             }
+-            xray_rc::Options o;
++            xray_rc::Options o = hook_options();
+             o.select_net = o.select_cell = xray_rc::Options::prefix(sp);
+             xray_rc::XrayRc xs(d, o);
+             xs.run(tmpl, nullptr, sub);
+diff --git a/xilinx/xray_rc_core.cc b/xilinx/xray_rc_core.cc
+index 5f7cbf7d..a8c2d673 100644
+--- a/xilinx/xray_rc_core.cc
++++ b/xilinx/xray_rc_core.cc
+@@ -89,6 +89,14 @@ struct PySum
+ };
+ 
+ D4 add4(const D4 &a, const D4 &b) { return D4{a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]}; }
++// research's ORDER rule (xray_delay.py order4(), XRAY_DB_ORDER=1; dynsta patch, helper sta 2026-12-23): within each
++// corner the pair sorted, then a FAST figure above its SLOW counterpart taken as the SLOW figure
++D4 order4(const D4 &t)
++{
++    double fmn = std::min(t[0], t[1]), fmx = std::max(t[0], t[1]), smn = std::min(t[2], t[3]),
++           smx = std::max(t[2], t[3]);
++    return D4{std::min(fmn, smn), std::min(fmx, smx), smn, smx};
++}
+ const D4 ZERO4{0.0, 0.0, 0.0, 0.0};
+ 
+ bool starts_with(const std::string &s, const char *p) { return s.compare(0, strlen(p), p) == 0; }
+@@ -430,23 +438,26 @@ void set_merge(PySet &so, const PySet &other)
+ struct ArcMap
+ {
+     std::vector<std::pair<std::pair<std::string, std::string>, D4>> items;
++    std::vector<D4> ordv; // items[i]'s value under the ORDER rule (an IOPATH entry ordered, a routing-bel entry as is)
+     std::unordered_map<std::string, size_t> idx;
+     static std::string key(const std::string &a, const std::string &b) { return a + '\x01' + b; }
+-    void set(const std::string &a, const std::string &b, const D4 &v)
++    void set(const std::string &a, const std::string &b, const D4 &v, bool iop = false)
+     {
+         auto k = key(a, b);
+         auto f = idx.find(k);
+-        if (f != idx.end())
++        if (f != idx.end()) {
+             items[f->second].second = v;
+-        else {
++            ordv[f->second] = iop ? order4(v) : v;
++        } else {
+             idx[k] = items.size();
+             items.push_back({{a, b}, v});
++            ordv.push_back(iop ? order4(v) : v);
+         }
+     }
+-    const D4 *get(const std::string &a, const std::string &b) const
++    const D4 *get(const std::string &a, const std::string &b, bool ord = false) const
+     {
+         auto f = idx.find(key(a, b));
+-        return f == idx.end() ? nullptr : &items[f->second].second;
++        return f == idx.end() ? nullptr : ord ? &ordv[f->second] : &items[f->second].second;
+     }
+     bool empty() const { return items.empty(); }
+ };
+@@ -534,7 +545,7 @@ void read_timing_sdf(const std::string &path, TimingSdf &out)
+         }
+         if (std::regex_search(line, m, RE_IOP)) {
+             if (cur != nullptr) {
+-                cur->set(m[2], m[3], D4{f(m[4]), f(m[5]), f(m[6]), f(m[7])});
++                cur->set(m[2], m[3], D4{f(m[4]), f(m[5]), f(m[6]), f(m[7])}, true);
+                 continue;
+             }
+         }
+@@ -1198,6 +1209,8 @@ struct NetRc::Impl
+ {
+     const Db &db;
+     double sitepip_ps;
++    bool db_order = false; // research's ORDER rule on every element's intrinsic delays (Options::db_order)
++    D4 od(const D4 &v) const { return db_order ? order4(v) : v; }
+     std::map<std::string, long long> &stats;
+     std::map<std::string, std::vector<std::string>> &examples;
+     std::vector<std::string> wname, pname;
+@@ -1378,7 +1391,7 @@ struct NetRc::Impl
+                 int op = newElem(OUTPIN);
+                 el[op].R = sp->val;
+                 el[op].has_d = true;
+-                el[op].d = sp->delay;
++                el[op].d = od(sp->delay);
+                 int rcw = newWire(node, op);
+                 outpins.push_back(op);
+                 walkTile(c, node, rcw, extra, np, true);
+@@ -1411,7 +1424,7 @@ struct NetRc::Impl
+                 int ip = newElem(INPIN);
+                 el[ip].cap = sp->val;
+                 el[ip].has_d = true;
+-                el[ip].d = sp->delay;
++                el[ip].d = od(sp->delay);
+                 addChild(rcw, ip);
+                 walkSinkSite(c, ip, extra, np);
+                 continue;
+@@ -1450,8 +1463,9 @@ struct NetRc::Impl
+             int e;
+             if (pip.pass_tr) {
+                 stats["pip_pass_transistor"]++;
+-                if (tim.present && (tim.res > 0 || (tim.has_delay && (tim.delay[0] != 0 || tim.delay[1] != 0 ||
+-                                                                       tim.delay[2] != 0 || tim.delay[3] != 0)))) {
++                D4 tdo = od(tim.delay);
++                if (tim.present && (tim.res > 0 || (tim.has_delay && (tdo[0] != 0 || tdo[1] != 0 ||
++                                                                       tdo[2] != 0 || tdo[3] != 0)))) {
+                     stats["pip_pass_transistor_nonzero"]++;
+                     auto &ex = examples["pt_nonzero_examples"];
+                     if (ex.size() < 5)
+@@ -1460,7 +1474,7 @@ struct NetRc::Impl
+                 e = newElem(PASSTR);
+                 el[e].R = tim.present ? tim.res : 0.0;
+                 el[e].has_d = tim.present && tim.has_delay;
+-                el[e].d = tim.delay;
++                el[e].d = od(tim.delay);
+             } else {
+                 stats[pip.pseudo ? "pip_pseudo" : "pip_buffer"]++;
+                 double r = tim.present ? tim.res : 0.0;
+@@ -1476,12 +1490,12 @@ struct NetRc::Impl
+                 el[e].cap = tim.present ? tim.in_cap : 0.0;
+                 el[e].R = r;
+                 el[e].has_d = tim.present && tim.has_delay;
+-                el[e].d = tim.delay;
++                el[e].d = od(tim.delay);
+                 if (pip.pseudo) {
+                     // a route-through: Vivado charges the site input pin too
+                     const XSitePin *sp_in = db.sitePin(htile, backward ? pip.net_to : pip.net_from);
+                     if (sp_in != nullptr && sp_in->kind == 1) {
+-                        extra = add4(extra, sp_in->delay);
++                        extra = add4(extra, od(sp_in->delay));
+                         stats["routethru_inpin_charged"]++;
+                     }
+                 }
+@@ -1689,9 +1703,11 @@ struct NetRc::Impl
+ };
+ 
+ NetRc::NetRc(const Db &db, const std::vector<std::pair<std::string, std::string>> &par, double sitepip_ps,
+-             std::map<std::string, long long> &stats, std::map<std::string, std::vector<std::string>> &examples)
++             std::map<std::string, long long> &stats, std::map<std::string, std::vector<std::string>> &examples,
++             bool db_order)
+         : impl(new Impl(db, sitepip_ps, stats, examples))
+ {
++    impl->db_order = db_order;
+     Impl &I = *impl;
+     // parse_routing(): a dict (first insertion keeps its place, the last value wins)
+     for (auto &wp : par) {
+@@ -1784,6 +1800,23 @@ bool NetRc::delayTo(int w, SinkDelay &out) const
+     return true;
+ }
+ 
++// clock_crpr.py: the elements of prjxray's Inpin.get_delays() for a sink wire (source first), each with its intrinsic
++// delays (the ORDER rule applied if on, as xd.d4() does); identity = the index in the tree
++bool NetRc::pathElements(int w, std::vector<std::pair<int, D4>> &out) const
++{
++    out.clear();
++    if (w < 0)
++        return false;
++    const Impl &I = *impl;
++    const Arrive &a = I.arrive[w];
++    if (a.kind != 2)
++        return false;
++    for (int e = a.el; e >= 0; e = I.el[e].up)
++        out.push_back({e, I.el[e].has_d ? I.el[e].d : ZERO4});
++    std::reverse(out.begin(), out.end());
++    return true;
++}
++
+ // NetTiming.npr_emulated()
+ int NetRc::emulatedNextpnrPs(int w) const
+ {
+@@ -2090,7 +2123,7 @@ struct XrayRc::Impl
+             return nullptr;
+         NetEntry &e = nets[n];
+         e.keyed = d.netRouteKey(n, e.key);
+-        e.rc.reset(new NetRc(*db, par, opt.sitepip_ps, e.stats, e.examples));
++        e.rc.reset(new NetRc(*db, par, opt.sitepip_ps, e.stats, e.examples, opt.db_order));
+         e.gen = gen;
+         used.push_back(n);
+         n_built++;
+@@ -2150,29 +2183,29 @@ struct XrayRc::Impl
+             std::string n = ends_with(b, "6LUT") ? "6" : "5";
+             for (const std::string &ct : {"LUT" + n, "LUT_OR_MEM" + n + "LRAM"}) {
+                 const ArcMap *arcs = S.get(ct, st + "/" + b);
+-                if (arcs && !arcs->empty() && arcs->get(a, z))
+-                    return take(arcs->get(a, z));
++                if (arcs && !arcs->empty() && arcs->get(a, z, opt.db_order))
++                    return take(arcs->get(a, z, opt.db_order));
+             }
+             return false;
+         }
+         if (ctype == "SELMUX2_1") {
+             const ArcMap *arcs = S.get("SELMUX2_1", st + "/" + b);
+-            return (arcs && !arcs->empty()) ? take(arcs->get(a, z)) : false;
++            return (arcs && !arcs->empty()) ? take(arcs->get(a, z, opt.db_order)) : false;
+         }
+         if (ctype == "SLICE_FFX") {
+             if (a == "CK" && z == "Q") {
+                 const ArcMap *arcs = S.get("FF_INIT", st);
+-                return arcs ? take(arcs->get("CLK", "Q")) : false;
++                return arcs ? take(arcs->get("CLK", "Q", opt.db_order)) : false;
+             }
+             return false;
+         }
+         if (ctype == "CARRY4") {
+             const ArcMap *arcs = S.get("CARRY4", st);
+-            const D4 *r = arcs ? arcs->get(a, z) : nullptr;
++            const D4 *r = arcs ? arcs->get(a, z, opt.db_order) : nullptr;
+             if (r == nullptr && starts_with(a, "DI"))
+                 for (const char *v : {"CARRY4_AX", "CARRY4_BX", "CARRY4_CX", "CARRY4_DX"}) {
+                     const ArcMap *x = S.get(v, st);
+-                    r = x ? x->get(a, z) : nullptr;
++                    r = x ? x->get(a, z, opt.db_order) : nullptr;
+                     if (r)
+                         break;
+                 }
+@@ -2180,7 +2213,7 @@ struct XrayRc::Impl
+         }
+         if (ctype == "BUFGCTRL") {
+             const ArcMap *arcs = S.get("BUFGCTRL", "BUFGCTRL");
+-            return arcs ? take(arcs->get(starts_with(a, "I") ? "I" : a, z)) : false;
++            return arcs ? take(arcs->get(starts_with(a, "I") ? "I" : a, z, opt.db_order)) : false;
+         }
+         if (ctype == "DSP48E1_DSP48E1")
+             return dsp(S, tt, c, a, z, out);
+@@ -2218,10 +2251,13 @@ struct XrayRc::Impl
+                     continue;
+                 if (contains(ct, "B_INPUT") && !contains(ct, ("B_INPUT_" + b_in).c_str()))
+                     continue;
+-                for (auto &arc : cell.second.items)
++                for (size_t ai = 0; ai < cell.second.items.size(); ai++) {
++                    auto &arc = cell.second.items[ai];
++                    const D4 *av = opt.db_order ? &cell.second.ordv[ai] : &arc.second;
+                     if (strip_bus(arc.first.first) == g_in && strip_bus(arc.first.second) == g_out)
+-                        if (best == nullptr || arc.second[3] > (*best)[3])
+-                            best = &arc.second;
++                        if (best == nullptr || (*av)[3] > (*best)[3])
++                            best = av;
++                }
+             }
+             dsp_memo[key] = best;
+         }
+@@ -2243,7 +2279,7 @@ struct XrayRc::Impl
+         const char *cell = h == "L" ? "RAMBFIFO36E1RAM_MODE_L_FIFO18_DOA_REG_L_0_EN_ECC_READ_FALSE"
+                                     : "RAMBFIFO36E1RAM_MODE_U_RAMB18TDP_U_DOA_REG_U_0_EN_ECC_READ_FALSE";
+         const ArcMap *arcs = S.get(cell, "RAMBFIFO36E1");
+-        const D4 *v = arcs ? arcs->get("CLKARDCLK" + h, g + h) : nullptr;
++        const D4 *v = arcs ? arcs->get("CLKARDCLK" + h, g + h, opt.db_order) : nullptr;
+         if (v == nullptr)
+             return false;
+         out = *v;
+diff --git a/xilinx/xray_rc_core.h b/xilinx/xray_rc_core.h
+index 48a534d4..8cf93abb 100644
+--- a/xilinx/xray_rc_core.h
++++ b/xilinx/xray_rc_core.h
+@@ -88,13 +88,17 @@ class NetRc
+   public:
+     // the RC tree of one route; stats: counters as xray_delay.py's (merged by the caller)
+     NetRc(const Db &db, const std::vector<std::pair<std::string, std::string>> &par, double sitepip_ps,
+-          std::map<std::string, long long> &stats, std::map<std::string, std::vector<std::string>> &examples);
++          std::map<std::string, long long> &stats, std::map<std::string, std::vector<std::string>> &examples,
++          bool db_order = false);
+     ~NetRc();
+     // the route wire that is the sink of cell port (xray_delay.py sink_wire()); -1: none
+     int sinkWire(const std::string &cell_type, const std::string &bel, const std::string &port) const;
+     // delay to a route wire; false: no RC path reached it
+     bool delayTo(int wire, SinkDelay &out) const;
+     int emulatedNextpnrPs(int wire) const; // nextpnr getPipDelay() re-derived (cross-check of the name mapping)
++    // the RC tree's elements from the source to a sink wire (prjxray Inpin.get_delays(), source first): (identity,
++    // intrinsic delays ns); false unless the wire is a sink-side site wire behind an Inpin (clock_crpr.py's rule)
++    bool pathElements(int wire, std::vector<std::pair<int, D4>> &out) const;
+     bool globalNet() const { return global_net; }
+     int unresolved() const { return n_unresolved; }
+     int wireIndex(const std::string &name) const;
+@@ -111,6 +115,9 @@ class NetRc
+ struct Options
+ {
+     double sitepip_ps = -1; // >= 0: a flat delay for every site pip (xray_delay.py --sitepip-ps)
++    // research's ORDER rule (xray_delay.py with its dynsta patch, XRAY_DB_ORDER=1): every speed-model 4-tuple read
++    // (element intrinsics, cell IOPATHs) sorted within each corner and its FAST figures capped by the SLOW ones
++    bool db_order = false;
+     // A subset (run()): only the INTERCONNECT arcs of the nets select_net accepts (by net name; an arc with no net
+     // is tested with "") and the IOPATH arcs / RAM checks of the cells select_cell accepts (by instance name) are
+     // computed and get a row; the other SDF lines are the template's, unchanged.  Empty: all (xray_delay.py).
