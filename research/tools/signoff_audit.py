@@ -15,7 +15,9 @@ The residual guards are 0 (GUARD_LO = GUARD_HI = 1, req_guard 0): the MIN / MAX 
 
 Three numbers per constraint and corner (coordinator 2026-12-23, audit Q17; audit decides which is the rule):
   (a) no CRPR: the worst-case direction on every arc, shared ones included;
-  (b) CRPR: a segment both legs share takes ONE value. Computed EXACTLY where the audit's own walks expose both
+  (b) CRPR: a segment both legs share takes ONE value -- since formal A113 Q-S2 only a shared arc that every path from
+      the launch to BOTH pins crosses (a bridge of both cones, inside one event; install_twin's bridge_credit), and
+      the in-net credit only past such a bridge; any other shared arc gets no credit (--no-bridge: the stage-B credit). Computed EXACTLY where the audit's own walks expose both
       measured paths: rule E (skew.py's divergence point X: the replayed predecessor chains of the two walks; credit =
       sum over the shared arcs of MAX - MIN), tighten.check() rows (rule A / B: both legs from one start, paths from a
       predecessor-tracking replay of the same walks), rule J (arb_fork's shared-route estimate c, taken at MIN on the
@@ -27,6 +29,12 @@ Three numbers per constraint and corner (coordinator 2026-12-23, audit Q17; audi
       cancels. The margin is concave in each value (a minimum of sums against a maximum of sums), so its worst case
       is at a vertex: the four runs {cells MIN, MAX} x {wires MIN, MAX}, no guards; (c) is the worst of the four.
 Rows the verdict marks superseded (corner_audit.SUPERSEDED) are reported, not gated.
+A113 Q-S1: the audits' DIRECT arc reads on a must-be-later term go through tighten.arc_later, which install_twin sets to
+the corner's MIN; rule C reads the RAM clock (must be earlier) from the longest walk. Formal A114 F1: rule C's (b) is,
+per start, X-relative where a node X dominates both pins (c_pair checks the three conditions), else the bridge credit.
+A114 F2: the join dip on A'j rows is research/tools/signoff_joindip.py on this tool's output (each corner's twin run
+carries corner_audit's aj_dip: every (launch, capture) pair's margin and its request walk's derivation). (c) is
+reported, not a sign-off (A113 Q-S2).
 
 Needs the prjxray SDF with all four values: cells/gls/fid/xray_delay.py writes FAST_MIN:SLOW_MIN:SLOW_MAX and, with
 the FAST_MAX patch, "/* FAST_MAX n */" after each arc (--xray names it if it is not ROUTE_DIR/pnr/soak_xray.sdf).
@@ -86,7 +94,7 @@ def ram_tco(sdf):
 
 
 # ------------------------------------------------------------------ the child: one audit run in a fresh process
-CR = {"E": {}, "check": [], "miss": 0, "twins": 0}
+CR = {"E": {}, "check": [], "C": {}, "miss": 0, "twins": 0}
 
 
 def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=None):
@@ -104,8 +112,14 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
         if m is None:
             CR["miss"] += 1
             return w
+        if w == m:              # already the MIN twin's (a twinned table handed to a direct read): not again
+            return m
         M = WMAX.get((s, d))
         return m if (M is None or M == w or M == 0) else int(round(w * m / M))
+
+    # formal A113 Q-S1: an arc the audits read DIRECTLY onto a must-be-LATER term (rules I / K / L's close, rule F's side
+    # tap, skew --steer-self, corner_audit A'j) goes through tighten.arc_later: the corner's MIN here, as the walks
+    T.arc_later = wmin
 
     def twin(obj, longest, incoming=False):
         if longest:
@@ -149,6 +163,13 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
         return o_wf(skew_, twin(walked_edges, longest), stops, twin(binc, longest, True), feed, launch, longest,
                     *a, **k)
     CA.walk_floor = wf
+    # formal A114 F2: A'j rows record their request walks' derivations (corner_audit.walk_derive, on the same MIN twin)
+    o_wd = CA.walk_derive
+
+    def wd(skew_, walked_edges, stops, binc, feed, *a, **k):
+        return o_wd(skew_, twin(walked_edges, False), stops, twin(binc, False, True), feed, *a, **k)
+    CA.walk_derive = wd
+    CA.DIP_CAPTURE = True
 
     def credit(path):       # [(level, node)...] of the shared prefix -> sum of MAX - MIN over its arcs
         c = 0
@@ -158,6 +179,67 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
 
     def tmin(path):
         return sum(WMIN.get((a, b), 0) for (_, a), (_, b) in zip(path, path[1:]))
+
+    # formal A113 Q-S2: (b)'s credit is exact only for a shared arc that EVERY path from the launch to BOTH pins crosses
+    # (a bridge of both cones), inside one event. The cheaper test formal allows: per credited row, each shared arc
+    # (u, v) is credited only if removing it disconnects the launch from each pin; the search does not expand through a
+    # storage node (another event) except those on the two measured paths; the credit stops at the first storage node
+    # after the launch. Any arc that fails: no credit for it. A pin not reached at all: no credit for the row.
+    GMAX = collections.defaultdict(list)
+    for (a_, b_) in WMAX:
+        GMAX[a_].append(b_)
+    STOPS = []
+
+    def stops_():
+        if not STOPS:
+            e_, _, _, _ = T.parse_sdf(pathlib.Path(max_sdf))
+            STOPS.append(set(T.storage_nodes(e_)))
+        return STOPS[0]
+
+    def reach(src, q, cut, allow):
+        st, seen, fr = stops_(), {src}, [src]
+        while fr:
+            nx = []
+            for u in fr:
+                if u != src and u in st and u not in allow:
+                    continue
+                for v in GMAX.get(u, ()):
+                    if (u, v) == cut or v in seen:
+                        continue
+                    if v == q:
+                        return True
+                    seen.add(v)
+                    nx.append(v)
+            fr = nx
+        return False
+
+    def bridge_credit(pre, pins, chains):
+        """-> (credit over the bridge arcs, bridge arcs, arcs, whole prefix bridged)"""
+        nodes = [n for _, n in pre]
+        allow = {n for ch in chains for _, n in ch}
+        if len(nodes) == 1:                     # the legs leave the launch pin itself: no arc to test (whole, vacuously;
+            return 0, 0, 0, True                # net_ok still tests the two sink arcs before any in-net credit)
+        if len(nodes) < 2 or not all(reach(nodes[0], q, None, allow) for q in pins):
+            return 0, 0, max(0, len(nodes) - 1), False
+        st, c, nb, whole = stops_(), 0, 0, True
+        for i, (a_, b_) in enumerate(zip(nodes, nodes[1:])):
+            if i > 0 and a_ in st:              # past a storage node: another event's arcs
+                whole = False
+                break
+            if not any(reach(nodes[0], q, (a_, b_), allow) for q in pins):
+                c += WMAX.get((a_, b_), 0) - WMIN.get((a_, b_), WMAX.get((a_, b_), 0))
+                nb += 1
+            else:
+                whole = False
+        return c, nb, len(nodes) - 1, whole
+
+    def net_ok(pre, x, nr, ns, pr_pin, ps_pin, chains):
+        """the in-net credit at X (signoff_netsplit): only when X's two sink arcs are bridges for their own pins"""
+        if x is None or nr is None or ns is None:
+            return False
+        allow = {n for ch in chains for _, n in ch}
+        s0 = pre[0][1]
+        return not reach(s0, pr_pin, (x, nr), allow) and not reach(s0, ps_pin, (x, ns), allow)
 
     # rule E: divergence() replays both walks' predecessor chains (path_to twice) and reads X's arrival (level_item)
     last = []
@@ -179,9 +261,15 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
                     break
                 n += 1
             if n and tuple(pr[n - 1]) == (k, pin):
-                CR["E"][(pr[0][1], pr[-1][1], ps[-1][1])] = (credit(pr[:n]), n, tmin(pr[:n]), pin,
-                                                             pr[n][1] if len(pr) > n else None,
-                                                             ps[n][1] if len(ps) > n else None)
+                nr_ = pr[n][1] if len(pr) > n else None
+                ns_ = ps[n][1] if len(ps) > n else None
+                try:
+                    bc = bridge_credit(pr[:n], (pr[-1][1], ps[-1][1]), (pr, ps))
+                    nok = bc[3] and net_ok(pr[:n], pin, nr_, ns_, pr[-1][1], ps[-1][1], (pr, ps))
+                except Exception:       # noqa: BLE001 -- no test, no credit
+                    bc, nok = (0, 0, n - 1, False), False
+                CR["E"][(pr[0][1], pr[-1][1], ps[-1][1])] = (credit(pr[:n]), n, tmin(pr[:n]), pin, nr_, ns_,
+                                                             bc[0], bc[1], bc[2], nok)
         return r
     skew.path_to, skew.level_item = pt, li
 
@@ -199,6 +287,8 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
             for pin in frontier:
                 t = best[pin]
                 for dst, d in edges.get(pin, ()):
+                    if dst == start:    # back round a loop to the launch (a storage start): not this event's path;
+                        continue        # recording it would make the predecessor chains miss the launch
                     if prefixes is not None:
                         i = T.pin_split(dst)[0]
                         if not any(i == p or i.startswith(p + ".") for p in prefixes):
@@ -236,14 +326,91 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
             c = credit(a[:n]) if n > 1 else 0
             x_, nr, ns = (a[n - 1][1] if n else None, a[n][1] if len(a) > n else None,
                           b[n][1] if len(b) > n else None)
+            bc = bridge_credit(a[:n], (early_pin, p), (a, b)) if n >= 1 else (0, 0, 0, False)
+            nok = bc[3] and net_ok(a[:n], x_, nr, ns, early_pin, p, (a, b))
         except Exception as e:      # noqa: BLE001 -- a replay that fails gives no credit (pessimistic)
-            c, n, x_, nr, ns = 0, -1, None, None, None
+            c, n, x_, nr, ns, bc, nok = 0, -1, None, None, None, (0, 0, 0, False), False
         cn = (net_credit or {}).get("%s|%s|%s" % (x_, nr, ns), 0)
-        CR["check"].append((s, early_pin, p, int(margin), c, n, x_, nr, ns, cn))
-        if apply_check_crpr and (c or cn):
-            return (margin + c + cn,) + tuple(res[1:])
+        CR["check"].append((s, early_pin, p, int(margin), c, n, x_, nr, ns, cn, bc[0], bc[1], bc[2], nok))
+        if apply_check_crpr:
+            cr = (bc[0] + (cn if nok else 0)) if BRIDGE else (c + cn)
+            if cr:
+                return (margin + cr,) + tuple(res[1:])
         return res
     T.check = check
+
+    # rule C: the ack's shortest walk and the clock's longest walk from one start s; replay both with predecessors and
+    # credit their shared prefix where it is a bridge of both cones (as check()); per row: [(s, d, credit, n bridges,
+    # n arcs, X-relative delta or None, n shared, why, X, fall, ack pin, clock pin)], (b) = min over s of d + (delta if X
+    # else credit)
+    def dominates(s, x, pins, timing):
+        """formal A114 F1 condition 1: every path from s to each pin passes x, in the ALL-arc graph (GMAX: every arc of
+        the MAX SDF, with the walks' own timing.edges, of which early_edges / fall_edges are subsets) expanding no
+        storage node but s (stops_() and timing.stops: the same census), as tighten.walk"""
+        st = stops_() | set(timing.stops)
+        for q in pins:
+            seen, fr = {s, x}, [s]
+            while fr:
+                nx = []
+                for u in fr:
+                    if u != s and u in st:
+                        continue
+                    for v in list(GMAX.get(u, ())) + [d_ for d_, _ in timing.edges.get(u, ())]:
+                        if v == q:
+                            return False
+                        if v not in seen:
+                            seen.add(v)
+                            nx.append(v)
+                fr = nx
+        return True
+
+    def c_pair(base, s, tail, clk, d, timing):
+        try:
+            be, pe = pwalk(twin(timing.early_edges, False), s, timing.stops, False, None)
+            bl, pl = pwalk(timing.edges, s, timing.stops, True, None)
+            why = "%s%s" % ("" if tail in be else "tail unreached ", "" if clk in bl else "clk unreached")
+            a, b = chain(pe, tail), chain(pl, clk)
+            n = 0
+            for x, y in zip(a, b):
+                if x != y:
+                    break
+                n += 1
+            bc = bridge_credit(a[:n], (tail, clk), (a, b)) if n > 1 else (0, 0, max(0, n - 1), False)
+        except Exception as ex_:       # noqa: BLE001 -- a replay that fails gives no credit (pessimistic)
+            a, b, n, bc, why = [], [], 0, (0, 0, -1, False), "replay failed: %s" % str(ex_)[:80]
+        # formal A114 F1 (Lean dominator_cancels): if a node X lies on every path from s to both pins, both legs see X's
+        # one transition and the row is X-relative: shortest_MIN(X -> tail) - longest_MAX(X -> clk), whatever brought
+        # X's transition (everything before X cancels). Its three conditions, each checked here (fail closed: no X ->
+        # the bridge credit): (1) X dominates both pins in the all-arc graph, no storage node expanded (dominates());
+        # (2) one transition of X reaches both pins: no storage node on the prefix after s, at X, or inside either
+        # leg from X (pwalk, as tighten.walk, expands none; checked on the replayed chains anyway); (3) per start,
+        # mixed with the bridge credit of other starts (main() takes the minimum over starts). X is the LAST node of
+        # the shared prefix that dominates (a later dominator cancels more); X = s gives d itself (no delta).
+        # Also recorded (NOT a gate; formal gave no conditions): the falling walk from X to the tail at MIN, for rule
+        # Ch's best + fall estimate.
+        dom, xn, fall = None, None, None
+        try:
+            st = stops_() | set(timing.stops)
+            if n > 1 and not any(m in st for _, m in a[1:n]):
+                for i in range(n - 1, 0, -1):
+                    x = a[i][1]
+                    if not dominates(s, x, (tail, clk), timing):
+                        continue
+                    ex, pex = pwalk(twin(timing.early_edges, False), x, timing.stops, False, None)
+                    lx, plx = pwalk(timing.edges, x, timing.stops, True, None)
+                    if tail not in ex or clk not in lx:
+                        break
+                    legs = chain(pex, tail)[1:-1] + chain(plx, clk)[1:-1]
+                    if chain(pex, tail)[0][1] != x or chain(plx, clk)[0][1] != x or any(m in st for _, m in legs):
+                        break
+                    dom, xn = int(ex[tail] - lx[clk]) - int(d), x
+                    fx = pwalk(twin(timing.fall_edges, False), x, timing.stops, False, None)[0]
+                    fall = int(fx[tail]) if tail in fx else None
+                    break
+        except Exception as ex_:       # noqa: BLE001 -- fail closed: no X-relative value
+            dom, xn, why = None, None, (why + " X-check failed: %s" % str(ex_)[:60]).strip()
+        CR["C"].setdefault(base, []).append((s, int(d), int(bc[0]), bc[1], bc[2], dom, n, why, xn, fall, tail, clk))
+    T.c_pair = c_pair
 
 
 def child(spec):
@@ -271,8 +438,8 @@ def child(spec):
     out = CA.worker(pathlib.Path(spec["sdf"]), wspec)
     r = {"cons": out["constraints"], "rc": [out.get("tighten_rc"), out.get("skew_rc"), out.get("arb_rc")],
          "arb_log": out.get("arb_log", ""),
-         "crpr_E": [[k[0], k[1], k[2], v[0], v[1], v[2], v[3], v[4], v[5]] for k, v in CR["E"].items()],
-         "crpr_check": CR["check"], "miss": CR["miss"], "twins": CR["twins"],
+         "crpr_E": [[k[0], k[1], k[2]] + list(v) for k, v in CR["E"].items()],
+         "crpr_check": CR["check"], "crpr_C": CR["C"], "miss": CR["miss"], "twins": CR["twins"], "aj_dip": out.get("aj_dip", {}),
          # without keep/gates.patch corner_audit has no SUPERSEDED / GATE_ONLY: the sets that patch defines
          "superseded": sorted(getattr(CA, "SUPERSEDED", {"D": 0, "a": 0, "j": 0})),
          "gate_rules": sorted(set(CA.SIZED_RULES) | set(getattr(CA, "GATE_ONLY", {"J", "Ch"})))}
@@ -303,12 +470,13 @@ def _code_id():
     import hashlib
     h = hashlib.md5()
     for f in (HERE / "corner_audit.py", VERIFY / "tighten.py", VERIFY / "skew.py", VERIFY / "arb_fork.py",
-              pathlib.Path(__file__).resolve()):
+              HERE / "station_row.py", pathlib.Path(__file__).resolve()):
         h.update(f.read_bytes())
     return h.hexdigest()[:16]
 
 
 CODE = _code_id()
+BRIDGE = True       # A113 Q-S2: (b) credits bridge arcs only (--no-bridge: the stage-B credit, for the comparison)
 REUSE = False       # --reuse-runs: a cached run is taken whatever code made it (the caller vouches for the audits)
 
 
@@ -344,9 +512,12 @@ def main():
                     help="take a cached run (DIR/<corner>/<run>/result.json, same spec) even if this file changed")
     ap.add_argument("--prjxray", default=os.path.join(os.environ.get("TC", os.path.expanduser(
         "~/dev2/lib/fpgatoolchain")), "openxc7-src", "prjxray"), help="prjxray's python package dir (net split)")
+    ap.add_argument("--no-bridge", action="store_true", help="(b) as in stage B: every shared arc of the two critical "
+                    "walks credited (A113 Q-S2: not sound; for the comparison only)")
     a = ap.parse_args()
-    global REUSE
+    global REUSE, BRIDGE
     REUSE = a.reuse_runs
+    BRIDGE = not a.no_bridge
     rd = a.route_dir.resolve()
     pnr = rd / "pnr" if (rd / "pnr").is_dir() else rd
     xsdf = a.xray or pnr / "soak_xray.sdf"
@@ -424,7 +595,7 @@ def main():
         for c in tw["crpr_check"]:
             chk[c[3]].append(c)
         sup, gate_rules = set(tw["superseded"]), set(tw["gate_rules"])
-        ecr = {(l, r_, s_): (c, n, t, x, nr, ns) for l, r_, s_, c, n, t, x, nr, ns in tw["crpr_E"]}
+        ecr = {tuple(e[:3]): tuple(e[3:]) + ((None,) * (13 - len(e))) for e in tw["crpr_E"]}
         arb_min, arb_max = arb_rows(res["min"]["arb_log"]), arb_rows(res["max"]["arb_log"])
         keys = sorted(set(tw["cons"]) | set().union(*(set(r["cons"]) for r in res.values())))
         rows = []
@@ -451,6 +622,12 @@ def main():
                             else "E: divergence not captured (credit 0)"
                     elif hit[2] != int(me.group(4)):
                         how = "E: tc %s != captured prefix %d (e-join / floor case; credit 0)" % (me.group(4), hit[2])
+                    elif BRIDGE and hit[6] is not None:      # A113 Q-S2: bridge arcs only, net split only past a bridge
+                        cn = ncr.get("%s|%s|%s" % (hit[3], hit[4], hit[5]), 0) if hit[9] else 0
+                        cred = hit[6] + cn
+                        how = "E: %d of %d shared arc(s) bridges (%d of %d ps) + net split %d ps%s" % (
+                            hit[7], hit[8], hit[6], hit[0], cn, "" if hit[9] else " (not a bridge: 0)")
+                        vb = va + cred
                     else:
                         cn = ncr.get("%s|%s|%s" % (hit[3], hit[4], hit[5]), 0)
                         cred, how = hit[0] + cn, "E: %d shared node(s) + net split %d ps, exact" % (hit[1], cn)
@@ -459,13 +636,57 @@ def main():
                 lab = k.split(" ", 1)[1].split(" #")[0]
                 m_ = [c for c in chk.get(va, []) if c[1].startswith(lab + ".") or c[2].startswith(lab + ".")
                       or c[1].startswith(lab + "/") or c[2].startswith(lab + "/")]
-                if len(m_) == 1:
+                if len(m_) == 1 and BRIDGE and len(m_[0]) > 10:
+                    c = m_[0]
+                    cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0) if c[13] else 0
+                    cred = c[10] + cn
+                    vb, how = va + cred, "check(): %d of %d shared arc(s) bridges (%d of %d ps) + net split %d ps" % (
+                        c[11], c[12], c[10], c[4], cn)
+                elif len(m_) == 1:
                     c = m_[0]
                     cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0)
                     cred = c[4] + cn
                     vb, how = va + cred, "check(): %d shared node(s) + net split %d ps, exact" % (c[5], cn)
                 else:
                     how = "check(): %d capture(s) match the row (credit 0)" % len(m_)
+            if rule in ("C", "Ch") and va is not None:
+                # A113 Q-S1: the clock leg now comes from the longest walk; before, both legs came from one shortest
+                # table, which cancelled the shared path (and read the clock at MIN under the twin). (b), per start:
+                # the X-relative value where a node X dominates both pins (formal A114 F1, c_pair's three conditions),
+                # else the shared prefix's bridge credit (A113 Q-S2); the row's best start re-taken. Ch = hx x C's best:
+                # 2x, or 1x on a fast-fall uco line (formal A114's side finding; tighten.py rule C prints which)
+                cs = tw.get("crpr_C", {}).get(k.split(" ", 1)[1].split(" #")[0])
+                hx = 1
+                if rule == "Ch":
+                    mx_ = re.search(r"\((\d) x the clock-to-out", tw["cons"][k].get("text", ""))
+                    hx = int(mx_.group(1)) if mx_ else None
+                if BRIDGE and cs and hx is not None:
+                    d0 = min(x[1] for x in cs)
+                    per = [(x[1] + (x[5] if len(x) > 8 and x[5] is not None else x[2]), x) for x in cs]
+                    vbest, sb = min(per, key=lambda y: (y[0], y[1][0]))
+                    cred = (vbest - d0) * hx
+                    vb = va + cred
+                    nx_ = sum(1 for _, x in per if len(x) > 8 and x[5] is not None)
+                    how = ("C: clock longest, ack shortest (A113); best start of %d: %s; X-relative on %d of %d "
+                           "start(s), bridge credit on the rest%s" % (
+                               len(cs), ("X-relative from %s (%+d ps)" % (str(sb[8]).replace(a.prefix, ""), sb[5]))
+                               if len(sb) > 8 and sb[5] is not None else
+                               ("%d of %d shared arc(s) bridges (%d ps)" % (sb[3], sb[4], sb[2])),
+                               nx_, len(cs), "; Ch = %dx" % hx if rule == "Ch" else ""))
+                    if rule == "Ch" and hx == 1:      # NOT the gate: best + the fall from X at MIN (formal's estimate)
+                        fl_ = [x[9] for _, x in per if len(x) > 9 and x[9] is not None]
+                        if len(fl_) == len(cs):
+                            how += "; best + X->ack fall %d ps (not the gate) -> %+d" % (min(fl_), vb + min(fl_))
+                elif rule == "Ch" and hx is None:     # a Ch row whose factor this code cannot read: no credit
+                    cred, vb = 0, va
+                    how = "Ch: the bound's factor is not in the row's text; (b) = (a), no credit"
+                else:
+                    cred, vb = 0, va
+                    how = "C: clock from the longest walk, ack from the shortest (A113); shared path not credited"
+            if rule == "S" and va is not None:      # rule S (station_row.py) reads rule C's best: C's credit, same line
+                import station_row
+                sc = station_row.station_credit(tw.get("crpr_C", {}), tw["cons"][k].get("parts") or [], BRIDGE)
+                cred, vb, how = (sc[1], sc[0], sc[2]) if sc else (0, va, "S: no rule C record for its line (credit 0)")
             vert = {n: (r["cons"][k]["margin"] if k in r["cons"] else None) for n, r in res.items()}
             vv = [v for v in vert.values() if v is not None]
             vc = min(vv) if vv else None

@@ -194,6 +194,23 @@ T_HOLD = {"ADDRARDADDR": 360, "DIADI": 667, "WEA": 197}
 # 10104 wrote X into every word the host filled (WEA 17 / 61 ps short).
 RAM_GUARD = int(__import__("os").environ.get("BD_RAM_GUARD_PS", "0") or 0)
 
+
+def arc_later(s, d, w):
+    """An arc read DIRECTLY (not through a walk) onto a must-be-LATER term: the close terms of rules I / K / L (the
+    enable arcs latch_enables folds, the latch's own LUT arc), skew.py's --steer-self floor, corner_audit.py's A'j join
+    credit and capture arc, rule F's side tap.  The identity here (one SDF: every output as before); the corner
+    sign-off (research/tools/signoff_audit.py install_twin) replaces it with the arc at the corner's MIN, as its walks
+    take every must-be-later leg (formal A113 Q-S1)."""
+    return w
+
+
+def c_pair(base, s, tail, clk, d, timing):
+    """Rule C saw start s with the ack at `tail` trailing the RAM clock `clk` by d ps (ack from the shortest table,
+    clock from the longest).  A no-op here; the corner sign-off (signoff_audit.py install_twin) records it for (b): the
+    X-relative margin where a node X dominates both pins (formal A114 F1), else a credit for the path the two legs
+    share where it is a bridge of both cones (formal A113 Q-S2 (b))."""
+    return None
+
 # What one bd_delay link costs, in ps.  MEASURED OFF THIS ROUTE, not assumed.
 #
 # The old value here was 56, taken from sim/bd_prims_sim.v's `BD_T_RISE -- and
@@ -764,8 +781,8 @@ def audit_fastfall(edges, back, chains, timing):
                     if i > 0 and sp == prev:            # the ripple
                         ripple_in.append(fall + (arc_of(sp, ip) or 0))
                         cand.append(ripple_in[-1] + arc)
-                    elif sp == src:                     # the side tap
-                        tap_in.append(arc_of(sp, ip) or 0)
+                    elif sp == src:                     # the side tap (subtracted below: must be LATER, A113)
+                        tap_in.append(arc_later(sp, ip, arc_of(sp, ip) or 0))
                         cand.append(tap_in[-1] + arc)
                     elif i == 0 and ip in late:         # the head's input
                         cand.append(late[ip] + arc)
@@ -1304,16 +1321,19 @@ def stage_delay_knob(up, ctl):
     return (m1.group(1) if m1 else link, base)
 
 
-def latch_enables(edges, ctl):
+def latch_enables(edges, ctl, later=False):
     """bd_latch input pins the state node drives directly, with the routed
     arc to each.  A controller is any state node that is not itself a latch
     and has some.  A bd_link_dc's b drives its latches through its own ult
     (one LUT6, no storage), and that path is folded in as b's enable arc;
-    a and ack_out also feed ult but are not controllers of this latch."""
+    a and ack_out also feed ult but are not controllers of this latch.
+    later=True: the arcs are a must-be-LATER term (a close), each read
+    through arc_later (A113 Q-S1)."""
     inst = pin_split(ctl)[0]
     if RE_BD_LATCH.search(inst):
         return []
-    out = [(dst, d) for dst, d in edges.get(ctl, ())
+    al = arc_later if later else (lambda s_, d_, w_: w_)
+    out = [(dst, al(ctl, dst, d)) for dst, d in edges.get(ctl, ())
            if not is_output(dst) and RE_BD_LATCH.search(pin_split(dst)[0])]
     link = dc_link_of(ctl)
     if link is not None:
@@ -1325,7 +1345,7 @@ def latch_enables(edges, ctl):
                 for dst, d3 in edges.get(lt_out, ()):
                     if not is_output(dst) and \
                             RE_BD_LATCH.search(pin_split(dst)[0]):
-                        out.append((dst, d1 + d2 + d3))
+                        out.append((dst, al(ctl, lt_in, d1) + al(lt_in, lt_out, d2) + al(lt_out, dst, d3)))
     return out
 
 
@@ -2254,7 +2274,7 @@ def main():
         return r
 
     for ctl in controllers:
-        enables = latch_enables(edges, ctl)
+        enables = latch_enables(edges, ctl, later=True)
         en_pins = {p for p, _ in enables}
         insts = {pin_split(p)[0] for p in en_pins}
         label = pin_split(ctl)[0]
@@ -2262,7 +2282,7 @@ def main():
         if not d_pins:
             continue
         # The bit that closes first: its enable arc plus its own LUT arc.
-        t_close_rel = min(d + min((a for _, a in edges.get(p, ())), default=0)
+        t_close_rel = min(d + min((arc_later(p, q, a) for q, a in edges.get(p, ())), default=0)
                           for p, d in enables)
         # The upstream stages: controllers whose rise requests this one and
         # whose own latches feed its data.  Data crosses one storage node on
@@ -2433,9 +2453,9 @@ def main():
             continue
         lat_pins = [p for p, _ in enables]
         # closing: b -> ult -> the nearest bit, plus that bit's own arc
-        t_close = t_ld + t_b + min(d + min((a for _, a in edges.get(p, ())),
-                                           default=0)
-                                   for p, d in enables)
+        t_close = t_ld + t_b + min(d_l + min((arc_later(p, q, a) for q, a in edges.get(p, ())),
+                                             default=0)
+                                   for p, d_l in latch_enables(edges, ctl, later=True))
         # following: lt -> the farthest bit, plus its arc and its feedback
         # wire, so Q holds D
         l_lt = timing.late(lt, link)
@@ -2516,9 +2536,9 @@ def main():
             problems += 1
             continue
         worst = None
-        for p, d in enables:
+        for p, d in latch_enables(edges, ctl, later=True):
             inst = pin_split(p)[0]
-            t_close = t_req + d + min((a for _, a in edges.get(p, ())),
+            t_close = t_req + d + min((arc_later(p, q, a) for q, a in edges.get(p, ())),
                                       default=0)
             for dp in d_pins:
                 if pin_split(dp)[0] != inst:
@@ -2627,6 +2647,8 @@ def main():
     print("C. clock-to-out: the acknowledge must trail the read data")
     print("-" * 78)
     co = [b for b in chains if b.endswith(".uco")]
+    ff_bases = {m_.group("base") for _s, d_ in fastfall_side_arcs(edges)     # the FASTFALL lines (Ch below, A114)
+                for m_ in [RE_LINK.match(pin_split(d_)[0])] if m_} if co else set()
     if not co:
         print("  no clock-to-out line in this design")
     for base in co:
@@ -2668,8 +2690,12 @@ def main():
         best = None
         for s in srcs:
             e = timing.early(s)
-            if tail in e and f"{ram}/CLKARDCLK" in e:
-                d = e[tail] - e[f"{ram}/CLKARDCLK"]
+            # the clock is the must-be-EARLIER leg (DO = clock + T_CO): its LATEST arrival (formal A113 Q-S1; it was
+            # read from the same shortest table as the ack, which the corner sign-off's MIN twin made optimistic)
+            l_ = timing.late(s)
+            if tail in e and f"{ram}/CLKARDCLK" in l_:
+                d = e[tail] - l_[f"{ram}/CLKARDCLK"]
+                c_pair(base, s, tail, f"{ram}/CLKARDCLK", d, timing)
                 if best is None or d < best:
                     best = d
         if best is None:
@@ -2704,13 +2730,28 @@ def main():
         # every route measured so far, and tb/tb_bdc_mem.v checks the real
         # value (2632 ps against 360) rather than the bound.  It is here so
         # that anyone who shortens DCO sees what else they are shortening.
-        hold_lb = 2 * best
+        #
+        # A FASTFALL uco line (any link with a fast-fall side tap; formal
+        # A114's side finding, gather_s4: 11 of 12 links) breaks the second
+        # `chain`: its ack does not FALL through the line, it falls on the
+        # side taps (0.56-0.70 ns against a 6.5-8.3 ns rise), so the ack's
+        # fall after the request's is no longer bounded by `best`.  What is
+        # left without a fall path: the address changes after the ack falls,
+        # the ack falls after it rose, and it rose at least `best` after the
+        # clock -- so 1x `best`.  (best + the fast-fall path at MIN + the
+        # address arc is formal's estimate of the true bound; its conditions
+        # are not stated, so it is not used here.)
+        ff_line = base in ff_bases
+        hold_x = 1 if ff_line else 2
+        hold_lb = hold_x * best
         worst_hold = max(T_HOLD.values())
         hstate = "ok" if hold_lb >= worst_hold else "TOO SHORT"
         if hold_lb < worst_hold:
             problems += 1
-        print(f"  {'':<{len(base)}}  hold is bounded below by 2x that: "
-              f"{hold_lb} ps vs {worst_hold} ps needed  {hstate}")
+        print(f"  {'':<{len(base)}}  hold is bounded below by {hold_x}x that: "
+              f"{hold_lb} ps vs {worst_hold} ps needed  {hstate}"
+              + ("  (a fast-fall line: its ack falls on the side taps, not through the line; formal A114)"
+                 if ff_line else ""))
 
     # -------------------------------------------------- D: the select boundary
     print()

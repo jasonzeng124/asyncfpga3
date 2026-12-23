@@ -645,8 +645,9 @@ def self_request_floor(c_early, c_early_pred, c_late, J, X, binc, feed, stops,
             if n in stops and not (n in joins_ok and n != J):
                 ok = False
                 break
-        if ok and (best is None or r[0] + arc > best[0]):
-            best = (r[0] + arc, ip, r[1], chain)
+        arc_l = T.arc_later(ip, J, arc)     # a direct read on the floor (must be LATER): MIN under the sign-off, A113
+        if ok and (best is None or r[0] + arc_l > best[0]):
+            best = (r[0] + arc_l, ip, r[1], chain)
     if best is None:
         return None
     return best[0] - lx[0], lx[0], best[1], best[2], best[3]
@@ -918,7 +919,7 @@ def main():
         J = next(iter(drv))
         if J not in ctree_nodes:
             return None
-        wj = [w for d, w in early_edges.get(J, ()) if d == rp]
+        wj = [T.arc_later(J, d, w) for d, w in early_edges.get(J, ()) if d == rp]   # on the request: MIN (A113)
         if _NOTE is not None:
             _NOTE((J,))
         sd = srcs_of.get(sp, set())

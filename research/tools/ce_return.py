@@ -58,6 +58,21 @@ from pathlib import Path
 RE_INST = re.compile(r"\(INSTANCE\s+(\S*?)\)")
 RE_IO = re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+\((\d+):(\d+):(\d+)\)")
 RE_IC = re.compile(r"\(INTERCONNECT\s+(\S+)\s+(\S+)\s+\((\d+):(\d+):(\d+)\)")
+RE_FMAX = re.compile(r"/\* FAST_MAX (-?\d+) \*/")
+# an arc's four values as parse_sdf keeps them: (FAST_MIN, SLOW_MAX, FAST_MAX, SLOW_MIN) -- the first two where they
+# always were.  A corner -> (index of the RETURN's arcs, index of the LOOP's arcs).  fast_min / slow_max: today's gate,
+# both legs at one column (ceret_gate.py guards them 0.772 / 1.155).  fast / slow: the corner sign-off (formal A113
+# Q-S4): the return (must be LATER) at the corner's MIN, the loop (must be EARLIER) at its MAX, no guard.
+CORNER_IDX = {"fast_min": (0, 0), "slow_max": (1, 1), "fast": (0, 2), "slow": (3, 1)}
+
+
+def four(m, ln, g):
+    """(FAST_MIN, SLOW_MAX, FAST_MAX, SLOW_MIN) of an arc line; FAST_MAX from xray_delay.py's comment, or the one value
+    of an arc kept at nextpnr's number (v:v:v), else SLOW_MAX (the longer, when the SDF does not say)"""
+    fmin, smin, smax = int(m.group(g)), int(m.group(g + 1)), int(m.group(g + 2))
+    mf = RE_FMAX.search(ln)
+    fmax = int(mf.group(1)) if mf else (fmin if fmin == smin == smax else smax)
+    return (fmin, smax, fmax, smin)
 RE_CT = re.compile(r'\(CELLTYPE\s+"(\S+)"\)')
 CUT_TYPES = {"BUFGCTRL", "BSCAN", "SLICE_FFX"}
 INF = float("inf")
@@ -68,12 +83,13 @@ def un(s):
 
 
 def parse_sdf(path):
-    """-> ic {dst: (src, (fmin, smax))}, io {cell: {(i, o): (fmin, smax)}}, ctype {cell: type}"""
+    """-> ic {dst: (src, (fmin, smax, fmax, smin))}, io {cell: {(i, o): (fmin, smax, fmax, smin)}}, ctype {cell: type}
+    (all four values: formal A113 Q-S4; the first two where they always were)"""
     ic, io, ctype, inst, ct = {}, defaultdict(dict), {}, None, None
     for ln in open(path):
         m = RE_IC.search(ln)
         if m:
-            ic[un(m.group(2))] = (un(m.group(1)), (int(m.group(3)), int(m.group(5))))
+            ic[un(m.group(2))] = (un(m.group(1)), four(m, ln, 3))
             continue
         m = RE_CT.search(ln)
         if m:
@@ -83,7 +99,7 @@ def parse_sdf(path):
             inst = un(m.group(1)); ctype[inst] = ct; continue
         m = RE_IO.search(ln)
         if m and inst is not None:
-            io[inst][(m.group(1), m.group(2))] = (int(m.group(3)), int(m.group(5)))
+            io[inst][(m.group(1), m.group(2))] = four(m, ln, 3)
     return ic, io, ctype
 
 
@@ -270,7 +286,7 @@ def dead_lut_arcs(cells):
 
 
 def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_async=None):
-    ci = 0 if corner == "fast_min" else 1
+    ci = CORNER_IDX[corner]                       # (return's index, loop's index)
     top = json.loads(Path(routed_json).read_text())["modules"]["top"]
     cells = top["cells"]
     ic, io, ctype = parse_sdf(sdf)
@@ -320,7 +336,7 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
                     extra[a].append((t, lab))
     adj = defaultdict(list)
     for dst, (src, d) in ic.items():
-        adj[src].append((dst, d[ci], None))
+        adj[src].append((dst, d[ci[0]], None))
     dead = dead_lut_arcs(cells)
     n_dead = 0
     for cell, arcs in io.items():
@@ -334,7 +350,7 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
                 continue
             if cell + "/" + o in blocked:
                 continue
-            adj[cell + "/" + i].append((cell + "/" + o, d[ci], None))
+            adj[cell + "/" + i].append((cell + "/" + o, d[ci[0]], None))
     for a, lst in extra.items():
         for t, lab in lst:
             adj[a].append((t, 0, lab))
@@ -403,27 +419,29 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
 
 
 def analyse(adj, io, ic, ci, r, dut_prefix, cap, times=False):
+    if isinstance(ci, int):                       # one column for both legs (a caller of the two-value era)
+        ci = (ci, ci)
     cn, out = r["name"], r.get("out", "O6")
     o = cn + "/" + out
     fbp = cn + "/" + r["fb"]
-    arc = lambda p: io[cn][(p, out)][ci]
+    arc = lambda p: io[cn][(p, out)][ci[0]]          # a return's last arc (must be LATER: the corner's MIN)
     if fbp not in ic or (r["fb"], out) not in io.get(cn, {}):
         return None
-    loop = arc(r["fb"]) + ic[fbp][1][ci]
+    loop = io[cn][(r["fb"], out)][ci[1]] + ic[fbp][1][ci[1]]     # the cell's own loop (must be EARLIER: MAX)
     targets = {cn + "/" + p: p for p in r["data"] if (p, out) in io.get(cn, {})}
     srcs = [o] + ([r["twin"] + "/O6"] if r.get("twin") else [])
     # bd_c2n_split: the twin's O6 (q, every reader) switches before this O5 (h, the hold loop) -- its IOPATHs are faster.
     # Time everything from q's switch: the hold loop ends LAG later than measured from O5, and a return leaving through
     # O5 starts LAG late.  LAG = the largest O5 - O6 IOPATH over the shared data pins (>= 0), as tighten.py's fold.  Before
     # (2026-12-11, audit T260 OVERSTATED): both started at 0, which read the loop up to ~6 ps short at FAST_MIN.
-    lag = 0
+    lag, lag_r = 0, 0
     if r.get("twin"):
         tio = io.get(r["twin"], {})
-        lag = max([io[cn][(p, out)][ci] - tio[(p, "O6")][ci] for p in r["data"]
-                   if (p, out) in io.get(cn, {}) and (p, "O6") in tio] + [0])
+        lag, lag_r = (max([io[cn][(p, out)][k] - tio[(p, "O6")][k] for p in r["data"]
+                           if (p, out) in io.get(cn, {}) and (p, "O6") in tio] + [0]) for k in (ci[1], ci[0]))
     loop += lag
     limit = loop + cap
-    start = {x: (lag if x == o else 0) for x in srcs}
+    start = {x: (lag_r if x == o else 0) for x in srcs}
     dist, pred, port = dict(start), {}, {}
     pq, left = [(start[x], x) for x in srcs], set(targets)
     while pq and left:
@@ -480,17 +498,19 @@ def q_half(io, ci, r, loop, rows):
     at its pin, timed from q's switch as analyse() does), return_q = arrival(p) + IOPATH(p -> O6).  (2026-12-11, audit
     T261 Q4: read from the hold half only, two shipped v27 routes sat at +4 / +2 guarded while their q half read -1 / -3.)
     Returns (r_q, loop_q, rows_q) or None (no twin, or an arc missing)."""
+    if isinstance(ci, int):
+        ci = (ci, ci)
     tw, cn, out = r.get("twin"), r["name"], r.get("out", "O6")
     tio = io.get(tw, {}) if tw else {}
     if not tw or (r["fb"], "O6") not in tio or (r["fb"], out) not in io.get(cn, {}):
         return None
-    qloop = loop - io[cn][(r["fb"], out)][ci] + tio[(r["fb"], "O6")][ci]
+    qloop = loop - io[cn][(r["fb"], out)][ci[1]] + tio[(r["fb"], "O6")][ci[1]]
     qrows = []
     for x in rows:
         y = dict(x)
         if x["ret"] is not None:
             if (x["pin"], "O6") in tio:
-                y["ret"] = x["arr"] + tio[(x["pin"], "O6")][ci]
+                y["ret"] = x["arr"] + tio[(x["pin"], "O6")][ci[0]]
                 y["margin"] = y["ret"] - qloop
             else:
                 y["ret"] = None
@@ -576,7 +596,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("routed_json")
     ap.add_argument("sdf")
-    ap.add_argument("--corner", choices=["fast_min", "slow_max"], default="fast_min")
+    ap.add_argument("--corner", choices=sorted(CORNER_IDX), default="fast_min",
+                    help="fast_min / slow_max: both legs at one column (today); fast / slow: return at the corner's "
+                         "MIN, loop at its MAX (the sign-off; needs xray_delay.py's FAST_MAX comments for fast)")
     ap.add_argument("--tsv")
     ap.add_argument("--cap", type=int, default=5000, help="search returns up to loop+CAP ps (default 5000)")
     ap.add_argument("--dut-prefix", default=None)

@@ -184,10 +184,14 @@ RE_LINK_C = re.compile(r"\.ctl\.u\.u/O6$")     # a bd_link (Muller) controller's
 # byte for byte (research/tools/auto/ca_fast_e2e.sh).  Unset, nothing changes.  Ignored with --cut / --drop-inst /
 # --osc (those runs change the graph itself).
 FAST = os.environ.get("CA_FAST", "") == "1"
+# formal A114 F2: the corner sign-off (research/tools/signoff_audit.py install_twin) sets this; rule_a_joined then records,
+# per A'j row, each (launch, capture) pair's margin and the derivation of its request walk (walk_derive), and
+# research/tools/signoff_joindip.py runs A114's dip recursion over the two corners' records.  False: nothing recorded.
+DIP_CAPTURE = False
 _ORIG = {}                     # the functions worker() wraps, as first imported (CA_FAST: as ca_fast wrapped them)
 BASE_ARB = []                  # CA_FAST: the base run's (arb_rc, arb_log); rule J reads no scaled arc
 NOMINAL = {"E": None}          # rule E: the request leg is guarded at GUARD_LO; set from args
-SIZED_RULES = set("AEFHIKLBC")  # D is a screen; J has no delay line
+SIZED_RULES = set("AEFHIKLBCS")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C + one stage)
 # THE VERDICT (PROGRAM 2026-12-22 23:16 item 4: "CLEAN can mean a check did not run"; research/data/signoff/README.md).
 # A route is CLEAN iff negative_sized.tsv has no row.  Beside the sized rows (SIZED_RULES below --slack) it gets these,
 # each with fix "unfixable" (no delay line is padded for them; they gate):
@@ -195,7 +199,8 @@ SIZED_RULES = set("AEFHIKLBC")  # D is a screen; J has no delay line
 #       raising).  Exit 1 is decided by the rows: tighten exits 1 on D rows, on its own A rows and on F / L / K gaps;
 #       skew on an E row whose guarded margin is in (-1, 1) ("VIOLATED +0"); arb_fork on a J row <= 0.
 #   J   a rule J row below --slack (an arbiter's A0 fall), or an arbiter rule J could not resolve ("NOT RESOLVED").
-#   Ch  rule C's hold bound (2 x the clock-to-out line vs the RAM's hold), below --slack: a row, no longer prose.
+#   Ch  rule C's hold bound (2 x the clock-to-out line, 1 x on a fast-fall line: formal A114; vs the RAM's hold), below
+#       --slack: a row, no longer prose.
 #   U   a row below --slack whose rule is in none of SIZED_RULES, GATE_ONLY, SUPERSEDED (fail closed: a rule letter
 #       this file does not know gates until it is placed).
 #   G   a gap an audit reports ("not audited", "not checked", "cannot pair", "no path", "no common source", "NOT
@@ -486,11 +491,19 @@ def worker(sdf, spec):
             for parent, d in jr.items():
                 sized = d.pop("sized")
                 caps = d.pop("caps", [])
+                dip = d.pop("dip", None)                   # formal A114 F2's dip record (research/tools/signoff_joindip.py)
+                if dip is not None:
+                    out.setdefault("aj_dip", {})[parent] = dip
                 if sized:                                  # the verdict's gap triage (gap_triage)
                     out.setdefault("aj_caps", {})[parent] = caps
                 out["constraints"]["A'j %s" % parent] = d
                 if sized:
                     out["constraints"]["A' %s" % parent]["rule"] = "a"   # reported; A'j is what is sized on
+    # rule S (research/tools/station_row.py): a load's result from the RAM clock edge to the latch that captures it, rule
+    # C continued one stage; every run (sized: the sensitivity runs attribute its line); the gap triage reads s_status
+    import station_row
+    s_cons, out["s_status"] = station_row.rows(T, sdf, out["tighten_log"], spec.get("prefix") or "")
+    out["constraints"].update(s_cons)
     if spec.get("chains"):
         out["chains"] = chain_geometry(T, sdf)
         out["gaps"] = gap_triage(T, sdf, out, spec.get("prefix") or "bridge_i.udut.")   # the base run: the verdict
@@ -683,15 +696,21 @@ def gap_triage(T, sdf, out, prefix):
                     ix = rule_i_cross(T, X["timing"], edges, stops, ctl, d_pins, ks["kernel"], lat_ctl)
                 st_ = sorted(st for st in ks["kernel"] if ".ucap." in T.pin_split(st)[0]
                              or ".udone" in T.pin_split(st)[0])
+                srow = (out.get("s_status") or {}).get(label)
+                if kind != "H-nodata" and st_ and srow and srow[0] == "S":
+                    add(kind, sec, label, ln, "COVERED", "by %s (rule S, sized): the station's data from its RAM clock "
+                        "edge against this latch's close (research/tools/station_row.py)" % srow[1])
+                    continue
                 if kind != "H-nodata" and st_ and (ix is None or ix[0] < 0):
                     # data from a load station (its capture latch, or the RAM output its done selects): the crossing
                     # bound is not causal through the station (each node "fires when reached", but the station's
                     # response waits for its clock-to-out line, rule C), so it is not a measurement either way
-                    add("I-capture", sec, label, ln, "GATE", "data from a load station (%s): not measured; %s; needs "
-                        "a station-aware row (research/data/signoff/README.md)" % (", ".join(st_[:2]),
+                    add("I-capture", sec, label, ln, "GATE", "data from a load station (%s): not measured; %s; rule S "
+                        "did not pair: %s" % (", ".join(st_[:2]),
                         "the crossing bound (rule_i_cross, not causal through the station) gives close >= %d ps vs "
                         "data <= %d ps from %s" % (ix[2], ix[3], ix[4]) if ix is not None else
-                        "no crossing bound either (rule_i_cross found no timed upstream stage)"))
+                        "no crossing bound either (rule_i_cross found no timed upstream stage)",
+                        srow[1] if srow else "no rule S status for this controller"))
                     continue
                 if ix is not None:
                     m_, g_, tc_, td_, up_ = ix
@@ -1020,6 +1039,94 @@ def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes
     return out, pred_out
 
 
+_REV = {}
+
+
+def walk_derive(skew, walked_edges, stops, binc, feed, launch, and_nodes, levels, preds, floor=None, req_only=None,
+                targets=()):
+    """formal A114 F2: how a SHORTEST walk_floor walk made each arrival it holds, for the dip recursion over the two
+    corners (research/tools/signoff_joindip.py).  `levels` / `preds` are that walk's own output, made with these same
+    arguments (the sign-off twin hands both functions the same MIN-twinned graph).  Restricted to the backward cone of
+    `targets` (pins, each at the first level that holds it, as rule_a_joined's at()).  -> {"n": nodes, "t": {target:
+    index}}: nodes in topological order, each [level, pin, kind, arrival, [[input node index, the input's arrival
+    through its arc], ...]]; kind "s" the launch (level 0), "m" a first arrival (a minimum over its in-edges: a pin
+    inside a level, or a storage node other than an AND seeded from the level before), "j" a join (an AND node in
+    `and_nodes` seeded with its LATEST input reached at the level before, and the sibling credit `floor` as one more
+    input), "f" that credit (level -1, the AND node's pin; a leaf).  Raises ValueError when an arrival is not the
+    minimum / maximum of its inputs as re-read here (the caller then records no derivation: the gate fails closed)."""
+    floor = floor or {}
+    req_only = req_only or {}
+    rv = _REV.get(id(walked_edges))
+    if rv is None or rv[0] is not walked_edges:
+        rev = collections.defaultdict(list)
+        for s_, lst in walked_edges.items():
+            for d_, w_ in lst:
+                rev[d_].append((s_, w_))
+        _REV.clear()
+        _REV[id(walked_edges)] = rv = (walked_edges, rev)
+    rev = rv[1]
+
+    def seeded(lvl, pin):
+        if lvl == 0:
+            return pin == launch
+        pr = preds[lvl].get(pin)
+        return pr is not None and pr[0] == lvl - 1
+
+    def ins(lvl, pin):              # -> (kind, [((lvl', pin'), arrival through the arc)]) as walk_floor made the pin
+        tab = levels[lvl]
+        if lvl == 0 and pin == launch:
+            return "s", []
+        if seeded(lvl, pin):
+            prev = levels[lvl - 1]
+            if pin in and_nodes:
+                r = [((lvl - 1, ip), prev[ip] + arc) for ip, arc in binc.get(pin, ())
+                     if (pin, ip) not in feed and ip in prev]
+                if pin in floor:
+                    r.append(((-1, pin), floor[pin]))
+                return "j", r
+            return "m", [((lvl - 1, ip), prev[ip] + arc) for ip, arc in binc.get(pin, ())
+                         if (pin, ip) not in feed and ip in prev and (pin not in req_only or ip == req_only[pin])]
+        return "m", [((lvl, pn), tab[pn] + w) for pn, w in rev.get(pin, ())
+                     if pn in tab and (pn, pin) not in feed and (pn not in stops or seeded(lvl, pn))]
+
+    def first(pin):
+        for k, tab in enumerate(levels):
+            if pin in tab:
+                return k
+        return None
+
+    nodes, index, tix = [], {}, {}
+    for tg in targets:
+        k = first(tg)
+        if k is None:
+            continue
+        stack = [((k, tg), False)]
+        while stack:                # iterative post-order DFS: a node is emitted after all its inputs
+            key, done = stack.pop()
+            if key in index:
+                continue
+            lvl, pin = key
+            if lvl < 0:
+                index[key] = len(nodes)
+                nodes.append([-1, pin, "f", floor[pin], []])
+                continue
+            kind, r = ins(lvl, pin)
+            if not done:
+                stack.append((key, True))
+                stack.extend((q, False) for q, _ in r if q not in index)
+                continue
+            a = levels[lvl][pin]
+            if kind != "s":
+                v = [x for _, x in r]
+                if not v or (max(v) if kind == "j" else min(v)) != a:
+                    raise ValueError("walk_derive: %s at level %d is %s, its inputs give %s (%s)" % (
+                        pin, lvl, a, (max(v) if kind == "j" else min(v)) if v else None, kind))
+            index[key] = len(nodes)
+            nodes.append([lvl, pin, kind, a, [[index[q], x] for q, x in r]])
+        tix[tg] = index[(k, tg)]
+    return {"n": nodes, "t": tix}
+
+
 def rule_a_joined(T, skew, sdf, aprime):
     """CA_JOINAWARE=1: rule A' moved from the operator's own request to its data's CAPTURES (the comment at the top of
     this file; the argument in research/data/sizerule/joinaware.md).  `aprime`: the cells with an A' row.
@@ -1081,6 +1188,16 @@ def rule_a_joined(T, skew, sdf, aprime):
     def stops_on(p):
         return " > ".join(short(n) for n in p if n in stops) or "-"
 
+    dfail = []
+
+    def derive(launch, walk, fl, ro, targets):        # formal A114 F2 (DIP_CAPTURE): the walk's derivation, or None
+        try:                                          # (a failed re-read: the row's dip gate fails closed)
+            return walk_derive(skew, early_edges, stops, binc, feed, launch, and_nodes, walk[0], walk[1], fl,
+                               req_pin if ro else None, targets)
+        except ValueError as ex_:
+            dfail.append(str(ex_)[:200])
+            return None
+
     def c_inputs(node):                               # a link C node (bd_c2n: I0 req_in, I1 c_next): physical pins
         inst = T.pin_split(node)[0]
         ports = T.orig_ports(jcells[inst]) if inst in jcells else {}
@@ -1095,6 +1212,11 @@ def rule_a_joined(T, skew, sdf, aprime):
     def out_arc(pin, worst):                          # a latch pin's cell arc to its own output
         ws = [w for d, w in edges.get(pin, ()) if T.is_output(d) and T.pin_split(d)[0] == T.pin_split(pin)[0]]
         return (max(ws) if worst else min(ws)) if ws else 0
+
+    def out_arc_later(pin):                           # the same, on a must-be-LATER term (tighten.arc_later)
+        ws = [T.arc_later(pin, d, w) for d, w in edges.get(pin, ())
+              if T.is_output(d) and T.pin_split(d)[0] == T.pin_split(pin)[0]]
+        return min(ws) if ws else 0
 
     def site(parent, head, tail, links):              # one operator's A'j row (or its "j" row)
         own = set(links)
@@ -1165,6 +1287,8 @@ def rule_a_joined(T, skew, sdf, aprime):
         J = rs[0] if len(rs) == 1 and rs[0] in and_nodes else None
         worst, notes = None, []
         meas = set()                                  # the verdict's gap triage: latches this row measured as captures
+        dip = {"pairs": [], "S": {}} if DIP_CAPTURE else None     # formal A114 F2: per (launch, capture) pair
+        del dfail[:]
         for S in srcs:
             lo, _ = wk(S, True)
             dat = {p: r for p in caps for r in [at(lo, p, 3)] if r}
@@ -1172,6 +1296,7 @@ def rule_a_joined(T, skew, sdf, aprime):
                 continue
             # the join credit: J's inputs this launch does not reach, at their earliest arrival relative to S
             floor, ctext, l_cred = {}, "", 0
+            cred_ips = []                             # A114 F2 (DIP_CAPTURE): [ip, arc, [[L0, cand, derivation]], ok]
             if J is not None:
                 rq, ck = c_inputs(S)
                 anc = hs_sources(rq) if rq else []
@@ -1198,28 +1323,36 @@ def rule_a_joined(T, skew, sdf, aprime):
                             ok = False
                             break
                         cands.append((ri[0] - rS[0], L0, ri[1], " > ".join(short(n) for n in ps), rS[0]))
+                    if dip is not None:
+                        cred_ips.append([ip, T.arc_later(ip, J, arc), [[q[1], q[0], derive(
+                            q[1], wk(q[1], False, None, q[1] in anc), None, q[1] in anc, [ip])] for q in cands]
+                            if ok else [], bool(ok and cands)])
                     if ok and cands:
                         c = min(cands)
-                        if c[0] + arc > floor.get(J, -math.inf):
-                            floor[J] = c[0] + arc
+                        arc_l = T.arc_later(ip, J, arc)       # a direct read on the credit (must be LATER), A113
+                        if c[0] + arc_l > floor.get(J, -math.inf):
+                            floor[J] = c[0] + arc_l
                             l_cred = c[4]
                             sib = sorted(short(q) for q in srcs_of.get(ip, ()))
                             ctext = "join %s: sibling from %s credited %+d ps (worst of %d launches: %s > %s)" % (
                                 short(J), ",".join(sib[:2]), c[0], len(cands), short(c[1]), c[3])
             ea, eap = wk(S, False)
             ef, efp = wk(S, False, floor) if floor else (ea, eap)
+            tg = set()                                # A114 F2: the capture events reached (both tables)
             for p, (t_d, k_d) in sorted(dat.items()):
                 evs, kind, label = caps[p]
                 a_d = out_arc(p, True) if kind == "latch" else 0     # data compared at the latch output (D -> Q)
                 res = {}
+                evd = {"cred": [], "own": []}         # A114 F2: [event, its arc] per table (the capture: their minimum)
                 for tag, tabs, preds in (("cred", ef, efp), ("own", ea, eap)):
                     best = None
                     for e in evs:                                    # the enable (EN -> Q) / the gate's request
                         r = at(tabs, e)
                         if r is not None:
-                            a_e = out_arc(e, False) if kind == "latch" else 0
+                            a_e = out_arc_later(e) if kind == "latch" else 0   # EN -> Q on the capture: MIN (A113)
                             if kind == "clocked":            # CA_BENCHCAP: the bench samples >= this after entry
                                 a_e = BENCHCAP_PS
+                            evd[tag].append([e, a_e])
                             if best is None or r[0] + a_e < best[0]:
                                 best = (r[0] + a_e, r[1], e)
                     pe = path(preds, best[1], best[2]) if best else []
@@ -1241,9 +1374,16 @@ def rule_a_joined(T, skew, sdf, aprime):
                 g = T.req_guard(None, t_d + a_d + t_e + 2 * l_cred) if t_e > t_o else g_o
                 m = t_e - (t_d + a_d) - g
                 m_own = t_o - (t_d + a_d) - g_o
+                if dip is not None:                   # the data leg is a longest walk: no dip (A114 chord_longest)
+                    dip["pairs"].append([S, p, int(m), int(m_own), t_d + a_d, t_e, t_o, evd["cred"], evd["own"]])
+                    tg.update(e_ for e_, _ in evd["cred"] + evd["own"])
                 if worst is None or m < worst[0]:
                     worst = [m, g, S, p, t_d + a_d, k_d, e, t_e, k_e, kind, label,
                              stops_on(path(wk(S, True)[1], k_d, p)), stops_on(pe), ctext, m_own]
+            if dip is not None and tg:                # the request walks' derivations, with and without the credit
+                own_d = derive(S, (ea, eap), None, False, sorted(tg))
+                dip["S"][S] = {"floor": {k_: v for k_, v in floor.items()}, "ips": cred_ips,
+                               "own": own_d, "cred": derive(S, (ef, efp), floor, False, sorted(tg)) if floor else own_d}
         def btext():                                  # CA_BENCHCAP: what it reclassified here (unset: nothing)
             if not (bench["clocked"] or bench["ownjoin"]):
                 return ""
@@ -1257,7 +1397,9 @@ def rule_a_joined(T, skew, sdf, aprime):
             return {"rule": "j", "margin": aprime[parent], "knob": None, "sized": False,
                     "text": "%s joined: not applied, keeps A': %s%s" % (parent, why, btext())}
         m, g, S, p, t_d, k_d, e, t_e, k_e, kind, label, dpath, cpath, ctext, m_own = worst
-        return {"rule": "A", "margin": int(m), "sized": True, "caps": sorted(meas),
+        if dip is not None:
+            dip["fail"] = dfail[:5]
+        return {"rule": "A", "margin": int(m), "sized": True, "caps": sorted(meas), "dip": dip,
                 "knob": parent if (not ctext or m_own == m) else None,
                 "text": "%s %d links joined: %d capture(s); worst %s %s  launch %s: data %d (%dx: %s) at %s  "
                         "capture %d (%dx: %s) at %s%s  guard %d  margin %d  (own-request bound %d)%s"
@@ -1327,11 +1469,13 @@ def parse_logs(out, f_rows, T):
             for nx in lines[i + 1:i + 4]:
                 if re.match(r"^  \S", nx) or not nx.strip():   # the next row, or the section's end
                     break
-                mh = re.search(r"hold is bounded below by 2x that: (-?\d+) ps vs (-?\d+) ps needed", nx)
+                # 2x the clock-to-out line; 1x on a fast-fall line, whose ack falls on its side taps (formal A114)
+                mh = re.search(r"hold is bounded below by ([12])x that: (-?\d+) ps vs (-?\d+) ps needed", nx)
                 if mh:
-                    put("Ch %s" % label, {"rule": "Ch", "margin": int(mh.group(1)) - int(mh.group(2)), "knob": None,
-                                          "text": "%s RAM hold: bound %s ps vs %s ps needed (2 x the clock-to-out "
-                                                  "line; tighten.py rule C)" % (label, mh.group(1), mh.group(2))})
+                    put("Ch %s" % label, {"rule": "Ch", "margin": int(mh.group(2)) - int(mh.group(3)), "knob": None,
+                                          "text": "%s RAM hold: bound %s ps vs %s ps needed (%s x the clock-to-out "
+                                                  "line; tighten.py rule C)" % (label, mh.group(2), mh.group(3),
+                                                                                mh.group(1))})
                     break
     for base, n, t_flush, t_reuse, guard, margin in f_rows:
         if margin is None:

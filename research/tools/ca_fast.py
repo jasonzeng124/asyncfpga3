@@ -754,7 +754,8 @@ def install(T, skew, ca):
             for d2, _ in e.get(d, ()):
                 s.add(d2)
         return s
-    T.latch_enables = memo_weight("latch_enables", T.latch_enables, lambda e, c: (fp_graph(e), c), le_rs)
+    T.latch_enables = memo_weight("latch_enables", T.latch_enables,    # later: A113's arc_later reading (a close)
+                                  lambda e, c, later=False: (fp_graph(e), c, later), le_rs)
     # Timing's own per-instance table caches would hide a table's read from a composite: every access goes to the
     # memo (the same walk, the same arguments, the same object returned on every call)
     T.Timing.late = lambda self, s, confine=None: T.walk(self.edges, s, self.stops, True, confine)

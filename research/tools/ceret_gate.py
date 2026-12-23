@@ -38,13 +38,19 @@ def main():
     ap.add_argument("sdf")
     ap.add_argument("--tsv")
     ap.add_argument("--dut-prefix", default="bridge_i.udut.")
+    ap.add_argument("--signoff", action="store_true", default=os.environ.get("CERET_SIGNOFF") == "1",
+                    help="the corner sign-off (formal A113 Q-S4; CERET_SIGNOFF=1): at FAST and SLOW the return at the "
+                         "corner's MIN and the loop at its MAX (ce_return corners fast / slow), no guard. Default: "
+                         "today's gate (both legs at FAST_MIN and at SLOW_MAX, guards GUARD_LO / GUARD_HI)")
     a = ap.parse_args()
+    corners = ("fast", "slow") if a.signoff else ("fast_min", "slow_max")
+    glo, ghi = (1.0, 1.0) if a.signoff else (GUARD_LO, GUARD_HI)
     # Both corners (PROGRAM 2026-12-22 23:16 item 4: "the return gate checks the slow corner too"): ce_return at
     # fast_min (every arc FAST_MIN, as before; --tsv OUT) and at slow_max (every arc SLOW_MAX; OUT with _slow_max).
     # The line reports the worse corner; NEG when either has an internal return below 0 guarded.
     res, n_ce, n_q = [], 0, 0
-    for corner in ("fast_min", "slow_max"):
-        tsv = a.tsv if (corner == "fast_min" or not a.tsv) else re.sub(r"(\.tsv)?$", "_slow_max.tsv", a.tsv, count=1)
+    for corner in corners:
+        tsv = a.tsv if (corner == corners[0] or not a.tsv) else re.sub(r"(\.tsv)?$", "_%s.tsv" % corner, a.tsv, count=1)
         try:
             s = ce_return.run(a.routed_json, a.sdf, corner, dut_prefix=a.dut_prefix, out=io.StringIO(), tsv=tsv,
                               quiet=True)
@@ -61,7 +67,7 @@ def main():
         if not rows:
             print("CERET_GATE ERROR n_ce=%d at %s: no internal C-element return found" % (s["n_ce"], corner))
             return 2
-        g = lambda v: GUARD_LO * v[4] - GUARD_HI * v[3]   # v = (cls, margin, pin, loop, return, path)
+        g = lambda v: glo * v[4] - ghi * v[3]   # v = (cls, margin, pin, loop, return, path)
         name, w = min(rows, key=lambda t: g(t[1]))
         res.append((g(w), corner, s, rows, name, w, sum(1 for _, v in rows if g(v) < 0)))
     if not res:

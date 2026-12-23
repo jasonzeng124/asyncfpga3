@@ -47,7 +47,13 @@ The SDF written here carries, per arc,
         (FAST_MIN : SLOW_MIN : SLOW_MAX)        in ps,
 so "min" is the fast-corner minimum, "max" the slow-corner maximum, and "typ"
 is NOT a typical value -- it is the slow-corner minimum, the only other
-well-defined column.  The RC term has one value (prjxray has one R and one C
+well-defined column.  The fourth value, FAST_MAX, follows each IOPATH and
+INTERCONNECT as a block comment, "(IOPATH A1 O6 (..) (..)) /* FAST_MAX 140 */"
+(an SDF triple has three places; a comment is invisible to every SDF reader,
+and cells/gls/gen.py, tighten.py, corner_sdf.py read the triples by regex, so
+every number they read is unchanged).  The corner sign-off
+(research/tools/signoff_audit.py) needs it: at the FAST corner the
+must-be-earlier leg is taken at FAST_MAX.  The RC term has one value (prjxray has one R and one C
 per element) and is added to every column.  --arcs writes all four columns.
 prjxray has no rise/fall split for routing or for cell arcs (the two
 parenthesised groups in timings/*.sdf are FAST and SLOW, not rise and fall --
@@ -1058,7 +1064,8 @@ def main():
             if v is None:
                 sys.exit("xray_delay: RAMB18E1 %s: no CLKARDCLK -> %s arc in timings/%s.sdf" % (iname, z, tt))
             x, y, w_ = ps(v[0]), ps(v[2]), ps(v[3])
-            L.append("        (IOPATH CLKARDCLK %s (%d:%d:%d) (%d:%d:%d))" % (z, x, y, w_, x, y, w_))
+            L.append("        (IOPATH CLKARDCLK %s (%d:%d:%d) (%d:%d:%d)) /* FAST_MAX %d */"
+                     % (z, x, y, w_, x, y, w_, ps(v[1])))
             arcs_rows.append(("IO", iname + "/CLKARDCLK", iname + "/" + z, -1) + tuple(ps(q) for q in v)
                              + (0, 0, "ram", "", 0, 0, 0, 0, -1))
         L += ["      )", "    )", "    (TIMINGCHECK"]
@@ -1126,8 +1133,8 @@ def main():
                 extra4 = nt.arrive[w][1]
                 emu = nt.npr_emulated(w)
             a, b_, cc = ps(v4[0]), ps(v4[2]), ps(v4[3])
-            new = "(INTERCONNECT %s %s (%d:%d:%d) (%d:%d:%d))" % (
-                m.group(1), m.group(2), a, b_, cc, a, b_, cc)
+            new = "(INTERCONNECT %s %s (%d:%d:%d) (%d:%d:%d)) /* FAST_MAX %d */" % (
+                m.group(1), m.group(2), a, b_, cc, a, b_, cc, ps(v4[1]))
             out.append(line[:m.start()] + new + line[m.end():])
             arcs_rows.append(("IC", src, dst, npr) + tuple(ps(x) for x in v4) +
                              (ps(rc), npips[0], flag or "ok", nname, ps(inpin4[3]), ps(extra4[3]), npips[1], npips[2], emu))
@@ -1157,13 +1164,13 @@ def main():
                 n_io_x += 1
                 flag = "ok"
             x, y, w_ = ps(v[0]), ps(v[2]), ps(v[3])
-            new = "(IOPATH %s %s (%d:%d:%d) (%d:%d:%d))" % (a, z, x, y, w_, x, y, w_)
+            new = "(IOPATH %s %s (%d:%d:%d) (%d:%d:%d)) /* FAST_MAX %d */" % (a, z, x, y, w_, x, y, w_, ps(v[1]))
             out.append(line[:m.start()] + new + line[m.end():])
             arcs_rows.append(("IO", inst + "/" + a, inst + "/" + z, npr) +
                              tuple(ps(q) for q in v) + (0, 0, flag, "", 0, 0, 0, 0, -1))
             continue
         out.append(line.replace('(PROGRAM "nextpnr")',
-                                '(PROGRAM "xray_delay.py (prjxray-db, FAST_MIN:SLOW_MIN:SLOW_MAX)")'))
+                                '(PROGRAM "xray_delay.py (prjxray-db, FAST_MIN:SLOW_MIN:SLOW_MAX; FAST_MAX in a comment)")'))
     open(args.out, "w").write("".join(out))
     if args.arcs:
         with open(args.arcs, "w") as f:

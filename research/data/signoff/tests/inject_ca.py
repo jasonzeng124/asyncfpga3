@@ -45,8 +45,8 @@ def worker(sdf, spec):
                 t += "\nZ. an injected rule nobody placed\n  bridge_i.udut.injected_cell  margin -7\n"
                 rc = 1
             elif fault == "ch_short":
-                t = re.sub(r"hold is bounded below by 2x that: \d+ ps vs (\d+) ps needed  ok",
-                           r"hold is bounded below by 2x that: 100 ps vs \1 ps needed  TOO SHORT", t, count=1)
+                t = re.sub(r"hold is bounded below by ([12])x that: \d+ ps vs (\d+) ps needed  ok",
+                           r"hold is bounded below by \1x that: 100 ps vs \2 ps needed  TOO SHORT", t, count=1)
                 rc = 1
             sys.stdout.write(t)
             return rc

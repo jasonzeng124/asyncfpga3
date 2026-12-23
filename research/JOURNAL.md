@@ -24172,3 +24172,37 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - Told that rcache's Dynamatic key hashes dyn38 / dynsil / cells/gls / annot_gate.py, so touching them invalidates
     the cache; it must say so if it does.
 - The 2 tool speed-up helpers are now fasm and ckpt. Running: icap, board79, judge, fasm, ixrow, repro, over15, ckpt.
+
+### progress 09:25 (LANDED the sign-off set: xray_fastmax.patch + a113v2.patch + icap_v2.patch (rule S, the station-aware I-capture row); helper icap finished; the 4 shipped memory routes it timed go NOT-CLEAN -> CLEAN)
+- **icap (finished):** research/data/signoff/icap/ (README.md = its report).
+  - Rule S carries rule C's clock-to-out one stage further from the RAM clock edge, with three terms: capture-latch
+    setup, L-open and L-close. It fails closed, keeping G I-capture with the reason.
+  - On gather_s4, mul_s1, memsum_s1 and binary_search_s1 (npnr_a18, one seed each): 6 S rows, today 0.20 mean +921
+    (+384..+1431), sign-off (b) SLOW mean +2717, FAST mean +1060. All 4 routes go NOT CLEAN (G I-capture only) ->
+    CLEAN at both bands; no other row changes.
+  - NEG: DO->latch wires x2.5 -> NOT CLEAN 4 / 4 (S -1626 / -741 / -1508 / -587).
+  - L-open binds on 4 of 6 rows: an L-close-only row would overstate those by 2.5-5 ns.
+- **Landed in one commit, in order: xray_fastmax.patch, a113v2.patch (research/data/signoff/a114/), icap_v2.patch.**
+  - Touches the memo keys tighten.py, skew.py, corner_audit.py, ca_fast.py and xray_delay.py, plus auto_size.sh's
+    rck_key, signoff_audit.py, ce_return.py, ceret_gate.py, inject_ca.py, and the new signoff_joindip.py and
+    station_row.py.
+  - Farm requests pin their first submission's commit (PROGRAM-HISTORY 23:13: "nothing needs a quiet window any more").
+    Helpers' local flows run in their own worktrees.
+- **My checks before landing** (fresh worktrees at 7e9ae3892e, base vs base + the three patches; the code diff is the
+  same as the main tree's):
+  - a114 offpath / onpath / credit, icap s_unit_test, a113 qs2 / qs4: FAIL at base, PASS patched; every --neg FAILS.
+  - **xray_fastmax's SDF comments.** iverilog (/usr/bin) annotates a /* FAST_MAX */-commented IOPATH with no warning
+    and the same 10 ps delay.
+  - I read every SDF regex in cells/ and research/tools: all stop at the triples, except fasm2net.py's re-key.
+    fasm2net keeps the line's tail, so a commented line comes out as "(..) (..))) /* FAST_MAX n */)".
+  - Its only consumer, gen.py read_sdf, parses a fasm.sdf carrying those tails identically to the uncommented one:
+    over15's varshift dump, 53166 IOPATH / 83088 INTERCONNECT / 9346 setup-hold arcs, all equal.
+  - board specs' SDF md5 is nextpnr's $D.sdf, not xray.sdf, so rebuild checks are unaffected.
+- Consequences:
+  - **rcache's Dynamatic key hashes cells/gls**, so every cached Dynamatic route misses for requests filed after this
+    (re-route cost; dynbuf_* and v33b were filed before).
+  - The prjxray SDF's md5 changes (comments), so caches keyed on it recompute.
+  - Shipped Ch rows on fast-fall uco lines now gate at 1x best (sound), not 2x.
+  - Memory kernels can now be CLEAN: their shipped routes must be re-judged under this code (a re-audit wave over the
+    shipped routes, to plan next).
+- Not shown: no GLS or board for rule S; one seed per route; the hold side of the capture is not measured.

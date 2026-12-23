@@ -435,7 +435,7 @@ rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N
   local H=$RUNS/hw/${N}_$1
   { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
     env | grep -E '^(CA_|BD_|AUTO_GUARD_E=|AUTO_RULE_CORNERS=|PYTHONHASHSEED=)' | sort
-    ck_tools research/tools/corner_audit.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify
+    ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify
     declare -f rule; } \
     | md5sum | cut -c1-16
 }
