@@ -24067,3 +24067,14 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - research/tools/dyn38/build38.sh does NOT get the export: rcache's Dynamatic key hashes that folder. Local Dynamatic
     builds keep a TMPDIR of 30 characters or fewer (COMMON.txt says so);
   - build_bench.sh is not in rcache's key for ours, so no cache entry changes meaning.
+
+### progress 08:55 (usage 38 %; helper over15 launched on the two kernels over 1.5x)
+- Usage ($SHARED/../usage.txt, Claude's reading ~08:18): 38 % of the week, 14 h 22 m before the 23:00 reset. Pace 67 a
+  day, so the week ends near 80 %, under the owner's 90 % aim. PROGRAM 3 holds until the reset: about 4 helpers, at most
+  10. Research's per-agent estimate (102.5 points) is the log-based count, which runs far above the bar.
+- **over15 (new, CPUs 19-21 freed by a114):** for quadrec (1.553) and varshift (1.524), where our kernel time goes
+  against Dynamatic's cycles x period, and which general compiler change brings them under 1.5x (PROGRAM 5 items
+  10-11 and selfork's loop-header selects, which never had a speed A/B).
+  - It must write its prediction before any routed result.
+  - It delivers a diagnosis, a patch, start-tests and a DRAFT 4-seed A/B, and files nothing.
+- Helpers now: icap, dynbuf2 (finishing), land4gh, board79, judge, fasm, ixrow, repro, over15.
