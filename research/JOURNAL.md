@@ -23030,3 +23030,8 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     - A shipped route that fails at the slow corner in the GLS is a goal-1 matter. I am confirming it on vvp (local
       rerun of the task with GENSIM_SHADOW=force, running) before calling it a finding.
     - signoff's measurement says the same thing in general: today's rule does not sign off at the corners.
+
+### progress 02:34 (audit + formal called on the corner sign-off constraint set)
+- research/ONCALL/audit.md and formal.md now carry signoff's SIGNOFF_ASK.md (Q-S1 walk directions, Q-S6 the 2 unexplained
+  non-DSP rows at FAST_MAX, which of (a) / (b) / (c) to publish), per PROGRAM 7 ("with formal on the sign-off constraint
+  set"). The sign-off table is not published until they answer. Audit: at most 2 subagents.
