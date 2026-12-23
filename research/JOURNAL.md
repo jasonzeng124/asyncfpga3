@@ -24796,3 +24796,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - research/data/pmarker/pmarker.patch (5dced10f): auto_size.sh (search/trim compare, outside rule()) + pmark.py. Rule code
   unchanged (6ad3ba5224b9 with the patch applied); sosize.patch and the R1 parts still apply on top. Memory kernels were
   dropped from the A/B before any result (gates), so the patch is untested on them.
+
+### 13:40Z v33b done (16): v33's builds of binary_search / ns_search / prime / expint; predictions 2 wrong, 2 right
+- npnr_a21 e5015ac1c00ecc25, filed 09:00 (rule code before A115). draws 4/4 and bits EQUIVALENT on all 12 built tasks.
+  - binary_search s1-4: PASS, rule clean. I predicted NOT-CLEAN on G I-capture: wrong (rule S pairs there).
+  - ns_search s1-4: NOT-CLEAN, one G I-capture row, unfixable (ulink_n_trueResult_10). Predicted: right.
+  - prime s1-4: NOT-CLEAN on 4/4, on row Ix at -55 to -68 ns (ulink_n38): the same tens-of-ns Ix pattern as if_loop_3 /
+    digitdiv (ixrow's corpus). I predicted CLEAN on 2-4: wrong.
+  - expint s1-4: PNR-TIMEOUT 4/4. Predicted: right. expint still has no route of ours in any flow.
+- Speed, v33 kwin (meas) / the shipped routes' kwin_meas (table_kt_1312Z, a18 routes; NOT like for like: different
+  nextpnr): binary_search 0.83 / 0.91 / 0.89 / 0.94 (geomean ~0.89; predicted 0.78-0.88 on lat_call_sum vs v32, slightly
+  above); ns_search 0.80 / 0.81 / 1.07 / 0.77 (~0.85; in 0.80-0.92); prime 0.89 / 0.87 / 0.88 / 0.90 (~0.88; in 0.86-0.96).
+  No kernel mean above 1.00, so nothing reopens (v33 README rule).
+- For the table these become v33's routes of the 3 kernels only after specs, a SLOW_MAX kwin and a re-judge under the
+  landed rule code. They are a21 routes; the table's other routes of ours are a18. Deferred to the v34 refresh (one nextpnr
+  for every route) unless a helper slot opens first. Recorded here so nobody files the v33 kwin wave twice.
