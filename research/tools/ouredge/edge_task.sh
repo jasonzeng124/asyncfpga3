@@ -27,7 +27,12 @@
 # result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED|GENSIM-REFUSED, then
 #   kernel seed edge first_fail removed (kernel elements edge removes against ship) lat_ship lat_edge (suite_one.sh's
 #   lat_call_sum_ns: per call latmin x 12 ns, summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
-#   call) ratio (lat_edge / lat_ship) ship_repro ke nextpnr runs. rows.tsv: one line per GLS run (rung, META, verdict, cycles, lat sum, fasm md5).
+#   call) ratio (lat_edge / lat_ship) ship_repro ke nextpnr runs, then (since 2026-12-22, owner 22:12 UTC) the simulator
+#   stamp "sim=... shadow=..." (research/tools/eventgraph/simagg.sh over rows.tsv's column 6: sim=gensim@<gen_md5>/<mode>/
+#   <commit> when every run was the generator's; a vvp fallback or a shadow that differed shows there; shadow=DIFFERS:...
+#   names the runs whose standing shadow check disagreed, each kept in g/RUNG_mMETA/meas/env.shadow/).
+#   rows.tsv: one line per GLS run (rung, META, verdict, cycles, lat sum, fasm md5; column 6, since 2026-12-22, the run's
+#   bench_gate.sh stamp (meas/env.simstamp.txt) "sim=... shadow=...", or "sim=none shadow=-" for a run that left none).
 set -uo pipefail
 SPEC=$(readlink -f "$1"); O=$2
 R=$(cd "$(dirname "$0")/../../.." && pwd); T=$R/research/tools/ouredge
@@ -48,11 +53,13 @@ esac
 J=${OE_J:-2}
 NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
 log() { echo "$(date -u +%FT%TZ) $*" >> "$O/log.txt"; }
-res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt"; log "RESULT $(cat "$O/result.txt")"; rm -rf "$O/gensim_cache"; exit 0; }
+res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP $(awk -F'\t' '{print $1 "_m" $2 "\t" $6}' "$O/rows.tsv" 2>/dev/null | "$R/research/tools/eventgraph/simagg.sh")" > "$O/result.txt"
+  log "RESULT $(cat "$O/result.txt")"; rm -rf "$O/gensim_cache"; exit 0; }
 # The rungs' runs are the compiled simulator's (bench_gate.sh -> research/tools/eventgraph/gensim.sh): one binary per route
-# structure, shared by the task's rungs and META seeds here. A run the generator does not cover has the verdict line
-# "GENSIM-REFUSED ..." (or "GENSIM-FAILED ..."), which is not a failing rung: the task stops with status GENSIM-REFUSED,
-# naming the rung and the reason, and never reads it as the edge.
+# structure, shared by the task's rungs and META seeds here. A run the generator refuses BY NAME is run by vvp instead
+# (bench_gate.sh's fallback, since 2026-12-22: its stamp, rows.tsv column 6, says vvp/fallback(...)). A run the generator
+# fails otherwise has the verdict line "GENSIM-FAILED ..." (or "GENSIM-REFUSED ..."), which is not a failing rung: the
+# task stops with status GENSIM-REFUSED, naming the rung and the reason, and never reads it as the edge.
 export GENSIM_CACHE=$O/gensim_cache
 # Every judge() below runs with GATE_STOP_FIRST=1 (bench_gate.sh; research/data/speed/search/earlystop): a run ends after its
 # first failing batch. Every decision here reads a FAILING run's verdict word only (pass(), refused(), SHIP-FAILED's
@@ -152,8 +159,10 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
   grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' "$W/meas/env/run.log" > "$W/benchres.txt" 2>/dev/null
   find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name 'delays.bin' \) -delete 2>/dev/null
   find "$W/meas" -type d -name fid -exec rm -rf {} + 2>/dev/null
-  printf '%s\t%s\t%s\t%s\t%s\n' "$r" "$m" "$(head -1 "$W/verdict.txt" | cut -c1-160)" "$(latsum "$W/benchres.txt")" \
-    "$(awk '{print $4}' "$O/h/$r/md5.txt")" >> "$O/rows.tsv"
+  local st; st=$(head -1 "$W/meas/env.simstamp.txt" 2>/dev/null); st=${st:-sim=none shadow=-}
+  case "$st" in *shadow=DIFFERS*) log "SHADOW DIFFERS: judge $r META $m: $st (kept in $W/meas/env.shadow)";; esac
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$r" "$m" "$(head -1 "$W/verdict.txt" | cut -c1-160)" "$(latsum "$W/benchres.txt")" \
+    "$(awk '{print $4}' "$O/h/$r/md5.txt")" "$st" >> "$O/rows.tsv"
   log "run $r META $m: $(head -1 "$W/verdict.txt" | cut -c1-120)"
 }
 latsum() {   # suite_one.sh's lat_call_sum_ns for one run (per call latmin x 12 ns, the last line of a batch)

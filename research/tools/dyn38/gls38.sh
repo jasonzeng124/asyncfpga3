@@ -29,7 +29,8 @@
 # nextpnr number for want of a cell (ic_kept_nextpnr_nocell) and fasm2net.py must not report a DRIVER MISMATCH or cell
 # arcs for a bel it lacks -- either means cells of the GLS run with no delay.
 # Writes WORK/{san_routed.json, san.sdf, xray.sdf, fid/, routed.json, routed.sdf, netlist*.v, annotate.log, gensim.bin,
-# delays.bin, provenance.txt}.
+# delays.bin, provenance.txt}; on a named generator refusal, run_baked.vvp and vvp_fallback.txt instead of gensim.bin and
+# delays.bin (see step 5).
 set -euo pipefail
 B=$(cd "$1" && pwd); mkdir -p "$2"; WORK=$(cd "$2" && pwd)
 R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
@@ -83,13 +84,38 @@ echo "annotgate: research/data/speed/gen/annot_gate.py: $(grep -m1 -E '^GENANNOT
 # 5. the run image is the compiled simulator (research/tools/eventgraph/gensim.sh; owner 2026-12-21 22:37 UTC: "then vvp
 # leaves the path, with no switch"): netlist_baked.v with host38.py's host and this route's dyn38_mem.v, one binary per
 # route structure in BUILD_DIR/gensim_cache, the delay table WORK/delays.bin; the clock period stays a plusarg, so one
-# build serves every period of the sweep. (Nothing in this script runs vvp: the annotation gate above is annot_gate.py.)
-# A netlist the generator does not cover fails this build with the line "GENSIM-REFUSED generate: <reason>".
+# build serves every period of the sweep. (The annotation gate above is annot_gate.py; vvp only as the fallback below.)
+# The provenance line "sim:" names the simulator (`gensim.sh stamp`, owner 2026-12-22 22:12 UTC).
+# vvp FALLBACK (owner 2026-12-22 22:12 UTC: "Routes the generator refuses ... run vvp, and the result line says so. That is
+# coverage, not a knob"; helper genbar, keep/switch_land): a netlist the generator refuses BY NAME (gensim.sh build exit 3,
+# "GENSIM-REFUSED generate: <reason>", no python traceback in gensim.gen.log, not a missing source / structure hash) builds
+# run_baked.vvp instead, with this script's pre-switch command (iverilog under compile_slot.sh), and no gensim.bin /
+# delays.bin: sweep38.sh then runs vvp for every period, its rows stamped vvp/fallback(...) (WORK/vvp_fallback.txt); the
+# provenance line says "sim:       vvp (fallback: <the refusal>)". Anything else the generator fails with (gcc, a traceback)
+# fails this build with its line, as before.
 # DYN38_IVL_DEFS (iverilog defines for a negative control) has no meaning here: refused, never ignored.
 [ -z "${DYN38_IVL_DEFS:-}" ] || { echo "GENSIM-REFUSED generate: DYN38_IVL_DEFS=$DYN38_IVL_DEFS (iverilog defines) is not a generator input"; exit 1; }
-rm -f run_baked.vvp
+rm -f run_baked.vvp vvp_fallback.txt
+brc=0
 GENSIM_HOST=dyn38 GENSIM_DYN_HOST=$B/host/dynsil_ps7.v GENSIM_DYN_MEM=$WORK/dyn38_mem.v \
-  "$R/research/tools/eventgraph/gensim.sh" build "$WORK" netlist_baked.v "$B/gensim_cache" > gensim.log 2>&1 \
-  || { tail -1 gensim.log; exit 1; }
-cat gensim.log
-echo "built $WORK (gensim.bin + delays.bin)"
+  "$R/research/tools/eventgraph/gensim.sh" build "$WORK" netlist_baked.v "$B/gensim_cache" > gensim.log 2>&1 || brc=$?
+if [ "$brc" = 0 ]; then
+  cat gensim.log
+  echo "sim:       $("$R/research/tools/eventgraph/gensim.sh" stamp)" | tee -a provenance.txt
+  echo "built $WORK (gensim.bin + delays.bin)"
+else
+  gl=$(tail -1 gensim.log)
+  if [ "$brc" = 3 ] && [[ $gl == "GENSIM-REFUSED generate: "* ]] && ! grep -q '^Traceback' gensim.gen.log 2>/dev/null \
+     && ! echo "$gl" | grep -qE '^GENSIM-REFUSED generate: (.* missing$|no structure hash)'; then
+    rm -f gensim.bin delays.bin
+    "$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -DDYN38_TOP=tb_ps.dut -I"$G" -I. \
+        -o run_baked.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" "$B/host/dynsil_ps7.v" dyn38_mem.v 2>&1 \
+        | grep -v 'procedural continuous' || true
+    [ -s run_baked.vvp ] || { echo "GENSIM-FAILED vvp fallback (after $gl): run_baked.vvp not built"; exit 1; }
+    echo "vvp/fallback($(echo "$gl" | tr -s ' \t' '__' | cut -c1-160))" > vvp_fallback.txt
+    echo "sim:       vvp (fallback: $gl)" | tee -a provenance.txt
+    echo "built $WORK/run_baked.vvp (vvp fallback: the generator refused this netlist)"
+  else
+    echo "$gl"; exit 1
+  fi
+fi

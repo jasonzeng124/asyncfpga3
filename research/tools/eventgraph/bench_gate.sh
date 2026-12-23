@@ -72,6 +72,7 @@ case $COL in
   *) echo "COL?"; exit 2;;
 esac
 CD=${COL/:/_}
+rm -rf "$W/$CD.shadow"; rm -f "$W/$CD.simstamp.txt"   # (b) / (c) below: never a stamp or shadow left by an earlier run here
 if [ -n "${GATE_RUNTS:-}" ]; then
   export PS_RUNTS=1; IFS=, read -r RT1 RT2 RT3 <<< "${GATE_RUNTS_T:-150,500,1000}"
 fi
@@ -80,8 +81,50 @@ fi
 # monitors (PS_NO_RUN=1: no iverilog, so no compile slot); the split is build_ps.sh's own line (the same netlist_split.v
 # and monitors); the generator makes this draw's delay table and the binary for its structure, compiled once per route
 # structure into the route's HWDIR/gls_cache/gensim (GENSIM_CACHE: another place, e.g. one cache for an edge task's
-# rungs). A netlist or a run the generator does not cover ends this script with ONE line "GENSIM-REFUSED <reason>"
-# (exit 3), never a verdict and never a fallback to vvp; a simulator crash: "GENSIM-FAILED rc N ..." (exit 3).
+# rungs). A simulator crash, gcc failing or a python traceback ends this script with ONE line "GENSIM-FAILED ..." /
+# "GENSIM-REFUSED gcc ..." (exit 3), never a verdict.
+# Since 2026-12-22 (owner 22:12 UTC, "switch to the compiled simulator NOW"; helper genbar, keep/switch_land):
+# (a) vvp FALLBACK, coverage and not a knob ("Routes the generator refuses ... run vvp, and the result line says so"): a
+#     netlist the generator refuses BY NAME (gensim.sh build: exit 3, "GENSIM-REFUSED generate: <reason>", no python
+#     traceback in gensim.gen.log, not a missing source / structure hash) or a run it refuses by name (exit 4; exit 5 with
+#     its "not covered" / "overflows" line: gs_task.sh's refusal()) runs vvp instead, exactly as this script ran it before
+#     the switch: build_ps.sh's run image (iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID of tb_ps.v, netlist_split.v,
+#     prims.v, the host and the monitors, under compile_slot.sh) and its vvp line, the whole run (vvp's bench has no
+#     +STOPEXP: GATE_STOP_FIRST does not stop it). The generator's partial log stays as gensim_refused.log.
+# (b) STAMP: WORK/COL.simstamp.txt (beside WORK/COL.build.log, so it outlives a caller's rm of the run directory), ONE line
+#     "sim=<SIM> shadow=<SHADOW>" (the verdict line, which callers compare and cut, is unchanged). SIM = `gensim.sh stamp`
+#     (gensim@<gen_md5>/<mode>/<commit>, e.g. gensim@81c0ba4c/faithful/a5168e0168) | vvp/fallback(<the refusal line,
+#     blanks as _, 160 chars>) | vvp/shadow(<gensim stamp>) (the shadow below differed: the verdict is vvp's);
+#     /NEGCTL(...) appended under GENSIM_SHADOW_NEG. SHADOW = - (not chosen) | RUNNING(id_<8 hex>) (while it runs) |
+#     SAME(...) | DIFFERS(...) | CUT(...) | TOOL-FAILED(...). Callers put them in their result lines
+#     (research/tools/ouredge/edge_task.sh, research/tools/suite/suite_one.sh, research/tools/auto/trim_shrink.sh).
+# (c) SHADOW check ("a small fixed share of new-path runs, chosen beforehand by a hash of the run's identity (about 1 in
+#     20), also runs vvp and is compared at full level"): the identity is the md5 of netlist_split.v (structure and this
+#     draw's / rung's delays), the monitors, the vectors, expected values and arrays (contents, not paths) and the run's
+#     plusargs (NRUNS, TBATCH, GATE_PLUSARGS, runt thresholds); not the simulator, not GATE_STOP_FIRST. Chosen when its
+#     first 8 hex digits are 0 mod 20, before the run (simstamp.txt says so while it runs). Owner 2026-12-22 23:16 UTC
+#     ("Draw shadows only from runs under ~10 s on the generator"): a hash-chosen run is checked only if the generator's
+#     whole run took under SHADOW_MAX_S = 10 s of wall time (for a run GATE_STOP_FIRST stopped: the unstopped rerun
+#     below, the run vvp would repeat); otherwise shadow=skipped(long) and no vvp is compiled or run (shadow/chosen.txt
+#     names the wall). A forced run (GENSIM_SHADOW=force) is checked whatever its wall. The run is then also run by
+#     vvp (as (a)) and compared as gs_task.sh v2 GS_LADDER=1 compares a fresh vvp (level=full): run.log byte for byte,
+#     the verdict line (this script's verdict code, cut as gs_task.sh cuts it) and the benchres lines; and one net-trace
+#     window as gs_task.sh's (iverilog with research/data/speed/gen/suite/zz_dump2.v against the same binary's -trace,
+#     research/data/speed/gen/cmp_trace.py on every net of tb_ps.dut at depth 1; window [0, 3 us], or for a failing run
+#     from the start of its first failing batch). A run GATE_STOP_FIRST stopped is compared through the same binary and
+#     table run again without the stop (its lines before BENCHSTOP must be that run's first lines). vvp is bounded at
+#     max(1800 s, 120 x the generator's run): cut there, its lines must be the generator's first lines (CUT, never SAME).
+#     DIFFERS: the run's verdict becomes vvp's (run.log = vvp's; the generator's is gen_run.log), the stamp says
+#     sim=vvp/shadow(...), and WORK/COL.shadow/ (outside the run directory, so a caller's cleanup keeps it) holds both logs,
+#     verdicts, benchres, the trace files and the generator's delay table (delays_gen.bin); edge_task.sh, suite_one.sh and
+#     trim_shrink.sh put "shadow=DIFFERS..." in their result lines. Otherwise shadow/ in the run directory keeps the
+#     comparison (SAME: without the logs and traces).
+#     GENSIM_SHADOW=force (negative controls, tests): this run is chosen whatever its hash; no setting turns the check off.
+#     GENSIM_SHADOW_NEG=1 (negative control only; needs GENSIM_SHADOW=force): +1 ps on the ICBUF driving the busiest net
+#     of the window (research/data/speed/gen/perturb.py, as gs_task.sh GS_NEG=1) in the generator's table BEFORE the run;
+#     the stamp says NEGCTL. The shadow must then say DIFFERS.
+case ${GENSIM_SHADOW:-} in ""|force) ;; *) echo "GENSIM_SHADOW=$GENSIM_SHADOW: 'force' is the only setting (the 1-in-20 shadow check cannot be turned off)"; exit 2;; esac
+[ "${GENSIM_SHADOW_NEG:-0}" = 0 ] || [ "${GENSIM_SHADOW:-}" = force ] || { echo "GENSIM_SHADOW_NEG=1 needs GENSIM_SHADOW=force"; exit 2; }
 TIMEFORMAT='%R %U %S'
 tph() { local it=$1 tf rc; shift; tf=$(mktemp "$W/.tm.XXXXXX"); { time "$@" 2>&3 ; } 3>&2 2> "$tf"; rc=$?
   printf '%s\t%s\n' "$it" "$(tail -1 "$tf" | tr ' ' '\t')" >> "$W/$CD.timing.tsv"; rm -f "$tf"; return $rc; }
@@ -95,10 +138,16 @@ MON=""; [ -n "${PS_MON_GEN:-}" ] && MON=mon_gen.v; [ "${PS_BUNDLE:-0}" = 1 ] && 
 [ "${PS_RUNTS:-0}" = 1 ] && MON="$MON runt_mon.v"
 # shellcheck disable=SC2086
 tph gsplit python3 "$G/ps/gsplit.py" "$W/$CD" "$HW/${D}_routed.json" netlist_split.v $MON > gsplit.log
-if ! GS=$(tph gensim-build "$R/research/tools/eventgraph/gensim.sh" build . netlist_split.v "$HW/gls_cache/gensim" 2>&1); then
-  echo "$GS" >> "$W/$CD.build.log"; echo "$GS" | tail -1; exit 3
-fi
+rm -rf shadow; rm -f run_baked.vvp gensim_refused.log
+VWHY=""   # (a): set to the generator's named refusal, this run is vvp's
+BRC=0; GS=$(tph gensim-build "$R/research/tools/eventgraph/gensim.sh" build . netlist_split.v "$HW/gls_cache/gensim" 2>&1) || BRC=$?
 echo "$GS" >> "$W/$CD.build.log"; cat timing.tsv >> "$W/$CD.timing.tsv" 2>/dev/null; rm -f timing.tsv
+if [ "$BRC" != 0 ]; then
+  GL=$(echo "$GS" | tail -1)
+  if [ "$BRC" = 3 ] && [[ $GL == "GENSIM-REFUSED generate: "* ]] && ! grep -q '^Traceback' gensim.gen.log 2>/dev/null \
+     && ! echo "$GL" | grep -qE '^GENSIM-REFUSED generate: (.* missing$|no structure hash)'; then VWHY=$GL
+  else echo "$GL"; exit 3; fi
+fi
 rm -rf gensim
 # GATE_ANNOTATE=1: also run the SDF annotation gate -- research/data/speed/gen/annot_gate.py, the generator's: every arc of
 # the route's SDF (routed.sdf, what gen.py read) placed in the split netlist this run simulates (or, for a cell gsplit put in
@@ -117,15 +166,171 @@ fi
 # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
 # run.log is the simulator's stdout, as vvp's (whose stderr is empty on a normal run); the generator's own stderr (its
 # "gensim: N events ..." summary, a refusal's reason) goes to gensim.err
-GRC=0
+# GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
+# shellcheck disable=SC2206
+PA=(+FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"})
 STOPA=(); if [ "${GATE_STOP_FIRST:-0}" = 1 ]; then STOPA=("+STOPEXP=$EXP"); [ -n "${GATE_MEMEXP:-}" ] && STOPA+=("+STOPMEMEXP=$(readlink -f "$GATE_MEMEXP")"); fi
-GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v tph run "$R/research/tools/eventgraph/gensim.sh" run . +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} ${STOPA[@]+"${STOPA[@]}"} > run.log 2> gensim.err || GRC=$?   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
-rm -f delays.bin gensim.bin
-case $GRC in
-  0) ;;
-  4) echo "GENSIM-REFUSED run: $(grep -v '^\s*$' gensim.err | tail -1 | cut -c1-200)"; exit 3;;
-  *) echo "GENSIM-FAILED rc $GRC: $(grep -v '^\s*$' gensim.err | tail -1 | cut -c1-200)"; exit 3;;
-esac
+export GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v
+TRPS=3000000; TRMAX=40000000   # the shadow's trace window (ps) and its change budget (gs_task.sh's GS_TRACE_PS / GS_TRACE_MAXCH)
+SHADOW_MAX_S=10                 # a hash-chosen shadow only for a generator run under this wall (owner 23:16 UTC); not a knob
+longrun() {   # longrun ITEM: rc 0 (and SHW=skipped(long)) when this run is hash-chosen and timing.tsv's ITEM took >= SHADOW_MAX_S
+  local w; w=$(awk -F'\t' -v i="$1" '$1 == i {w = $2} END {print w + 0}' "$W/$CD.timing.tsv")
+  [ "$SHSEL" = 1 ] && awk -v w="$w" -v m="$SHADOW_MAX_S" 'BEGIN {exit !(w >= m)}' || return 1
+  echo "skipped: the generator's $1 took $w s >= $SHADOW_MAX_S s (owner 23:16 UTC: shadows only from runs under ~10 s); no vvp run" >> shadow/chosen.txt
+  SHW="skipped(long)"; return 0
+}
+vvp_image() {   # (a) / (c): build_ps.sh's run image, as it compiled it before the switch (bench_gate.sh ran it under compile_slot.sh)
+  [ -s run_baked.vvp ] && return 0
+  # shellcheck disable=SC2086
+  "$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run_baked.vvp "$G/ps/tb_ps.v" \
+      netlist_split.v "$G/prims.v" "$G/ps/$PS_HOST" $MON > vvp_build.log 2>&1 || true
+  [ -s run_baked.vvp ]
+}
+named() { grep -v '^\s*$' "$1" 2>/dev/null | grep -v '^gensim: ' | tail -1 | grep -qE '(not covered\)?|overflows)$'; }   # gs_task.sh's
+logok() { python3 - "$1" <<'PX'
+import re, sys   # gs_task.sh's logok: a whole bench log ("$finish called"; BENCHSUMMARY batches=N with N BENCHRES lines)
+try:
+    L = open(sys.argv[1], errors='replace').read().splitlines()
+except OSError:
+    print('no-log'); sys.exit()
+fin = any('$finish called at' in l for l in L)
+nb = sum(1 for l in L if l.startswith('BENCHRES '))
+m = [re.search(r'BENCHSUMMARY batches=(\d+)', l) for l in L]; m = [x for x in m if x]
+if not fin: print('no-$finish-line(%d-BENCHRES-lines)' % nb)
+elif m and int(m[-1].group(1)) != nb: print('BENCHSUMMARY-says-%s-batches,%d-BENCHRES-lines' % (m[-1].group(1), nb))
+else: print('ok')
+PX
+}
+pfx() { python3 - "$1" "$2" <<'PX'
+import sys   # gs_task.sh's pfxcmp: the lines of $1 must be the first lines of $2
+g = open(sys.argv[1], errors='replace').read().splitlines(); r = open(sys.argv[2], errors='replace').read().splitlines()
+for i, l in enumerate(g):
+    if i >= len(r) or r[i] != l:
+        print('line %d differs' % (i + 1)); sys.exit()
+print('same %d' % len(g))
+PX
+}
+brform() { { grep -E '^(BENCHRES|MEMPORT|RUNT)' "$1"; echo "RAMB18 lines: $(grep -c '^RAMB18' "$1")"; } 2>/dev/null; }
+EQV=$(grep -o 'VERDICT: [A-Z_ ]*' fid/equiv.txt | head -1)
+vline() {   # vline LOG: this script's verdict line on LOG (the code below, cut as gs_task.sh cuts it), run in shadow/
+  ( cd shadow && { python3 verdict.py "$EXP" "$1" "$EQV" "${GATE_MEMEXP:-}" "$ANN" ${GATE_RUNTS:+"$GATE_RUNTS" "${GATE_RUNTS_CLASSES:-}"} 2>&1 || true; } | tail -1 )
+}
+shadow() {   # (c) -> SHW; evidence in shadow/
+  local S=shadow c lim gw A Bp Bc lk p t1 nv bl dt=""
+  awk 'f && /^PY$/ {exit} f {print} /<<.PY.$/ {f = 1}' "$R/research/tools/eventgraph/bench_gate.sh" > $S/verdict.py
+  grep -q 'print("%s %d/%d cycles %d %s%s%s"' $S/verdict.py || { SHW="TOOL-FAILED(verdict_code_not_found)"; return; }
+  # the generator's whole run: this one, or (stopped by GATE_STOP_FIRST) the same binary and table again without the stop
+  if grep -q '^BENCHSTOP ' run.log; then
+    tph shadow-gensim "$R/research/tools/eventgraph/gensim.sh" run . "${PA[@]}" > $S/gen.log 2> $S/gen.err \
+      || { SHW="TOOL-FAILED(gensim_rerun_without_the_stop_rc_$?)"; return; }
+    longrun shadow-gensim && return
+    sed '/^BENCHSTOP /,$d' run.log > $S/gen_stopped_head.log; p=$(pfx $S/gen_stopped_head.log $S/gen.log)
+    [[ $p == same* ]] || dt=",stopped_run_not_the_whole_run's_prefix_($(echo "$p" | tr ' ' '_'))"
+  else cp run.log $S/gen.log; fi
+  [ "$(logok $S/gen.log)" = ok ] || { SHW="TOOL-FAILED(generator_log_not_complete:_$(logok $S/gen.log))"; return; }
+  vvp_image || { SHW="TOOL-FAILED(run_baked.vvp_not_built:_$(tail -1 vvp_build.log | tr -s ' \t' '__' | cut -c1-80))"; return; }
+  gw=$(awk -F'\t' '($1 == "run" || $1 == "shadow-gensim") && $2 > w {w = $2} END {printf "%d", w + 0.5}' "$W/$CD.timing.tsv")
+  lim=$((120 * gw)); [ "$lim" -ge 1800 ] || lim=1800
+  tph shadow-vvp timeout -k 30 "$lim" vvp run_baked.vvp "${PA[@]}" > $S/vvp.log 2>&1 || true
+  lk=$(logok $S/vvp.log)
+  if [ "$lk" != ok ]; then
+    p=$(pfx $S/vvp.log $S/gen.log)
+    if [[ $p == same* ]]; then SHW="CUT(vvp_${lk}_after_${lim}s:_its_${p#same }_lines_=_the_generator's_first)"
+    else SHW="DIFFERS(vvp_cut_after_${lim}s,_its_log_$(echo "$p" | tr ' ' '_'))"; fi
+    return
+  fi
+  vline gen.log > $S/gen.verdict; vline vvp.log > $S/vvp.verdict; brform $S/gen.log > $S/gen.benchres; brform $S/vvp.log > $S/vvp.benchres
+  cmp -s $S/gen.log $S/vvp.log || dt="$dt,log_line_$( { cmp $S/gen.log $S/vvp.log 2>&1 || true; } | head -1 | sed 's/.* //')"
+  cmp -s $S/gen.verdict $S/vvp.verdict || dt="$dt,verdict"
+  cmp -s $S/gen.benchres $S/vvp.benchres || dt="$dt,benchres"
+  # the trace window: [0, 3 us], or from the start of the first failing batch (gs_task.sh's)
+  A=$(python3 - $S/gen.log "$EXP" <<'PX'
+import re, sys
+exp = open(sys.argv[2]).read().split(); prev = 0; out = None
+for l in open(sys.argv[1]):
+    if l.startswith("BENCHRES"):
+        d = dict(re.findall(r"(\w+)=(\S+)", l)); j = int(d["batch"]); t = int(d.get("t", "0"))
+        if out is None and (j >= len(exp) or d.get("odata") != exp[j] or d.get("completed") != d.get("n") or "HANG" in l):
+            out = prev
+        prev = t
+print(out if out is not None else 0)
+PX
+)
+  Bp=$((A + TRPS))
+  # shellcheck disable=SC2086
+  if ! "$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o $S/dump.vvp "$G/ps/tb_ps.v" \
+      netlist_split.v "$G/prims.v" "$G/ps/$PS_HOST" $MON "$R/research/data/speed/gen/suite/zz_dump2.v" > $S/dump_build.log 2>&1 \
+      || [ ! -s $S/dump.vvp ]; then
+    SHW="TOOL-FAILED(trace:_dump.vvp_not_built${dt:+;_already_differs:${dt#,}})"; return
+  fi
+  ( cd $S && tph shadow-trace-vvp timeout -k 30 "$lim" vvp -n dump.vvp "${PA[@]}" +DUMP_FROM=$A +DUMP_TO=$Bp > vvp_trace.log 2>&1 ) || true
+  rm -f $S/dump.vvp
+  Bc=$(awk -v b="$Bp" -v mx="$TRMAX" 'd && /^#/ {t = substr($0, 2) + 0; if (t > b) exit; if (n >= mx) {print t - 1; exit}; next}
+                                      d && /^[01xzXZ]/ {n++} /^\$enddefinitions/ {d = 1}' $S/dump2.vcd 2>/dev/null)
+  [ -n "$Bc" ] && [ "$Bc" -gt "$A" ] && Bp=$Bc
+  local PT=("${PA[@]/#+TEND=*/+TEND=$((Bp / 1000 + 2))}")
+  ( cd $S && tph shadow-trace-gen "$(cat ../gensim.bin)" -d ../delays.bin "${PT[@]}" -trace gen.trace -trace-from "$A" -trace-end "$Bp" > gen_trace.log 2> gen_trace.err ) || true
+  python3 "$R/research/data/speed/gen/cmp_trace.py" $S/dump2.vcd $S/gen.trace "$Bp" > $S/cmp_trace.txt 2>&1 || true
+  t1=$(tail -1 $S/cmp_trace.txt)
+  nv=$(grep -c '^BENCHRES' $S/vvp_trace.log || true); bl=same
+  [ "$(grep '^BENCHRES' $S/vvp_trace.log)" = "$(grep '^BENCHRES' $S/gen.log | head -"$nv")" ] || bl=differs
+  case "$t1" in
+    IDENTICAL) [ "$bl" = differs ] && dt="$dt,trace_bench_lines";;
+    DIFFERENT) dt="$dt,trace[$A,$Bp]:$(sed -n 's/.*nets differing \([0-9]*\).*/\1/p' $S/cmp_trace.txt)_nets_differ,first_$(sed -n '2s/^ *first diff t=\([0-9]*\) \([^ ]*\) .*/t=\1_\2/p' $S/cmp_trace.txt | cut -c1-60)";;
+    *) [ -n "$dt" ] || { SHW="TOOL-FAILED(trace[$A,$Bp]:_cmp_trace.py:_$(echo "$t1" | tr -s ' \t' '__' | cut -c1-60))"; return; }
+       dt="$dt,trace:TOOL-FAILED";;
+  esac
+  if [ -z "$dt" ]; then SHW="SAME(log,verdict,benchres,trace[$A,$Bp]:IDENTICAL)"; else SHW="DIFFERS(${dt#,})"; fi
+}
+SIM=sim=$("$R/research/tools/eventgraph/gensim.sh" stamp); SHW=-
+if [ -z "$VWHY" ]; then
+  # (c) chosen beforehand, by the run's identity
+  # shellcheck disable=SC2086
+  SHID=$( { md5sum < netlist_split.v; for f in $MON; do md5sum < "$f"; done; md5sum < "$VEC"; md5sum < "$EXP"
+            [ -z "${GATE_MEMEXP:-}" ] || md5sum < "$GATE_MEMEXP"
+            echo "${GATE_NRUNS:-2} ${GATE_TBATCH:-1200000} ${GATE_PLUSARGS:-} ${GATE_RUNTS:+$RT1,$RT2,$RT3}"; } | md5sum | cut -c1-8)
+  SHSEL=0; [ $((16#$SHID % 20)) = 0 ] && SHSEL=1; [ "${GENSIM_SHADOW:-}" = force ] && SHSEL=2
+  if [ $SHSEL != 0 ]; then
+    mkdir -p shadow; echo "id $SHID ($( [ $SHSEL = 1 ] && echo "0 mod 20: chosen" || echo "GENSIM_SHADOW=force"))" > shadow/chosen.txt
+    echo "$SIM shadow=RUNNING(id_$SHID)" > "$W/$CD.simstamp.txt"
+  fi
+  if [ "${GENSIM_SHADOW_NEG:-0}" = 1 ]; then   # negative control only: +1 ps on the busiest ICBUF-driven net of [0, 3 us]
+    PT=("${PA[@]/#+TEND=*/+TEND=$((TRPS / 1000 + 2))}")
+    ( cd shadow && "$(cat ../gensim.bin)" -d ../delays.bin "${PT[@]}" -trace pick.trace -trace-end "$TRPS" > pick.log 2>&1 ) || true
+    for n in $(awk '{c[$2]++} END {for (k in c) print c[k], k}' shadow/pick.trace 2>/dev/null | sort -rn | awk '{print $2}' | head -50); do
+      python3 "$R/research/data/speed/gen/perturb.py" netlist_split.v delays.bin shadow/delays_neg.bin "$n" 1 > shadow/perturb.txt 2>&1 && break
+    done
+    [ -s shadow/delays_neg.bin ] || { echo "GENSIM-FAILED GENSIM_SHADOW_NEG: no ICBUF-driven net to edit"; exit 3; }
+    cp delays.bin shadow/delays_clean.bin; cp shadow/delays_neg.bin delays.bin
+    SIM="$SIM/NEGCTL($(tr -s ' \t' '__' < shadow/perturb.txt | cut -c1-80))"
+  fi
+  GRC=0
+  tph run "$R/research/tools/eventgraph/gensim.sh" run . "${PA[@]}" ${STOPA[@]+"${STOPA[@]}"} > run.log 2> gensim.err || GRC=$?
+  case $GRC in
+    0) ;;
+    4) VWHY="GENSIM-REFUSED run: $(grep -v '^\s*$' gensim.err | tail -1 | cut -c1-200)";;
+    5) if named gensim.err; then VWHY="GENSIM-REFUSED run: $(grep -v '^\s*$' gensim.err | grep -v '^gensim: ' | tail -1 | cut -c1-200)"
+       else echo "GENSIM-FAILED rc $GRC: $(grep -v '^\s*$' gensim.err | tail -1 | cut -c1-200)"; exit 3; fi;;
+    *) echo "GENSIM-FAILED rc $GRC: $(grep -v '^\s*$' gensim.err | tail -1 | cut -c1-200)"; exit 3;;
+  esac
+  [ -n "$VWHY" ] && { rm -rf shadow; mv -f run.log gensim_refused.log; }
+fi
+if [ -n "$VWHY" ]; then   # (a) the vvp fallback: this script's pre-switch run
+  vvp_image || { echo "GENSIM-FAILED vvp fallback (after $VWHY): run_baked.vvp not built: $(tail -1 vvp_build.log | cut -c1-120)"; exit 3; }
+  tph vvp vvp run_baked.vvp "${PA[@]}" > run.log 2>&1 || true
+  SIM="sim=vvp/fallback($(echo "$VWHY" | tr -s ' \t' '__' | cut -c1-160))"
+elif [ "${SHSEL:-0}" != 0 ]; then
+  longrun run || shadow
+  if [[ $SHW == DIFFERS* ]] && [ -s shadow/vvp.log ] && [ "$(logok shadow/vvp.log)" = ok ]; then
+    cp run.log shadow/gen_run.log; cp shadow/vvp.log run.log; cp delays.bin shadow/delays_gen.bin; cp netlist_split.v shadow/netlist_split.v.keep
+    SIM="sim=vvp/shadow(${SIM#sim=})"
+  elif [[ $SHW == SAME* ]]; then
+    rm -f shadow/*.vcd shadow/*.trace shadow/gen.log shadow/vvp.log shadow/gen_stopped_head.log
+  fi
+fi
+rm -f delays.bin gensim.bin run_baked.vvp
+[[ $SHW == DIFFERS* ]] && mv shadow "$W/$CD.shadow"
+echo "$SIM shadow=$SHW" > "$W/$CD.simstamp.txt"
 python3 - "$EXP" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' fid/equiv.txt | head -1)" "${GATE_MEMEXP:-}" "$ANN" \
     ${GATE_RUNTS:+"$GATE_RUNTS" "${GATE_RUNTS_CLASSES:-}"} <<'PY'
 import sys, re
@@ -145,14 +350,14 @@ for l in open(sys.argv[2]):
         d = dict(re.findall(r"(\w+)=(\S+)", l)); got[int(d["batch"])] = d
     elif l.startswith("BENCHMEMCHK"):
         d = dict(re.findall(r"(\w+)=(\S+)", l))
-        if int(d["bad"]): membad.add(int(d["batch"]))
+        if re.search(r"[xXzZ]", d["bad"]) or int(d["bad"]): membad.add(int(d["batch"]))
     elif l.startswith("BENCHMEM ") and "FILL FAILED" in l:
         membad.add(int(re.search(r"batch=(\d+)", l).group(1)))
     elif l.startswith("BENCHMEM "):
         d = dict(re.findall(r"(\w+)=(\S+)", l)); memgot[(int(d["batch"]), int(d["mem"]))] = d["data"]
     elif l.startswith("MEMPORTMON"):   # cells/gls/ps/gen_memport_mon.py (PS_MON_GEN): the ports' one-hot check
         d = dict(re.findall(r"(\w+)=(\S+)", l)); mon.append(d)
-        if int(d["overlaps"]): membad.add(int(d["batch"]))
+        if re.search(r"[xXzZ]", d["overlaps"]) or int(d["overlaps"]): membad.add(int(d["batch"]))
     elif l.startswith("MEMPORT ONEHOT FAIL"):
         onehot_fail += 1
     elif l.startswith("RAMB18 "):      # the GLS RAM model (cells/gls/prims.v): a setup / hold violation, or a clock that
@@ -163,7 +368,17 @@ for j in membad: got.pop(j, None)   # a batch whose arrays were not what the C h
 # mism_st bit 0 = the bench's FIXED-mode repeatability latch: the batch's runs did not all return the same value. odata is
 # the LAST run's result only, so a wrong first run followed by a right one passed this gate until 2026-11-16 (farm
 # steerneg: 5 such runs judged PASS). A batch counts only if every run agreed AND the last one equals the oracle.
-mm = [j for j in got if int(got[j].get("mism_st", "0"), 16) & 1]
+# A field the run returned as x / z (a circuit's unknown answer, e.g. mism_st=X with odata xxxxXaXX: fold64 s1 with
+# UXORI7 at 30, research/data/trace38/perline64) cannot be read as a number: its batch is not a pass, the field is
+# printed as x below, and the rest of the line stays (until 2026-12-23 int('X', 16) raised ValueError here and the
+# verdict line lost its n/N and cycles; test: research/tools/eventgraph/test_verdict_x.py).
+xf = {j: [k for k in ("mism_st", "cycles") if re.search(r"[xXzZ]", got[j].get(k, ""))] for j in got}
+xf = {j: v for j, v in xf.items() if v}
+def num(j, k, base):
+    return 0 if k in xf.get(j, ()) else int(got[j].get(k, "0"), base)
+def iv(v):   # a monitor's count that went x (its batch is already in membad): summed as 0
+    return 0 if re.search(r"[xXzZ]", v) else int(v)
+mm = [j for j in got if num(j, "mism_st", 16) & 1]
 # SIG folds EVERY run's result; an x / z in it means some run of the batch returned an unknown value, which the
 # repeatability latch cannot see (its `!=` against an x reference is never true) and odata (the last run) hides
 # (if_loop_1 seed 1, route sizes_7 + UMEM0_USETUP 3: run 0 of batch 0 read x through an x pulse on the RAM clock,
@@ -182,11 +397,11 @@ def right(j, e):
 # fold64 s2 under forced back-pressure (research/data/ceret/fold64_bp/README.md) put a 1671 ps runt on o_req on every
 # release, against a 2069 ps C-element loop, and this gate said PASS 10/10 with 8 batches flagged here. Never seen
 # set on a real draw (0 in 16 390 BENCHRES lines of suite_v26 + smax_ours).
-hf = [j for j in got if int(got[j].get("mism_st", "0"), 16) & 4]
+hf = [j for j in got if num(j, "mism_st", 16) & 4]
 ok = sum(1 for j, e in enumerate(exp) if j in got and right(j, e) and got[j]["completed"] == got[j]["n"]
-         and j not in mm and j not in xr and j not in hf)
+         and j not in mm and j not in xr and j not in hf and j not in xf)
 if ramev: ok = 0     # the RAM saw an edge it could not resolve: no batch of this run is a pass
-cyc = sum(int(got[j]["cycles"]) for j in got)
+cyc = sum(num(j, "cycles", 10) for j in got)
 nvoid = sum(1 for e in exp if e == "void")
 if nvoid:
     sys.argv[5] = (" | void: arrays only" if memexp else " | void kernel WITHOUT GATE_MEMEXP: nothing checked, no pass") \
@@ -197,7 +412,7 @@ stopped = ""
 if stop is not None:   # the bench stopped the run: this code must itself fail the batch it stopped at (or the whole run)
     sj = stop[0]
     sfail = bool(ramev or onehot_fail or (sj < len(exp) and not (sj in got and right(sj, exp[sj]) and
-                 got[sj]["completed"] == got[sj]["n"] and sj not in mm and sj not in xr and sj not in hf)))
+                 got[sj]["completed"] == got[sj]["n"] and sj not in mm and sj not in xr and sj not in hf and sj not in xf)))
     if not sfail or passed:
         print("GENSIM-FAILED stop rule: the bench stopped the run at batch %d (%s), which this verdict does not fail" % stop)
         sys.exit(3)
@@ -242,10 +457,12 @@ print("%s %d/%d cycles %d %s%s%s" % ("PASS" if passed else "FAIL", ok, len(exp),
       (" | MISMATCH in batch(es) %s" % ",".join(map(str, sorted(mm)))) if mm else "",
       (" | MEMORY wrong in batch(es) %s" % ",".join(map(str, sorted(membad)))) if membad else "") + sys.argv[5]
       + ((" | X in a run's result (SIG) in batch(es) %s" % ",".join(map(str, sorted(xr)))) if xr else "")
+      + ((" | x field(s): %s" % "; ".join("batch %d %s" % (j, " ".join("%s=x" % k for k in xf[j])) for j in sorted(xf)))
+         if xf else "")
       + ((" | o_req transient (hold_fallback) in batch(es) %s" % ",".join(map(str, sorted(hf)))) if hf else "")
       + ((" | RAMB18 timing events %d" % ramev) if ramev else "")
       + ((" | memport one-hot: %d batch line(s), host reqs %d, kernel reqs %d, overlaps %d%s" % (
-          len(mon), sum(int(d["host_reqs"]) for d in mon), sum(int(d["kernel_reqs"]) for d in mon),
-          sum(int(d["overlaps"]) for d in mon), " ONEHOT FAIL" if onehot_fail else "")) if mon or onehot_fail else "")
+          len(mon), sum(iv(d["host_reqs"]) for d in mon), sum(iv(d["kernel_reqs"]) for d in mon),
+          sum(iv(d["overlaps"]) for d in mon), " ONEHOT FAIL" if onehot_fail else "")) if mon or onehot_fail else "")
       + stopped)
 PY

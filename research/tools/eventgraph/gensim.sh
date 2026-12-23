@@ -12,17 +12,28 @@
 #       CACHE: $GENSIM_CACHE, else the 3rd argument, else WORK/../gensim_cache.  The NETLIST is netlist_split.v (runt_mon.v
 #       beside it is read when present), or Dynamatic's netlist_baked.v with GENSIM_HOST=dyn38 GENSIM_DYN_HOST
 #       GENSIM_DYN_MEM.  A netlist the generator does not cover: prints ONE line "GENSIM-REFUSED generate: <reason>",
-#       exit 3; gcc failing: "GENSIM-REFUSED gcc: <last line>", exit 3.  There is no fallback to vvp.
+#       exit 3; gcc failing: "GENSIM-REFUSED gcc: <last line>", exit 3.  Nothing here falls back to vvp: since 2026-12-22
+#       (owner 22:12 UTC) the CALLERS run vvp for a route the generator refuses by name (research/tools/eventgraph/
+#       bench_gate.sh, research/tools/dyn38/gls38.sh and sweep38.sh: "GENSIM-REFUSED generate: ..." with no python
+#       traceback, a run's exit 4, or exit 5 with its "not covered" / "overflows" line), and stamp the result vvp.
 #   gensim.sh run WORK PLUSARGS...
 #       WORK/gensim.bin -d WORK/delays.bin PLUSARGS (vvp's plusargs, unchanged), stdout + stderr as vvp's (the caller
 #       redirects).  Exit 0 as vvp after $finish; 4 = refused at run time (the reason is stderr's last line, e.g. "x in a
 #       vector word: not covered"); anything else is a failure of the simulator (5: a DSP48E1 case not covered).
 #       GENSIM_BENCH_SRC / GENSIM_TB_SRC: the source paths the bench prints in its "$finish called" / $readmemh lines, which
 #       the caller sets to the paths iverilog was given, so the output is the same bytes.
+#   gensim.sh stamp
+#       ONE word naming the simulator, for every result it makes (owner 2026-12-22 22:12 UTC: "the generator's commit and
+#       mode ... the way nextpnr's build is stamped"): gensim@CONTENT/MODE/COMMIT. CONTENT = md5 (8) of the generator's
+#       sources, defined as research/data/speed/gen/suite/dyn/dg_task.sh's gen_md5 (gen_sim.py netparse.py ext.py rt.c
+#       and every gen/*.c), so a stamp names the bar's generator id; MODE = rt.c's default (faithful | collapse), plus
+#       GENSIM_OPT when it is not -O1; COMMIT = the last commit of this checkout that changed the generator's 7 files or
+#       this script (10 hex), "+dirty" when the tree differs from it there, "nogit" outside a git tree.
 # gcc -O1 (research decision 2026-12-22 04:1x: -O2's run speed at half the compile, identical outputs; GENSIM_OPT another
 # level, e.g. for a timing study -- it changes the binary's cache key, never the simulator). The generator is ALWAYS this
 # checkout's research/data/speed/gen (no other source: suite_one.sh's draw memo key hashes those files). Nothing here, and
-# no environment variable, selects vvp: there is no other path.
+# no environment variable, selects vvp here (the callers' named-refusal fallback above is the only vvp path, and it is
+# stamped).
 # timing.tsv in WORK: phase wall / user / sys seconds (gen, gcc or cache-hit) for the before / after phase tables.
 set -uo pipefail
 R=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -75,5 +86,18 @@ run)
   [ -s "$W/gensim.bin" ] && [ -s "$W/delays.bin" ] || { echo "GENSIM-REFUSED run: no gensim.bin / delays.bin in $W (gensim.sh build first)"; exit 3; }
   exec "$(cat "$W/gensim.bin")" -d "$W/delays.bin" "$@"
   ;;
-*) echo "usage: gensim.sh build WORK NETLIST [CACHE] | run WORK PLUSARGS..." >&2; exit 2;;
+stamp)
+  # a copy of this script without the generator's sources beside it (dg_task.sh's OUTDIR/gt) cannot name them: nosrc
+  if [ ! -s "$GEN/gen_sim.py" ] || [ ! -s "$GEN/rt.c" ]; then echo "gensim@nosrc/unknown/nogit"; exit 0; fi
+  GM=$(cat "$GEN/gen_sim.py" "$GEN/netparse.py" "$GEN/ext.py" "$GEN/rt.c" "$GEN"/*.c 2>/dev/null | md5sum | cut -c1-8)
+  MD=collapse; grep -q 'static int faithful = 1' "$GEN/rt.c" 2>/dev/null && MD=faithful; [ "$OPT" = -O1 ] || MD="$MD$OPT"
+  F=""; for f in gen_sim.py netparse.py ext.py rt.c rt_ext.c bench.c bench_dyn.c; do F="$F research/data/speed/gen/$f"; done
+  F="$F research/tools/eventgraph/gensim.sh"
+  # shellcheck disable=SC2086
+  C=$(git -C "$R" log -1 --format=%h --abbrev=10 -- $F 2>/dev/null)
+  # shellcheck disable=SC2086
+  if [ -z "$C" ]; then C=nogit; elif ! git -C "$R" diff --quiet HEAD -- $F 2>/dev/null; then C="$C+dirty"; fi
+  echo "gensim@$GM/$MD/$C"
+  ;;
+*) echo "usage: gensim.sh build WORK NETLIST [CACHE] | run WORK PLUSARGS... | stamp" >&2; exit 2;;
 esac

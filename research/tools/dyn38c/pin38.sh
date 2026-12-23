@@ -19,11 +19,17 @@
 # judge38.py --stoptab, the generator's bench_dyn.c / bench.c / rt.c / rt_ext.c): research/tools/dyn38 60592854c5 ->
 # b2786ad715, generator 35dfb3e139c80512 -> ec32884a1133f3f5 (both computed from the files, git hash-object; the old values
 # reproduced the same way); edge38.sh unchanged, so edge38_cache_gensim.patch / its sha256 still hold. cells/gls unchanged.
-PIN38_DYN38=b2786ad715ffbebdc71920098851a8f302e3764d   # research/tools/dyn38 (+ earlystop.patch's sweep38.sh / judge38.py)
+# Re-pinned 2026-12-22 (helper genbar, switch_land.patch: owner 22:12 UTC) to the vvp fallback, the stamps and the shadow
+# check: gls38.sh / sweep38.sh / run38.sh and the new vvp38.sh (research/tools/dyn38), gensim.sh's `stamp`; PIN38_FILES
+# adds the files that path runs outside research/tools/dyn38 (eventgraph/simagg.sh, gen/cmp_trace.py, gen/perturb.py,
+# gen/suite/zz_dump2.v), so pin38_gen's definition changes with this pin. research/tools/dyn38 b2786ad715 -> 38b645ffcc,
+# generator ec32884a1133f3f5 -> 34aab061413e8665 (computed from the files, git hash-object); edge38.sh unchanged, so
+# edge38_cache_gensim.patch / its sha256 still hold. cells/gls unchanged.
+PIN38_DYN38=38b645ffcc225e9d87c28018ac3a77af3c3f81b6   # research/tools/dyn38 (+ switch_land.patch's gls38.sh / sweep38.sh / run38.sh / vvp38.sh)
 PIN38_GLS=57c2c91a99d3f5a46f7b4cfb76dcba3710b39343     # cells/gls (registered DSP B cascade, RAMB18 port B, gsplit, ...)
-PIN38_GEN=ec32884a1133f3f5                             # pin38_gen: the generator's 7 files + gensim.sh (gcc -O1) + annot_gate.py
+PIN38_GEN=34aab061413e8665                        # pin38_gen: the generator's 7 files + gensim.sh (gcc -O1) + annot_gate.py + the shadow's simagg.sh / cmp_trace.py / perturb.py / zz_dump2.v
 PIN38_NEXTPNR=6e5d224472232d5d                         # $TC/openxc7/bin/nextpnr-xilinx, sha256 (the image's; never npnr_a18)
-PIN38_FILES="research/data/speed/gen/gen_sim.py research/data/speed/gen/netparse.py research/data/speed/gen/ext.py research/data/speed/gen/rt.c research/data/speed/gen/rt_ext.c research/data/speed/gen/bench.c research/data/speed/gen/bench_dyn.c research/tools/eventgraph/gensim.sh research/data/speed/gen/annot_gate.py"
+PIN38_FILES="research/data/speed/gen/gen_sim.py research/data/speed/gen/netparse.py research/data/speed/gen/ext.py research/data/speed/gen/rt.c research/data/speed/gen/rt_ext.c research/data/speed/gen/bench.c research/data/speed/gen/bench_dyn.c research/tools/eventgraph/gensim.sh research/data/speed/gen/annot_gate.py research/tools/eventgraph/simagg.sh research/data/speed/gen/cmp_trace.py research/data/speed/gen/perturb.py research/data/speed/gen/suite/zz_dump2.v"
 PIN38_TAG=g$(echo "$PIN38_DYN38 $PIN38_GLS $PIN38_GEN" | sha1sum | cut -c1-8)   # names resume state per pin
 pin38_gen() {   # pin38_gen [COMMIT]: the generator's key at COMMIT (default HEAD)
   local c=${1:-HEAD} f
