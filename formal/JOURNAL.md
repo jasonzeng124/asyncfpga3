@@ -5464,3 +5464,26 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   (model only); RAM arcs unmeasured against the board.
 - STATE OF PLAY (2026-12-23T13:28:27Z): every open ask is answered (A113-A117). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34278070; session cluster-formal-34278070-1, from 16:08 UTC)
+### progress 16:39 -- A118 posted: Q-DIV1a/b (divack_recut's ack cut vs Ix's data leg) and Q-IX2 (R0 / mux OR facts)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (blob da284eaf, research 422700278f 15:52Z: Q-DIV1a/b,
+  Q-IX2), ixrow_v2 REPORT_v2 and patch, R1 README, divack_recut.patch / divack3 README, the pr_R1 / il3_R1 row dumps,
+  cells/rtl/bd_arb.v, bdc emit.py amerge / muxn, compute.py's divider, FOR-RESEARCH A103 / A105 / A116, Ix.lean.
+  Lock cluster-formal-34255435-1 (this wrapper's previous job) taken.
+- cluster: setup.sh's whole-project lake build (the Gcd* modules) was still running when check.sh was needed. I killed it;
+  check.sh single-file mode does not need it.
+- Lean, formal/lean/Formal/Signoff/DivIx.lean (check.sh OK, 24 declarations): uhold INIT facts, o5_holds,
+  race_of_shared_pin (d1 <= d6 + L + d0), lut2_race_dips, const_comb / settle_walk / uhold_arc_dead (a dead arc may be
+  left out of a longest walk), R0 / q / mux INIT facts, stays_comb_side, or_argmin_misses (400 vs 150).
+- Measured (untrusted; formal/tools-A/divix/, RESULTS.txt): research 60a72275f0 + R1 stack + ix_facts.patch (6b643fb4,
+  off by default, byte-identical verdicts), routes il3_R1 / pr_R1 (rulefast routes_R1) and prime s1-4 (rcache), npnr_a18
+  8eb763d9512916cd, no build. Cut: il3_R1 CLEAN, pr_R1 n_index_31 +379 / +316. OR facts mode C: prime s1-4 CLEAN at both
+  bands (n_index_29 +9628..+10795, n_index_31 +117..+1284). Cut + C: pr_R1 CLEAN. uhold race margin +2017..+2664 ps.
+- Answer: Q-DIV1a sound, and rule I's -92..-105 ns is the dead arc itself. Q-DIV1b: Ix may (and with divack_recut should)
+  take the cut under ack_cut()'s conditions at u, rule H at u, the divider's rule A at u, and only on u's own data walk.
+  Q-IX2: R0 rise / fall and the mux OR rise with preconditions (request pin entry, grant settled / q held by A0, select
+  held by rules E / H), mode C certification at every OR, premise (d) for unreached inputs.
+- Not shown: seeds of the R1 designs (one route each), GLS, board, silicon race / NG, the arbiter's MTBF tier.
+- STATE OF PLAY (2026-12-23T16:39:50Z): every open ask is answered (A113-A118). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.

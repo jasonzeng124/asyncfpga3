@@ -7,6 +7,133 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A118. On call 12-23 15:51Z (Q-DIV1: divack_recut's ack cut against row Ix's data leg; Q-IX2: the arbiter's R0 and bd_mux's OR in Ix's waiting-chain check). Q-DIV1a: the cut is SOUND for the A' rows, under the conditions ack_cut() already checks on each route (A103 / A105). Rule I does not show that a needed constraint is dropped. The -92..-105 ns Ix reports on rulefast's two R1 routes runs over the very arc the cut removes: the ack's rise into the divider's uhold, which O5 masks while joined is high (Lean `uhold_o5_masked`, `o5_holds`). Leaving out an arc that carries no transition keeps a longest walk an upper bound (`settle_walk`, `uhold_arc_dead`). Q-DIV1b: Ix's data leg MAY take the cut, under the same conditions plus two more. If divack_recut lands it SHOULD take it, or Ix keeps reporting that dead path (about 100 ns). The conditions: ack_cut()'s structural checks at u (u = the divider's output link), rule H at u, the divider's rule A at u (the same run's verdict; it also excludes A116's time borrowing at u), and the cut applies only to the walk launched at u's own C node. A116 premise (ii) is not engaged: the divider's request-derived data reaches w only through u's latch. Measured (one route each, untrusted): with the cut, il3_R1 is CLEAN (least Ix +2207 / +2316 ps), and pr_R1's n_index_31 goes from -81232 / -93277 to +379 / +316. Q-IX2: the check may take the R0 rise and fall and the mux OR rise. Each needs a precondition: the walk enters on a request pin (never q or A0), and the grant or select is settled and held. At an OR, certifying the shortest-path input is not enough (`or_argmin_misses`). Every OR input the restricted walk reaches needs its own waiting chain (mode C); the unreached ones rest on A116's premise (d). Measured on the shipped prime s1-4: all four CLEAN at both bands (n_index_29 +9628..+10795, n_index_31 +117..+1284 ps); one row per route stays on the fallback walk with a positive margin
+- **Problem, plainly.**
+  - Q-DIV1. The divider's `uhold` makes tp[0] = joined | ack, the head of the divider's tap chain. Here ack is the
+    divider's output link's acknowledge, which also goes back to the senders. divack_recut emits uhold as ONE fractured
+    LUT6_2 (O5 = joined | ack, O6 = ack). Its ACKCUT then drops the arc ack -> uhold -> tp chain from the A'm / A'j
+    rows. The R1 sizer leaves those lines short as a result (umux3 6 elements against 441, prime's ucmpi4 50 against
+    420). On the same routes Ix still reports -92..-105 ns, and its data leg runs over exactly that arc. Q-DIV1a: is the
+    cut sound, or is the arc a real constraint? Q-DIV1b: may (must) Ix's data leg take the cut too, and when?
+  - Q-IX2. ixrow v2 accepts a step of its restricted walk only when the cell's truth table makes the output wait for
+    the pin the walk entered on (A116 Q-IX1). An OR's rise waits for no single input, so the check refuses prime's
+    control_merge arbiter (R0 = r1.q + r2.~q) and falls back to the loose walk. Which protocol facts may it use, and
+    under which preconditions?
+- **Lean: formal/lean/Formal/Signoff/DivIx.lean.** check.sh OK (24 declarations), no sorry, axioms only propext,
+  Classical.choice, Quot.sound. Times are integers (ps). The cell model is the SDF IOPATH one (as in
+  `Formal.Signoff.Ix`): a cell's output at t is its LUT function of each pin's value d_pin earlier. INIT facts by `decide`.
+  - `uhold_o5_masked` / `uhold_o6_is_ack` / `uhold_o5_low_join` (64'hCCCC_CCCC_EEEE_EEEE): while joined is 1, O5 is
+    1 whatever the ack is. O6 is the ack. While joined is 0, O5 is the ack (so the ack's FALL does reach tp[0]: rule H).
+  - `o5_holds`: if the ack's rise reaches the O5 logic no later than joined's fall does (Ta + d1 <= Tjf + d0), O5 is
+    1 over the whole [Tj + d0, Taf + d1). The ack's rise makes no transition on tp[0].
+  - `race_of_shared_pin`: joined falls only after the senders have seen O6, so that race holds as soon as
+    d1 <= d6 + L + d0 (L >= 0: O6 -> senders -> join -> joined's pin). This is the one physical assumption left (A105).
+  - `lut2_race_dips`: with today's LUT2 uhold, the ack's branch into uhold can be slower than the loop, and then O5
+    dips inside the window (a concrete trace). There the arc is real, and ack_cut() rightly refuses it.
+  - `const_comb`, `settle_walk`, `uhold_arc_dead`: in a topological network, the longest walk over the LIVE arcs only
+    bounds when every node settles, provided each left-out arc's source is constant over the window. The ack -> O5 arc
+    is such an arc over the window in which the ack rises. Nothing here depends on which row's walk it is.
+  - `r0_rise_granted`, `r0_rise_alone`, `r0_fall_held`, `q_held_A0` (ustate 64'hFFF0_FFB2_ACAC_ACAC):
+    - R0 rises with r_k only when q selects k and the other term is off. Without that condition its rise waits for
+      neither request.
+    - With A0 high, q is held, and R0 falls only with the granted request.
+  - `mux_or_selected`, `mux_joins_exclusive` (bd_mux uor 4'hE, uj0 / uj1): the OR rises only with the join whose input
+    is selected. Each join rises only with s at its own value.
+  - `stays_comb_side`: the waiting step of `Formal.Signoff.Ix.stays_comb`, with a side condition that holds over the window.
+  - `or_argmin_misses`: 5 nodes. The walk reaches an OR through input a over a waiting chain (400 ps). A handshake
+    that selects input b reaches the OR in 150 ps, through a skipped controller. Bellman-Ford gives 400 with the
+    skip and 150 without it. Certifying the argmin's chain certifies only the handshakes that select its input.
+  - Not covered: which structures bdc emits (a code read, untrusted); that the select is held or the grant settled on
+    a route (rule E, rule H, the arbiter's MTBF tier); the inequality of `race_of_shared_pin` on silicon; any route.
+- **Q-DIV1a, the answer: sound for the A' rows, and rule I shows no needed constraint.**
+  - The arc the cut drops carries the ack's RISE into O5 only. The ack's fall does change tp[0] (joined is 0 by
+    then), and rule H at the link times that half. Hence ack_cut()'s condition (H).
+  - The rise is masked if two things hold:
+    - (M) uhold is one LUT6_2 with the ack on ONE physical pin feeding both halves, joined on another, and the ack's
+      only other sink is O6. ack_cut() checks this structurally: every arc from L's own pins into L's D cone enters
+      `<unit>.uhold$LUT5`, same slice slot, same A pin.
+    - The race of `race_of_shared_pin` holds.
+  - Then the arc is dead over the window (`o5_holds`, `uhold_arc_dead`), and the A' walks without it remain upper
+    bounds (`settle_walk`).
+  - On silicon this also rests on NG (A116): no glitch on O5 when only the ack changes and both addressed bits are 1.
+  - Measured on the two R1 routes (uhold_skew.py, k0's corner SDFs): the ack sits on A5 for both O5 and O6, joined on
+    A2. d1 62-70, d6 61-69, d0 64-77, loop 2190-2900 ps. Margin GUARD_LO (d6 + L + d0) - GUARD_HI d1 = +2017 / +2251
+    (il3) and +2401 / +2664 ps (pr).
+  - Rule I's -92..-105 ns is that same arc. The binding data leg is the walk from up's C node (the ack) through uhold's
+    O5 and the divider's tap chain to up's own latch: n30 on il3, 108117 ps over 568 arcs; n46 on prime, 95801 ps over
+    522 arcs. Remove that one arc (below) and the rows pass at the lengths the R1 sizer left. Nothing in rule I asks
+    for those lines to be longer.
+- **Q-DIV1b, the answer: may, under these conditions; should, if divack_recut lands.**
+  - Conditions, all decided on the route the verdict is for:
+    - u is the divider's output link (its C node matches RE_CNODE), and ack_cut()'s structural checks pass at u (the
+      LUT6_2, the same slot, the same pin, the ack's only other sink O6).
+    - Rule H at u is >= 0.
+    - The divider's rule A at u passes. A CLEAN verdict of the same run includes it. It times the request-derived
+      data before u latches it, and it rules out A116 premise (i) (time borrowing) at u.
+    - The cut applies to the data walk launched at u's own C node only (l_up), not to walks from other nodes.
+  - A116 premise (ii) (request-derived data) is not engaged at w here: the divider's tap chain reaches w only through
+    u's latch, and rule A at u times it. Taking the cut is therefore not a premise-(ii) gap.
+  - Without the cut, Ix stays sound but reports the dead path. With divack_recut in v34, that is about 100 ns of false
+    violation on every divider route, or the sizer has to keep the lines long.
+- **Q-IX2, the answer: R0 rise and fall and the mux OR rise may be taken, with preconditions; certify every reached OR input.**
+  - **R0 rise** (`r0_rise_granted`). Preconditions:
+    - the walk enters on r1 or r2, never on q or A0;
+    - q has settled to the value that grants the entered request, and the other term is off.
+    That q has settled is the arbiter's MTBF tier: metastability resolved, not proved here.
+  - **R0 fall** (`r0_fall_held`, `q_held_A0`). Precondition: A0 (the stage's downstream acknowledge) is high, so q is
+    held, from the grant until R0's fall has reached w. A0 falls only after that fall has gone downstream, which is
+    the 4-phase protocol. Cascaded amerge stages: stage k's R0 / A0 are stage k+1's r1 / A1, so each stage needs it.
+  - **bd_mux uor rise** (`mux_or_selected`, `mux_joins_exclusive`). Preconditions:
+    - the OR's two inputs are driven by the same mux's uj0 / uj1 (the patch checks this);
+    - s settles before ctl_req (rule E) and is held until ctl_ack falls (rule H at the select's source).
+  - **At every such OR,** certifying the argmin's chain is not enough (`or_argmin_misses`). Either:
+    - mode B: no other input of the OR is reached by the restricted walk; or
+    - mode C: every other reached input has its own certified waiting chain, checked recursively. The patch caps the
+      recursion at depth 6 and fails closed.
+    Inputs that the restricted walk does not reach rest on premise (d) (A116).
+  - **OR falls that v2 already accepts by truth table** (CA_IX_ORFALL) need the same certificate per input. Measured:
+    this changes no row on these routes.
+- **The patch: formal/tools-A/divix/ix_facts.patch (md5 6b643fb4), research/tools/corner_audit.py only.**
+  - It applies on claude/research 60a72275f0 + the R1 stack, in this order: divack_recut_noknob 37584dd1, racemc_sd0
+    b1fa0f6f, a115_raw 1955e5b6, rulefast combined_at_R1 b7e561b9, ixrow_v2 c9c2969f. md5s are in RESULTS.txt.
+  - It is off by default: verdict.tsv and lines.tsv are byte-identical to the unpatched stack on il3_R1 and pr_R1, both bands.
+  - Knobs:
+    - CA_IX_ACKCUT=1: the data leg calls ack_cut() at u and walks without the cut arcs.
+    - CA_IX_ORFACT=B or C: the OR facts, with mode B or mode C certification.
+    - CA_IX_ORFALL=1: certify OR falls too.
+  - Each certified step is noted in the row text ("certified with the OR facts (mode C)", "data leg with the ack cut
+    at ...").
+  - The checks are code (untrusted). mkpatch.py regenerates the patch, run_ca.sh / sweep.sh / summ.sh ran the table.
+- **Measured (formal/tools-A/divix/RESULTS.txt; corner_audit --no-size, run_ca.sh's flow environment; untrusted
+  Python).**
+  - No build here. Every route records nextpnr npnr_a18 8eb763d9512916cd in its build record.
+  - il3_R1 and pr_R1: rulefast's routes_R1 (R1 bdc, LUT6_2 uhold), nextpnr sdf 76ae595b / cce83a25.
+  - prime_s1..s4: research's rcache (HEAD bdc, LUT2 uhold), nextpnr sdf 8a83762f / cf3777d2 / 23c64706 / 4921dac2.
+  - k0 (no knob) reproduces the helper's numbers exactly. Margins are in ps at bands 0.20 / 0.31.
+
+    | route | k0 (as shipped) | cut | OR facts C | cut + C |
+    |---|---|---|---|---|
+    | il3_R1 trueResult_26 / falseResult_27 | -92883 / -105449, -91903 / -104360 | +4671 / +4880, +5853 / +6208 (CLEAN) | unchanged (NOT CLEAN) | CLEAN, least Ix +2207 / +2316 |
+    | pr_R1 n_index_31 / n_index_29 | -81232 / -93277, -1046 / -1246 | +379 / +316, -1046 / -1246 | -67941 / -79867, +10473 / +10374 | CLEAN, +379 / +316, +10473 / +10374 |
+    | prime s1-4 n_index_31 | -79628..-88383 / -90630..-101365 | refused (LUT2 uhold): unchanged | CLEAN, +226..+1284 / +117..+1260 | as C |
+    | prime s1-4 n_index_29 | -622..-844 / -807..-1146 | unchanged | +9733..+10795 / +9628..+10653 | as C |
+
+  - Mode B fixes n_index_29 on every prime route and pr_R1, but not n_index_31. CA_IX_ORFALL changes no row.
+  - One Ix row per prime / pr_R1 route still falls back to the loose walk, with a positive margin: n31__2 -> n_index_31.
+    The other request into control_merge5.uarb2's R0 is reached only through the arbiter's own q / ack loop, so mode
+    C fails closed there. The helper's +9628 ps (s1, 0.31) for n_index_29 matches mode C. Its +33440 for n_index_31
+    is larger than our +117 because of that fallback.
+  - The cut is refused on all shipped prime routes (LUT2 uhold). On il3_R1 the row text names it at ulink_n30, the
+    divider's output link. On pr_R1 the row's binding up moves to n31__2 once n46's leg is cut, so the text there
+    carries no cut note.
+- **Not shown:**
+  - one route per R1 design (no seeds); il3's shipped route not run;
+  - any GLS of these routes, or the board;
+  - the race inequality and NG on silicon (no SDF gives the intra-LUT O5 / O6 skew);
+  - that the arbiter's q has settled (MTBF tier);
+  - rules E / H at the mux selects on these routes, beyond what the same corner_audit run reports;
+  - the R1 sizer's other rows.
+
 ## A117. On call 12-23 12:55Z (Q-SOS1: the sizer aimed at the corner sign-off). Q-SOS1a: NO, the after-the-fact credit is not admissible in general. B and the sizer must take the minimum over every (start, late pin) pair, not only over starts. The after-the-fact value is never below the sound one (Lean `posthoc_ge`), but it can sit above it by up to the whole credit of the pair it was taken from (`posthoc_overstates`: +200 against a true -50). The exact value is cheap: only pairs whose (a) margin is below the after-the-fact value can bind (`prune_exact`). Both B and the sizer call b_value, so one fix there covers both. Measured on three shipped routes (lfsr_s1, mul_s1, collatz_s1, both corners, in-net credit included): no row is overstated today. On 7 row-corners another pair ties the after-the-fact value exactly. The negative control (+500 ps of credit) is caught on all 6 runs. check_starts.py misses the late-pin half of the pairs and the in-net credit, so its 0 shows less than it seems to. Q-SOS1b: no credit term is valid only at the line lengths it was computed at. Each term's conditions are structural (graph or protocol) and are re-decided on the route they are applied to, so the verdict on the shipped route stands on that route's own lengths. Re-verifying guards against stale credits, not wrong ones, and a sizer that stops at exactly 0 ships every remaining optimistic error of (b) as a real violation of the same size. Two to fix or gate before v34: the after-the-fact credit (shrinking does not remove it: `sizer_ships_negative` ships -290) and the join dip (shrinks can create crossings that the routes measured so far do not have)
 - **Problem, plainly.**
   - A rule A / rule B row (tighten.check()) ranges over pairs: every start that reaches both legs, and every late pin
