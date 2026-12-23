@@ -23830,3 +23830,22 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   and pulsewidth's text logs now read $SHARED. The two pulse_top.bit headers keep it (a .bit rewrite changes its md5).
   **846 files under research/data carry farm paths with the same user name** (logs copied from tasks); a scrub of
   them is not done here (afpga session: say if main should be scrubbed before a merge).
+
+### progress 06:57 (4 more helpers: table, board79, judge, fasm; 9 running)
+- **table** (PROGRAM 5 item 3, the one owner of the re-based static table): first fixes forms_table.py, which picks a
+  kernel's form by the mean over whatever seeds are OK: v32's x8 rows exist only for the seeds where x8 won at build
+  time (horner 2 / 4, iterative_sqrt 1 / 4), so a partial mean reintroduces the per-seed pick PROGRAM 4.2 forbids. A form
+  must be complete on the kernel's seed set to compete; mixed-form kernels (ipow, lfsrfind, iterative_sqrt, edn_fir,
+  branchloop) get a draft request re-timing the complement routes. Then the assembler and a draft table with every gap.
+- **board79** (PROGRAM 5 item 9): assemble BOARD-QUEUE item 79 (v32's shipped seed 2-4 routes from their judged bits,
+  nruns 64, 100+ random vectors). There is no claude/bits branch and this session cannot push one (hook), so the bits go
+  to research/data/boardtool/bits/item79/ (the design's fallback).
+- **judge** (PROGRAM 4.3, 5 item 2; owner 23:16 item 4): (A) the per-route must-FAIL point (every line at 1 element;
+  Dynamatic 0.5x STA) and flipped expected word, from MUSTFAIL.md, in a new script outside the memo keys; (B) the suite
+  verdict from the static check at both corners, draws only at the two sign-off vertices as diagnostics. Neither was
+  built: MUSTFAIL.md has been a design note since 00:22.
+- **fasm** (speed, PROGRAM 5 item 7, owner 23:16 item 5): fasm2frames on the matching antlr (the bitstream step was
+  150 h of farm time against nextpnr's 169 h), no bitstream where nothing reads it (LANE_NORUN, trim steps), the
+  toolchain fingerprint once per build. The rule's speed is npnr's C++ (M4 done, M5 next), so no Python rule helper.
+- Helpers: icap, a114, dynbuf2, land4gh, store, table, board79, judge, fasm (PROGRAM 3: about 4, at most 10, until
+  23:00 UTC; usage 34 % at 06:36 with 56 points under an even pace to the reset).
