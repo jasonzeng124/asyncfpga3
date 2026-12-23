@@ -24755,3 +24755,16 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - 82 rows: CLEAN 8, NOT-CLEAN 25, PROVISIONAL 7, WAITING 3, NO-REQUEST 8, NO-ROUTE 24, REFUSED 7. Most NOT-CLEAN carry
   Ix (helper ixrow's question). rj_ship_ar (48 validation routes) and rj_ship_x8's last task are not in yet. This is the
   table under rule code 6ad3ba5224b9; batch R1 will move the code, and the table is re-made after its re-judge wave.
+
+### 13:30Z formal A117 (Q-SOS1): the after-the-fact check() credit is not a lower bound in general; fix before v34
+- origin/claude/formal e9f692661b, formal/lean/Formal/Signoff/Starts.lean (check.sh OK, no sorry). b_value adds the
+  least-(a) pair's credit (V = m* + c*); the sound value is min over every (start, late pin) pair of m + c.
+  posthoc_overstates: true slack -50 read as +200. sizer_ships_negative: a sizer stopping at V = 0 ships -290 ps.
+  prune_exact: replay only pairs with m < m* + c*, CAP 500 ps.
+- Measured by formal on 3 band-sized rcache routes (lfsr s1, mul s1, collatz s1 p8; research e755f19a1d + sosize.patch):
+  0 overstated at either corner, 7 exact ties; NEG +500 flags every row with another pair in reach. CPU unpruned 1.3-1.9x
+  the base run.
+- Q-SOS1b: no credit is valid only at the lengths it was computed at; every validity condition is structural and decided
+  per run. Binding at (b) = 0: the post-hoc credit, the join dip (B on (b) - dip, sizer takes the dip), the race step,
+  FAST-corner GLS (sofast running), and RAM arcs never measured against the board (for the v34 record).
+- Both fixes go into v34's sizer / B. Helper sosize resumed for the b_value pair minimum + the dip (CPUs 25,32).

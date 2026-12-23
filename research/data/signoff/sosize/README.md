@@ -40,7 +40,17 @@ claude/research 4117be6343 (checked) and at a3cb05fa07 / c3b4692e0c (helper).
    published column, test_equal at the landing commit on one RAM and one non-RAM route.
 2. **GLS at the FAST corner** on routes with shrunk ack lines (a too-short line shows at FAST, CLAUDE.md "Delays"); the
    helper ran meas and SLOW_MAX only.
-3. formal's ruling on Q-SOS1 (research/ONCALL/formal.md): check() rows take the worst start's credit after the fact.
+3. formal A117 (origin/claude/formal e9f692661b, answering Q-SOS1): (a) the after-the-fact credit is NOT admissible in
+   general (Lean posthoc_overstates; sizer_ships_negative: a sizer stopping at V = 0 can ship -290 ps). b_value must take
+   the minimum over EVERY (start, late pin) pair; cheap exact form prune_exact: replay pairs with m < m* + bridge* + CAP
+   (CAP 500 ps, flag rows whose post-hoc in-net credit exceeds it). Measured on 3 band-sized routes (lfsr s1, mul s1,
+   collatz s1 p8): 0 overstated, 7 exact ties; NEG +500 flags. Must be fixed in b_value (covers signoff_audit main = B and
+   signoff_size) before v34, then test_equal re-run. (b) no credit term depends on line lengths; the gate is sound if
+   computed fresh on the shipped route. Known optimistic errors binding at (b) = 0: the post-hoc credit (fix above) and the
+   join dip (if the sign-off covers the dies between the corners, B gates on (b) - dip and the sizer takes the dip too).
+   Outside (b), binding at 0: the race step; FAST-corner GLS (item 2); RAM arcs: the uco shrinks are the first line lengths
+   resting on a RAMB18 arc's corner value (T_CO FAST_MAX 1098 ps vs the old constant 2454); nothing measures a RAM arc
+   against the board -- the v34 record must say so.
 4. The CPU: 2-6.5x per sizing step; rulefast's re-cut (0.44x) and npnr's M5b port (FOR-NPNR.md) are the offsets.
 5. At least 4 seeds per kernel in the v34 refresh, mean and range (one seed per route here).
 
