@@ -320,6 +320,9 @@ for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); cat "$O/draw_$k.txt" >> 
 gr=$(grep -h ':: GENSIM-' "$O"/draw_*.txt 2>/dev/null | head -1)
 [ -z "$gr" ] || fin "status=GENSIM-REFUSED ($(echo "$gr" | sed 's/.*:: //' | cut -c1-200); draw $(echo "$gr" | awk '{print $2}'))"
 st=PASS; [ "$pass" = "$ND" ] || st=FAIL
+# PROGRAM 2026-12-22 23:16 item 4: a route the rule did not find CLEAN (auto_size.sh shipped it NOT CLEAN: the least
+# short route, or one kept with a C-element return below 0) is never a PASS; its draws stay in the line as a diagnostic
+[ "$RULE" = clean ] || st=NOT-CLEAN
 # latency per call under the draws: per vector the median over draws of latmin (host cycles of 12 ns), then the median
 # and the sum over the vectors
 lat=$(python3 - "$O" <<'PY'

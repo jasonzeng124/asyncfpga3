@@ -186,6 +186,12 @@ rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built w
     [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || return 1; dirs+=("$CA/rule_$c"); done
   python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" && grep -h '^proposal' "$O/ca_${i}_"*.txt > "$O/ca_$i.txt"
   [ -f "$CA/rule/sizes.vh" ] && [ -f "$CA/rule/negative_sized.tsv" ] || return 1
+  # a route the C-element return gate KEPT with a return below 0 guarded (build()) is NOT CLEAN: one gating row Q
+  # (PROGRAM 2026-12-22 23:16 item 4; the route a trim step re-times, I tK, is route I)
+  local cq=$O/ceret_neg_${i%%t*}.txt
+  [ -s "$cq" ] && printf 'Q\t%s\tQ C-element return below 0 guarded: %s\tunfixable\tceret\n' \
+    "$(sed -n 's/.*worst_guarded=\(-*[0-9]*\).*/\1/p' "$cq" | head -1 | grep . || echo -1)" "$(head -c 200 "$cq")" \
+    >> "$CA/rule/negative_sized.tsv"
   cp "$CA/rule/sizes.vh" "$O/rule_$i.vh"; cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"   # for AUTO_RESUME
   for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
 }
@@ -294,7 +300,9 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
         gl=$(ceret_line "$i"); echo "it $i: seed $s: ${gl:-CERET_GATE ERROR (no output)}" >> "$O/log.txt"
         case $gl in "CERET_GATE NEG "*)
           if [ "$cg" -lt "$cgmax" ]; then cg=$((cg + 1)); tfg=0; negs=${negs:-$s}; echo "it $i: seed $s: a C-element return below 0 guarded; next seed" >> "$O/log.txt"; continue; fi
-          echo "it $i: seed $s kept with a C-element return below 0 guarded ($cgmax re-seeds spent)" >> "$O/log.txt";;
+          echo "it $i: seed $s kept with a C-element return below 0 guarded ($cgmax re-seeds spent)" >> "$O/log.txt"
+          echo "$gl" > "$O/ceret_neg_$i.txt";;   # rule() adds its Q row: the route is NOT CLEAN (PROGRAM 23:16 item 4)
+        *) rm -f "$O/ceret_neg_$i.txt";;
         esac
       fi
       echo "$s" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
@@ -326,6 +334,7 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
     tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
     if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
       echo "it $i: the gate's re-seeds built no route; seed $negs built again and kept with its negative C-element return" >> "$O/log.txt"
+      gl=$(ceret_line "$i"); echo "${gl:-CERET_GATE NEG (seed $negs, refused before)}" > "$O/ceret_neg_$i.txt"
       echo "$negs" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
       inplace_done "$i" "$Z0" || return 1
       return 0
@@ -680,9 +689,16 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
   # ratchet.py pins the raise), and records the raised lines in race_padded.txt so the trim step leaves them alone.
   local i=$1 HW=$RUNS/hw/${N}_$1 CA=$RUNS/ca/${N}_$1 RC=$O/race_$1 tc=${TC:-$HOME/dev2/lib/fpgatoolchain}
   mkdir -p "$RC"
-  PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$HW/${D}_routed.json" \
-    --sdf "$HW/$D.sdf" --out "$RC/xray.sdf" --arcs "$RC/arcs.tsv" > "$RC/xray.log" 2>&1 || { echo "race: it $i: xray_delay FAILED" >> "$O/log.txt"; return 0; }
-  python3 "$R/research/tools/race_find.py" "$HW/${D}_routed.json" "$RC/arcs.tsv" "$RC/specs" 20000 > "$O/race_$i.txt" 2>&1
+  # PROGRAM 2026-12-22 23:16 item 4: a step that fails is a gating row (race_pad.py --failed), never a pass
+  local FL=""
+  if ! PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$HW/${D}_routed.json" \
+    --sdf "$HW/$D.sdf" --out "$RC/xray.sdf" --arcs "$RC/arcs.tsv" > "$RC/xray.log" 2>&1; then
+    echo "race: it $i: xray_delay FAILED" >> "$O/log.txt"
+    printf 'R!\t-1\tR! xray_delay failed (the race check did not run)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
+    cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"; return 0
+  fi
+  python3 "$R/research/tools/race_find.py" "$HW/${D}_routed.json" "$RC/arcs.tsv" "$RC/specs" 20000 > "$O/race_$i.txt" 2>&1 \
+    || FL="--failed race_find"
   # AUTO_RACE_KAPPA=K (opt-in, 2026-11-21; formal B32 / B36; with AUTO_RACE_Z): the same races at formal's split corners
   # (research/tools/race_kappa.py: the request at its arcs' minima, the condition at their maxima, one prjxray corner at
   # a time); one below K pads its link by race_kappa's element estimate (>= 1) and adds an R row, as a race below Z does.
@@ -690,12 +706,12 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
   local KP=""
   if [ -n "${AUTO_RACE_KAPPA:-}" ]; then
     python3 "$R/research/tools/race_kappa.py" "$RC/arcs.tsv" "$RC/specs" "$AUTO_RACE_KAPPA" > "$O/racek_$i.txt" 2>&1 \
-      || echo "race: it $i: race_kappa FAILED" >> "$O/log.txt"
+      || { echo "race: it $i: race_kappa FAILED" >> "$O/log.txt"; FL="$FL --failed race_kappa"; }
     KP="--kappa $O/racek_$i.txt $AUTO_RACE_KAPPA"
   fi
   # the sizes route I was built with: sizes_I.vh, or the second argument (an AUTO_FINISH_SEEDS alternate route IsJ is
   # built from sizes_I.vh and has no sizes file of its own)
-  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP)
+  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP $FL)
   echo "it $i $s" >> "$O/log.txt"
   echo "$s" | grep -o 'BD_SZ_[A-Z0-9_]* [0-9]*->' | awk '{print $1}' >> "$O/race_padded.txt"
   if [ "${AUTO_RACE_KEEP:-0}" = 1 ]; then   # every race link's request line, short or not (trim_route leaves them alone)

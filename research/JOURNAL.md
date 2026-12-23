@@ -22965,3 +22965,68 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - The farm's status: "rejected: 1 to 240 tasks, not 247". The request file is removed. The same body is filed as two
   requests, dynsta_a21a (tasks 1-124) and dynsta_a21b (tasks 125-247), each task still row N of dyn_routes.tsv.
 - Collect both: `collect_cols.py results/dynsta_a21a results/dynsta_a21b` (it takes several directories).
+
+### progress 02:34 (signoff LANDED: the audit gates (PROGRAM 4.3) + the sign-off audit tools; kwin_ship read at 154 / 211; xorshift s2 x4 FAILS at SLOW_MAX)
+- **gates.patch LANDED** (helper signoff, stage A). Files: corner_audit.py, race_pad.py, auto_size.sh, size_step.sh,
+  ceret_gate.py, suite_one.sh; tests in research/data/signoff/tests/.
+  - An audit exit >= 2 (or a crash, or no output) makes the route NOT CLEAN; exit 1 means the rows decide.
+  - Rule J rows below 0 gate. "Not audited" gaps are triaged by kind; an unknown kind fails closed.
+  - auto_size's fallback route and a negative C-element return are NOT CLEAN. The return gate is also checked at
+    SLOW_MAX.
+  - Skipped or failed race checks, RAM hold (Ch), rule C's "cannot pair" / "no path" and capture-latch setup are rows.
+  - Superseded rows (D, a, j) carry stated reasons. This agrees with rulepar's SPEC.
+  - Checked here at ec1908c88c, with vs without the patch:
+    - race_pad_test (kappa_missing, no_line, ...), q_row_test and ceret_test (slow-only negative) PASS patched and
+      FAIL at HEAD (the controls).
+    - The route-level tests (gates_test 6 faults on shipped lfsr_s1, ch_test) ran by signoff at 65c125bba6: HEAD
+      6 / 6 FAIL, patched 6 / 6 PASS.
+  - Effect on a sample: brl_s4, lfsr_s1 / s2 and horner_s2 stay CLEAN; gather_s4 and mul_s1 become NOT CLEAN
+    (load-result links, I-capture). Not shown: a re-check of every shipped v29 / v30 route (PROGRAM 5 item 2;
+    shipped_scan.tsv has their recorded audit outputs).
+  - Re-cuts this forces: research/data/divack/divack.patch (held divack3_ab) and rulefast7_v3.patch conflict with it
+    in corner_audit.py. Both conflicts are two blocks inserted at the same place. heldab is told. rulefast7_v3 lands
+    after ruleval_v8s, re-cut then.
+  - The waiting / running requests are safe: kwin_ship and ruleval_v8s are pinned at their first part's commit;
+    dynsta_a21a / b's 9 patches, pmarker, fofall and ffm2 all apply after it (checked).
+- **signoff.patch LANDED** (new tools only; nothing in the flow calls them):
+  - research/tools/signoff_audit.py: the corner sign-off as an audit mode, with (a) no CRPR, (b) exact CRPR, (c) one
+    value per type;
+  - signoff_netsplit.py: CRPR inside a net;
+  - signoff_size.py: a one-step sizer prototype on the sign-off.
+  - They read the FAST_MAX comments that xray_fastmax.patch adds to cells/gls/fid/xray_delay.py. That patch is NOT
+    landed: a memo key, and dynsta_a21a / b apply their own xray_delay.patch at run time, so it waits until they are
+    submitted.
+- Stage B, measured on 6 shipped seed routes (npnr_a18; research/data/signoff/SIGNOFF.md, NOT published until audit
+  and formal read SIGNOFF_ASK.md):
+  - Today's rule passes every route at both bands, by 0 to 93 ps at worst.
+  - The corner sign-off fails every route under (a) and (b) at both corners: LUT-only routes 4-14 rows below 0 per
+    corner, worst -815 ps; DSP routes down to -5179 ps.
+  - (b) exact CRPR lifts 38 of 137 negative rows (all 33 E rows; credit median 158 ps, max 777).
+  - (c) one value per type: the 3 LUT-only routes are clean; the 3 DSP routes fail 1-2 rows each at FAST (-1017 to
+    -1215 ps).
+  - Rule C's RAM clock-to-out was a constant slow-max 2454 ps. At the fast corner (1098 ps) the C rows go from
+    -505..-647 to +709..+851; the sign-off uses the corner's value.
+  - DSP arcs: prjxray has one arc per bus, max/min 2.5-2.7 within a corner (LUTs 1.24). With every arc at its
+    fast-corner max and no guard, 4 rows that today's rule passes fail (-176 to -424 ps); 2 of the 4 are not
+    DSP-dominated and are unexplained (Q-S6).
+  - Cost in delay elements (one sizer step, no reroute): brl_s4 +7.5 %, lfsr_s1 +1.4 %, lfsr_s2 +4.8 %, mul_s1
+    +19.1 %, gather_s4 +12.6 %. It also shortens some lines (RAM ack 12 -> 8).
+  - Not shown: board or GLS, seed scatter, kernel time, horner_s2 sizing, a per-bit DSP model, a second step or a
+    reroute.
+- **kwin_ship at 154 / 211 tasks finished:**
+  - 117 OK. On every OK route lat_repro=same and smax PASS. gs SAME on 114; FALLBACK (vvp) on 3, which are
+    share_test_2 s1-s3 (the generator at 0d5d53cb3f refused DPORT).
+  - Bench minus kernel window per call: 37.7-51.9 ns, median 46.2. kwin's prediction (>= 36 ns on every route) HOLDS
+    on 117 / 117. Its bench-share range (10-75 %) is WRONG at the low end: 0.1-68.5 %, median 4.3 %.
+  - 54 NO-CHECK:
+    - 26 rows-only references (kwin is fixing them).
+    - 28 REBUILD-FAILED: sdf differs from the spec's. These are exactly the 7 kernels v32 changes (if_convert,
+      loop_path, nested_loop, single_loop; validation countnegative, test_memory_10, test_memory_18; x 4 seeds,
+      research/data/v32/changed.tsv). At the v32 checkout their emission differs, so the shipped v30 specs cannot
+      rebuild. Their current routes are v32's, which v32r rebuilds; their kernel window needs a re-time after v32r.
+  - **1 SHIP-FAILED: xorshift s2 x4 (task 149, spec tripfuse/board_cutall/xorshift_s2.spec).** It passes 19 / 19 at the
+    measured band, but at SLOW_MAX (every arc at prjxray's slow max) it fails 2 / 19: "o_req transient (hold_fallback)
+    in batch 2", first failing batch, on the generator.
+    - A shipped route that fails at the slow corner in the GLS is a goal-1 matter. I am confirming it on vvp (local
+      rerun of the task with GENSIM_SHADOW=force, running) before calling it a finding.
+    - signoff's measurement says the same thing in general: today's rule does not sign off at the corners.

@@ -36,14 +36,17 @@ python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" || exit 1
 neg() { tail -n +2 "$CA/rule/negative_sized.tsv" | grep -c . ; }
 n=$(neg)
 if { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route; from round 3 (raise only) in every round, so its pads join the rule's raises
-  python3 "$R/research/tools/race_find.py" "$DIR/routed.json" "$DIR/arcs.tsv" "$DIR/specs" 20000 > "$DIR/race.txt" 2>&1
+  # a race step that fails is a gating row (race_pad.py --failed; PROGRAM 2026-12-22 23:16 item 4), never a pass
+  FL=""
+  python3 "$R/research/tools/race_find.py" "$DIR/routed.json" "$DIR/arcs.tsv" "$DIR/specs" 20000 > "$DIR/race.txt" 2>&1 \
+    || FL="--failed race_find"
   KP=""
   if [ -n "${AUTO_RACE_KAPPA:-}" ]; then
-    python3 "$R/research/tools/race_kappa.py" "$DIR/arcs.tsv" "$DIR/specs" "$AUTO_RACE_KAPPA" > "$DIR/racek.txt" 2>&1 \
-      && KP="--kappa $DIR/racek.txt $AUTO_RACE_KAPPA"
+    if python3 "$R/research/tools/race_kappa.py" "$DIR/arcs.tsv" "$DIR/specs" "$AUTO_RACE_KAPPA" > "$DIR/racek.txt" 2>&1
+    then KP="--kappa $DIR/racek.txt $AUTO_RACE_KAPPA"; else FL="$FL --failed race_kappa"; fi
   fi
   python3 "$T/race_pad.py" "$DIR/race.txt" "$AUTO_RACE_Z" "$DIR/sizes.vh" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" \
-    $KP > "$DIR/race_pad.txt" 2>&1
+    $KP $FL > "$DIR/race_pad.txt" 2>&1 || echo "R!	-1	R! race_pad.py failed	unfixable" >> "$CA/rule/negative_sized.tsv"
   if [ "${AUTO_RACE_KEEP:-0}" = 1 ]; then
     { cat "$ST/race_lines.txt" 2>/dev/null
       grep -oE ' link [A-Za-z0-9_]+:' "$DIR/race.txt" | awk '{sub(":", "", $2); print "BD_SZ_BRIDGE_I_UDUT_" toupper($2)}' || true
