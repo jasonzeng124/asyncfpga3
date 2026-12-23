@@ -9,7 +9,13 @@ have never been on silicon.**
   GLS-harness artifact: gsplit's half-period read (research/data/gls_halfread/, fix landed ed1103290f). The whole netlist
   PASSes 11/11 at 12 ns. kwin_hr's local start-test at the fix: smax PASS 11/11, kwin_smax 5237111 ps over 22 calls
   (tail 538977 / rtz 124737); replace any 308703 ps (4 calls, the broken run) with it.
-- The stage-monitor rows for twoloops s1 at max (late on 6 stages, ulink_n46 open 766 ps) came from the broken run, so they
+- CORRECTED 13:58Z: the stage-monitor rows for twoloops s1 are NOT void. sm_u8s1_hr task 1 (gsplit fix, farm at a6d007785a)
+  reproduces them: PLAIN ulink_n46 open <= 766 ps at max, 360 at min; late>0 on the same 6 stages. REGION stages open 0 at
+  max and min (the item 75 criterion); at worst ulink_n_trueResult_84 (REGION) open <= 326 ps (precedent: <= 380-397 ps
+  accepted), ulink_n256__1 late but never open. Latch conditions hold at every corner (least clmin 3580 ps, least holdmin
+  708 ps). Bench PASS 11/11 at max / min / worst, no hold_fallback, sdf 74c3cb5c. twoloops s1 meets this item's filing
+  criterion. My 12:29Z prediction ("late on 6 stages goes", 60 %) was wrong.
+- Earlier text (wrong): the stage-monitor rows for twoloops s1 at max (late on 6 stages, ulink_n46 open 766 ps) came from the broken run, so they
   are void. xorshift s1 and iterative_sqrt s2 had none (sm_u8s1/5 and /7 REBUILD-FAILED, specs unpinned; both specs now
   carry the unroll8 specs' BUILD 5582a3614d / PIN). All three are re-measured by sm_u8s1_hr. File this item only after
   it reads PASS with no hold_fallback on all three.

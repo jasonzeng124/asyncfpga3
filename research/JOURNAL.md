@@ -24874,3 +24874,12 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     by 2 x 64 x 12 ns = 1536 ns and must not be quoted. kwin_sum.py already flags such batches as lat_runs_differ.
   - Open: a clocked-bench timing failure at SLOW_MAX could also corrupt the bench's capture registers, which the
     verdict reads; here sig/odata match the C, so it did not.
+
+### 13:58Z sm_u8s1_hr 1/3 (twoloops s1 u8s1, farm at a6d007785a, npnr_a18, rcache hit sdf 74c3cb5c): meets item 77's criterion; my "void" note was wrong
+- Bench PASS 11/11 at max / min / worst (cycles 1082 / 518 / 655), no hold_fallback, no transient.
+- Stage monitor (23 REGION, 104 PLAIN): REGION open 0 at max and min. At worst, ulink_n_trueResult_84 open <= 326 ps
+  (precedent accepted: <= 380-397 ps). Latch conditions hold everywhere (least clmin 3580 ps, least holdmin 708 ps).
+- PLAIN ulink_n46 open <= 766 ps at max (360 min), late on the same 6 stages as the broken run. These are NOT harness
+  artifacts: they reproduce with the gsplit fix. The 12:31Z STATUS block called them void; corrected in
+  board_item77_DRAFT.md. Prediction (60 % "late on 6 goes"): wrong; bench PASS at 3 corners: right.
+- Tasks 2 (xorshift s1) and 3 (iterative_sqrt s2) still running. Item 77 is filed only if both pass too.
