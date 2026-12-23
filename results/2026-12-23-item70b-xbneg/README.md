@@ -1,4 +1,4 @@
-# Item 70b: au_dw (and au_it) with and without the cross-block token, 2026-12-23 01:53 UTC on. au_dw done; au_it still running
+# Item 70b: au_dw (and au_it) with and without the cross-block token, 2026-12-23 01:53 UTC on. both shapes done, 06:44 UTC
 
 BOARD-QUEUE item 70b, tree a0fee2b37c, a18 nextpnr with the sizer (x34). Commands as written (`stage70b_rerun.sh`).
 
@@ -21,4 +21,13 @@ With the token 4/4, 28/28: as predicted. Without it, "every route wrong on at le
 `lane2.sh` copies the MLIR into `build/frontend/au_{dw,it}/comp/`, which does not exist (no folder under `cloud/fixtures/frontend`; the dry run skipped rebuilds). I created the two folders with the fixture MLIR in the run tree and ran again; the sdf / fasm md5 checks are unchanged. **Research: fix the item's setup.**
 
 ## Ring ratio (August ring route, `RO_FORCE=1`)
-**0.9251** before. The after-run follows au_it.
+**0.9251** before, **0.9253** after au_it.
+
+## au_it (added after the run finished; tree a0fee2b37c)
+| arm | board_suite | calls |
+|---|---|---|
+| with the token | **4 of 4 PASS** | 20 of 20 |
+| without | 0 of 4 PASS: every route FAIL 0/5, "array 0 after the call differs from the C's" | 0 of 20 |
+| `negctl_check.sh` | **NEGCTL SHOWN**: 4 of 4 routes ran to the end and returned a wrong word or array | exit 0 |
+
+As predicted on both arms. This is the control shown by the item's own check.
