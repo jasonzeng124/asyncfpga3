@@ -30,7 +30,8 @@ The same code on the same inputs gives the same bytes (self-compare: OUTCOME=SAM
 - lfsrfind s4 x8 r1: u8b_v30 task 18 round 1 (a trip task), npnr_a18.
 - branchloop s1 p8 (pred8v29, rebuilt by rv8): npnr_a18.
 - memory kernels: test_memory_10, test_memory_12, u4_test_memory_12 (x4), fill, if_loop_3, loop_path_1_1; others:
-  prime_1_0, u4_twoloops_1_0 (x4), ns_search_1_0, quadrec s4 (x?), from local helper runs.
+  prime_1_0, ns_search_1_0, quadrec s4 (x?), from local helper runs. (u4_twoloops_1_0 was dropped: its source dir
+  was cleaned before packing.)
 - CAVEAT: rounds marked UNSTAMPED in knobs.txt come from local helper routes whose nextpnr was not recorded with the
   route. They are valid as rule inputs (the rule reads only the SDF / JSON / sizes), NOT as routed results: quote no
   timing from them.
