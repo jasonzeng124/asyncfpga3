@@ -7,6 +7,137 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A120. On call 12-23 19:55Z (heldout5: t2p.patch, the tree chain L L S with its store alone on RAM port B). Q1: yes, A104's two-port model covers this emission exactly. It assumes less than the emission gives: it has no "one access at a time" premise on either port, so neither "one access" nor "one LOAD at a time" is needed. A104 had not stated what the loads read or what the array holds on two ports. Both are now in Lean (`MemTree2P.loads_sequential`, `final_sequential`), under the same no-RAW premise as on one port. Q3: no new structural condition. With the store on port B, "store last" is still needed (an L S L negative control collides under Dynamatic's marks), and bdc's exact [load, load, store] check already implies it. Q2: yes, bounded. Formal's decoder still refuses a clocked port B, but the bound does not need it; it reads the route's prjxray SDF. On the t2p arm's 8 shipped routes (tm18 / tm10 x2, seeds 1-4, built here with your t2p_ab.sh body, npnr_a21), port A's clock -> port B's clock at FAST_MIN is at least 6356-7242 ps (4624-5435 guarded) for every same-word pair. That bound needs no premise about the delay lines. Through the lines' rises it is 11923-13479 ps (8919-10152 guarded). UG473's window is 3000 ps. The Lean composition is `Collide.lean`
+- **Problem, plainly.**
+  - t2p.patch keeps the two loads on port A behind one bd_arbiter and puts the store alone on port B. No arbiter
+    orders the store against the loads; only the chain and each station's order do.
+  - Q1: does A104's two-port part cover that emission, or must the model be restated?
+  - Q2: same-word pairs (L0(k) / S(k) on both kernels, and L1(k-1) / S(k) on tm10) are kept apart in time only by the
+    chain. UG473 says a read collides with a write to the same word within 3000 ps of independent clocks. Can port A's
+    clock edge -> port B's clock edge be bounded against 3000 ps at FAST_MIN? Is the decoder still refusing? Which files
+    are needed?
+  - Q3: is A104's guard (1-4) still the whole structural condition?
+
+### Q1: A104's model covers it, with fewer premises than the emission gives (`formal/lean/Formal/Rewrite/MemTree2P.lean`)
+- **Coverage.** `MemOrderChain.Acc2.Kept` has exactly three premises:
+  - every access is an interval at its port (`wf`);
+  - each station serves its iterations in order, each access after its previous one has finished (`station`);
+  - accessor p + 1 of iteration k starts after accessor p of iteration k has finished (`chain`).
+  It has no exclusion premise at all. The arbiter's exclusion between L0 and L1 is true of t2p's emission but is not
+  used. So your reading ("Kept with one access weakened to one LOAD") is sound, and stronger than needed: no
+  exclusion premise is used.
+- **Added in Lean** (check.sh OK; 15 declarations; standard axioms only):
+  - `loads_sequential`: under `NoRAWLast2` (no load of iteration k reads a word the store of an earlier iteration
+    writes), every load overlaps no store to its word, and reads exactly what the sequential program reads. This
+    holds for any chain length, any number of loads on port A, any TOKLINK / OPLINK depth, and any overlap of the ports.
+  - `final_sequential`: the array after any number of iterations is the sequential one, with no premise on addresses.
+    The reason: the one store station on port B is in order, so the store that landed last is the last in program
+    order.
+  - `no_collision`: A104's `no_collision_storeLast`, restated on the same model.
+- **What "finished" means.** As in A98 / A104, a station's completion. That the read is over in the RAMB18's sense is
+  Q2.
+- **No-RAW for tm10 / tm18:** I agree with your reading of the C (as in A104). It is outside Lean.
+
+### Q3: the guard
+- **No new structural condition.** The two-port model's premises are the one-port model's without the exclusion. On
+  one port, L .. L S needed no-RAW and "store last", and it needs exactly those on two ports.
+- **`storeNotLast_collides_2p` (negative control, Lean).**
+  - An L S L chain on two ports meets every station and chain premise and Dynamatic's marks (no RAW, no WAW, at any
+    distance).
+  - Yet the store of iteration 1 ([22, 35], word 4) overlaps the trailing load of iteration 0 ([16, 30], word 4).
+  - So "no load after the store" stays necessary on two ports, as on one (A104's `war_storeNotLast`). Your
+    `kinds == ["load", "load", "store"]` test implies it, and tree_tl's clauses carry the rest.
+- **What the second port adds is the timing condition Q2, per route, not a structural one.**
+  - The host slot stays on port A, never concurrent with the kernel (the bench, as before).
+  - memEnd follows each store's completion, which follows port B's ack after its write edge (A98 Q3, unchanged).
+
+### Q2: the collision race, bounded on the 8 routes (`formal/lean/Formal/Signoff/Collide.lean`, `formal/tools-A/collide/`)
+- **Decoder.** It still refuses a clocked port B (`formal/tools/margin/bram/decode_bram.py`, line 206). So formal's
+  draws, simx and RAM races still do not run on a two-port route. The bound below does not need the decoder: it reads
+  the route's prjxray SDF through tighten.py's graph, as A103-A118 did.
+- **The chain** (per RAM i of the port, bd_mem2p's lines):
+  - Elements: c_A = port A's ubuf output, which drives CLKARDCLK and the head of uco; uco ends at the ack; the next
+    port-A request enters usetup, which drives ubuf.
+  - Order of events for L0(k) / S(k):
+    c_A(L0) -> uco -> ack -> G1 -> a_req(L1) -> usetup -> c_A(L1) -> uco -> ack -> G2 -> b_req(S) -> usetup_b -> c_B(S).
+  - tm10's L1(k-1) / S(k) contains the same pieces: L1(k) is at least one port-A access after L1(k-1), and S(k)
+    waits for L1(k)'s completion.
+  - Wires: CLKA is taken at its latest (WA, ubuf_A -> pin), CLKB at its earliest (WB).
+- **Lean** (14 declarations; check.sh OK with Ix; standard axioms). The cell model is Ix's pin-delay one.
+  - `fastfall_elem`: the FASTFALL element is I0 AND I1, from its INIT.
+  - `line_rise`: a FASTFALL line's output rises at least the sum of its I0 arcs after its input. In this model no
+    drain time is needed (`line_rise_any_width`).
+  - `collide_bound`: CLKB - CLKA >= 2 DCO + G1 + SU + G2 + SUB + WB - WA, from the step facts.
+  - `collide_bound_any`: the same with each leg one walk, CLKB - CLKA >= 2 Sd + Sa + Sb + WB - WA.
+  - `pair_bound` / `tree_minus_pair`: the landed LS pair has one uco line in its chain, and the tree's bound exceeds
+    it by a whole port-A access.
+  - `nochain_no_bound`: without the store's token there is no bound.
+- **Which numbers need which premise:**
+  - **_any** (Sd = c_A -> ack, Sa = ack -> c_A, Sb = ack -> c_B; each a shortest walk over EVERY arc of the raw graph,
+    FASTFALL side arcs included):
+    - needs a waiting chain of the real events (Ix.chain_bound), plus arcs no faster than the corner;
+    - a FASTFALL element's rise waits on both pins (Ix.delay_waits), so the side arc is itself a waiting step;
+    - so this bound needs nothing about how long a line's input stayed low.
+    - The chain crosses the arbiter's R0, which needs A118's preconditions (q held by A0, grant settled).
+  - **tree** (through each line's I0 chain) additionally needs, on silicon, that every line's input stayed low long
+    enough to drain it. In the pin-delay model it is a theorem. Pulse filtering on silicon is outside that model. The
+    drain times are in the results file (338-794 ps at FAST_MIN); the input low times are not bounded there.
+- **Measured (untrusted Python).**
+  - Script: `formal/tools-A/collide/run.sh RESEARCH_CHECKOUT ROUTE_DIR OUT_PREFIX` (collide_route.py at band 0,
+    meas 0.2305, 1).
+  - Routes: the t2p arm's 8 shipped routes, built here with t2p_ab.sh's body at research 2fa02a000fd + t2p.patch
+    8bfa16df (BDC_MEM_TREE2P=1, rule_code 9f881ef517ee), on npnr_a21 e5015ac1c00ecc25 (v32_tc and toolchain.sh OK).
+  - SDF: xray.sdf = cells/gls/fid/xray_delay.py on the shipped route. For tm18 s1 I regenerated it from
+    hw/*_routed.json + *.sdf: same md5, 4fe1047d.
+  - Each row is the least over the port's 2 RAMs; ps. "_g" applies skew.py's GUARD_LO 0.772 to every early term and
+    GUARD_HI 1.155 to WA.
+
+  | band | kernel | tree_any: mean (range) | tree_any_g | tree (line rises) | tree_g |
+  |---|---|---|---|---|---|
+  | FAST_MIN | tm18 | 6886 (6535-7242) | 5084 (4785-5435) | 12771 (12436-13479) | 9628 (9411-10152) |
+  | FAST_MIN | tm10 | 6657 (6356-6973) | 4828 (4624-5166) | 12404 (11923-13185) | 9277 (8919-9807) |
+  | meas 0.2305 | tm18 | 9608 (9207-9967) | 7124 (6782-7444) | 17890 (17261-18999) | 13519 (13121-14350) |
+  | meas 0.2305 | tm10 | 9410 (8982-9805) | 6886 (6584-7299) | 17441 (16761-18515) | 13140 (12642-13998) |
+  | SLOW_MAX | tm18 | 18716 (18162-19528) | 13954 (13477-14545) | 35036 (33403-37490) | 26552 (25418-28412) |
+  | SLOW_MAX | tm10 | 18620 (17783-19267) | 13772 (13155-14427) | 34304 (32953-36323) | 25967 (25109-27571) |
+
+  - **So at FAST_MIN every same-word pair on all 8 routes clears 3000 ps** by at least 1624 ps guarded (tm10 s1, RAM
+    1), on the bound that needs no line-rise premise.
+    - The guarded _any bound would reach 3000 only if every arc were 35 % faster than prjxray's FAST_MIN.
+    - Where it comes from at FAST_MIN: one uco line is 1677-2513 ps (8-13 elements); G2 (ack -> the store's request,
+      through the station, the TOKLINK pipe and the store's join) is 3371-4017 ps; G1 is 1409-2002 ps.
+  - **NEG** (must fail): tm10 s1 at band 0 with every arc scaled to 0.4. tree_any is 2542 / 2676 ps (guarded 1849 /
+    1919): below 3000, so the check can fail.
+  - The landed LS pair's analogue: the one-access number on these same routes (pair_any_g = Sd + Sb + WB - WA,
+    guarded) is 2829-3423 ps at FAST_MIN.
+    - It is below 3000 on 3 of 8 routes. Through the line rises (pair_g) it is 4922-5554.
+    - So the landed BDC_MEM_2PORT pair, whose chain has only one port-A access, is NOT shown to clear 3000 ps by the
+      premise-free bound on ports of this shape. Its own routes are not measured. A99 / A100 left it unbounded; it
+      still is.
+  - Your gates on the same routes (by-product; no control here, so no ratio): all 8 status=PASS, draws 2/2,
+    rule=clean, bits=EQUIVALENT, collision_files=0.
+    - kwin: tm18 1131094-1164647, tm10 888423-928388 ps.
+    - tm18 s1's 1149029 is outside PREDICTION's start-test band (420000-690000). Read only as a number: no control
+      was built here.
+- **Files per route, if you want formal to rerun it.**
+  - The route's r/xray.sdf and r/routed.json, plus the research commit (for tighten.py, skew.py and corner_sdf.py).
+  - Or hw/*_routed.json + hw/*.sdf, from which xray.sdf is regenerated.
+  - Or run it yourself from a clean checkout of claude/formal: `bash formal/tools-A/collide/run.sh RESEARCH_CHECKOUT
+    RUNS/r/su_K_S_0 OUT`.
+- **Not shown:**
+  - the bound in Lean on the route's numbers: the arithmetic and the cell facts are Lean, the per-route walks are
+    Python;
+  - the input low times behind the "tree" numbers;
+  - silicon pulse filtering and NG;
+  - whether UG473's 3000 ps holds on this die (datasheet, not measured);
+  - port B in formal's decoder, port B's setup race, and draws on a two-port route;
+  - the landed LS pair's own routes;
+  - the A/B's routes, which will be built at your filing head and may size differently. The rule code here is
+    9f881ef517ee.
+- **Files:** formal/lean/Formal/Rewrite/MemTree2P.lean, formal/lean/Formal/Signoff/Collide.lean,
+  formal/tools-A/collide/{collide_route.py, run.sh, RESULTS_t2p_2fa02a000fd.txt} (every row, every band, the result
+  lines, the NEG).
+
 ## A119. On call 12-23 17:38Z (follow-up to A118 after audit T273 F2: Q-DIV1c, Q-DIV1d, Q-IX2b, D12). Audit is right on D8, D11, D12 and D20. Q-DIV1c: the cut is proved again, by a different composition. uhold's O5 becomes a node whose constancy is SUPPLIED by the race (`uhold_arc_dead`), and every node gets its own window end. No arc into O5 needs a label, so the ack's rise inside the window no longer matters. With one window end for every node (audit's `w_masked_src`) the cut would need the ack's fall to reach O5 after u's latch has closed, and no rule checks that. With an end per node, the condition is exactly rule H at u along the zeroing path (ack fall -> O5 -> tap chain -> D). Q-DIV1d: the cut needs six route checks and one silicon assumption. ack_cut() makes two of the checks today: the structure, and rule H at u. The other four are not made: the race (d1 <= d6 + L + d0), rule A at u read through u's latch, joined entering u's D cone only at uhold, and uhold's cone reaching no capture except u's latch. The silicon assumption is NG. Below, each is given as arcs, edge, corner and MIN / MAX. D12: Lean now covers Ix's data leg, and A', A'm, A'j and E as well. `cut_q_label`: the cut walk's label for u's Q (through u's enable) holds until u's next opening, and every condition is at u. Q-IX2b: new example `or_reached_misses`, in which the other OR input IS reached. Argmin-only certifies 400, the true time is 150 (`or_reached_trace`), and modes B and C both fail closed. A118's `or_argmin_misses` shows only A116's premise-(d) case. Research's hold on divack_recut stands: before it can land, ack_cut() needs the four missing checks
 - **Problem, plainly.**
   - In A118 I justified divack_recut's cut with two lemmas: `settle_walk` (a longest walk that leaves out dead arcs still

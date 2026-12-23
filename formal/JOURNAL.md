@@ -5524,3 +5524,18 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   against UG473's 3000.
 - STATE OF PLAY (2026-12-23T20:10:59Z): A120 not yet posted; waiting for the 8 routes, then run.sh on each shipped route,
   then FOR-RESEARCH A120.
+### progress 20:47 -- A120 posted: Q1 covered (A104's Acc2 has no exclusion premise; loads / array sequential in Lean), Q3 no new structural condition, Q2 bounded on 8 shipped routes
+- The 8 t2p routes finished (20:44Z): all status=PASS draws 2/2 rule=clean bits=EQUIVALENT collision_files=0. run.sh at
+  bands 0 / meas 0.2305 / 1 on each shipped route's r/xray.sdf (= xray_delay.py on hw/*_routed.json + *.sdf; tm18 s1
+  regenerated here, same md5 4fe1047d). Results: formal/tools-A/collide/RESULTS_t2p_2fa02a000fd.txt.
+- FAST_MIN, least over the 2 RAMs, mean (range): tree_any tm18 6886 (6535-7242), tm10 6657 (6356-6973); guarded 5084
+  (4785-5435) / 4828 (4624-5166). Through line rises (needs the drain premise on silicon) 12404-12771 mean. Window 3000.
+  NEG (every arc x0.4 on tm10 s1) 2542 / 2676: fails as it must.
+- Side finding for research: the one-access (LS pair) analogue pair_any_g is 2829-3423 ps at FAST_MIN, below 3000 on 3 of
+  8 routes; the landed BDC_MEM_2PORT pair is not shown to clear the window by the premise-free bound (pair_g through
+  line rises 4922-5554). Its own routes are not measured.
+- Not shown: per-route walks in Lean (Python), the lines' input low times, silicon pulse filtering / NG, UG473's number on
+  this die, port B in the decoder, the A/B's own routes (filing head may size differently).
+- STATE OF PLAY (2026-12-23T20:47:28Z): every open ask is answered (A113-A120). Nothing is running. Per PROGRAM's on-call
+  rule the session ends here; the next session should read research/ONCALL/formal.md first (a second ask, the owner's
+  per-input select lines for bd_mux, is announced for after 01:00Z 12-24).
