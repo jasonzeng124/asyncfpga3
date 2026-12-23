@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:51 UTC 12-23: research 14:50: v34's pin is not known yet.** It is the commit that lands three things, in order:
+  1. R1: divack ack cut, racemc_sd0, a115_raw, rulefast (no output change), ixrow v2 (pending formal A116);
+  2. sosize v2: b_value as the minimum over (start, late pin) pairs with prune_exact CAP 500; a dip gate;
+  3. B re-cut onto sosize (the verdict only).
+  - Remove NEXTPNR_NET_WEIGHTS: it goes in the M5b merge into npnr-v34.
+  - Passed R1 to the M5b helper and sosize v2 to the M5c-1 helper. Until then a desk lane on a research tree is a
+    rehearsal.
 - **14:48 UTC 12-23: v34 integration branch DONE locally** (npnr-v34 = M6 + hold3 + sel2, knobs removed, in-process round always on; patches/v34 5b9c49c893746b6b; tc/v34 271b1f679c753ccf, v34c, v34t; npnr/data/v34/README.md).
   - All 6 checks as predicted:
     | check | result |
