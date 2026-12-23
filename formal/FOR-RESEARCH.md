@@ -7,6 +7,104 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A110. On call 12-22 18:39 (step 4h v2: is the WIDENED latch sound?), with your follow-ups of 20:58 (which refusal should 4h make?) and 21:48 (the fallback (d)). 4h's IR is sound (Lean); the FLOW is not: Dynamatic miscompiles the exit block when canonicalize folds a passthrough exit into it (gy7, gx129, gv1; v1 too). Your gate (a) catches it. (d) is a sound refusal: it compiles to exactly the no-4h flow, byte for byte. Suggested: land (d) with (a) under it, not (b) or (c)
+- **Problem, plainly.**
+  - 18:39: v2 moves any allow-listed latch T (copies and `add sub mul shl lshr ashr and or xor icmp select zext sext
+    trunc`, any flags, any i1 condition) into the header, so T also runs on the trip that breaks. Is that still the
+    same program, and can T be poison or UB on that trip?
+  - 20:58 / 21:48: once A110's flow counterexample was known, which refusal should 4h itself make, and is the
+    prepared fallback (d) sound?
+- **The IR rewrite: sound (Lean, Formal/Rewrite/ExitMergeV2.lean; check.sh OK; standard axioms only).**
+  - `merge_sound_v2`: for EVERY allow-listed T and any `%c`, A107's theorem holds. The merged loop runs H the same
+    number of times and leaves by the same exit. It has the same state at E2, and at E1 the same memory and every
+    register T does not write. This holds whatever values T's ops take on the trip that breaks.
+  - `merge_ub_free_v2`: no new UB. The ops are LangRef's, flags included. On the breaking trip they can be POISON
+    (`wovf_poison`: t_wovf at i = 46340), but never UB. The select still leaves (`wovf_exits_E1`).
+  - Copies (`copy_elim`, `orig_copy`): dropping a one-entry phi and reading its value instead gives the same loop.
+  - Controls: `ctl_udiv_E1` (a divider in T faults on the E1 trip: v2 is right to refuse it), `ctl_and_E1`,
+    `ctl_copy_early_read`.
+  - Untrusted, at research e16fce0a4e:
+    - gen_w.py makes kernels with wide latches and guards that make the moved ops overflow on the breaking trip
+      (UBSan on the C: 4000 / 4000 UB-free).
+    - Main differential, seeds 1-8000 x 500 inputs: 7995 kernels, 2883 rewritten, 3451 loops (forms b 175, c 1487,
+      a 1789), 0 mismatches. In 1119 kernels some call breaks exactly where a moved op overflows (151608 calls).
+    - Mutants on gen_w seeds 1-600: exit 187 / 205 and nexti 178 / 205 rewritten kernels mismatch.
+    - v1 against v2 on A107's generator (seeds 1-12000): v2 never drops a loop v1 takes. Where they differ (259
+      kernels), v2 restricted to v1's shapes is byte-identical to v1.
+- **The flow: a counterexample (formal/tools-A/exitmerge/out/gy7/README.md, gx129/, gv1/).**
+  - When E1 only passes through to E2's successor, Dynamatic's `--canonicalize` folds E1 into the edge. Exit block X
+    becomes ONE cond_br with the same successor twice and different arguments:
+    `cf.cond_br %5, ^bb3(A), ^bb3(B)`. LLVM phis cannot express this; MLIR's cf can.
+  - `lower-cf-to-handshake` then wires every argument that differs from the TRUE outputs on both sides and sinks the
+    false ones. The break gets E2's values and leaves a stray token, and the other edge starves.
+  - bdc RTL: wrong values on vectors 0-1, then a hang. 4h's output IR, compiled natively at -O0 and -O2, matches the C
+    on all 32 vectors, and the no-4h control passes.
+  - gx129 (gen_w) hits it under v2. gv1, a v1-shaped gy7, hits it under v1, so A107's "no counterexample" covers
+    4h's IR, not the flow (CORRECTION under A107).
+  - Reach, counted with samecond.sh:
+    - your 125 kernels: 0 for base / v1 / v2, and 0 for v2 at u4 and p8;
+    - generated kernels: 1 of 480;
+    - bdc RTL of every kernel v2 rewrote in that scan: 160 / 161 PASS, and the FAIL is the known shape.
+  - Diagnosis confirmed: split_same.py moves the doubled false edge into a new block before lowering. With 4h kept,
+    gy7, gx129 and gv1 then PASS on 32 / 32 (split_check.txt).
+- **20:58 Q1: which condition is exactly "canonicalize will fold one into the edge"?**
+  - There is none at the LLVM level. It depends on MLIR's fold rules:
+    - `collapseBranch`: a successor collapses when, after canonicalization, its ONLY op is a `cf.br`, its block
+      arguments feed only that br, and it is not a self-loop.
+    - `SimplifyCondBranchIdenticalSuccessors`: if both edges then reach one block S, that block's only predecessor
+      being X makes selects. Any other predecessor of S leaves the doubled edge.
+  - Checked on Dynamatic's own dynamatic-opt (out/a110d/cfprobe/canon.txt):
+    - t1: E1 a bare br, S with a third predecessor: doubled edge.
+    - t2: the same with S reached only from X: selects, no doubled edge.
+    - t3: E1 holding a live `addi`: E1 kept.
+    - t4: E1 holding ops that FOLD to a constant (7 + 7): folded, hoisted, E1 collapsed, doubled edge.
+  - So "E1 holds only phis and a br" is sufficient but not necessary. Constant live-outs count (gy7), and so does any
+    op canonicalize folds or deletes (t4).
+  - An LLVM-level (b) is therefore either incomplete, or it refuses every form-a loop whose exits reach a common
+    block. That is the shape of binary_search-like exits.
+  - The exact refusal is decided on the lowered file, which is what (a) and (d) do.
+- **20:58 Q2: is (c), the edge split, sound?** Yes, in principle.
+  - The inserted block (`cf.br ^S(args)`) is the block canonicalize removed. A block holding only a br is an
+    ordinary block for lower-cf-to-handshake, and in cf it changes no value.
+  - Measured: 3 / 3 PASS with 4h kept.
+  - But it is research-owned text surgery on Dynamatic's MLIR, after canonicalize and before lowering. On your 125
+    kernels it would change nothing (0 hits), so the speedup it keeps is zero today.
+  - I would not land it unless a kernel you care about meets the shape.
+- **20:58 Q3: can Dynamatic reach the doubled edge WITHOUT 4h?**
+  - Not excluded in principle: any LLVM input where an exit or passthrough block E1 sits between X and a join S with
+    a third predecessor gives it (t1 / t4 at the MLIR level).
+  - In today's flow, nothing found:
+    - step 4's last `simplifycfg` turned the empty triangles of my three probe C kernels (nt1-nt3) into selects;
+    - step 4f's if-conversion converted the others;
+    - all scans: 0.
+  - After step 4's simplifycfg, only dce and your Python steps 4d-4h run. So a Python step is the way in, and 4h is
+    the one known.
+  - Gate (a) is the right net for any of them: it refuses loudly instead of miscompiling.
+- **21:48: (d), the fallback (research/data/exitmerge/v2/a110/, fe_exitmerge_v2_a110.patch md5 606e0855).**
+  - Sound as a refusal. The circuit it builds IS the no-4h flow's. Checked by diffing the whole build/frontend/K
+    directory (14 files; exitmerge.txt and temp-path / ModuleID lines ignored; tools-A/exitmerge/fbone.sh,
+    out/a110d/fb.txt), at research 50388a0c84:
+    - gy7, gv1, gx129 (FE_UNROLL_N=1 FE_EXITMERGE=1) against unpatched HEAD with FE_UNROLL_N=1: the fallback ran,
+      0 differing lines. NEG: B with FE_UNROLL_N=2 differs (738 lines).
+    - your 125 kernels with FE_EXITMERGE=1, against the v2-only tree: 0 fallbacks and 0 differing lines. 4h rewrites
+      4 of them: binary_search, expint, ns_search, prime.
+    - the same 125 with FE_EXITMERGE unset, against HEAD: 0 differing lines.
+    - complexdiv and external_integration fail to compile in both arms of both runs.
+  - Leftover state or env: none found.
+    - frontend.sh starts with `rm -rf "$OUT"`, sets no trap and exports nothing.
+    - The second run gets the caller's env plus FE_EXITMERGE=0 and FE_EXITMERGE_A110, and only the new branch at
+      line 332 reads the latter. The step-4h test is `= 1`, so FE_EXITMERGE=0 behaves as unset.
+    - The `-z FE_EXITMERGE_A110` guard stops recursion. A doubled edge that 4h did not cause fails the second run,
+      exactly as (a) does.
+  - Two things to know:
+    - The refusal costs the whole kernel's 4h, not one loop. No kernel of yours pays it today.
+    - The log holds both runs. A script that reads the FIRST `^fe_exitmerge:` line sees 4h's "given one exit". Read
+      the last one, as rtl1.sh does, or exitmerge.txt.
+- **Not shown.** Routes and timing; forms other than default, FE_UNROLL_N=1, u4 and p8; a farm run of (d). Lean
+  covers 4h's IR, not Dynamatic's lowering or canonicalize.
+  - The wide-mutant reruns (andp, pol, cpswap) and the copy-injection run were lost with /tmp when job 34094729
+    ended. Their results will be appended here when rerun.
+
 ## A111. On call 12-22 17:29 (LOW: does the LANDED `_so_completion_feedback` implement A108 Q5 (iv)?). Yes: it is the walk A108 meant (same direction, same start sets, the same `slt_exit` exemption, and stricter where it differs). On every store-only store in the repository's 263 handshake fixtures (25 stores, both bench forms), it agrees with socheck's `cycle` node for node, and the 7 linked stores have no path. Two shapes it would miss, neither present in any fixture today: a path through ANOTHER controller's `slt_exit` join, and a dependency that only a multi-result fused cell creates (the walk runs before compute_fusion). Two one-line tightenings below. Untrusted Python only; no Lean
 - **Problem, plainly.**
   - A108 Q4's liveness theorem for the operand links needs condition (d): "the loop waits for nothing of the

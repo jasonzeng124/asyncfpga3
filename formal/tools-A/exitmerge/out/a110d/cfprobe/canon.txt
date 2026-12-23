@@ -1,0 +1,46 @@
+# formal A110: Dynamatic's own dynamatic-opt (build/bin, Aug 12) --canonicalize on four hand-written cf functions. 2026-12-23T00:55:17Z
+# t1: X = cond_br to E1 (only a br with an argument) and to S; S has a third predecessor -> the doubled edge.
+# t2: the same, but S's only predecessor is X -> SimplifyCondBranchIdenticalSuccessors makes an arith.select (no doubled edge).
+# t3: E1 holds a live op (addi of two arguments) -> E1 is kept, no doubled edge.
+# t4: E1 holds ops that FOLD to a constant (7 + 7) -> folded, the constant hoisted, E1 collapsed -> the doubled edge.
+== t1
+module {
+  func.func @t1(%arg0: i1, %arg1: i1, %arg2: i32, %arg3: i32) -> i32 {
+    cf.cond_br %arg1, ^bb1, ^bb2(%arg2 : i32)
+  ^bb1:  // pred: ^bb0
+    cf.cond_br %arg0, ^bb2(%arg3 : i32), ^bb2(%arg2 : i32)
+  ^bb2(%0: i32):  // 3 preds: ^bb0, ^bb1, ^bb1
+    return %0 : i32
+  }
+}
+== t2
+module {
+  func.func @t2(%arg0: i1, %arg1: i32, %arg2: i32) -> i32 {
+    %0 = arith.select %arg0, %arg2, %arg1 : i32
+    return %0 : i32
+  }
+}
+== t3
+module {
+  func.func @t3(%arg0: i1, %arg1: i1, %arg2: i32, %arg3: i32) -> i32 {
+    cf.cond_br %arg1, ^bb1, ^bb3(%arg2 : i32)
+  ^bb1:  // pred: ^bb0
+    cf.cond_br %arg0, ^bb2, ^bb3(%arg2 : i32)
+  ^bb2:  // pred: ^bb1
+    %0 = arith.addi %arg3, %arg2 : i32
+    cf.br ^bb3(%0 : i32)
+  ^bb3(%1: i32):  // 3 preds: ^bb0, ^bb1, ^bb2
+    return %1 : i32
+  }
+}
+== t4
+module {
+  func.func @t4(%arg0: i1, %arg1: i1, %arg2: i32) -> i32 {
+    %c14_i32 = arith.constant 14 : i32
+    cf.cond_br %arg1, ^bb1, ^bb2(%arg2 : i32)
+  ^bb1:  // pred: ^bb0
+    cf.cond_br %arg0, ^bb2(%c14_i32 : i32), ^bb2(%arg2 : i32)
+  ^bb2(%0: i32):  // 3 preds: ^bb0, ^bb1, ^bb1
+    return %0 : i32
+  }
+}
