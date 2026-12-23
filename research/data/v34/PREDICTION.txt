@@ -1,0 +1,88 @@
+# v34flow PREDICTION -- written before any routed result of this helper (stamp below, from date -u in the writing command).
+# Calibration used: sosize RESULTS.txt (corner-sized vs band-sized, same spec, a18, 1 seed each: kwin SLOW_MAX +3.5 / +3.7 /
+# +9.4 / +11.9 %, elements +3..+46, sizer CPU per step 2.0-6.5x the band rule's, fold64 x4 round 1 > 76 min unfinished);
+# land34 LANDING sec. 3-4b (7 band-sized shipped routes under the corner rule: 83 (a), 4 (b) = prime n_index_29/31 Ix, 0 (c));
+# farm build history (origin/claude/cluster status.txt; research/data/v34/hist/).
+#
+# A. START-TESTS (4 tasks, farm-like, full fresh checkout at origin/claude/research 0258265fbc, rule code 8775aff33888 -- per
+#    main 17:3xZ these are plumbing / time / memory tests; their verdicts are re-run at v34.1):
+#    - every task exits 0 with one result line; task.txt names nextpnr e5015ac1c00ecc25, rule_code=8775aff33888 code_dirty=0,
+#      flow_code=8e254b7ea0d5 flow_dirty=0; the rj/ re-judge result carries the same rule code; a kwin_smax_ps number on each
+#      route with EQUIVALENT bits.
+#    - wall time vs the same kernel/form's farm history (2 cores): 1.3-3x (centre 2x) because of the corner sizer's rounds;
+#      memsum x2 40-120 min, bit_count p8 40-150 min, lfsrfind u4 45-150 min, xorshift u8 60-240 min (may not finish by 22:30Z).
+#    - maxrss: x2 / p8 / u4 < 8 GB; xorshift u8 < 20 GB.
+#    - status: memsum s1 x2 and bit_count s1 p8 PASS (CLEAN at both corners, rj CLEAN) with p = 0.6 each; lfsrfind s1 u4 PASS
+#      p = 0.5; xorshift s1 u8 PASS p = 0.4 (land34: xorshift x4 had 28 (a) rows: the most of the 7). A NOT-CLEAN start-test is
+#      expected to be class (a) rows left when the sizer's rounds ran out, not (b) / (c).
+#    - rj (rejudge_rule.sh) agrees with suite_one.sh's rule= field on every start-test (same rule(), same route).
+#
+# B. THE WAVE (410 tasks; verdicts AS AT v34.1 = 8775aff33888 + ftap_late + racehole's fail-closed patches, the code it will
+#    be filed at; rule F rows are the ones that move: v34.1 reads the side-tap fall candidate later, npnr saw t_flush 24-276 ps
+#    later at SLOW on 25 F rows of one route, so a route sized at 8775aff33888 that is CLEAN can turn NOT-CLEAN on F rows;
+#    routes sized AT v34.1 pad them):
+#    - completed (a judged route) : 360-395 of 410 (centre 380). Not completed: the x8 tasks of quadrec / fold64 / horner /
+#      iterative_sqrt (20 tasks; every one of their earlier x8 histories has a 720-min TIMEOUT) mostly time out: 12-20 of them;
+#      plus 5-15 others (720-min limit on prime / ns_search / edn_fir / video_filter with a 2x slower sizer, PNR-TIMEOUT,
+#      OOM on x8 at 32G: 0-3).
+#    - CLEAN (status=PASS = rule clean + so_slow / so_fast CLEAN + vertex sims PASS + controls ok, and rj=CLEAN): 55-80 % of
+#      completed routes (centre 68 %, ~260 routes). Known NOT-CLEAN: prime 4 / 4 (Ix n_index_29 / 31, class (b), formal Q-IX2).
+#      NOT-CLEAN rows mostly (a) left when MAXIT / the sizer's 6 rounds ran out (x4 / x8 forms, RAM kernels), then (b) (Ix / Q /
+#      G / C-return); (c) tool failures < 3 % of routes.
+#    - "need more rounds" (NOT-CLEAN with only (a) rows): 10-25 % of completed routes (centre 15 %).
+#    - kernels with every seed of their pick CLEAN: 35-48 of the 53 kernels (centre 42).
+#    - speed: kernel window at SLOW_MAX, per (kernel, form) geomean of v34 / the table's current a18 route of the same
+#      (kernel, form): 1.07 (range 1.02-1.15). No kernel faster by more than 5 % except by a seed / placement draw. Per kernel
+#      (each side's pick) the geomean ratio ours / Dynamatic moves up by the same factor: CLEAN + PROVISIONAL 0.845 -> ~0.90.
+#    - cost: history means give 1437 core-h at 2 cores; with the corner sizer 1.5-2.5x per task, capped by 720-min limits:
+#      2000-3500 core-h for the wave (centre 2600).
+# DECISION RULE (what ships): see README.md sec. 7 (a kernel ships at a form only if that form's seed-1 route is CLEAN under the
+# filing commit's rule code and it is the fastest CLEAN seed-1 form; its seeds 2-5 are reported, each CLEAN or not; a kernel
+# with no CLEAN seed-1 form ships nothing and is NOT-CLEAN in the table).
+# written 2026-12-23T17:26:44Z
+
+# ---- APPENDED after the 19:32Z requeue (the draft was lost and re-made; nothing above is changed) ----
+# C. RESTART START-TESTS (before any of their results; full fresh clones at origin/claude/research 2fa02a000f + land341b stack n6
+#    landing.patch a916bd82 + the re-made research/data/v34/, committed locally; rule code ff9d9f9cd8f1, flow code 2d30bc406c1f;
+#    2 logical CPUs each, 4 at once on CPUs 20,22 / 24,26 / 28,84 / 86,88; rows of tasks_v34.txt: 39 memsum x2 s1, 72 bit_count
+#    p8 s1, 36 lfsrfind u4 s1, 63 xorshift u8 s1):
+#    - every task exits 0 with ONE result line; task.txt names nextpnr e5015ac1c00ecc25, rule_code=ff9d9f9cd8f1 code_dirty=0,
+#      flow_code=2d30bc406c1f flow_dirty=0; rj_code = ff9d9f9cd8f1 on each.
+#    - status PASS and clean=CLEAN on each with p = 0.7 (the earlier round, at 8775aff33888 / 38b998c0e8d1, was PASS / CLEAN on all
+#      4; n6 adds racehole's fail-closed checks, carrydi's CARRY4 DI arcs in xray.sdf, ceret_both and size_step in the code: the
+#      DI arcs can lengthen a few carry paths, so a re-size, not a NOT-CLEAN, is the expected effect). A NOT-CLEAN one: class (a)
+#      rows, not (b) / (c).
+#    - wall (2 CPUs, node shared with ~10 helpers) 0.8-1.6x the earlier round's (memsum 56:01, bit_count 26:30, lfsrfind 44:33,
+#      xorshift 38:11), i.e. memsum 45-95 min, bit_count 21-45, lfsrfind 35-75, xorshift 30-65; maxrss < 8 GB each.
+#    - kwin_smax_ps within +-5 % of the earlier round's (memsum 3944339, bit_count 3500548, lfsrfind 11514048, xorshift 9276838)
+#      when the route is re-sized alike; a different sdf md5 than round 1 is possible (DI arcs change what the sizer reads).
+# written 2026-12-23T19:51:16Z
+
+## D. 2026-12-23T20:14:54Z -- after the body's kernel-window bug (v34_build.sh line 135: suite_one's case block read $R, unset in the body
+   -> set -u killed the V lookup; kwin not-run at both corners; the fail-closed path made bit_count NOT-CLEAN, classes c:2, as designed).
+   Fixed (R=$PWD in the subshell), re-pinned at the base: flow code ba4bcfa2bbfb, rule code ff9d9f9cd8f1 unchanged.
+   memsum and xors (still sizing, no result) were killed and restarted with the fixed body; lfsrfind (old body) is left to finish.
+   Predictions for the restarted runs, written before any of them finishes:
+   - bitc2 (bit_count p8 s1, fixed body): sdf=62c893bb and fasm=37b97401 exactly as the first run (seed pinned, build path
+     unchanged); clean=CLEAN; kwin_smax_ps=3500548 and kwin_meas_ps=1779013 exactly as the standalone kernel-window run on the
+     first run's route (kwtest.log); wall 18-25 min.
+   - memsum / xors: as section C (CLEAN p=0.7, kwin_smax within 5% of 3944339 / 9276838); wall 45-95 / 30-65 min.
+   - lfsrfind (old body): suite PASS, rj CLEAN, kwin not-run -> NOT-CLEAN c:2 (the same bug); its route is then re-judged by
+     the standalone kernel-window step, and rerun with the fixed body if CPUs and time allow.
+
+## E. 2026-12-23T20:19:53Z -- start-tests moved to land341b stack n7 (main 20:2xZ; md5 d255e44a), on origin 754cda21975 + n7: rule code
+   3d6a352b4c89 (= main's), flow code 0922a5a1e6ec; mk_tasks_v34.sh --check rc 0 (every line's netlist as at n6). The n6 reruns
+   (memsum, xors, bitc2) were killed; lfsrfind at n6 (old body) runs on as a plumbing test. All n7 tests run THROUGH their request
+   files (bitc_n7: v34w1p_s task 8 = row 72; memsum7: v34w1s_l task 14 = row 39; xors7: v34w1p_x8 task 9 = row 63; lfsr7 later:
+   v34w1p_m task 8 = row 36). Predictions, before any n7 result:
+   - bit_count p8 s1: CLEAN; sdf = n6's 62c893bb with p=0.6 (n7's P2 lowers Ix margins 30-180 ps, so the sizer may lengthen a
+     line where an Ix row was near 0; n6 sized it at it=0); kwin_smax within 3% of 3500548; wall 18-25 min.
+   - memsum x2 s1 / xorshift u8 s1: as section C (CLEAN p=0.7; kwin_smax within 5% of 3944339 / 9276838; 45-95 / 30-65 min).
+   - every n7 result line: rule_code=rj_code=3d6a352b4c89, flow_code=0922a5a1e6ec, code_dirty=flow_dirty=0, nextpnr e5015ac1c00ecc25.
+
+## F. 2026-12-23T20:45:33Z -- pre-stage of the final: d3421c97375 + n7 + divack4 main (6add8ca1) + D12 (3b80f9b0) = rule code aa79ea668453
+   (main's number); divack4 moves the emission of digitdiv / digitsum / prime / if_loop_3 (16 lines; mk_tasks re-made them).
+   Start-test digitsum x2 s1 (row 12, v34w1s_l task 3, CPUs 24,26), the first route of a changed emission, predicted before
+   it finishes: CLEAN p=0.65; wall 35-80 min (history median 3741 s x 0.7-1.3); the result line carries rule_code=rj_code=
+   aa79ea668453, flow_code 777c8798eb56, expect 29fbfb23 met (else FLOW-FAILED at once, which did not happen: it is sizing).
+   bit_count p8 s1 at n7 (done): CLEAN, sdf 62c893bb / fasm 37b97401 = n6 exactly, kwin_smax 3500548 = prediction E.
