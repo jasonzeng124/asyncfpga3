@@ -23967,3 +23967,30 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   in $SHARED/dynbuf_tc runs there), on the draft's 11-level CP grid unless the CP-3 data show it misses a pick; om
   wave (on-merges seeds 1-5, 385 rows) + the sweep request delivered together, start-tested on pinned CPUs.
 - Helpers: icap, a114, dynbuf2, land4gh, board79, judge, fasm, ixrow, repro (table and store finished).
+
+### progress 08:44 (dynsta_cmp done: Dynamatic's forms complete on the 4 kernels; its pick moves on varshift only, as predicted; the headline geomean now leans on horner)
+- **dynsta_cmp done (08:40): 17 / 19 OK** -> research/data/static/dyn_cols_cmp.tsv (collect_cols.py). Tasks 4 (horner s2
+  x4/front_u4) and 7 (iterative_sqrt s3 u8/front_u8b) are NO-CHECK reason=GLS-FAILED, "delay gate: 8 / 4 lost cell arcs
+  -- cells without delays" (fasm2net lost arcs, the same failure as dynsta_a21b's 3 rows: 5 of 266 Dynamatic routes now).
+  GLS sample (t3, t9, t12, t16): PASS at P, FAIL at P/2.
+- Against the PREDICTION (07:57): "OK on 19 of 19" WRONG on 2. "Completing the partial forms does not change Dynamatic's
+  pick on 3 of the 4; at most one changes" HOLDS: the draft's partial leaders stay on horner (x2/front_v20 31464 -> 31344
+  ns), iterative_sqrt (x2/front_v20 19298 -> 19534) and lfsrfind (x4/front_u4 7228 -> 7327); varshift moves from
+  u8/front_u8 (5267) to x4/front_u4 (3718, -29 %), the pick the draft already flagged as provisional. "Period varies 5-15 %
+  across seeds": not checked per seed; the per-form means moved 0.4-1.4 %.
+- Table rebuilt (mk_kernel_table.sh, origin/claude/cluster 543b5a9d17) -> research/data/static/table_kt_0845Z/: 82 rows,
+  CLEAN 7, PROVISIONAL 8, NOT-CLEAN 21, WAITING 6, NO-ROUTE 24, NO-REQUEST 9, REFUSED 7.
+  - Headline SLOW_MAX / SLOW_MAX, CLEAN + PROVISIONAL: **0.966 over 15 kernels** (draft 1.003 over 12); against
+    Dynamatic's sign-off 0.934; measured band 0.913. CLEAN only unchanged: 0.887 over 7.
+  - **horner carries it**: horner enters at 0.232 (ours x4 on 3 seeds, 7262 ns; Dynamatic x2/front_v20 31344 ns, a
+    16.2 ns static period over 1930 cycles). Without horner: **1.070 over 14** (sign-off 1.034). Both numbers go in the
+    table; the 0.966 is not quoted alone.
+  - **Two kernels over the 1.5x working target at SLOW_MAX: quadrec 1.553 (sign-off 1.501) and varshift 1.524 (1.473;
+    was 1.076 against the u8 pick).** Both PROVISIONAL. varshift: ours x8 leads on its one OK seed (s3 5291 vs x4 6069
+    ns); s1 / s2 / s4 x8 wait in kwin_ship_x8. lfsrfind 1.429 (ours x2; ours x4 leads 7942 vs 10570 on 2, 3, 4 and has
+    no s1 request), twoloops 1.413, fibcall 1.387.
+- Not done: the 5 lost-arcs Dynamatic routes (fasm2net is in cells/gls, a memo key: a fix goes in as a patch between
+  AUTO_CKPT flows). None changes a pick: on horner and iterative_sqrt the failing forms are the slower ones.
+- Also: the COLUMNS=1000 check rebuild at 08:36 hung in yosys-abc (utime 3 over 370 s) because board_rebuild's lane
+  worktree checks out HEAD, which lacks the uncommitted patch: an unplanned negative control at TMPDIR length 57.
+  Rerun with the patch committed in the private test worktree only (detached 7261d95e6b, never pushed).
