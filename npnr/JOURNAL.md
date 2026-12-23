@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:08 UTC 12-23: afpga 19:12:**
+  - Back to at most 4 helpers until 23:00 UTC: finished ones go, none are stopped. 6 are running (M5c-2, M5d, v34b,
+    M7b, clocked, fix2); none are added or replaced until fewer than 4 remain.
+  - **PROGRAM 0362bad225 (owner 18:40): yosys / ABC are ours to change, starting after the C++ port (M5-M7, v34.1)
+    lands.**
+    - (a) A flags-only A/B first: abc9 with the xc7 timing model and a depth-first ABC script, against plain
+      synth_xilinx, prediction first.
+    - (b) If it pays: a pass that maps each keep_hierarchy region's critical path for depth, and reports depth before
+      routing.
+    - (c) Wide adds and compares on CARRY4; the reset inverter folded into the FF.
+    - Datapath only; bitstream bugs are fixed in the tool. Queued behind the port.
 - **19:03 UTC 12-23: research 19:00:** yes to review2's 4 shared findings. Their Python fixes them first (helper rev2fix),
   in v34.1b if checked by 21:40Z; then the C++ follows.
   - runs/ 18.2 GB; asked v34b to prune its 6 finished lanes.
