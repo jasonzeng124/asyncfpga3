@@ -31,6 +31,10 @@ for f in log.txt kwin_meas.txt kwin_meas.tsv kwin_lines_meas.txt kwin_smax.txt k
   [ -f "$E/$f" ] && cp "$E/$f" "$OUT/"; done
 for f in result.txt rows.tsv notes.txt cost.tsv log.txt exp.txt build_tail.txt; do [ -f "$E/gs/$f" ] && cp "$E/gs/$f" "$OUT/gs_$f"; done
 tail -3 "$E/gs/rebuild.txt" > "$OUT/rebuild.txt" 2>/dev/null
+# AREA (owner 22:47 item 2): research/tools/static/area.py on the ship rung's routed JSON (gs_task.sh's h/ship: the route
+# as rebuilt, ship trims in; delay-line LUTs separate). Read by research/tools/static/collect_ours_area.py (status OK rows).
+for AJ in "$E"/gs/h/ship/*_bench_gen_routed.json; do
+  [ -s "$AJ" ] && python3 research/tools/static/area.py --header --side ours --label "${K}_s${S}_$F" "$AJ" > "$OUT/area.tsv" 2> "$OUT/area.err"; done
 X=$E/gs/g/ship_m0; mkdir -p "$OUT/ship_m0"
 for f in verdict.txt benchres.txt class.txt rc.txt gensim.err kwin.txt kwin.tsv; do [ -f "$X/$f" ] && cp "$X/$f" "$OUT/ship_m0/"; done
 [ -f "$X/run.log" ] && printf 'g\tship_m0\t%s\t%s\n' "$(md5sum < "$X/run.log" | cut -c1-32)" "$(wc -l < "$X/run.log")" >> "$OUT/logmd5.tsv"

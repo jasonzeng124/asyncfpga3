@@ -104,3 +104,12 @@ table_kw.py has no such merge rule yet.
 
 ## Evidence
 See keep/evidence/ of helper kwin ($SHARED/helpers/kwin/keep/), summarized in EVIDENCE.md beside this file.
+
+## The complement routes: kwin_ship_cmp (helper table, 2026-12-23; DRAFT, not filed)
+The forms rule (research/tools/static/forms_table.py pick_full) needs every candidate form of a kernel on the kernel's
+full seed set. Five kernels ship mixed forms across seeds (routes_kw.tsv: ipow, lfsrfind, iterative_sqrt, edn_fir,
+branchloop). mkreq_cmp.py -> routes_cmp.tsv + ref_cmp/ + requests_NOT_FILED/kwin_ship_cmp.sh: the 9 x2 complements
+that have a built route, a spec (research/data/tripfuse/board_cutall) and an edge to make a reference from
+(tfedge_cut1 / cut2 via mkref.py), plus one NEG task (lfsrfind s2 with one trim line changed: must be NO-CHECK by the
+fasm check). Every other complement is a '-' line with its reason (no spec, no reference, BUILD-FAILED). kw_body.sh now
+also writes area.tsv (research/tools/static/area.py on the ship rung's routed JSON), read by collect_ours_area.py.

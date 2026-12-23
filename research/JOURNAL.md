@@ -23920,3 +23920,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   12 % faster than band 0.20 says (-1021 / -934 ps) and the DSP is slower (-380 / -540 ps). Ruling: keep the DSP arc at
   MAX; the fast-corner die is in scope. Relayed to helper a114: report these rows at FAST (data at FAST_MAX, line at
   FAST_MIN) and their cost in elements (PROGRAM 4.1: sign-off's cost becomes the sizing target).
+
+### progress 07:57 (helper table finished: forms rule fixed (a form must be complete on the seed set), the one-command assembler, a DRAFT table; FILED kwin_ship_cmp (10) and dynsta_cmp (19))
+- Landed table.patch (applies at b8c5b8baaf): research/tools/static/forms_table.py pick_full (a form competes for a kernel
+  only with OK rows on every seed where any form of it passed; partial forms listed, flagged when faster on their own
+  seeds, never picked); test_forms_table.sh 3 / 3 ok here, and the old tool fails its "x8 on 2 lucky seeds beats x4 on 4"
+  and mixed-form cases; research/tools/static/mk_kernel_table.sh (+ kernel_table.py, collect_dyn_routes.py,
+  collect_ours_area.py); kw_body.sh writes area.tsv from now on (in-flight kwin requests checked out before it).
+- **DRAFT table** research/data/static/table_draft_0754Z/ (built while kwin_ship_r30 was 28 / 32 and kwin_ship_x8 11 / 24):
+  82 rows = 7 CLEAN (collatz, countloop, digitdiv, bit_count, crcu8, fibcall, usqrt), 5 PROVISIONAL, 20 NOT-CLEAN (every
+  memory kernel: no I-capture row yet), 10 WAITING, 9 NO-REQUEST (the 8 kernels v32 changed have no reference for a
+  re-time; edn_fir), 7 REFUSED. Draft geomeans ours / Dynamatic over CLEAN + PROVISIONAL (12 kernels): **1.003 at
+  SLOW_MAX on both sides** (Dynamatic at its ideal clock), 0.970 against Dynamatic's slow sign-off (3 % uncertainty),
+  0.950 at the measured band on both sides; the 37 only (8 kernels): 1.041 / 1.007 / 0.990; CLEAN only (7): 0.887.
+  - Not a headline: 12 of 58 kernels; Dynamatic's best clock is a 5-kernel sample (it can move the ratio against us,
+    PROGRAM 4.2); no energy proxy exists; our area only from kwin_ship_cmp on; Dynamatic fails fast-corner hold on 132 of
+    its 188 picked routes (flagged per row, not excluded); silicon model error only from collatz on older routes.
+  - The forms rule leaves ipow, branchloop, lfsrfind, iterative_sqrt, horner with no complete form until complements run.
+- FILED kwin_ship_cmp (9 x2 complement routes of branchloop, ipow, iterative_sqrt, lfsrfind + a NEG; npnr_a18 as their
+  references; start-test task 7 OK / SAME, latency 5856 reproduced, PASS 10 / 10 at both corners; NEG NO-CHECK). time
+  raised 120 -> 180 (3x the 2212 s local wall). And dynsta_cmp (19 Dynamatic complement routes of horner,
+  iterative_sqrt, lfsrfind, varshift; npnr_a21; start-test task 12 OK, cycles 699, GLS PASS at P / FAIL at P/2).
+  PREDICTIONs in both files (written before filing).
+  - Stated with the prediction: under the full-seed rule x2 becomes the only complete form of 4 kernels, so their rows
+    get SLOWER (flagged) until the p8 / x4 complements have references (needs a build-only reference mode: designed by
+    table, not built).

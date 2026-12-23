@@ -152,3 +152,20 @@ the local routes, the rest at P_meas x the median factor):
   PLACE_WEIGHT attribute, no kernel / delay-line / latch cell name, no sizer. What does act is a18's generic timing
   model and router cost (LUT pin delays, A6 pin choice, crit_weight, delay prediction). See
   evidence/a21_vs_a18_share_test_2_s1.txt.
+
+## THE kernel-only table (PROGRAM 5 item 3; helper table, 2026-12-23)
+- FORMS RULE FIX (forms_table.py pick_full; test research/tools/static/test_forms_table.sh): a form is a candidate for
+  a kernel only with OK rows on the kernel's FULL seed set on that side (every seed on which any form has an OK row).
+  The old rule (each form's mean over its own OK seeds) let v32's x8 rows, which exist only where x8 won per seed at
+  build time, compete on a partial mean. The test FAILS on the old tool (lucky: x8 2 seeds picked over x4 4 seeds;
+  mixed: x4 3 seeds picked) and passes on the new.
+- research/tools/static/mk_kernel_table.sh [OUTDIR]: ONE command, from whatever is on origin/claude/cluster when it
+  runs: table_kw.py on kwin_ship (+ kwin_ship_r30 reruns), kwin_ship_x8, kwin_ship_cmp; collect_ours_area.py;
+  collect_dyn_routes.py (Dynamatic cycles per route from its own est.txt, area.tsv, failure reason); kernel_table.py
+  (the table: SLOW_MAX both sides as the headline, Dynamatic slow sign-off and the measured band beside it, per-kernel
+  picks by pick_full, CLEAN / PROVISIONAL / NOT-CLEAN / WAITING / NO-REQUEST / REFUSED / NO-ROUTE rows, geomeans,
+  complements, model error, metrics, gaps). Default OUTDIR research/data/static/kernel_table.
+- Dynamatic's cycles come per route from its task's est.txt, never by pairing tables: dyn_routes.tsv paired fold64
+  s3 / s4's x4 table rows (cycles 139) with an x2 recipe, so dynsta_a21 routed x2 there (est cycles 223).
+- dyn_routes_cmp.tsv + requests_NOT_FILED/dynsta_cmp.sh (mkreq_dyncmp.py KERNEL_TABLE_TSV): Dynamatic's complement
+  routes (horner, iterative_sqrt, lfsrfind, varshift: 19 routes, each a dyn_routes recipe with only the seed changed).

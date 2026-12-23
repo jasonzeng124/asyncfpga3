@@ -1,0 +1,60 @@
+#!/bin/bash
+# mk_kernel_table.sh [OUTDIR] -- THE re-based static, kernel-only table (research/PROGRAM.md section 5 item 3; the rules
+# are 4.1 / 4.2, stated in research/tools/static/kernel_table.py's docstring and the table's header) from whatever results
+# are on origin/claude/cluster when it runs. Fetches origin claude/cluster first. Writes OUTDIR (default
+# research/data/static/kernel_table):
+# Dynamatic's periods: research/data/static/dyn_cols_{a21,v32,cmp}.tsv (collect_cols.py; cmp once dynsta_cmp is collected).
+#   ours_kw_ship.tsv / ours_x8.tsv / ours_cmp.tsv   table_kw.py on each kwin request that has results (kwin_ship with the
+#                                                  kwin_ship_r30 reruns; kwin_ship_x8; kwin_ship_cmp, once filed)
+#   ours_area.tsv                                  collect_ours_area.py (our area, where a kwin task wrote area.tsv)
+#   dyn_route_info.tsv                             collect_dyn_routes.py on the a21 / v32 / cmp Dynamatic re-time requests
+#                                                  (cycles from each route's own est.txt, area.tsv)
+#   kernel_table.md / kernel_table.tsv             the table, its geomeans, coverage, metrics, every gap
+#   inputs.txt                                     what each input request's status was at the time (state lines)
+# Routes of a request whose results are not all in are "waiting REQ" in the table, never silently absent.
+set -uo pipefail
+R=$(cd "$(dirname "$0")/../../.." && pwd); cd "$R" || exit 1
+O=${1:-$R/research/data/static/kernel_table}; mkdir -p "$O"
+K=$R/research/data/kwin; S=$R/research/data/static; TS=$R/research/tools/static
+git fetch -q origin claude/cluster || echo "WARNING: git fetch origin claude/cluster failed: reading the local origin/claude/cluster" >&2
+CL=$(git rev-parse --short=10 origin/claude/cluster)
+has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/null; }
+{ echo "# inputs to kernel_table.md, $(date -u +%FT%TZ), origin/claude/cluster $CL, research $(git rev-parse --short=10 HEAD)"
+  for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_cmp dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp; do
+    if has "$q"; then echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}')"
+    else echo "$q	no results on origin/claude/cluster"; fi
+  done; } > "$O/inputs.txt"
+# kwin_ship_r30's rows are kwin_ship's routes listed in its request file (kw_body.sh's ROWS)
+R30=$(cat "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+OURS=(); PLAN=()
+if has kwin_ship; then
+  RR=(); [ -n "$R30" ] && has kwin_ship_r30 && RR=(--rerun "kwin_ship_r30:$R30")
+  python3 "$K/table_kw.py" "$K/routes_kw.tsv" kwin_ship "${RR[@]}" --out-tsv "$O/ours_kw_ship.tsv" --md "$O/ours_kw_ship.md" > /dev/null
+  OURS+=(--ours "kwin_ship=$O/ours_kw_ship.tsv")
+  if [ -n "$R30" ]; then
+    awk -F'\t' -v L="$R30" 'BEGIN {n = split(L, x, ","); for (i = 1; i <= n; i++) w[x[i]] = 1} /^#/ || ($1 in w)' "$K/routes_kw.tsv" > "$O/routes_r30.tsv"
+    PLAN+=(--planned "kwin_ship_r30=$O/routes_r30.tsv")
+  fi
+fi
+for q in x8 cmp; do
+  if has "kwin_ship_$q"; then
+    python3 "$K/table_kw.py" "$K/routes_$q.tsv" "kwin_ship_$q" --out-tsv "$O/ours_$q.tsv" --md "$O/ours_$q.md" > /dev/null
+    OURS+=(--ours "kwin_ship_$q=$O/ours_$q.tsv")
+  fi
+  [ -s "$K/routes_$q.tsv" ] && PLAN+=(--planned "kwin_ship_$q=$K/routes_$q.tsv")
+done
+# our area: area.tsv of kwin tasks run with kw_body.sh's area.py line (none before kwin_ship_cmp)
+{ AR=(); has kwin_ship && AR=(kwin_ship); [ -n "$R30" ] && has kwin_ship_r30 && AR+=("kwin_ship_r30:$R30")
+  [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
+  for q in x8 cmp; do has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "kwin_ship_$q" | tail -n +2; done
+} > "$O/ours_area.tsv"
+DQ=(dynsta_a21a dynsta_a21b dynsta_v32); has dynsta_cmp && DQ+=(dynsta_cmp)
+python3 "$TS/collect_dyn_routes.py" "${DQ[@]}" > "$O/dyn_route_info.tsv"
+DC=(); for f in "$S"/dyn_cols_a21.tsv "$S"/dyn_cols_v32.tsv "$S"/dyn_cols_cmp.tsv; do [ -s "$f" ] && DC+=(--dyn-cols "$f"); done
+DB=(); for d in "$R"/research/data/dynbuf*/; do [ -s "$d/routes.tsv" ] && [ -s "$d/arms.tsv" ] && DB+=(--dynbuf "$d"); done
+python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" \
+  --dyn-info "$O/dyn_route_info.tsv" --ours-area "$O/ours_area.tsv" "${DB[@]}" --rolled "$R/research/data/headline38/dyn.tsv" \
+  --extra-refusal "modul64=Dynamatic refuses it (its i128 constant); bdc builds it (research/data/validation/table)" \
+  --title "THE RE-BASED STATIC, KERNEL-ONLY TABLE (DRAFT, $(date -u +%FT%TZ), origin/claude/cluster $CL)" \
+  --md "$O/kernel_table.md" --tsv "$O/kernel_table.tsv"
+sed 's/^/# /' "$O/inputs.txt" >> "$O/kernel_table.md"
