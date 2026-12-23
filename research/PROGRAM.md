@@ -91,8 +91,9 @@ Goals, in strict priority order [Goals, undated, original file]:
 - **Audit, when called: at most 6 subagents until 23:00 UTC 12-23, then 2** [12-22 21:40, steers 12-23 01:46, 14:10
   and 18:32]. Audit has been off call since 03:18: until the reset, hand it checks you would otherwise leave for later
   (research/ONCALL/audit.md) [steer 12-23 14:10]. Formal: no number set.
-- **Usage, until the reset at 23:00 UTC Wed 12-23:** 100 % of the account's weekly limit at the reset, not before it
-  ("you can just go for 100% at 6pm", owner 18:30 UTC 12-23; before that 90 %). What is left needs about 5.6 points an
+- **Usage, until the reset at 23:00 UTC Wed 12-23:** just under 100 % of the account's weekly limit at the reset, never
+  at the limit before it ("you can just go for 100% at 6pm", then "well try to like get 100-eps ig", owner 18:30-18:35
+  UTC 12-23; before that 90 %). What is left needs about 5.6 points an
   hour for the whole account [12-22 21:40, steers 12-23 01:46, 03:10, 09:10, 14:10 and 18:32]. Do not stop early; the afpga session steers.
   **After the reset:** "the usual targets" [12-22 01:20; 12-21 21:20]: about 6 points a day for you [12-03 18:15;
   "stands" 12-03 22:15], one or two helpers. When spare usage remains late in a week the afpga session raises this
@@ -207,7 +208,11 @@ Goals, in strict priority order [Goals, undated, original file]:
 - **Validation** [12-21 04:00; 12-22 02:05]: the held-out table, with its PREDICTION, is recorded first and never
   re-scored; then the 21 join the suite beside the 37 and are treated like them; the headline is reported over the full
   suite with the 37's figure beside it. More validation later, same method (list and PREDICTION committed first, flow
-  frozen, never tuned on): "we can do more validation later using more other kernels".
+  frozen, never tuned on): "we can do more validation later using more other kernels". Owner 18:3x UTC 12-23: "next
+  time we can just add new ones. the pool of kernels is not *that* big but if we have good perf on all of them surely
+  that would genearlize": so tune on the whole suite; each new batch is measured once as it arrives (list and
+  PREDICTION first, flow frozen), then joins. On the 21: "1.6x slower is like reasonable given that we didnt tune on
+  them".
 
 ### 4.5 Tools: simulator, speed-ups, stamps
 - **The compiled simulator is the flow's simulator** [12-22 22:12]: "i think its ok to use compiled simulator right now
@@ -271,15 +276,39 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
 10. **Compiler leads, prediction and sample first:** loop-header selects from the test's fork (bd_c2_set); read-only
     arrays on port B; invariants held, not circulated; multiplies out of the accumulator's loop region (see
     PROGRAM-HISTORY.md, section 2026-12-22 23:16 item 6).
-11. **Pipelining across calls,** both sides, and which loops could hold more than one iteration against Dynamatic's II
+11. **Synthesis: yosys and ABC are ours to change** [owner 18:40 UTC 12-23: "you can do it, feel free to modify
+    yosys/abc too"]. Why: a region's matched delay is sized off its slowest routed path and paid on every iteration, so
+    mapped logic depth is cycle time (varshift: yosys's full-amount 32-bit shifter, depth 13-14 against 5 masked, was
+    14.8 of a 27.6 ns cycle, in bdc/compute.py). The flow runs plain `synth_xilinx` (cells/flow.sh): ABC's generic LUT
+    mapping, not abc9, and nothing in yosys knows which path sets a region's delay. (a) First an A/B, flags only, with
+    its prediction and sample first (section 4.4): abc9 with the xc7 timing model, and a depth-first ABC script, against
+    the current flow, judged on static kernel-only time with every gate. (b) If it pays: a yosys / ABC pass that maps
+    each keep_hierarchy region's critical path for depth and the rest for area, and reports each region's depth before
+    routing. (c) Smaller: wide adds and compares on CARRY4; the harness's reset inverter per flip-flop folded into the
+    flip-flop (needs nextpnr and fasm support; area only). Patches in patches/, the binary stamped and fingerprinted as
+    nextpnr's is (npnr knows that path); datapath only, the instanced control cells stay as they are. A bitstream bug a
+    new netlist shape exposes is fixed in the tool, as the LUT pin-map one was in August
+    (patches/nextpnr-xilinx-lut-pinmap.patch), never steered around [owner 18:45: "surely bitstream bugs are fixable"].
+12. **The frontend is ours to change too** [owner 18:50 UTC 12-23, "thoughts on modifying dynamatic frontend"; 12-03
+    "not to be afraid to modify the stack internals"]. Today bdc/frontend.sh runs Dynamatic's pipeline with Python
+    rewrites of LLVM IR text spliced in (fe_ifconv, fe_unroll, fe_predicate, fe_prefetch, fe_exitmerge, fe_const_split)
+    and work-arounds for translate-llvm-to-std crashing on `freeze` and `llvm.abs`. Order: let the held-out 12 of 14
+    (open work 5) say which shapes cost the most, then change the pass that makes them: (a) branch or select chosen per
+    diamond on our delay model, since a select pays both arms and a steer / merge only the taken one; (b) loop headers
+    in lower-cf-to-handshake in the form bdc wants, instead of repairing the control_merge form afterwards (open work
+    10's first lead); (c) bitwidth / range analysis (narrower adds, shorter carry chains, shorter matched delays); (d)
+    the Python rewrites become real LLVM / MLIR passes and translate-llvm-to-std learns `freeze` and `llvm.abs`, when
+    one of them is next touched. Fairness (section 4.2): a frontend change that also helps a synchronous circuit goes to
+    Dynamatic's side as well; only async-specific choices, as (a), stay ours.
+13. **Pipelining across calls,** both sides, and which loops could hold more than one iteration against Dynamatic's II
     (see PROGRAM-HISTORY.md, section 2026-12-22 22:47, point 3).
-12. **The decoupled latch controller trial** on varshift's body stage, after reading September's rejection and
+14. **The decoupled latch controller trial** on varshift's body stage, after reading September's rejection and
     November's event graph (see PROGRAM-HISTORY.md, section 2026-12-22 21:55).
-13. **Audit's assumption sweep** of the measurement and safety chain: act on its REPORT (see PROGRAM-HISTORY.md,
+15. **Audit's assumption sweep** of the measurement and safety chain: act on its REPORT (see PROGRAM-HISTORY.md,
     section 2026-12-22 22:38).
-14. **The compiled simulator's verification goes on:** shadows; generator support for what still falls back to vvp
+16. **The compiled simulator's verification goes on:** shadows; generator support for what still falls back to vvp
     (see PROGRAM-HISTORY.md, section 2026-12-22 22:12).
-15. Then the heads already open in the journal [12-22 21:40].
+17. Then the heads already open in the journal [12-22 21:40].
 
 ## 6. Open: check status first
 
