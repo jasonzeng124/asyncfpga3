@@ -1,0 +1,72 @@
+diff --git a/cells/gls/gen.py b/cells/gls/gen.py
+index 5440587598..09e5ddee30 100644
+--- a/cells/gls/gen.py
++++ b/cells/gls/gen.py
+@@ -746,14 +746,20 @@ class WireModel:
+             if r and nn["bits"]:
+                 self.routes.setdefault(nn["bits"][0], r)
+         self.parents = {}
++        self.sites = {}    # bit -> {site: [(wire, rest), ...]} (genfast 2026-12-23: see factor())
++        self.drivers = {}  # bit -> the set of wires some pip of the net starts from
++        self.pf = {}       # pip -> its factor (a pure function of seed and pip)
+         self.sigma, self.seed = sigma, seed
+ 
+     def pip_factor(self, pip):
++        if pip in self.pf:
++            return self.pf[pip]
+         import hashlib, math
+         h = hashlib.md5(("%s:%s" % (self.seed, pip)).encode()).digest()
+         u1 = (int.from_bytes(h[:8], "big") + 1) / 2.0 ** 64
+         u2 = int.from_bytes(h[8:], "big") / 2.0 ** 64
+-        return sfactor(self.sigma, math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2))
++        self.pf[pip] = f = sfactor(self.sigma, math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2))
++        return f
+ 
+     def parent(self, bit):
+         if bit not in self.parents:
+@@ -761,6 +767,19 @@ class WireModel:
+             self.parents[bit] = {f[i]: f[i + 1] for i in range(0, len(f) - 2, 3)}
+         return self.parents[bit]
+ 
++    def site_wires(self, bit, par):
++        """{site: [(wire, rest)]} over the net's SITEWIRE/<site>/<rest> wires, in par's order (built once per net)."""
++        if bit not in self.sites:
++            d = {}
++            for w in par:
++                if w.startswith("SITEWIRE/"):
++                    site, sl, rest = w[9:].partition("/")
++                    if sl:
++                        d.setdefault(site, []).append((w, rest))
++            self.sites[bit] = d
++            self.drivers[bit] = {v.split("->")[0] for v in par.values()}
++        return self.sites[bit]
++
+     def factor(self, dst):
+         cell, _, pin = dst.rpartition("/")
+         c = self.cells.get(cell)
+@@ -774,13 +793,20 @@ class WireModel:
+         if "/" not in bel:
+             return None
+         site, b = bel.split("/")[:2]
+-        pre = "SITEWIRE/%s/" % site
++        # genfast (2026-12-23): the same lists as the scans this replaces (kept below as comments), from the net's
++        # site index (site_wires, once per net): those scans read every wire of the net for every arc into it, and
++        # the third for every wire again -- 97% of gen.py's CPU in a wire-mode draw (digitsum s4: 94 of 97 s).
++        #   sinks = [w for w in par if w.startswith(pre) and re.match(r"^%s[1-6]$" % b[0], w[len(pre):])]
++        #   sinks = [w for w in par if w.startswith(pre + pin)] or \
++        #           [w for w in par if w.startswith(pre) and par[w] and
++        #            not any(par.get(x, "").split("->")[0] == w for x in par)]      (pre = "SITEWIRE/%s/" % site)
++        sw = self.site_wires(bit, par).get(site, [])
+         if b.endswith("LUT"):
+-            sinks = [w for w in par if w.startswith(pre) and re.match(r"^%s[1-6]$" % b[0], w[len(pre):])]
++            sinks = [w for w, rest in sw if re.match(r"^%s[1-6]$" % b[0], rest)]
+         else:
+-            sinks = [w for w in par if w.startswith(pre + pin)] or \
+-                    [w for w in par if w.startswith(pre) and par[w] and
+-                     not any(par.get(x, "").split("->")[0] == w for x in par)]
++            drv = self.drivers[bit]
++            sinks = [w for w, rest in sw if rest.startswith(pin)] or \
++                    [w for w, rest in sw if par[w] and w not in drv]
+         if len(sinks) != 1:
+             return None
+         pips, w, seen = [], sinks[0], set()

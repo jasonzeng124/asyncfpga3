@@ -23035,3 +23035,35 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - research/ONCALL/audit.md and formal.md now carry signoff's SIGNOFF_ASK.md (Q-S1 walk directions, Q-S6 the 2 unexplained
   non-DSP rows at FAST_MAX, which of (a) / (b) / (c) to publish), per PROGRAM 7 ("with formal on the sign-off constraint
   set"). The sign-off table is not published until they answer. Audit: at most 2 subagents.
+
+### progress 02:36 (genfast: C (gen.py wire model) + B (xray SDF reuse) LANDED; A (model compiled once) back for a re-cut on gendport's gen_sim.py)
+- Helper genfast (PROGRAM 5 item 7, tool speed-ups; research/data/speed/genfast/).
+- What a suite draw's 45-135 s was: gen.py's wire-scatter model scanned every wire of a net for every arc into it,
+  97 % of gen.py's time on a draw.
+- **C, genfast_wiremodel.patch (cells/gls/gen.py): LANDED.** An index per net instead of the scans.
+  - gen.py per draw: 94.1 -> 5.8 s (digitsum), 132.9 -> 12.2 s (horner s2 u8), 84.6 -> 4.9 s (Dynamatic varshift x8).
+  - All 8 output files byte-identical on 6 route / column pairs.
+  - NEG: a deliberately broken index is caught by the byte compare.
+- **B, genfast_xray.patch (bench_gate.sh + new eventgraph/route_key.py): LANDED.** Under GENSIM_CACHE, the rungs of one
+  route reuse its xray.sdf.
+  - The key is the routed json without LUT INIT / BD_TRIM_WAS, the sdf, xray_delay.py and the env. PIP / FF INIT / BEL /
+    SDF edits change it; LUT INIT does not, by design.
+  - Tested through margin_gate with the cache set as edge_task sets it, not through a full edge_task run.
+- Measured by genfast (CPU user+sys, one sample each, load 60-90, with A included):
+  - suite draw on digitsum s4: first 210.1 -> 128.1 s, second 98.1 -> 11.7 s;
+  - edge rungs ship / ke / ke1 / d2: 119.3 / 123.0 / 117.9 / 118.2 -> 113.2 / 71.2 / 70.6 / 70.2 s.
+- Bar:
+  - Ours: 36 local routes on the generator bar's SAME list. 35 run logs byte-identical; 1 the same refusal; oracle
+    verdicts agree on 36 / 36.
+  - Edges: same on digitsum d2, quadrec d6, fold64 d4.
+  - Dynamatic: 22 routes x 2 periods the same.
+  - NEGs: +1 ps on one arc gives a different trace on both sides, and the old and new perturbed traces are identical.
+- **A, genfast_model.patch (harness model compiled once per model text): NOT landed.** It does not apply at HEAD after
+  gendport's gen_sim.py change. `git apply --3way` merges it with no conflict, but a merged generator needs the
+  harness (gendport's 253 / 7 / 0) and bar routes re-run. genfast is resumed for that, with no re-pin.
+  - Known cost of A: generated binaries run 7-11 % slower (cause not found). It only loses on a run longer than ~8 min;
+    the bar's longest is 88 s.
+- Dynamatic is not re-pinned (dynsta_a21a / b wait at the farm). genfast's re-pin values are text only:
+  research/data/speed/genfast/genfast_repin.patch.
+- A gap genfast found (not its own): the bench verdict ignores the AXI ID mismatch count. One control produced 309
+  mismatches and still read PASS. Queued for the generator / bench owner.

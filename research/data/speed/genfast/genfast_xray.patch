@@ -1,0 +1,57 @@
+diff --git a/research/tools/eventgraph/bench_gate.sh b/research/tools/eventgraph/bench_gate.sh
+index 9edc3fe71a..fd98dd6687 100755
+--- a/research/tools/eventgraph/bench_gate.sh
++++ b/research/tools/eventgraph/bench_gate.sh
+@@ -43,6 +43,22 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; PX=$TC/openxc7-src/prjxray
+ XS=$W/xray.sdf
+ . "$G/ps/gls_cache.sh"   # the route's prjxray SDF, made once per route (gls_cache.sh)
++# genfast (2026-12-23): with GENSIM_CACHE set (edge_task.sh: one per task, shared by its rungs) the prjxray SDF is also kept
++# there under route_key.py's key -- the routed JSON without LUT INITs / BD_TRIM_WAS, the SDF, xray_delay.py, gls_key's
++# environment: what xray_delay.py reads, the same on every rung of one route -- so the rungs after the first copy it
++# (xray_delay.py: 25-47 s CPU per rung, the largest step of a rung's environment). Unset: gls_cache.sh alone, as before.
++if [ ! -f "$XS" ] && [ -n "${GENSIM_CACHE:-}" ]; then
++  mkdir -p "$GENSIM_CACHE"
++  RK=$( { python3 "$R/research/tools/eventgraph/route_key.py" "$HW/${D}_routed.json" "$HW/$D.sdf" "$G/fid/xray_delay.py"
++          printf '%s|' "${XRAY_DB-}" "${XRAY_PART-}" "${XRAY_NEGCTL_WRONG_PIP-}"; } | md5sum | cut -c1-16)
++  XC=$GENSIM_CACHE/xray_$RK
++  if [ -s "$XC.sdf" ] && [ -s "$XC.log" ]; then
++    cp "$XC.sdf" "$XS"; cp "$XC.log" "$W/xray.log"; echo "xray.sdf: the route's ($XC.sdf, route_key $RK)" >> "$W/xray.log"
++  else
++    gls_xray_sdf "$HW" "$D" "$XS" "$W/xray.log"
++    cp "$XS" "$XC.$$.sdf" && cp "$W/xray.log" "$XC.$$.log" && mv "$XC.$$.log" "$XC.log" && mv "$XC.$$.sdf" "$XC.sdf"
++  fi
++fi
+ [ -f "$XS" ] || gls_xray_sdf "$HW" "$D" "$XS" "$W/xray.log"
+ export GLS_SDF=$XS GLS_MODEL=fid PS_DESIGN=$D PS_HOST=ps7_bench.v PYTHONPATH=$PX
+ case $COL in
+diff --git a/research/tools/eventgraph/route_key.py b/research/tools/eventgraph/route_key.py
+new file mode 100644
+index 0000000000..11ab220f7e
+--- /dev/null
++++ b/research/tools/eventgraph/route_key.py
+@@ -0,0 +1,24 @@
++#!/usr/bin/env python3
++"""route_key.py ROUTED_JSON FILE... -- 16 hex naming what research/../cells/gls/fid/xray_delay.py reads of one route: the
++routed JSON with every SLICE_LUTX's INIT parameter and BD_TRIM_WAS attribute dropped, then each FILE byte for byte (the
++caller passes the SDF and xray_delay.py itself).  genfast, 2026-12-23: the rungs of an edge (research/tools/ouredge/
++mkrung.sh -> research/tools/auto/trim_lines.py --partial) differ from one another in exactly those two fields of LUT
++cells (checked on digitsum s4: ship vs d4, 19 LUTs, nothing else in the JSON differs), and xray_delay.py reads neither
++(it reads NEXTPNR_BEL, the nets' ROUTING, and only DSP48E1 / RAMB18E1 parameters), so every rung of a route has the same
++prjxray SDF (byte-identical on the 7 rungs of digitsum s4) while gls_cache.sh's key (the whole JSON) differs per rung.
++Any other difference -- a PIP, a placement, a cell, a parameter of another cell type -- gives another key."""
++import hashlib
++import json
++import sys
++
++j = json.load(open(sys.argv[1]))
++for m in j.get('modules', {}).values():
++    for c in m.get('cells', {}).values():
++        if c.get('type') == 'SLICE_LUTX':
++            c.get('parameters', {}).pop('INIT', None)
++            c.get('attributes', {}).pop('BD_TRIM_WAS', None)
++h = hashlib.md5(json.dumps(j, sort_keys=True, separators=(',', ':')).encode())
++for f in sys.argv[2:]:
++    with open(f, 'rb') as fh:
++        h.update(b'\0' + hashlib.md5(fh.read()).digest())
++print(h.hexdigest()[:16])

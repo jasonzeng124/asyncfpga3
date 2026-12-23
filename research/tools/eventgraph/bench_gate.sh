@@ -43,6 +43,22 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; PX=$TC/openxc7-src/prjxray
 XS=$W/xray.sdf
 . "$G/ps/gls_cache.sh"   # the route's prjxray SDF, made once per route (gls_cache.sh)
+# genfast (2026-12-23): with GENSIM_CACHE set (edge_task.sh: one per task, shared by its rungs) the prjxray SDF is also kept
+# there under route_key.py's key -- the routed JSON without LUT INITs / BD_TRIM_WAS, the SDF, xray_delay.py, gls_key's
+# environment: what xray_delay.py reads, the same on every rung of one route -- so the rungs after the first copy it
+# (xray_delay.py: 25-47 s CPU per rung, the largest step of a rung's environment). Unset: gls_cache.sh alone, as before.
+if [ ! -f "$XS" ] && [ -n "${GENSIM_CACHE:-}" ]; then
+  mkdir -p "$GENSIM_CACHE"
+  RK=$( { python3 "$R/research/tools/eventgraph/route_key.py" "$HW/${D}_routed.json" "$HW/$D.sdf" "$G/fid/xray_delay.py"
+          printf '%s|' "${XRAY_DB-}" "${XRAY_PART-}" "${XRAY_NEGCTL_WRONG_PIP-}"; } | md5sum | cut -c1-16)
+  XC=$GENSIM_CACHE/xray_$RK
+  if [ -s "$XC.sdf" ] && [ -s "$XC.log" ]; then
+    cp "$XC.sdf" "$XS"; cp "$XC.log" "$W/xray.log"; echo "xray.sdf: the route's ($XC.sdf, route_key $RK)" >> "$W/xray.log"
+  else
+    gls_xray_sdf "$HW" "$D" "$XS" "$W/xray.log"
+    cp "$XS" "$XC.$$.sdf" && cp "$W/xray.log" "$XC.$$.log" && mv "$XC.$$.log" "$XC.log" && mv "$XC.$$.sdf" "$XC.sdf"
+  fi
+fi
 [ -f "$XS" ] || gls_xray_sdf "$HW" "$D" "$XS" "$W/xray.log"
 export GLS_SDF=$XS GLS_MODEL=fid PS_DESIGN=$D PS_HOST=ps7_bench.v PYTHONPATH=$PX
 case $COL in
