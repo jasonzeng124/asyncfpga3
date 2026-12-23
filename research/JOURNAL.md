@@ -25832,3 +25832,43 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   as the saved state (fasm 523301d3), rows equal to m1's, state saved under the tagged dir.
 - PREDICTION (before the run): val_dyn_pr5 OK, edge 6745, first fail 6720, ratio 0.622, the same 69 rows' verdicts.
   Prime's Dynamatic seeds are then 6700 / 6745 / 6770 / 5875 ps.
+
+### 17:37Z dynbuf_f20cr, sm_u8s1_hr and kwin_ship_x8r done; item 77's criterion met on all three, but it stays a draft (v34)
+- **dynbuf_f20cr** (f20c's 457 / 458, prime x2 fpga20 CP 16 / 2, farm at 9a1333c2b2, npnr_a21 e5015ac1c00ecc25): both
+  status=OK, ctl ok / ok. 457 has fasm 155c282af12e, the same as my start-test. hold FAIL on both (exact -21 / -11 ps),
+  which goes under the A4-5 policy. No GLS at P (gls_at_p=-), as on f20c's other prime rows.
+- **sm_u8s1_hr task 3, iterative_sqrt s2 u8s1** (farm at a6d007785a, npnr_a18 8eb763d9512916cd): rebuilt to the spec,
+  sdf 17bf97cb, fasm 380d8151, BUILD 5582a3614d (rcache miss, filled). Bench PASS 12/12 at max / min / worst, EQUIVALENT,
+  no hold_fallback. On all 40 REGION stages: late 0 and open 0 at every corner. Least clmin 6525 ps, least holdmin
+  870 ps. My 12:29Z prediction for task 3 was right (rebuilt to the spec, PASS at all 3 corners; I gave 70 %).
+- So all three sm_u8s1_hr tasks meet item 77's filing criterion. **Item 77 still stays a draft**:
+  - under v34 (rule code 8775aff33888), none of its 7 routes is CLEAN until the refresh re-signs it off;
+  - the refresh re-routes x8 seed 1, so these routes would not ship;
+  - item 79 part 1 already put 14 x8 routes on silicon, all PASS.
+  - The draft's STATUS block says so: re-cut it on the refresh's seed-1 routes, with a new stage-monitor run first.
+- **kwin_ship_x8r** (farm at f2c1e29f89, before the v34 landing; npnr_a18), smax kwin:
+  - iterative_sqrt s2: 6197245 ps, PASS 12/12;
+  - quadrec s2 / s3: 4217941 / 4259852, 10/10;
+  - twoloops s4: 5359167, 11/11;
+  - xorshift s1: 8333032, 19/19;
+  - the NEG (xorshift s2 negtrims): NO-CHECK, as expected.
+  These are pre-landing kwin rows, like the rest of the table's (v34 README: do not mix kwin rows from before and after
+  the landing).
+
+### 17:38Z audit T273: B4-5 confirms the sdf/fasm check (one residual: 213 of 244 specs record no FASM); F2 grades formal A118 -> follow-up posted
+- **B4-5 (CONFIRMED)** (audit 9ecb2965a5): neg_b4.sh at 3b2977bb53. The 293 output lines are byte-identical to the
+  pre-fix tool. M1 / M2 are caught as before, and M3-M5 now go NO-CHECK (they were CLEAN).
+  - **Residual:** 213 of the 244 specs in routes_rj_{a,ar,x8} record FASM=00000000, so only their SDF is compared. The
+    SDF does not cover LUT INITs, and trims change INITs that the rules read (T271).
+  - The fix is the pinned-spec work already open (pin_spec.py --write; "new specs drift until the spec writers call
+    it"). v34's refresh writes new specs, so v34flow is told they must record FASM=.
+- **F2 (formal A118, DivIx.lean at 700651f058)** (audit 5d4827f7d0):
+  - D8: REFUTED as composed (a proof gap). settle_walk needs the dead arc's SOURCE constant; uhold_arc_dead proves
+    the SINK o5 constant; the ack rises in the window.
+  - D11 OVERSTATED: the race inequality and no glitch on O5 are also needed, and ack_cut() checks neither.
+  - D20 OVERSTATED: or_argmin_misses's other OR input is not reached by the restricted walk.
+  - D12 UNVERIFIED (prose only).
+  - Posted to research/ONCALL/formal.md as Q-DIV1c / Q-DIV1d / Q-IX2b.
+  - No change here: divack_recut was already held out of v34 and v34.1, and prime's n_index_31 / 29 stay NOT-CLEAN.
+- npnr (4c634d16bf, 17:3x): they build v34b for the farm after its checks. The speed-only build is a yes (a compat mode
+  for byte equality); they do the C++ round at the v34.1 pin first.

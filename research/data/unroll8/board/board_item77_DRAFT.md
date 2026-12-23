@@ -5,6 +5,16 @@
 have never been on silicon.**
 -->
 <!-- STATUS (research, 2026-12-23 12:31Z; still a DRAFT, not filed):
+- UPDATE 17:37Z: sm_u8s1_hr is done (farm at a6d007785a, npnr_a18 8eb763d9512916cd), and all three meet this item's
+  criterion: bench PASS with no hold_fallback at max / min / worst, and REGION open 0 at max and min.
+  - task 1, twoloops s1: see 13:58Z below.
+  - task 2, xorshift s1: 19/19; REGION open 57 ps at worst.
+  - task 3, iterative_sqrt s2: 12/12, rebuilt to the spec (sdf 17bf97cb, fasm 380d8151, BUILD 5582a3614d); late 0 and
+    open 0 on all 40 REGION stages at every corner; least clmin 6525 ps, least holdmin 870 ps.
+  STILL NOT FILED, for another reason: the v34 rule set landed at 5b6a08845e (rule code 8775aff33888), and under it no
+  shipped route is CLEAN until v34's refresh re-signs it off. The refresh re-routes the x8 seed-1 routes, so these 7
+  routes would not be the ones that ship. Item 79 part 1 has already put 14 x8 routes (seeds 2-4) on silicon, all
+  PASS. Re-cut this item on the refresh's seed-1 routes, and re-run the stage monitor on them first.
 - twoloops s1 STAYS. Its SLOW_MAX failures (kwin_ship_x8/12 FAIL_1/11, sm_u8s1/3 bench max FAIL 7/11 hold_fallback) were a
   GLS-harness artifact: gsplit's half-period read (research/data/gls_halfread/, fix landed ed1103290f). The whole netlist
   PASSes 11/11 at 12 ns. kwin_hr's local start-test at the fix: smax PASS 11/11, kwin_smax 5237111 ps over 22 calls
