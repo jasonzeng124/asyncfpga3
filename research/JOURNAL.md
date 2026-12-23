@@ -25077,3 +25077,32 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   It needs M5b, sosize (M5c) and R1's ixrow / racemc_sd0, then the commit v34 pins.
 - FOR-NPNR answered: v34's commit is not known yet; R1's five parts and what M5b must port from each; sosize v2 and
   B's re-cut; NEXTPNR_NET_WEIGHTS goes.
+
+### 14:59Z sosize v3 recorded: B's re-cut onto sosize (B_v34) passes; lfsr_s1 and mul_s1 ship clean end to end
+- research/data/signoff/sosize/v3/ (helper sosize, 14:50Z). B_v34.patch 10bc7d7b on b959b62212 + v2's sosize_combined;
+  sosize_B_v34_combined.patch 161f518c on b959b62212. I checked: the combined patch applies at 8cce4be25e; the 94
+  manifest md5s match. It touches no memo-key file (signoff_audit.py, research/tools/verdict/).
+- What B now is: VARIANT=b; rule()'s 9 knob assignments (CA_FAST=1 added, BD_RAM_GUARD_PS 400 dropped, which
+  signoff_audit ignored); J rows unresolved at MIN and MAX gate; gap triage in the twin so G / Ix rows exist in B (a twin
+  without it fails closed); gate on (b) - dip.
+- Tests (base / judge's B as filed / B_v34 / NEG):
+  - test_signoff_verdict.sh: FAIL / FAIL 14 of 17 / PASS 17 of 17 / FAIL.
+  - test_b_env.py and test_b_gate.py: FAIL / FAIL / PASS / FAIL.
+  - test_b_equal.py, B against the sizer's gating rows: lfsr_s1 and mul_s1 at both corners, 0 rows differ. The NEG
+    (VARIANT=a sizer) gives 21 / 35 differing.
+- End to end, npnr_a18 8eb763d9512916cd, toolchain.sh rc 0, --freq through build_bench.sh, one seed each:
+  - lfsr_s1: in-place sizer clean at round 4; 654 s CPU. B CLEAN a1/-259 SLOW, a1/-3 FAST. Vertex sims PASS 10/10 at
+    SLOW. route_ctl ok / ok.
+  - mul_s1 (RAM): clean at round 4; 3282 s CPU. B CLEAN a6/-1323, a7/-735. Vertex sims PASS 3/3. route_ctl ok / ok.
+  - Sizes are identical to v1 on both. mul_s1 is the same route (sdf / fasm / routed md5 equal). lfsr_s1 is another
+    sdf (78037b12 against 8d6b5610).
+- Finding: on lfsr's round-2 route, signoff_joindip failed closed on A'j bridge_i.udut.ucmpi2 ((b) +293 ps). Its
+  reason: "walk_derive: ...ulink_n52__0_folink.ctl.u.u/O6 at level 3 is 7074, its inputs give 7007". The dip gate
+  counted that as a short row, so size_step's race step ran a round later: 4 rounds where v1 took 3, same final sizes.
+  Failing closed is the safe outcome. The 67 ps is not explained; corner_audit.py's walk_derive is a memo-key file.
+- Predictions: 13 right. Wrong: the lfsr sdf (predicted same), mul's sizes (predicted to differ), and every cost
+  (predicted 1.5-2x too high).
+- Not shown: one seed; no FAST-corner GLS (helper sofast is on it); no trim step; mul_s1 tests new code on an old
+  route.
+- Next: sosize v4 explains the walk_derive 67 ps (a fix only if it is a bug, with a test that can fail, and fail-closed
+  kept). B_v34 lands with v34's sign-off set after R1.

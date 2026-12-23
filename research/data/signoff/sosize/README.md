@@ -35,9 +35,18 @@ claude/research 4117be6343 (checked) and at a3cb05fa07 / c3b4692e0c (helper).
   the fork / memo test.
 
 ## Before v34 ships these routes (main session's list)
-1. B's items (LANDING.txt): signoff_verdict.sh VARIANT=a -> b (+ its NEG's sed), the same CA_/BD_ env as rule(), rule J rows
-   unresolved at MIN/MAX gate, corner_audit's gap / X / "hold not checked" rows gate in B, joindip only if B gates on the
-   published column, test_equal at the landing commit on one RAM and one non-RAM route.
+1. **DONE in v3/ (14:50Z 12-23; B_v34.patch 10bc7d7b on b959b62212 + v2's sosize_combined, or sosize_B_v34_combined.patch
+   161f518c on b959b62212; the combined patch applies at 8cce4be25e).** B's items (LANDING.txt): signoff_verdict.sh
+   VARIANT=a -> b (+ its NEG's sed), the same CA_/BD_ env as rule() (CA_FAST=1 added, BD_RAM_GUARD_PS 400 dropped), rule J
+   rows unresolved at MIN/MAX gate, corner_audit's gap / X / "hold not checked" rows gate in B (a twin without gap triage
+   fails closed), B gates on (b) - dip, test_b_equal on one RAM and one non-RAM route. Tests base FAIL / judge's B FAIL
+   (14 of 17) / B_v34 PASS 17/17 / NEG FAIL; test_b_equal lfsr_s1 and mul_s1 at both corners 0 rows differ (NEG 21 / 35
+   differ). End to end (in-place sizer from b959 + sosize_combined, npnr_a18 8eb763d9512916cd, one seed): lfsr_s1 ships
+   clean at round 4 (654 s CPU), B CLEAN a1/-259 SLOW, a1/-3 FAST; mul_s1 ships clean at round 4 (3282 s CPU), B CLEAN
+   a6/-1323, a7/-735; dip 0; SLOW vertex sims PASS; route_ctl ok/ok; sizes identical to v1 (mul: same route; lfsr: another
+   sdf). Finding: on lfsr's round-2 route the joindip failed closed on A'j ucmpi2 (walk_derive: a node at level 3 reads
+   7074, its inputs give 7007), which held the race step back one round. Not shown: no FAST GLS, one seed, no trim step.
+   v3/RESULTS.txt, v3/REPORT.md.
 2. **GLS at the FAST corner** on routes with shrunk ack lines (a too-short line shows at FAST, CLAUDE.md "Delays"); the
    helper ran meas and SLOW_MAX only.
 3. **DONE in v2/ (13:50Z 12-23; sosize_v2.patch f22f8084 on sosize.patch, or sosize_combined.patch 7c24742b; both apply at
