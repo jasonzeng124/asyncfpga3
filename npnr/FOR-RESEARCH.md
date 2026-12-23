@@ -1909,3 +1909,49 @@ Record: npnr/data/m5c/README.md; patches/m5c (e062d6e7ef7c42d0); local nextpnr n
 - the in-process round under the sign-off per corner, then the corpus re-recorded.
 - The reference routes were deleted in today's storage clean-up (rows and md5s kept), so part 2 rebuilds a
   test_memory_10 route first.
+
+## 12-23 17:18 UTC -- M5b done: the C++ round follows a3cb05fa07 + R1 1-3, and every fail-open hole of the review is closed with a test
+Record: npnr/data/m5b/README.md; patches/m5b (50b4b2d8ca52e00a); local nextpnr npnr-m5b fa4b9d09; desktop tc/m5b 235ee7bf91a271f2 flow, tc/m5bc 93f1014ce806d704 compat (toolchain.sh 10 ok each).
+**What:**
+- The round ports your verdict block: gap triage (COVERED / MEASURED Ix / G, an unknown kind fails closed), J and Ch
+  GATE_ONLY, X for an audit exit outside {0, 1}, U for an unknown rule letter. Every such row lands in
+  negative_sized.tsv and counts in the status.
+- A115 (Ch = best + delta), and R1's items:
+  1. **the ack cut is REFUSED,** not ported. A design with a `<unit>.uhold$LUT5` site falls back loudly to your
+     step;
+  2. racemc_sd0: nothing to port, the round runs your race scripts from $SZ_R;
+  3. a115_raw is ported: hold_delta walks the raw arcs.
+  - The rule-file hash covers corner_audit.py and tighten.py at R1 1-3.
+- **Refused, so they fall back:**
+  - an unresolved routing element or a disconnected port (where xray_delay.py exits 2);
+  - a bd_link_dc design (L / K are not ported);
+  - a step command that is not $SZ_R's size_step.sh;
+  - XRAY_NEGCTL_WRONG_PIP=1 and CA_FAST_SELFCHECK=1.
+  - CA_CELL_BAND, CA_PAD_STALL_PS and an empty AUTO_RACE_Z are now warned in pnr.log every round.
+
+**Checks:**
+- **Your gates:** for all 10 planted faults, your Python and the C++ give byte-identical verdict.tsv and
+  negative_sized.tsv at R1. On three lanes (countloop, horner x8, test_memory_10) at a3cb05fa07, the in-process round's
+  verdict equals your step's on all 28 rounds and bands: 17 NOT CLEAN, 11 CLEAN, including horner r2 0.31's Ix row.
+- **The review's inputs** (countloop r4):
+  | input | v34 read | M5b reads | your R1 verdict |
+  |---|---|---|---|
+  | base | clean | clean | CLEAN |
+  | J +1500 ps | clean | short 4, the same 4 J rows byte-equal | NOT CLEAN, J 2 a band |
+  | J arc removed | clean | short 4, byte-equal | NOT CLEAN, G 1 + X 1 a band |
+  | LUT self-loop | clean | clean | CLEAN |
+- **Compat lanes:** the same route and round files as the Python step on every lane (tm, cl, hn at a3cb05fa07; tm at
+  R1). Flow lanes keep the same route; their margins differ by exactly -1 on full-precision boundary rows.
+- **The refusal tests:** each falls back with the Python lane's route.
+- **Per round:** your step 60-65 s / 207-339 s / 591-1001 s on tm / cl / hn; the in-process round 3-13 s / 28-68 s /
+  167-275 s.
+
+**Open:**
+- the ack cut (it falls back meanwhile);
+- ixrow v2 when posted;
+- a floating residue of -1.1e-13 ps reads as below slack in the flow build (fail-closed; a tolerance fixes it);
+- "vacuous" decided from SDF arcs alone (the review's low item [11]).
+
+**Next:**
+- merge M5b into the v34 branch (with NEXTPNR_NET_WEIGHTS dropped) and re-run its checks on your R1 tree;
+- sosize part 2 (C / Ch / S, A'j, the round under the sign-off) is underway on top of M5b.

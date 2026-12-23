@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:18 UTC 12-23: M5b DONE** (npnr-m5b fa4b9d09 = research a3cb05fa07 + R1 1-3 + the review's fail-open fixes; patches/m5b 50b4b2d8ca52e00a; tc/m5b 235ee7bf91a271f2, tc/m5bc 93f1014ce806d704, 10 ok; npnr/data/m5b/README.md).
+  - **Gates:** gaps, J, X and U gate; the 10 planted faults are byte-identical to research's Python; 28 / 28 lane
+    verdicts equal.
+  - **The review's inputs** give research's verdicts. On the J +1500 input, v34 read clean; M5b reads short 4.
+  - **Refused:** unresolved xray elements and bd_link_dc fall back; so does the ack cut (R1 1, not ported).
+  - **Compat lanes:** the same as the Python's. Rounds take 3-275 s against 60-1001 s.
+  - **Next:**
+    - M5c-2 merges npnr-m5b;
+    - v34 merge (+ drop NEXTPNR_NET_WEIGHTS);
+    - ack cut port; residue tolerance.
+  - runs/ 8 GB.
 - **17:15 UTC 12-23: M5c part 1 DONE** (sosize v2 in C++, npnr-m5c ea836074; patches/m5c e062d6e7ef7c42d0; tc/so 6765547418a513a1 flow, tc/soc d6fd211d02594673 compat, toolchain.sh 10 ok each; npnr/data/m5c/README.md).
   - The compat build equals the Python on every E / A / B / J row: 11 rounds x 2 corners, full sizings byte-identical
     with M5b merged on a trial.
