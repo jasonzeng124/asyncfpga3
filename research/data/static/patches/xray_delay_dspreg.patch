@@ -1,0 +1,229 @@
+diff --git a/cells/gls/fid/xray_delay.py b/cells/gls/fid/xray_delay.py
+index 7bc1685d38..51cacfa9f9 100644
+--- a/cells/gls/fid/xray_delay.py
++++ b/cells/gls/fid/xray_delay.py
+@@ -601,6 +601,128 @@ class CellArcs(object):
+         return best
+ 
+ 
++# ------------------------------------------------- registered DSP48E1 (owner 2026-12-22 22:38 / 23:16 item 3)
++# nextpnr writes a REGISTERED DSP48E1 (any of AREG / BREG / CREG / MREG / PREG ... set) with no IOPATH and no
++# TIMINGCHECK, so until this the template gave it nothing to renumber: the GLS ran it at prims.v's NOMINAL 1000 ps
++# clock-to-out and dyn_sta.py never launched from or captured at it.  prjxray-db files the registered configurations
++# too (timings/DSP_L.sdf / DSP_R.sdf: 168 DSP48E1 cells named by their attributes, AREG_1, MREG_0, PREG_1, ...).  A
++# registered cell now gets, after its INSTANCE line, the union of every timing cell CONSISTENT with its parameters
++# (the largest SLOW_MAX where two give the same arc), on the pins its routing connects (INTERCONNECT sinks / sources,
++# plus CLK):
++#   IOPATH CLK -> outputs (clock-to-out) and the input -> output arcs left combinational, as
++#     (FAST_MIN:SLOW_MIN:SLOW_MAX) triples like every other arc (gen.py bands them; prims.v's TCLK_* specify paths
++#     take them, both builds);
++#   TIMINGCHECK SETUPHOLD of each registered input against CLK, written (lo:hi:hi) for prjxray's (lo::hi) window
++#     (setup and hold alike): dyn_sta.py reads them; gen.py writes no TIMINGCHECK to iverilog (prims.v has no DSP
++#     setup check yet: stated, not added).
++# Only the pin groups prims.v / gen.py model (DSP_SDF_IN / DSP_SDF_OUT) are written; an arc of another group (INMODE,
++# CARRYCASCIN, MULTSIGNIN, ...) on a connected pin is counted in the log ("dsp_reg_arc_unmodelled").  The registers'
++# INTERNAL paths (A2 / B2 -> M or P, M -> P) have no pins and stay dyn_sta.py's.  A combinational DSP48E1 (nextpnr
++# writes its arcs) is unchanged.  XRAY_DSP_REG=0 turns this off (the template's registered DSPs stay arc-less).
++DSP_ATTRS = ["ACASCREG", "ADREG", "ALUMODEREG", "AREG", "A_INPUT", "BCASCREG", "BREG", "B_INPUT", "CARRYINREG",
++             "CARRYINSELREG", "CREG", "DREG", "INMODEREG", "MREG", "OPMODEREG", "PREG", "USE_DPORT", "USE_MULT",
++             "USE_PATTERN_DETECT"]
++DSP_REGS = ["AREG", "ACASCREG", "BREG", "BCASCREG", "CREG", "MREG", "PREG", "DREG", "ADREG"]
++# UG479 defaults, used only for a parameter the routed JSON does not carry
++DSP_DEFAULTS = {"ACASCREG": "1", "ADREG": "1", "ALUMODEREG": "1", "AREG": "1", "A_INPUT": "DIRECT", "BCASCREG": "1",
++                "BREG": "1", "B_INPUT": "DIRECT", "CARRYINREG": "1", "CARRYINSELREG": "1", "CREG": "1", "DREG": "1",
++                "INMODEREG": "1", "MREG": "1", "OPMODEREG": "1", "PREG": "1", "USE_DPORT": "FALSE",
++                "USE_MULT": "MULTIPLY", "USE_PATTERN_DETECT": "NO_PATDET"}
++DSP_SDF_IN = {"A", "ACIN", "B", "C", "PCIN", "OPMODE", "ALUMODE", "CARRYINSEL", "CARRYIN", "D", "BCIN", "CLK"}
++DSP_SDF_OUT = {"P", "PCOUT", "ACOUT", "BCOUT"}
++DSP_NOT_BUS = {"CEA1", "CEA2", "CEB1", "CEB2"}      # a trailing digit that is part of the pin's name
++RE_DSP_IOP = re.compile(r"\(IOPATH\s+(\w+)\s+(\w+)\s+\(([-\d.]+)::([-\d.]+)\)\s*\(([-\d.]+)::([-\d.]+)\)\)")
++RE_DSP_CHK = re.compile(r"\((SETUP|HOLD)\s+(\w+)\s+\(posedge\s+(\w+)\)\s+\(([-\d.]+)::([-\d.]+)\)\)")
++
++
++def dsp_pin_group(pin):
++    return pin if pin in DSP_NOT_BUS else re.sub(r"\d+$", "", pin)
++
++
++def dsp_cell_attrs(name):
++    """'DSP48E1_AREG_1_MREG_0_..._USE_MULT_MULTIPLY' -> {'AREG': '1', ...}; None if the name gives an attribute twice
++    (prjxray-db has one such cell, 'DSP48E1DREG_1_ADREG_0_DREG_0_...')."""
++    toks = re.sub(r"^DSP48E1_?", "", name).split("_")
++    names = sorted((a.split("_") for a in DSP_ATTRS), key=len, reverse=True)
++    out, i, cur = {}, 0, None
++    while i < len(toks):
++        hit = next((a for a in names if toks[i:i + len(a)] == a), None)
++        if hit is not None and (cur is None or out[cur]):
++            cur = "_".join(hit)
++            if cur in out:
++                return None
++            out[cur] = ""
++            i += len(hit)
++            continue
++        if cur is None:
++            return None
++        out[cur] = (out[cur] + "_" + toks[i]) if out[cur] else toks[i]
++        i += 1
++    return out
++
++
++def dsp_config(params):
++    cfg = {}
++    for a in DSP_ATTRS:
++        v = params.get(a)
++        if v is None:
++            v = DSP_DEFAULTS[a]
++        v = str(v).strip().strip('"')
++        if re.fullmatch(r"[01]{2,}", v):
++            v = str(int(v, 2))
++        cfg[a] = v
++    return cfg
++
++
++def dsp_registered(params):
++    return any(dsp_config(params)[r] != "0" for r in DSP_REGS)
++
++
++_DSP_TIMING = {}
++
++
++def dsp_timing_cells(path):
++    """timings/DSP_?.sdf -> [(attrs, {(from, to): 4-tuple ns}, {(pin, clk): (lo, hi)} setup, {...} hold)]."""
++    if path not in _DSP_TIMING:
++        cells, cur = [], None
++        for line in open(path):
++            m = re.search(r'\(CELLTYPE "([^"]*)"\)', line)
++            if m:
++                a = dsp_cell_attrs(m.group(1)) if m.group(1).startswith("DSP48E1") else None
++                cur = (a, {}, {}, {}) if a is not None else None
++                if cur is not None:
++                    cells.append(cur)
++                continue
++            if cur is None:
++                continue
++            m = RE_DSP_IOP.search(line)
++            if m:
++                cur[1][(m.group(1), m.group(2))] = tuple(float(m.group(k)) for k in range(3, 7))
++                continue
++            m = RE_DSP_CHK.search(line)
++            if m:
++                cur[2 if m.group(1) == "SETUP" else 3][(m.group(2), m.group(3))] = (float(m.group(4)),
++                                                                                    float(m.group(5)))
++        _DSP_TIMING[path] = cells
++    return _DSP_TIMING[path]
++
++
++def dsp_reg_arcs(cfg, cells):
++    """The union of every timing cell consistent with cfg (max on a duplicate arc / window end)."""
++    io, su, hd = {}, {}, {}
++    for attrs, iop, sup, hop in cells:
++        if any(cfg.get(k) != v for k, v in attrs.items()):
++            continue
++        for k, v in iop.items():
++            if k not in io or v[3] > io[k][3]:
++                io[k] = v
++        for d, src in ((su, sup), (hd, hop)):
++            for k, v in src.items():
++                if k not in d or v[1] > d[k][1]:
++                    d[k] = v
++    return io, su, hd
++
++
+ # --------------------------------------------------------------- the route
+ 
+ def parse_routing(r):
+@@ -1038,6 +1160,74 @@ def main():
+             _in = unesc(m.group(1))
+         if _ct == "RAMB18E1_RAMB18E1" and "IOPATH" in line:
+             ram_has_arcs.add(_in)
++    # registered DSP48E1 (see dsp_reg_arcs): which have template arcs, and the pins the routing connects
++    dsp_on = os.environ.get("XRAY_DSP_REG", "1") != "0"
++    dsp_has_arcs, dsp_pins = set(), collections.defaultdict(set)
++    if dsp_on:
++        _ct = _in = None
++        for line in open(args.sdf):
++            m = re.search(r'\(CELLTYPE "([^"]*)"\)', line)
++            if m:
++                _ct = m.group(1)
++            m = RE_INST.search(line)
++            if m:
++                _in = unesc(m.group(1))
++            if _ct == "DSP48E1_DSP48E1" and "IOPATH" in line:
++                dsp_has_arcs.add(_in)
++            m = RE_IC.search(line)
++            if m:
++                for ref, k in ((unesc(m.group(1)), "out"), (unesc(m.group(2)), "in")):
++                    cn, _, pn = ref.rpartition("/")
++                    if cells.get(cn, {}).get("type") == "DSP48E1_DSP48E1":
++                        dsp_pins[cn].add((k, pn))
++    n_dsp = 0
++
++    def dsp_block(iname, c):
++        params = c.get("parameters", {})
++        bel = c["attributes"].get("NEXTPNR_BEL", "")
++        si = CELLARCS.site_info(bel.split("/")[0]) if "/" in bel else None
++        if si is None:
++            sys.exit("xray_delay: DSP48E1 %s: no site for bel %r" % (iname, bel))
++        tpath = os.path.join(xdb.timing_dir, si[1] + ".sdf")
++        if str(params.get("IS_CLK_INVERTED", "0")).strip('"').strip("0") not in ("",):
++            sys.exit("xray_delay: DSP48E1 %s: IS_CLK_INVERTED set -- prjxray-db has no inverted-clock arcs" % iname)
++        io, su, hd = dsp_reg_arcs(dsp_config(params), dsp_timing_cells(tpath))
++        ins = sorted(p for k, p in dsp_pins[iname] if k == "in") + ["CLK"]
++        outs = sorted(p for k, p in dsp_pins[iname] if k == "out")
++        if not any(f == "CLK" for f, _ in io):
++            sys.exit("xray_delay: DSP48E1 %s (%s): no clock-to-out arc in any consistent timing cell of %s"
++                     % (iname, " ".join("%s=%s" % kv for kv in sorted(dsp_config(params).items())), tpath))
++        L = ["    (DELAY", "      (ABSOLUTE"]
++        for a in ins:
++            for z in outs:
++                v = io.get((dsp_pin_group(a), dsp_pin_group(z)))
++                if v is None:
++                    continue
++                if dsp_pin_group(a) not in DSP_SDF_IN or dsp_pin_group(z) not in DSP_SDF_OUT:
++                    stats["dsp_reg_arc_unmodelled"] += 1
++                    continue
++                x, y, w_ = ps(v[0]), ps(v[2]), ps(v[3])
++                L.append("        (IOPATH %s %s (%d:%d:%d) (%d:%d:%d))" % (a, z, x, y, w_, x, y, w_))
++                arcs_rows.append(("IO", iname + "/" + a, iname + "/" + z, -1) + tuple(ps(q) for q in v)
++                                 + (0, 0, "dsp-reg", "", 0, 0, 0, 0, -1))
++                stats["dsp_reg_iopath"] += 1
++        L += ["      )", "    )", "    (TIMINGCHECK"]
++        nchk = 0
++        for p in ins:
++            g = dsp_pin_group(p)
++            if (g, "CLK") not in su or p == "CLK":
++                continue
++            s_, h_ = su[(g, "CLK")], hd.get((g, "CLK"), (0.0, 0.0))
++            for e in ("posedge", "negedge"):
++                L.append("      (SETUPHOLD (%s %s) (posedge CLK) (%d:%d:%d) (%d:%d:%d))"
++                         % (e, p, ps(s_[0]), ps(s_[1]), ps(s_[1]), ps(h_[0]), ps(h_[1]), ps(h_[1])))
++            arcs_rows.append(("SH", iname + "/" + p, iname + "/CLK", -1, ps(s_[1]), ps(h_[1]), 0, 0,
++                              0, 0, "dsp-reg", "", 0, 0, 0, 0, -1))
++            nchk += 1
++            stats["dsp_reg_setuphold"] += 1
++        L.append("    )")
++        return "".join(x + "\n" for x in (L if nchk else L[:-2]))
++
+     ram_pins = {"ADDR": ["ADDRARDADDR%d" % i for i in range(14)],
+                 "DI": ["DIADI%d" % i for i in range(16)] + ["DIPADIP0", "DIPADIP1"],
+                 "WE": ["WEA%d" % i for i in range(4)], "EN": ["ENARDEN"], "RST": ["RSTRAMARSTRAM"]}
+@@ -1140,6 +1330,10 @@ def main():
+             if c is not None and c["type"] == "RAMB18E1_RAMB18E1" and inst not in ram_has_arcs:
+                 out.append(ram_block(inst, c))
+                 n_ram += 1
++            if dsp_on and c is not None and c["type"] == "DSP48E1_DSP48E1" and inst not in dsp_has_arcs \
++                    and dsp_registered(c.get("parameters", {})):
++                out.append(dsp_block(inst, c))
++                n_dsp += 1
+             continue
+         m = RE_IO.search(line)
+         if m and inst in cells:
+@@ -1178,6 +1372,9 @@ def main():
+                          "(nextpnr writes none)%s\n" % (n_ram, "; %d already had arcs in the template "
+                                                         "(renumbered as IOPATHs)" % len(ram_has_arcs)
+                                                         if ram_has_arcs else ""))
++    if n_dsp:
++        sys.stderr.write("xray_delay: %d registered DSP48E1 cell(s) given prjxray's clock-to-out, combinational arcs "
++                         "and setup/hold (nextpnr writes none; XRAY_DSP_REG=0 to skip)\n" % n_dsp)
+     for k, v in sorted(stats.items()):
+         sys.stderr.write("  %-40s %s\n" % (k, v))
+     if stats["pip_unresolved"] or stats["outpin_unresolved"] or stats["inpin_unresolved"] \

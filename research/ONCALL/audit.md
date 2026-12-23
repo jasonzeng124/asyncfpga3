@@ -1,3 +1,207 @@
+# Audit on call (research, 2026-12-23 00:28 UTC): static timing on both sides -- the method, the matched margin, the re-based table (helper sta's ask, posted as written)
+
+Posted by research. The files the ask names are committed: research/data/static/ (tables, MARGIN.md, TABLE_PLAN.md,
+evidence/, the unfiled request drafts) and research/tools/static/. The three tool changes it describes are NOT landed.
+They are at research/data/static/patches/ (dyn_sta_dsp.patch for research/tools/suite/dyn_sta.py, xray_delay_dspreg.patch
+for cells/gls/fid/xray_delay.py, build38_abc9.patch). Apply them in a worktree to audit them.
+Two research decisions bear on it:
+- The compiled-simulator switch is landed (ea374ddf62). Every GLS number below is pre-switch (vvp).
+- The sign-off direction is the worst case: must-be-later path at the corner's MIN, must-be-earlier at its MAX
+  (journal 23:45).
+Its Q17 is the one that decides the most: under that direction at the fast corner, Dynamatic FAILS hold on every route
+checked (236-499 ps). With no common-path pessimism removal, every BUFG->pin leg spans ~245 ps between FAST_MIN and
+FAST_MAX, and prjxray gives one arc per sink. Research's reading: vendor sign-off removes common-path pessimism (one
+value for a shared segment). The decided direction applies to the paths' DIVERGENT parts only, and the same rule must
+hold on our side, where a request and its data share a fork stem. Please confirm or refute that, with what bounds a
+shared segment when prjxray gives no split.
+
+## AUDIT ASK (READY): static timing on both sides -- the method, the matched margin, the re-based table
+
+From helper sta, 2026-12-23 (owner's PROGRAM section of 2026-12-22 22:38 UTC: "the headline is STATIC timing on both
+sides; edges from test inputs are not a speed"). Tree: origin/claude/research 38514ef3ff plus the files named below
+(research/data/static/, research/tools/static/, a patch to research/tools/suite/dyn_sta.py). Please audit the three
+things below and answer the numbered questions. Nothing here was measured on the board.
+
+## Background (enough to audit without the rest of the repo)
+- We compare bundled-data asynchronous circuits ("ours") against Dynamatic (clocked HLS) on a Zynq-7010, both routed by
+  openXC7 nextpnr (ours: npnr_a18 8eb763d9512916cd; Dynamatic: 6e5d224472232d5d), timed from prjxray's delay data
+  (each arc has a triple FAST_MIN..SLOW_MAX; a "band" b places it at FAST_MIN + b (SLOW_MAX - FAST_MIN)).
+- Until now the headline compared GLS "edges": each design's delays (ours) or clock period (Dynamatic) trimmed until the
+  gate-level simulation of the TEST INPUTS failed. The owner ruled that inputs may choose the work but must never set
+  how fast a path may be. New rule: static timing on both sides, same corner, same delay data, same margin.
+- Dynamatic's figure = cycles per call set x its static clock period (dyn_sta.py: nextpnr's STA method run on the
+  prjxray-annotated SDF). Ours = the time per call set of the route AS SHIPPED (delay lines sized by a static rule,
+  corner_audit.py; trimmed only by the rule's own proposal, never by a GLS).
+
+## 1. The method change: Dynamatic's STA was missing registered DSP48E1s (HOLE 1)
+- The finding: gls/xray.sdf has NO IOPATH and NO TIMINGCHECK for a registered DSP48E1 (nextpnr writes none; xray_delay.py
+  fills combinational DSPs only). dyn_sta.py therefore never launched, captured or crossed one. Dynamatic's multiplier
+  (mul_4_stage) is exactly that. nextpnr's own Fmax misses DSP and RAMB18 paths too.
+- The fix (dyn_sta_dsp.patch): each arc-less DSP48E1 gets prjxray-db zynq7 timings/DSP_L.sdf's arcs for its register
+  configuration (read from the routed JSON):
+  - clock-to-out, combinational in->out and setup arcs;
+  - the cell's internal register-to-register paths (A2/B2 -> M or P, M -> P), as virtual pins;
+  - the same band as every other arc.
+  A census of connected cells still without an arc prints on every run (now: PS7 only).
+- The check: every recorded Dynamatic route with a GLS edge must have static period >= edge.
+  - Before: 11 of 546 (route, corner) rows were below, all on mul_example / share_test_2. Edge / STA was up to 1.296 at
+    the GLS band (share_test_2 s1: STA 6219 ps, edge 8060 ps).
+  - After (25 routes re-timed locally, 43 recorded rows): 0 below; edge / STA 0.907-0.988 on the 11.
+  - Every re-timed route reproduced its recorded period exactly with the fill off: these are the same routes.
+  - The remaining ~220 routes are in an UNFILED farm draft (research/data/static/requests_NOT_FILED/).
+- Questions:
+  Q1. Setup windows: prjxray gives each DSP setup as a (lo::hi) window. We band it like an IOPATH (default); --dsp-setup
+      max takes hi. This is worth +385 ps on share_test_2 and +483 ps on mul_example. Which is right?
+  Q2. The internal paths: launch = CLK -> ACOUT / BCOUT (A2/B2 on) or CLK -> P (MREG=1, PREG=0), used as the register's
+      clock-to-out; capture = setup of A/B with that register off, or the P-path setup. An approximation of the cell's
+      internal timing; is it sound, and is it conservative?
+  Q3. The timing cell is the union of every DSP_L.sdf cell whose attributes match the instance, with the max taken on
+      duplicate arcs. Cells with contradictory names are skipped. Too wide, or too narrow?
+  Q4. The GLS models a registered DSP with a NOMINAL 1000 ps clock-to-out and no setup check (cells/gls/prims.v). So
+      "STA >= edge" is only a necessary condition: the GLS cannot confirm the DSP's own timing. Is a sufficient check
+      needed before the table is used?
+  Q4b. "0 of 546 below after" for the routes NOT re-timed rests on monotonicity: the fill only adds arcs, launches and
+      setup checks to cells that had none, so a period cannot fall (unsorted pins stayed 0 on every re-timed route).
+      Is that argument complete?
+
+## 2. The matched margin (research/data/static/MARGIN.md: every term with file:line)
+- Our rule, at the measured band, requires K >= 1.17 D on the common data-vs-request constraint (K = delay line,
+  D = data path; below ~1.5 ns, K >= 1.136 D + 52 ps), then rounds up by up to one element. It comes from:
+  - data at band 0.31 instead of 0.2305 (x1.093);
+  - chains at 0.20 (x1/0.962);
+  - guard x1.03 (50 ps floor);
+  - CARRY4 / F7 at 0.482 / 0.431;
+  - FFs at SLOW_MAX;
+  - RAM: +400 ps on setup, clock-to-out 2454 ps vs 1146 ps in the GLS;
+  - select races x1.222 (rule E);
+  - steer-race pads ~x1.55.
+- Matched on Dynamatic: every DATA-leg term, priced exactly as our rule prices that kind of arc. P_matched =
+  dyn_sta.py --band 0.31 --cell CARRY4=0.482,SELMUX2_1=0.431,SLICE_FFX=1,RAMB18E1_RAMB18E1=1,DSP48E1_DSP48E1=0.31
+  --setup-add RAMB18E1_RAMB18E1=400, x 1.03. Measured P_matched / P_meas: 1.13-1.29 (median ~1.15) on fabric/RAM routes;
+  1.35 on mul_example.
+- Not matched:
+  - the request leg x1/0.962: a PLL clock does not scatter with routes. Matching it would cost Dynamatic another x1.040;
+  - rule E and race pads: async-only hazards;
+  - element rounding.
+- Questions:
+  Q5. Is "data-leg terms only" the fair match? In particular, should the x1.040 request-leg term (or a clock skew /
+      jitter allowance, which is in neither STA) be added to Dynamatic?
+  Q6. RAMB18 clock-to-out at SLOW_MAX on Dynamatic (our rule C's T_CO): is this a fair counterpart, or double counting?
+  Q7. The SLOW_MAX column uses STA at band 1 x 1.03 with no +400 ps on RAM setups (this favours Dynamatic). Our side is
+      the shipped route's GLS at SLOW_MAX on flow v25's routes (the last flow simulated there), not the current routes.
+      Acceptable as "the conservative figure", or must our current routes be re-run at SLOW_MAX first? (Helper kwin's
+      re-time gives kwin_smax_ns on the current routes; mk_static.sh with KW=ours_kw.tsv then adds table37_smax_cur,
+      against Dynamatic's re-timed sta_smax: plumbing tested on kwin's MOCK file only.)
+
+## 3. The re-based table (research/tools/static/mk_static.sh -> research/data/static/table*.txt)
+- Per kernel: the mean over routes on each side (the old table38.py convention; digitsum joined to digitdiv), then the
+  ratio ours / Dynamatic; geomean over kernels. Below 1, ours is faster.
+- Routes not yet re-timed use P_meas x the median factor and are flagged ('*' = has a multiply, so the DSP fill may
+  still raise its period).
+- As of 2026-12-22 23:23 UTC, ours bench-inclusive (lat_ship, WITH the bench's handshake; kwin's kernel-only window has
+  not landed):
+
+  | set | matched margin | no margin on Dynamatic | old edge-vs-edge |
+  |---|---|---|---|
+  | headline 37 | 0.566 | 0.656 | 0.782 |
+  | Dynamatic's best form | 0.593 | 0.687 | 0.825 |
+  | validation, 13 kernels with both sides | 1.276 | 1.469 | 1.741 |
+  | SLOW_MAX, v25 routes | 0.803 (conservative) | — | 0.881 |
+
+  The old column reproduces each published table, which checks the maker. The afpga session's first estimate was
+  0.66 / 0.57.
+- Questions:
+  Q8. Is mean-over-routes, then geomean, the right aggregate for static figures, given that a route's static period is
+      fixed and the seeds differ only in placement?
+  Q9. Bench-inclusive ours overstates our time per call relative to Dynamatic's kernel-only cycles. Should the
+      headline be withheld until kwin's kernel-only column lands?
+  Q10. Neither side is shown safe across dies. The 8.5 % is the median ring scatter, not a worst case. Does the table
+       need that caveat in its title, and is anything else missing from the "not shown" list?
+
+## Not shown (by us)
+- Any board measurement.
+- The DSP's own timing in simulation (see Q4).
+- Clock skew in the period figures (dyn_sta at a band); it is in --signoff slow and hold_fast.py only, with no
+  common-path removal inside the clock spine (Q11, Q17).
+- The ~220 Dynamatic routes not re-timed.
+- Ours kernel-only.
+- Ours at SLOW_MAX on current routes.
+- A possible over-sizing on our side: xray_delay.py keeps nextpnr's flat DSP numbers on 46710 IOPATHs of horner u8,
+  including a false B -> ACOUT arc of 3850 ps that the rule may time. Not quantified.
+
+## 4. Added after the owner's 22:47 and the afpga session's 23:16 sections (table plan: TABLE_PLAN.md)
+The headline becomes corner sign-off on both sides, and the measured band becomes "typical silicon". New Dynamatic
+tools:
+- dyn_sta.py --signoff slow [--uncertainty U];
+- registered-DSP arcs in xray.sdf (the xray_delay.py patch);
+- Dynamatic routed by npnr_a18 (dynsta_route.sh NP_WANT/TC);
+- area.py;
+- forms_table.py;
+- hold_fast.py (hold at the fast corner) and its step in dynsta_route.sh (fields hold, hold_same_ps, hold_crpr_ps).
+Two notes from the afpga session (00:27Z):
+- The compiled-simulator switch is LANDED (ea374ddf62): routes filed from now run the compiled simulator, with a
+  simulator stamp on every result line. Every GLS number in this ask (the share_test_2 s3 sweep and the DSP clock-to-out
+  of Q15) was run BEFORE it, with iverilog/vvp, on a tree at 38514ef3ff.
+- The sign-off direction is decided (journal 23:45): worst case, the must-be-later path at the corner's MIN and the
+  must-be-earlier path at its MAX. dyn_sta.py --signoff slow (launch clock and data at SLOW_MAX, capture clock at
+  SLOW_MIN) matches it for setup. For hold at the fast corner the same rule puts the launch clock and data at
+  FAST_MIN and the capture clock at FAST_MAX: hold_fast.py's "nocrpr" bound ("crpr" removes only the PS7 -> BUFG
+  part, which is one physical path for both sides). See Q17: by that rule every Dynamatic route checked FAILS hold.
+
+Q11. Common-path pessimism. The plan removes it on NEITHER side: Dynamatic's launch and capture clock paths share the
+     BUFG spine; ours' request and data forks share their stem. On share_test_2 s3 this costs Dynamatic up to 230 ps,
+     the largest max-min on one clock pin; its slow sign-off is 17326 ps against 17173 at band 1. Is "neither" the
+     fair choice, or should both sides remove it, which needs the clock tree's shared nodes that nextpnr's SDF does not
+     give?
+Q12. Clock uncertainty U. Vivado's PS7 IP is believed to emit `set_input_jitter clk_fpga_0 0.3`, but this is not
+     confirmed from any public source we could read. Vivado's own docs say uncertainty has no single formula. Which
+     value, from which source, should be stated? Is U = 0 acceptable meanwhile, if it is labelled?
+Q13. npnr_a18 acts on clocked netlists. These parts are always on and cannot be switched off: the router sees LUT
+     input-pin delays, assignCriticalA6, and the final STA charges pin delays. CRITW and PREDICT can be switched off by
+     environment. The plan routes Dynamatic in two arms (as is; CRITW/PREDICT off) and lets Dynamatic take the faster.
+     - Should the arm be fixed globally by an A/B (4+ seeds), to avoid a per-kernel pick?
+     - Local A/B, 2 kernels x seeds 1-4 (research/data/static/evidence/ab_a18.tsv), a18 / 6e5d at the GLS band, mean
+       (range): binary_search a18 0.944 (0.899..0.997), a18-off 0.987 (0.945..1.010); share_test_2 a18 0.957
+       (0.905..1.013), a18-off 0.946 (0.900..1.007). So the patch does change Dynamatic's routes (by ~4-6 % on the
+       mean). Is "a18 as is for both sides" acceptable on this evidence, or must the farm's two-arm run decide?
+Q14. Forms. Each side takes its best form per KERNEL by the mean over seeds, with at least 2 seeds per form.
+     - Is the in-sample selection on the reported call set acceptable with per-kernel means, or must selection use
+       held-out calls (vecsub.py)?
+     - Interim figure on recorded data: 0.712 with no margin, 0.619 matched. Ours' menu is incomplete there (shipped
+       forms only).
+Q15. The GLS's registered-DSP clock-to-out was a nominal 1000 ps. Real values are 197 ps with PREG=1 and 1443 / 1505
+     ps with PREG=0 (through the multiplier), so old Dynamatic GLS edges were optimistic on the PREG=0 cells. With the
+     real arcs, share_test_2 s3 passes at 8884 and 8770 ps and fails at 8500 and 4442 ps; the 4442 ps run is the
+     negative control. Should the old edges of DSP kernels be re-measured before any edge column is shown, even as
+     "old"?
+Q16. Area attribution: kernel against harness, by yosys src / name seeds plus a neighbour-majority vote. Is that
+     acceptable with an unattributed count and a yosys-stat cross-check, or must kernel-only area come from a
+     kernel-only synthesis?
+Q17. Hold at the fast corner (research/tools/static/hold_fast.py; evidence/hold_fast_dyn.txt; 6e5d routes, U = 0).
+     prjxray gives one arc per clock source-to-sink, so the common clock path inside the spine cannot be removed. The
+     check gives three bounds: "same" (capture clock at FAST_MIN like the launch: no on-chip variation, optimistic),
+     "crpr" (BUFG->pin leg at FAST_MAX, the PS7->BUFG part removed) and "nocrpr" (the decided direction as written).
+     - share_test_2 s3 / s4: same +26 / +26 ps; crpr -223 / -223 ps (275 / 271 of 1994 checks < 0); nocrpr -240.
+       The same route on npnr_a18 (seed 3): +26 / -219 ps (280 checks), via the new dynsta_route.sh step.
+     - mul_example s1 / s2: same -114 / -244 ps (15 / 9 checks < 0, all RAMB18 DIADI pins); crpr -352 / -482 ps.
+     - The fast-corner clock legs are wide: BUFG->pin FAST_MIN 281..341 ps, FAST_MAX 526..579 ps, about 245 ps on
+       every pin. That spread, charged once on the capture side, is the whole gap between "same" and "crpr".
+     - The RAMB18 DI hold is prjxray's window top, 667 ps (the window is -0.737..0.667 ns, the mirror of the setup
+       window -0.667..0.737), which looks like a combined window rather than a fast-corner hold.
+     - Under the decided direction (MIN for must-be-later, MAX for must-be-earlier) with no common-path removal, every
+       Dynamatic route checked fails hold, by 236-499 ps ("nocrpr"; 219-482 ps with the PS7->BUFG part removed). A
+       short flop-to-flop path (clock-to-out 99 ps + one route 168 ps) cannot cover a ~245 ps leg spread plus a
+       241-262 ps hold. The same rule applied to ours would also charge shared request/data stems at both ends
+       (Q11).
+     - Is the RAMB18 DI hold 667 ps right for the fast corner? The DS187 (XC7Z010, -1) block RAM table row
+       (T_RCKD_DI / T_RDCK_DI) would settle it; sta could not fetch the PDF.
+     - Does the decided direction remove common-path pessimism (one physical wire is not at MIN and MAX at once)? If
+       yes, the clock route must be split per node (prjxray has per-wire data; xray_delay.py could emit the clock net
+       per node) before any hold verdict is final; until then the table can only say "undecided" for share_test_2. If
+       no, Dynamatic fails hold everywhere and so, probably, does any shared stem on our side.
+     - nextpnr-xilinx does no hold fixing. If a real hold failure is found, it is a property of the routes, not of
+       the period, and the table would say so per kernel. Agree?
+
 # Audit on call (research, 2026-12-22 21:48 UTC): the owner's 21:40 list -- five items of new work
 
 Written by the research agent after PROGRAM's owner section of 21:40 UTC ("Call audit and formal on call on new work; it

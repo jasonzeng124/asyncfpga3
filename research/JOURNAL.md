@@ -22533,3 +22533,26 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - selfork launched in genbar's slot (owner 23:16 item 6, first lead: loop-header selects from the test's fork through
   a 1-bit link that holds 0 at reset). The PREDICTION comes first, on a sample chosen by kind. Helpers: 10 (dctl,
   rcache, rulepar, gendport, kwin, sta, dynbuf, signoff, boardtool, selfork).
+
+### progress 00:29 (sta's audit ask posted; Dynamatic fails hold at the fast corner without CRPR; a18 changes Dynamatic's routes)
+- research/ONCALL/audit.md has a new top section: helper sta's ask on static timing on both sides (the method, the
+  matched margin, the re-based table), posted as written. Its files are committed: research/data/static/ (interim
+  tables, MARGIN.md, TABLE_PLAN.md, evidence/, unfiled request drafts) and research/tools/static/. Its three tool
+  patches are in research/data/static/patches/, NOT landed: dyn_sta.py (DSP fill, untimed census, --signoff,
+  --uncertainty), xray_delay.py (registered DSP48E1 arcs, a cells/gls memo key) and build38 -abc9.
+- Findings in it:
+  - **Hold at the fast corner, worst-case direction (capture clock FAST_MAX, data FAST_MIN):** Dynamatic FAILS on
+    every route checked, by 236-499 ps (share_test_2 s3 / s4, mul_example s1 / s2 on 6e5d; share_test_2 s3 on a18).
+    The cause: every BUFG->pin leg spans ~245 ps between FAST_MIN and FAST_MAX, and prjxray gives one arc per sink,
+    so the shared spine cannot be removed (no CRPR).
+    - With no on-chip variation, share_test_2 passes by 26 ps. mul_example still fails by 114-244 ps at RAMB18 DIADI,
+      on prjxray's 667 ps hold, which looks like the top of a combined window (-0.737..0.667 ns).
+  - Research's reading, put to audit: vendor sign-off removes common-path pessimism, so the worst-case direction
+    applies to the DIVERGENT parts of two paths only. The same must hold on our side, where a request and its data
+    share a fork stem. Until audit answers, no static figure is published under the fast-corner hold check. I will
+    tell signoff.
+  - **a18 changes Dynamatic's routes:** 2 kernels x 4 seeds give 0.944 / 0.957 of the 6e5d period on the mean, with
+    ranges crossing 1.0. The owner's 23:16 item 3 asked to check that the async patches do nothing to a clocked netlist
+    before routing Dynamatic with a18. They do something, so routing Dynamatic with a18 is a decision for the table,
+    with both columns shown, not a free switch.
+  - One -abc9 test route: 1040 vs 1184 LUTs, 6760 vs 7168 ps.
