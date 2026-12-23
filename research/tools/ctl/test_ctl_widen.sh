@@ -11,7 +11,6 @@
 #   c6 an 8-bit array: the skip list masked to 8 bits     E 0 mem:c:5 00000107 fallback, ok
 #   c7 nothing flippable anywhere                        NONE no-flippable-call(1), ctl_flip=BAD(NONE..)
 #   n1 NEG: c4 with a judge38.py whose array check never fires: ctl_flip=BAD(flip_at_call_0_a_1..)
-#   q1 / q2 the P/4 step: P/2 passes and P/4 fails -> ok, neg_div 4; both pass -> BAD(passed_at_P/2_.._and_P/4_..)
 #   n2 NEG, why the skip list: all-zero arrays and a dead read-back (every dumped word 0000): the P run PASSES vacuously,
 #      dyn_ctl.sh says NONE (BAD); judge38.py on a copy with element 0 (a 0, degenerate) flipped FAILS exactly call 0, i.e.
 #      a degenerate flip would have reported ok over the dead read-back; c4's data with that read-back: BAD(at_P_FAIL..)
@@ -32,8 +31,7 @@ cat > "$TT/research/tools/dyn38/sweep38.sh" <<'STUB'
 # stub sweep38.sh BUILD OUT P PN (test_ctl_widen.sh): a correct run at P, call 0's cycles one off at PN; BUILD/dead_readback
 # makes every dumped word 0000; the verdict column is this tree's judge38.py's
 B=$1; O=$2; mkdir -p "$O"; D=$(cd "$(dirname "$0")" && pwd)
-# BUILD/fail_below (ps), when present: a run is wrong (call 0's cycles one off) at every period below it instead
-for p in "${@:3}"; do
+for p in "$3" "$4"; do
   python3 - "$B" "$O" "$p" "$3" <<'PY'
 import os, sys
 b, o, p, P = sys.argv[1:]
@@ -41,13 +39,11 @@ exp = open(os.path.join(b, "vec.exp")).read().split()
 est = [int(l.split()[l.split().index("cycles") + 1]) for l in open(os.path.join(b, "est.txt")) if l.strip().startswith("call")]
 geo = [t.split(":") for t in open(os.path.join(b, "memgeo")).read().strip().split(",") if t]
 dead = os.path.exists(os.path.join(b, "dead_readback"))
-fb = os.path.join(b, "fail_below")
-wrong = int(p) < int(open(fb).read()) if os.path.exists(fb) else p != P
 md = os.path.join(o, "mem_p%s_m0" % p); os.makedirs(md, exist_ok=True)
 L = []
 for j, e in enumerate(exp):
     L.append("DYNRES call=%d fclk_ps=%s args=%d result=%s cycles=%d status=00000000 echo=ok DONE" % (
-        j, p, j, "00000000" if e == "-" else e, est[j] + (1 if wrong and j == 0 else 0)))
+        j, p, j, "00000000" if e == "-" else e, est[j] + (1 if p != P and j == 0 else 0)))
     for name, size, ew in geo:
         f = os.path.join(b, "mem", "exp_%d_%s.hex" % (j, name))
         if os.path.exists(f):
@@ -84,13 +80,6 @@ for c in "c1|J 2 result 00001234|ctl_neg=ok ctl_flip=ok" "c2|J 1 mem:a:0 0000000
   IFS='|' read -r n wc wl <<< "$c"; L=$(run "$n"); C=$(choice "$n")
   chk "$n: choice '$C', '$L'" '[ "$C" = "$wc" ] && [ "$L" = "$wl" ]' "wanted '$wc', '$wl' ($(grep '^flip' "$OUT/o_$n/ctl.txt" | cut -c1-200))"
 done
-# q1 / q2: the P/4 step (dynbuf_alt 12-23: P/2 passed on 6 rows). q1 fails below 400 ps: P/2 (500) passes, P/4 (250)
-# fails -> ok, neg_div 4. q2 fails below 200 ps: both pass -> BAD. c1's neg_div is 2. HEAD's dyn_ctl.sh reads q1 BAD.
-mk q1 "00000005 00000000 00001234" ""; echo 400 > "$OUT/b_q1/fail_below"; L=$(run q1)
-chk "q1 (P/2 passes, P/4 fails): '$L', neg_div $(cat "$OUT/o_q1/neg_div" 2>/dev/null)" '[ "$L" = "ctl_neg=ok ctl_flip=ok" ] && [ "$(cat "$OUT/o_q1/neg_div" 2>/dev/null)" = 4 ]' "wanted ctl_neg=ok with neg_div 4"
-mk q2 "00000005 00000000 00001234" ""; echo 200 > "$OUT/b_q2/fail_below"; L=$(run q2)
-chk "q2 (P/2 and P/4 pass): '$L'" '[ "$L" = "ctl_neg=BAD(passed_at_P/2_500ps_and_P/4_250ps) ctl_flip=ok" ]' "wanted ctl_neg=BAD(passed_at_P/2_500ps_and_P/4_250ps)"
-chk "c1 neg_div $(cat "$OUT/o_c1/neg_div" 2>/dev/null)" '[ "$(cat "$OUT/o_c1/neg_div" 2>/dev/null)" = 2 ]' "wanted 2"
 # n1: a judge whose array comparison never fires (its 'if nd:' -> 'if False:'); the run still PASSES at P, so only the flip can tell
 cp "$TT/research/tools/dyn38/judge38.py" "$OUT/judge38.real.py"
 sed 's/^                if nd:$/                if False:  # NEG n1: arrays never compared/' "$OUT/judge38.real.py" > "$TT/research/tools/dyn38/judge38.py"

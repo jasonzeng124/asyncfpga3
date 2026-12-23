@@ -25246,3 +25246,37 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - 3 REBUILD-FAILED (expint x2 fpl22 4 / 5 / 6, P&R capacity as dynbuf3 found);
   - 2 CONTROL-FAILED on the flip control failing at P itself: branchloop x2 fpl22_5 (right 11, hang 1) and fold64 x2
     fpl22_2.5 (right 6, wrong 1). Not explained yet; to dynbuf4.
+
+### 15:29Z audit T272 A3 final: dyn_ctl's P/4 step REVERTED (it broke PROGRAM's 0.5x rule); altr / f20ar withdrawn; ASK OWNER
+- Audit 70d9a817fb, T272 A3 (ctl_widen and the P/4 step), final:
+  - A3-4: the P/4 step moved PROGRAM.md:185's must-FAIL point ("Dynamatic: 0.5x STA", owner 12-22 23:16) to 0.25x with
+    no owner line. With every GLS delay halved, the old dyn_ctl.sh gives BAD and the P/4 step gives ok. My mistake: I
+    landed it without reading PROGRAM 185.
+  - A3-1 REFUTED: the controls miss 6 broken-judge cases (5 run on a real GLS). The worst is (b): judge38.py:88-89
+    passes over an output array whose expected file is missing. On the real matrix route outC is wrong in 27 / 900
+    elements and the controls still say ok / ok. (a), (c), (d) and (f) are caught only by the host's stop rule
+    (DYN38_STOP=1, default gensim path), not by the controls. On DYN38_STOP=0 or the vvp fallback (6 of 459 farm ctl
+    rows) they pass. (e) (dead high read-back bits) was shown on a stub only.
+  - A3-2 OVERSTATED: 68 of 152 array flips land on an element the call never changes, which shows only that the judge
+    reads that array.
+  - A3-3 CONFIRMED (no kernel keys), with a caveat: the main choice hashes route.txt, whose bit md5 changes between
+    rebuilds.
+  - A3-5 CONFIRMED (4 real rows reproduce); A3-6: a HANG counts, but it skips every data comparison; A3-7 minor.
+- Done now:
+  - dyn_ctl.sh, test_ctl_widen.sh and dynsta_task.sh are back to e6596cb031^ (ctl_widen kept). The test there passes 10 /
+    10.
+  - dynbuf_altr and dynbuf_f20ar withdrawn while waiting (their files removed). No running part used the step.
+  - research/data/dynbuf/ctl_quarter/REVERTED.md records it.
+- ASK OWNER: 40 Dynamatic placements so far PASS the GLS at 0.5x STA (6 / 128 alt, 23 / 71 f20a, 11 / 240 f22b).
+  Under PROGRAM.md:185 they are CONTROL-FAILED and give no number.
+  - Most are u8 iterative_sqrt / twoloops / xorshift, at every CP from 2 to 100.
+  - The cause is not separated: STA pessimistic for these vectors, or an optimistic GLS. A3-4 shows the two look the
+    same.
+  - Options: (a) keep 0.5x, and these placements stay out of the Dynamatic table (the default until you answer); (b)
+    a second point at 0.25x, which audit shows would pass a GLS 2x too optimistic; (c) something that separates the
+    two causes, for example a delay-scaled GLS NEG per route.
+- Next: helper ctlfix on A3-1 and A3-2:
+  - fail-closed judge38 on a missing expected file (exp38.py writes none when the oracle has no final contents, so
+    "none expected" must be written explicitly);
+  - flip only elements the call changes;
+  - controls that catch audit's (a) to (f) without the host's stop rule.
