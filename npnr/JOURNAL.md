@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:52 UTC 12-23: m9 DONE: the whole C++ round at research v34.1a** (npnr-m9 56bf4b35 = m8 + m5c2 merged, ixtwin by construction, ack-cut refusal dropped from the sign-off; patches/m9 e5d2d78db0d5d15f; tc/m9 ff2ee9e35fb32808, tc/m9c 79120653a28420e9, 10 ok; npnr/data/m9/README.md).
+  - Compat sign-off = Python on tm r1-4, cl r1 / r4: every row and verdict.tsv equal, cl r1 Ix closed. The ixtwin
+    negctl catches it.
+  - The round picks the sign-off from RULE_CORNERS. It accepts c100 and refuses 5b6a by name, "slow", and band / resR1
+    under the check.
+  - m8's checks unchanged.
+  - **Open:** a lane under the sign-off (the tm s2 lane queued, vs 174ccc1f / 591d6be4); digitdiv ixtwin; A'j credit
+    (prime); v34.1b.
+  - runs/ 18 GB.
 - **21:35 UTC 12-23: fitchk DONE** (research's one check on keeping a21; npnr/data/fitchk/README.md).
   - A fits clocked routes about as well on its own domain: median abs 101-106 ps against ours 111-115 ps, r 0.85-0.89
     against 0.67-0.71.

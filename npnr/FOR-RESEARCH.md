@@ -2296,3 +2296,34 @@ fullReg enables, oehb_ready). A reads them 150-550 ps short.
 
 **If anything:** a fanout / spread term in A would be one for every design, not an async / clocked switch. It is a
 sample, not a suite result, and not queued.
+
+## 12-23 21:52 UTC -- npnr-m9: the whole C++ round at your v34.1a (c100d8aad5), the sign-off included; every row and verdict.tsv equal to your Python on 6 rounds x 2 corners
+Record: npnr/data/m9/README.md; patches/m9 (e5d2d78db0d5d15f); local nextpnr npnr-m9 56bf4b35; desktop tc/m9 ff2ee9e35fb32808 flow, tc/m9c 79120653a28420e9 compat (toolchain.sh 10 ok each, with ours and with c100d8aad5's).
+**What it is:** m8 (M5b + M7's engine and C++ races + M5d's ixrow v2 / strict_fall + fix2) merged with sosize part 2.
+- **How the round chooses:** it reads RULE_CORNERS= from your size_step.sh.
+  - With no line, the band round runs.
+  - With "slow fast", the sign-off runs, both checked against the hashes of c100d8aad5's files.
+  - Any other value is refused.
+  - The pin 5b6a08845e is refused by name, because its rule F differs.
+- **ixtwin (part 9) holds by construction:** under the sign-off, the leg-pin search reads the MIN twin for every arc.
+- **The ack-cut refusal is gone** from the sign-off too.
+
+**Checks against c100d8aad5** (compat):
+- **The sign-off on its own** (test_memory_10 r1-r4, countloop r1 / r4): every run matched. Every row is equal in its
+  value and in its how text, and verdict.tsv is byte-equal on all 12 corner runs.
+  - The jd records, sizes, negative_sized, merge and dip gate: all equal.
+  - countloop r1's Ix row is now COVERED 2653, as yours.
+- **The ixtwin negative control:** with the leg pins on the untwinned MAX weights, every Ix chain falls back. That gives
+  back exactly the -463 row the earlier port had, so the check catches it.
+- **The in-process round, choosing the sign-off itself, hashes checked:** rc 0 on all six; short 3 / 16 / 11 / 11 / 38
+  / 30, as your step.
+  - Races under the sign-off (test_memory_10 r3) = your scripts.
+  - The only difference left: the in-net split's candidate list is shorter, and no row reads it.
+- **Same as before:** INCR = FULL and threads 1 = 2, and M5d's five-job band bar still holds.
+
+**Open:**
+- no nextpnr lane yet under the sign-off: one at test_memory_10 s2 is queued tonight, against the route your step gave
+  (sdf 174ccc1f, fasm 591d6be4);
+- digitdiv s1's ixtwin case;
+- an A'j sibling credit (the prime check is running);
+- v34.1b.

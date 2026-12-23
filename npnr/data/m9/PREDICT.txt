@@ -1,0 +1,38 @@
+m9 predictions, written 2026-12-23 ~21:15 UTC, after the merge (3d8ffa18) and part 9 (cb8a86cd, comment only), before
+any check result (the drivers had built at the merge; nothing had run on them).
+
+P0 builds: build/m9 and build/m9c build from cb8a86cd with no further source fix (the drivers already built after the
+   one semantic fix, walk_derive's pprev); 0 warnings in the drivers. 85 %.
+
+P1 M5c-2's cmp34 (compat rulec_size --signoff, "slow fast") at c100d8aad5 on tm_r1..r4, cl_r1, cl_r4: every run matched
+   and every row equal in (b) and how text at both corners; sizes.vh / negative_sized equal per corner and merged; jd
+   records and jd tsv equal; the dip gate on the C++ jd equal. 80 % for all six.
+   - cl_r1's extra C++ Ix row (-463) is gone: merged negative_sized now equal, i.e. M5d's ixrow v2 + strict_fall with
+     leg_pins on the twin's MIN gives the Python's +2653 COVERED. 75 %.
+   - tm_r1..r4 and cl_r4 identical to M5c-2's own a1 results (no Ix row differed there). 85 %.
+
+P2 round34 (compat round) on the same six, run WITHOUT --signoff (the round itself must pick the sign-off from size_step.sh's
+   RULE_CORNERS="slow fast" with the hash check on): rc 0 on all six; everything equal but the in-net split's candidate
+   list (25 vs 30 on tm, 64/87 and 69/93 on cl_r1, as M5c-2) and signoff.txt's pair count; status short 3 / 16 / 11 / 11 on
+   tm r1-r4, short 38 on cl_r1 (was 39 with the Ix row), short 30 on cl_r4. 75 %.
+   Flow round (rulec_round, tag a1F) on tm_r1 and cl_r1: as M5c-2's a1F (rule J jd (b) 1 ps; cl_r1's one SLOW tie
+   ulink_n44__0), minus the Ix row on cl_r1. 70 %.
+
+P3 m8's checks on m9's binaries (the band rule; Options::so null, so M5c-2's code is idle):
+   - c1 (M5d's five-job compat bar vs ref1a): SAME / SAME(8) / verify SAME / verdict 2/2 on all five; every file equal to
+     m8's own c1 outputs (runs/m8/c1). 90 %.
+   - INCR = FULL, threads 1 = 2: 15 / 15 comparisons, 0 files differ. 90 %.
+   - fix2's unit tests 14/14 and 34/34, identical to m8's; negctl (script races) 12/12 identical to m8's file; negctl (C++
+     races) as m8's (9 rule faults PASS, race faults clean 0 under NOREV); review 6/6 identical. 85 %.
+
+P4 refusals (flow rulec_round, hash check on unless _nr):
+   - res1a (c100d8aad5): rc 0, the sign-off round ("research files of c100d8aad5 (v34.1a) checked: yes"). 85 %.
+   - runs/r34/res (5b6a08845e): rc 3, refused by name ("is research 5b6a08845e (the v34 pin): its rule F ..."). 90 %.
+   - RULE_CORNERS="slow" tree: rc 3, "corner sign-off at RULE_CORNERS="slow" ... does not implement", with and without
+     the hash check (with it, also "size_step.sh differs"). 90 %.
+   - band tree with the check: rc 3 (size_step.sh differs); without: rc 0 band round. 90 %.
+
+P5 toolchain.sh on tc/m9 and tc/m9c: rc 0, all 10 patch fingerprints ok. 90 %.
+
+P6 part 9 (ixtwin) needs no code change: leg_pins reads T.W[EARLY], which the engine sets to the twin's MIN for every arc.
+   Evidence = P1's cl_r1 Ix row. 75 %.
