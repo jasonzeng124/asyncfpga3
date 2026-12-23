@@ -24594,3 +24594,16 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   divack_recut. Then a re-judge wave.
 - The bdc change moves the divider kernels' emissions, so their shipped routes change: they need re-routing (the v34 suite
   refresh) before the table can use them.
+
+### progress 11:54 (read sc_u8s1 (item 77's corner check) and v32r_v (8 / 8 SAME-ROUTE); kwin_ship_x8 complete)
+- **v32r_v:** countnegative s1-4 and xbingcd s1-4, flow v32 on npnr_a21 e5015ac1c00ecc25: 8 / 8 SAME-ROUTE (sdf = the arm's),
+  as predicted.
+- **sc_u8s1** (research/tools/corner/splitcorner.sh, the whole netlist at slow (x 1.0, lines 0.854) and fast
+  (x 0.046), plus gsplit at 12 ns):
+  - countloop, quadrec, varshift s1 and horner s2 PASS at both points (runts 0 at <150 / 500 / 1000 ps).
+  - **twoloops s1 x8: the whole netlist PASS 11 / 11 at slow (runts 0), but gsplit at 12 ns FAIL 7 / 11.** That matches
+    helper tlfail's reading of the kwin_ship_x8 / sm_u8s1 SLOW_MAX failure as a gsplit model artifact, not a kernel race.
+    tlfail's report (with a gsplit patch and NEG) will decide it.
+  - xorshift s1 and iterative_sqrt s2 REBUILD-FAILED (the repro class, specs not pinned): the same as in sm_u8s1.
+  - Prediction "7 / 7 rebuilt; PASS at both points" wrong on the 2 rebuilds; twoloops passes in the whole netlist.
+- So item 77 (draft) waits for: tlfail's verdict on gsplit, and pinned u8s1 board specs for xorshift s1 / iterative_sqrt s2.
