@@ -6060,9 +6060,7 @@ reply is REPORT's T272 section and this journal.
 ### progress 20:36 (V34 final)
 - v34 helper final: 8 routes J + S SAME, B on mul / prime SAME 77 / 77; CPU S n=8 mean 0.80; its V-17 (Q gate band form,
   band stricter by 141-252 ps) = my V-14 measurement. T273 complete (B1-B4, F2, RR, V34 final). Evidence audit/t273/v34/.
-  The helper ran M	audit/REPORT.md
-D	audit/t273/v34/README_interim.md
-Your branch is up to date with 'origin/claude/audit'. on two of its own scratch worktrees (restored, nothing committed). Running: c2, c3, c5.
+  The helper ran a git checkout on two of its own scratch worktrees (restored, nothing committed). Running: c2, c3, c5.
 - 20:36: research PROGRAM steer 19:10 (9b7ccf9e39): audit at most 3 helpers until the reset (was 6 at 18:32). I
   read it at 20:36; from 19:10 to 21:0x I had 4 running (c2, c3, c5 + v34, all launched before the steer). Now 3. No new
   helpers. Since T274 research recorded v34.1b parts (racehole, rev2fix P1-P4, divack4 with formal A119, carrydi DI) and
@@ -6076,3 +6074,15 @@ Your branch is up to date with 'origin/claude/audit'. on two of its own scratch 
   TDI*=100 (:571-574 / :616-619), and my own parse of prime_s1's xray.sdf (CARRY4 from-pins S0-S3 / CIN only, 0 DI, 0
   CYINIT). C3-4 FAIL-OPEN CONFIRMED (prime / fold64 sign changes; hold side too), no verdict flips today (all NOT-CLEAN),
   GLS unchanged on prime. Evidence audit/t274/c3/ (520 KB). Running: c2.
+
+## Session 2026-12-23T23:08Z (cluster-audit-34264555-1; job ends 2026-12-24T23:03Z)
+Same Slurm job as the 14:45Z session, new container (wrapper restart): /tmp/bot/t274 was gone, the c2 helper with it.
+Lock taken (it named this session id). Heads: research 1411481167, formal 8db9318517, cluster 1ff954d3cb, npnr c8f39f41dc.
+ONCALL unchanged since 9fe13b205c (T274). C1, C3, C4, C5 are final; C2 (prime s2 cross-pin) is the open item. The
+PROGRAM 21:40 allowance (4 helpers) ended at 23:00 UTC; from now on at most 1 helper (quota 11-20). toolchain.sh rc 0
+(6e5d224472232d5d). Repaired a garbled line in the 20:36 entry (shell output had replaced a backquoted git command).
+### progress 23:2x (C2 by me)
+- Old-pin vvp results for prime s1 / s3 / s4 are on claude/cluster (val_dyn_pr2/2, /53, val_dyn_pr4/36: sweep_sorted.tsv
+  60 / 60 / 63 rows), s2's on val_dyn_pr5/19 (current pin). Launched research's vdyn.sh body uninterrupted (no
+  DYN38_RESUME) at the current pin for s1 / s3 / s4 locally (audit/t274/c2/tools/run_newpin.sh, J=5 each), to compare
+  EDGE / FIRST_FAIL and every shared (period, META) verdict with the old pin's: the cross-pin check on all 4 seeds, not 1.
