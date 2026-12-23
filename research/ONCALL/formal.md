@@ -33,3 +33,13 @@ Questions (details and the exact bundling assumptions in FORMAL_ASK.md):
 
 What research most needs first: Q1 and Q4 (they decide which rows size each leg). A counterexample blocks the patch.
 Audit: at most 2 subagents from 23:00Z (PROGRAM 3).
+
+## Second, lower priority (added 23:13Z): port B's acknowledge line DCO_B is audited by no rule (memtree2p's Q4)
+Text: research/data/heldout5/memtree2p/formal_question_addendum.md. tighten.py rule A skips bd_mem2p's uco_b ("not an
+outgoing request -- see rule B or C"); rule C / Ch read only lines ending ".uco"; the sign-off's gap triage does not list
+it; so the corner sizer floors it at 1 element (12 -> 1 on test_memory_18's route). Its job (bd_mem2p.v header): port B's
+address / data / we hold after the write edge, and port B's clock-high width. GLS shows no violation (FAST_MIN: port B's
+clock high >= 2048 ps), but no rule bounds it. This holds for EVERY landed BDC_MEM_2PORT route (LS pair, pstore, bank),
+not only t2p. Asked: is Ch's bound (best + delta >= max T_HOLD, A115 Q3 / A116), read from CLKBWRCLK through uco_b to port
+B's payload pins, the right static condition for port B's hold; must the clock-high width be bounded too, and against
+which datasheet value? Research will add the rule (v34.1c) on your answer.

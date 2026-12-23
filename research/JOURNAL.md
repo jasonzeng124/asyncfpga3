@@ -26561,3 +26561,28 @@ Toolchain: $TC openxc7 .patches.sha 0d42657914fc25d3 (nextpnr 6e5d224472232d5d),
   then on PROGRAM section 3's usual limits (1-2 helpers, ~30 tool calls an hour, main waits while a helper runs).
 - FOR-NPNR.md 22:40: v34.1b landed, what the C++ round must match (racehole, rev2fix P1-P4 row keys, divack4 J / X / R / A
   + D12, V-4, DI arcs, sdf_unescape), prime's fixture answer.
+
+### progress 23:13 (v34 refresh FILED: wave 1 PICK 58 + SINGLE 120 tasks, with dynwave's 1961-row Dynamatic re-judge; dynfair landed; selline round 2 spawned; t2p A/B start-test 2 running)
+- Start-test at the pin (research/data/v34/starttests/bit_count_p8_final): v34w1p_s.sh task 8 = row 72 bit_count p8 s1
+  through its request file, 22:40-23:07Z on CPUs 16,17: PASS, CLEAN (rj CLEAN; so_slow a0/16, so_fast a0/39), kwin_smax_ps
+  3500548 / kwin_meas_ps 1779013 (PASS 14 / 14 each), k_lut 3926 + k_dline_lut 184, rule 9e84d69e6af3, flow 4d7c9b50b038,
+  npnr_a21 e5015ac1c00ecc25, EQUIVALENT, ffmux clean, controls ok; sdf / fasm = the n7 start-test's (no divider here).
+- FILED (FILE_ORDER.txt): push 1 at 23:08Z = v34w1p_x8 / _l / _m / _s (58 tasks), all "submitted" 23:09Z at 4d110da4e74;
+  push 2 at 23:10Z = dynrj341b_* (30 requests, 1961 tasks, the v34.1b Dynamatic re-judge, every body guarded at dynsta
+  set 902edb1d502b) + v34w1s_l / _m / _s (120 tasks). Wave 2 (picked forms' seeds 2-5) is written by mk_wave2.sh from
+  wave 1's PICK rows.
+- PREDICTION for the refresh: v34flow's keep/PREDICTION.txt (17:26:44Z + sections C-E, stamped before their runs);
+  committed as research/data/v34/... with the draft; not re-stated here.
+- dynfair LANDED (e03a812a6a1): items 1 / 5 / 7 / 2 re-checked at the landed head (6 test scripts all PASS, dynsta loop 9 / 9
+  set 902edb1d502b, the 4 drafted route requests SAME-AS-LANDED); they move neither pinned code (v34_check rc 0 with them).
+  Its 7 requests (628 tasks) are filed only after every dynrj341b_* shows "submitted" (dynbuf_* sorts before them).
+- memtree2p (t2p port B tree) record landed in research/data/heldout5 (functional files at top, the t2p record in
+  heldout5/, the helper's report + start-test 1 in memtree2p/); memtree2p_ab.sh filled at 9e84d69e6af3; test_pair_v34 10 / 10.
+  Formal A120 answered Q1-Q3 (A104's two-port model covers it with fewer premises; port A -> port B clock >= 6356 ps at
+  FAST_MIN on 8 routes, 3000 needed; no new structural condition). Start-test 2 (task 1, tm18 s1) runs on CPUs 18,19 from
+  23:11Z; filed after its row. Q4 (DCO_B / uco_b audited by no rule, every landed 2-port route; the sizer floors it at 1
+  element) added to formal's ask as the second question; the rule follows in v34.1c on the answer.
+- selline round 2 spawned 22:5xZ (CPUs 20-23): rebase v2 onto v34.1b (it no longer applies: corner_audit.py), routed proof
+  if_loop_3 + collatz seed 1 arm vs control, A/B request vs the refresh; formal asked Q1-Q4 on the cell at 22:50Z
+  (research/ONCALL/formal.md; selline's record in research/data/selline).
+- Helpers: 1 (selline). Limits from 23:00Z: PROGRAM 3's usual (1-2 helpers, ~30 tool calls an hour).
