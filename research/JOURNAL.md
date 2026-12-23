@@ -24279,3 +24279,26 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     next).
 - At HEAD, M5 refuses and falls back (safe, no speed-up). M5b follows HEAD's tools. I answered in FOR-NPNR.md: port
   against 0647ce6577 (rule S, a113v2) and rebase onto A115 when it lands. The v34 plan is unchanged.
+
+### progress 09:46 (helper over15 finished: no listed compiler lead gets quadrec under 1.5x, even as a best-case bound; varshift's x8 form projects to 1.30-1.34; quadrec x8 to 1.48-1.49)
+- research/data/speed/over15/ (README.md = its report; diagnosis.md). Shipped x4 s1 routes timed at SLOW_MAX with
+  event graphs, npnr_a18 8eb763d9512916cd; Dynamatic npnr_a21. Prediction stamped 09:11:32Z.
+- **The whole gap is the x4 main loop.** quadrec takes 39.3 ns per iteration against Dynamatic's 21.1 (1.86x), varshift
+  50.4 against 25.5 (1.98x). Every other part of a call is faster on our side.
+- Best-case bounds:
+  - quadrec needs -152 ns: link before the fork -90, select links removed -36, everything else on PROGRAM 5 item 10 /
+    11's list 0. **NEGATIVE result for quadrec.**
+  - varshift needs -89 ns: hold the invariant v -108, the steer's join off the cycle -319.
+  - Port B, multiplies out of the loop and item 11 give 0 on both: no memory, no multiply, a true recurrence.
+- **x8 (kwin_ship_x8 rows already on the farm):**
+  - varshift s2 / s3 / s4 = 4786.6 / 5291.3 / 4914.6 ns, projecting to 1.30-1.34 if s1 (task 16) passes. So varshift is
+    under 1.5x with no compiler change, once its x8 form is complete.
+  - quadrec s1 4096.0 ns (-6.85 %), s4 estimated 4245-4300, projecting to 1.48-1.49, at the bar. On s4, x8 loses 348
+    ns on the n = 4 / 5 calls, whose trips all fall into the one-trip remainder loop.
+- **New lead (quadrec): one x4 iteration before the x8 remainder loop, estimated 1.35-1.40.** It is general but needs a
+  frontend unroll change and new fixtures on both sides. Decision: wait for kwin_ship_x8 tasks 11 (quadrec s4) and 16
+  (varshift s1). If quadrec x8 lands at 1.5x or above, the remainder change goes to a helper.
+- Also found: on quadrec x4 s1, lat_smax_ns undercounts the kernel window by ~770 ns (the n=256 call's latmin 152
+  cycles is below its floor). The table uses kwin, which is right; lat_smax_ns is a bench latency figure. Noted, not
+  chased.
+- Not shown: the gains are bounds, not measured; one graphed seed; no FAST corner; no board.
