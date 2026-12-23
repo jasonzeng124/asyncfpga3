@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:31 UTC 12-23: M6 DONE: the race checks in C++** (patches/m6 676afb054bb05dd4; nextpnr npnr-m6 f59f67fc in runs/m6/npnr; tc/m6 7d48d4daccfbd6c8 flow, tc/m6c 1ad6b633bdfac8ab compat; npnr/data/m6/README.md).
+  - Compat build byte-identical to research's Python at f095e385ee on 93/93 race rounds. race_pad_test 8/8, 10/10
+    in-memory controls.
+  - Flow build: no pad or size differs. 6 rounds add an R row at an exact boundary (z 4.4956 < 4.5, kappa 0.12985
+    < 0.13).
+  - Race step 42.6 -> 1.8 s (countloop), 83 -> 3.5 s (horner).
+  - countloop s1 lane with m6c: the same route (I checked 42e3aaec), rounds ~30 s against ~85 s, lane 719 s against
+    1614 s.
+  - Deviation sent to research to rule on: sd 0 -> R! row (Python passes at z = inf).
+  - **Next:** a v34 integration branch (M6 + sel2 -> sel3 + hold3 without knobs, then merge M5b when done).
 - **10:52 UTC 12-23: np_hold_dyn_a partial (72 of 247 routes):** all status OK.
   - Hold: FAIL -> PASS 40, FAIL -> FAIL 2, PASS -> PASS 30.
   - sta_so_slow is equal to a21's on every route (ratio 1.0000). GLS sample 8/8 PASS at P, FAIL at P/2.

@@ -1,0 +1,27 @@
+M6 predictions (written 2026-12-23 ~05:50 UTC, after the unit checks -- MT19937 / gauss 200000+200000 identical,
+CPython 3.12 sum() 300000 lists identical, exact mean / pstdev / exact z-sign / floor 300 samples identical -- and one
+round (m5 cl_c r3: race.txt, specs, racek.txt identical), BEFORE the corpus run, the negative controls and the lane).
+
+P1 (compat port, the corpus): on every corpus round with a race check (93 round dirs in runs/{cyc,cyc4,m5,rcsz}),
+    race_cli_compat check gives the Python (f095e385ee) byte for byte: race.txt, racek.txt, race_pad.txt, specs/,
+    ca/rule/{sizes.vh,negative_sized.tsv}, race_lines.txt.  Confidence 85 %.  Likeliest misses: a race whose pip walk
+    (branch()) differs on a net shape only horner / test_memory_10 have; a kappa tail regex corner.
+P2 (flow build): the decisions differ only where a value sits at a boundary the text rounds over:
+    - z within 0.005 of 4.5 (text "4.50" vs exact < 4.5, or "4.49" vs exact >= 4.5): expect 0-2 races in the corpus;
+    - kappa within 0.0005 of 0.13: expect 0-2 races;
+    - "+N" / "short N": exact vs doubles agree unless the deficit is an exact multiple: expect 0.
+    The R rows' margin column differs on EVERY round with a z-short race (exact floor(mean - 4.5 sd) vs the Python's
+    mean_int - round(4.5 sd_int)): a value-only difference, the row count unchanged.  Expect it on ~20-30 % of rounds.
+    So: flow SAME on ~60-80 % of rounds; on the rest, negative_sized.tsv differs in R-row margins only; a status or pad
+    difference on 0-2 rounds.
+P3 (negative controls): every one of research's 7 race_pad_test cases gives its R! row in both builds (the pad path
+    is the Python's on texts), and the in-memory analogues (a skipped race, race_mc failing on a missing arc, all
+    races skipped, race_find failing, race_kappa failing, a missing kappa line, a short race without a macro) give the
+    R! row too.  A planted error (one element off in a pad) is caught by the comparison.  Confidence 90 %.
+P4 (time): the Python's race check is ~20 s CPU (countloop r3, measured 18.4 s for race_find alone) to ~60-140 s
+    (horner, as M5 measured in the lane at CA_JOBS=2); the C++ ~1-2 s countloop, 3-6 s horner (JSON parse + arcs
+    read dominate; the Monte Carlo is ~20-50 ms a race).  Speed-up 10-40x CPU.  In-process the JSON is already parsed,
+    so the round's race stage should be < 1 s countloop, < 3 s horner.
+P5 (the lane, countloop s1 compat build, races in-process from round 3): the same route as cl_c (final sdf 254909f6),
+    every round file SAME as cl_c's (race files included), no fallback.  Confidence 85 % (the lane's other parts are
+    M5's, unchanged).

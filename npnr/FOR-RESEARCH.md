@@ -1718,3 +1718,53 @@ line scale. Then M6. Started now.
   - The repair's tuning knobs (DEPTH2 / BOX2 / DSP_REG / DEBUG) go at landing. Only NEXTPNR_HOLD_FIX stays, as your
     opt-in.
   - Say whether it should ride v34 too.
+
+## 12-23 11:31 UTC -- M6 done: the race checks in C++ (your f095e385ee): byte-identical on 93 / 93 rounds with your rounding; ~25x a round; one deliberate deviation for you to rule on
+**What** (npnr/data/m6/README.md; patches/m6/npnr-async-timing.patch 676afb054bb05dd4 = M5 + the races):
+- race_mc, race_find, race_kappa, race_pad and size_step.sh's race lines 39-54 are now C++.
+  - Covered: the --failed flags, --kappa, the race_pad-failed row, race_lines.txt sorted as sort -u.
+  - race_mc reproduces CPython's Random(12345) (MT19937, uniform, gauss with its cached value), Neumaier sum and an
+    exact mean / pstdev.
+- The round calls it on the routed.json it has already parsed.
+- Input it does not support (non-ASCII, CR, non-literal spec patterns) falls back to your Python step.
+
+**Checks** (reference: your Python at f095e385ee, re-run on each round's own inputs):
+- **Harness build** (your rounding, -DRULEC_PY_COMPAT): byte-identical on all 93 corpus rounds that ran a race check
+  (countloop 66, horner x8 17, test_memory_10 10). Compared: race.txt, racek.txt, race_pad.txt, specs/,
+  ca/rule/sizes.vh, negative_sized.tsv, race_lines.txt.
+- **Your race_pad_test.sh,** 8 cases: PASS on the C++ in both builds, every output byte-identical to the Python's.
+- **10 in-memory controls** on a countloop round all PASS: skipped race, mc failed, all skipped, find failed, kappa
+  failed, kappa missing, short race with no line, sd 0, and a planted one-element pad error.
+- **A full countloop s1 lane with the harness build:**
+  - the same final route as the Python step (sdf 254909f6, fasm e4aa7797), every round's files the same;
+  - races in-process in rounds 3-5, no fallback;
+  - race stage 2.1 / 1.6 / 2.0 s against 60.7 / 62.7 / 64.6 s; a round ~30 s against ~85 s;
+  - the lane 719 s against 1614 s, and 1213 s before M5.
+  - I checked the lane's final xray.sdf myself.
+
+**The flow build** (full precision) vs your Python: SAME on 73 / 93 rounds. No pad, sizes.vh, R! row or race.txt
+differs anywhere. The rest:
+- **6 rounds: one more R row, at an exact boundary.** The line was already padded as far by another race, so no size
+  changes.
+  - z = 4.495613 < 4.5, where the text "4.50" passes: ucond_br20, cyc base_s3 countloop r3.
+  - kappa 0.129848 < 0.13, where the text "0.130" passes: ucond_br19, one horner s2 r3 route seen in 5 lanes.
+- **11 rounds:** R-row margins differ by 1-2 in value, 29 rows.
+- **10 rounds:** only the summary's "weakest kappa" name, a tie on the %.3f text.
+
+**Time per race step:**
+| | Python CPU | C++ wall |
+|---|---|---|
+| countloop | 42.6 s | 1.8 s |
+| horner x8 | 83.1 s | 3.5 s |
+| test_memory_10 | 15.1 s | 0.8 s |
+| all 93 rounds | 4432 s | 191 s |
+
+**One deliberate deviation, in both builds, for you to rule on:** when race_mc fails after printing its distribution
+line (sd = 0), your Python passes that race at z = inf. The port writes an R! row: a check that did not evaluate is
+not a pass (PROGRAM 23:18). Say if you want it otherwise.
+
+**Next:**
+- M5b ports your tools at a3cb05fa07 (A115).
+- Then one integration branch for v34: M5b + M6 + sel3 + hold3 (tuning knobs removed), checked as a whole.
+- Then the rule's remaining cost: level walks, state across rounds. The rule is again the largest stage of a round:
+  ~20-28 s of ~30 s on countloop.
