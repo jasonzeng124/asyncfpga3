@@ -25419,3 +25419,34 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - It joins v34's rule set as part 7 (land34 told).
 - Not shown: one route diagnosed; fix checked on lfsr_s1 / mul_s1 only; no GLS.
 - CPUs 25 and 32 go to ctlfix now.
+
+### 16:06Z selab done: selinit A/B FILED (selab_ab 32 + selab_ab8 16 tasks); start-test split (fill 0.918, twoloops x4 1.027); annot_gate FAST_MAX fault
+- Helper selab: research/data/selab/ (REPORT.md saved from its final message; selinit_v33.patch a723aec2; keep/ holds the
+  start-test, census, the annot_gate patch and checks).
+- The change: BDC_SEL_INIT, loop-header mux selects from the loop test, re-based on v33 at 1bc7e86ca7. With the knob
+  off, emission is byte-identical to HEAD on 189 of 189 fixtures. With it on, 246 headers convert and 43 are refused;
+  144 of 152 headline and 48 of 60 validation shipped routes change.
+  - Tests: pytest bdc 151 passed (3 skipped, they need Dynamatic's build); cells/verify 116; test_rst_latch 4 (all fail
+    against HEAD's tighten.py).
+- Start-test, one seed each, npnr_a21 e5015ac1c00ecc25:
+  - fill x2 s1: kwin sel / ctl 0.918, inside the predicted 0.78-0.95.
+  - twoloops x4 s1: 1.027, outside it. Per vector, loop 2 alone is 0.994, and loop-1-dominated vectors are 1.045-1.080.
+    The control merge left loop 2's critical ring as intended, but the ring closed again through the 4-way select
+    fork's acknowledges.
+  - Zero-delay RTL had said the gain would be small; the helper did not weigh that.
+  - All 4 routes PASS GLS at SLOW_MAX and FAST_MIN; the NEG (init links' reset bits inverted) FAILs at both.
+- FILED selab_ab (tasks 1-32: fill, binary_search, loop_path x2; collatz64 p8; 16G, time 300) and selab_ab8 (tasks
+  33-48: twoloops, countloop x8; 32G, time 720), 4 seeds x 2 arms. The decision rule was stamped 11:10:23Z, before any
+  route, and is in the headers: default only if no pair loses PASS / EQUIVALENT / clean and no kernel's 4-seed kwin
+  geomean is above 1.03.
+  - Checked before filing: v33_check passes at HEAD and on v34's rule-set stack, and selinit_v33.patch applies on both,
+    so the A/B runs whichever side of the landing its first part is submitted on. Both bodies bash -n ok.
+  - Not start-tested on x8 or p8.
+- Finding outside the brief: HEAD's research/data/speed/gen/annot_gate.py refuses every SDF line carrying the
+  /* FAST_MAX n */ comment that 0647ce6577 added, which gives 153-179 false SDF warnings per route where it runs.
+  - In bench_gate it runs only with GATE_ANNOTATE=1 (single_loop / twophase / unroll_collatz gls.sh), and there it
+    counts without gating.
+  - gls38.sh (the Dynamatic GLS) gates on any warning, yet the Dynamatic waves pass, so their SDFs seem to carry no such
+    comment. Not checked here.
+  - annot_gate_fastmax.patch (selab keep/) gives 0 warnings; its NEG still gives 4. annot_gate.py is in rcache's
+    DYN_TOOLS key, so it lands together with ctlfix's judge38 / dyn_ctl patch as ONE key change.

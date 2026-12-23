@@ -1,0 +1,17 @@
+diff --git a/research/data/speed/gen/annot_gate.py b/research/data/speed/gen/annot_gate.py
+index aee5f3ab27..82dfcc6ed7 100755
+--- a/research/data/speed/gen/annot_gate.py
++++ b/research/data/speed/gen/annot_gate.py
+@@ -141,8 +141,10 @@ RX_R = [
+     ("hdr", re.compile(r'^\(DELAYFILE$|^  \((SDFVERSION|DESIGN|VENDOR|PROGRAM) "[^"]*"\)$|^  \(DIVIDER /\)$|^  \(TIMESCALE 1ps\)$')),
+     ("cell", re.compile(r'^  \(CELL \(CELLTYPE "(\w+)"\) \(INSTANCE ([^\s()]*)\)$')),
+     ("delay", re.compile(r"^    \(DELAY \(ABSOLUTE$")),
+-    ("io", re.compile(r"^        \(IOPATH (\w+) (\w+) %s %s\)$" % (TRI, TRI))),
+-    ("ic", re.compile(r"^        \(INTERCONNECT (\S+) (\S+) %s %s\)?$" % (TRI, TRI))),
++    # xray_delay.py's corner column (0647ce6577, xray_fastmax): "... (..) (..)) /* FAST_MAX n */", and fasm2net.py's re-key
++    # keeps the line's tail ("(..) (..))) /* FAST_MAX n */)"); gen.py's regexes stop at the triples, so both read as before
++    ("io", re.compile(r"^        \(IOPATH (\w+) (\w+) %s %s\)(?: /\* FAST_MAX -?\d+ \*/)?$" % (TRI, TRI))),
++    ("ic", re.compile(r"^        \(INTERCONNECT (\S+) (\S+) %s %s\)?(?:\)? /\* FAST_MAX -?\d+ \*/\)?)?$" % (TRI, TRI))),
+     ("dclose", re.compile(r"^    \)\)$")),
+     ("tc", re.compile(r"^    \(TIMINGCHECK$")),
+     ("sh", re.compile(r"^      \(SETUPHOLD \((posedge|negedge) (\w+)\) \((posedge|negedge) (\w+)\) %s %s\)$" % (STRI, STRI))),
