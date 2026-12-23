@@ -25367,3 +25367,25 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Helper land34 (CPUs 19-21, ixrow's; due 20:30Z): every test on that stack, each shown able to fail; exactness on 6+
   shipped routes; one landing patch; a drafted re-judge wave with a start-test. sosize v4 and racehole's fixes join if
   ready.
+
+### 15:57Z audit T272 complete (A1 final); ONCALL T273 posted (four checks of v34's rule set); benchclk v2 on A1-3b
+- Audit af5a71025d, A1 final:
+  - A1-2 CONFIRMED: the NEG reproduces byte for byte.
+  - A1-3a: a fixed point is needed on 3 of 4 routes, and the code iterates.
+  - A1-5 CONFIRMED.
+  - A1-1 OVERSTATED: xorshift s1 x4 never failed (kwin_ship/148 PASS 19/19; only its kernel-window tail moved). I had
+    written that it failed.
+  - A1-4 OVERSTATED: what is shown is "an artifact of the split, relative to the whole netlist", which is itself not a
+    faithful 12 ns harness (benchclk's finding).
+  - A1-3b NOT COMPLETE: gsplit checks only half-period reads; a kept cell's edge read of a gate-level net may run to
+    PERIOD + ICK - TSU. Audit's planted case: one cycle late, silent. No violation on the 4 routes; least margin 0.38 ns
+    on xorshift s2.
+  - A1-3c(a): HALF = GSPLIT_PERIOD/2 while the model waits the measured half period. Latent.
+- Bottom line of T272: REFUTED A3-1, A2-4, A4-6c; OVERSTATED A1-1, A1-4, A2-2, A3-2, A4-4, A4-6d; NOT COMPLETE A1-3b;
+  rule change A3-4; six A4 tilts toward ours. Every row now has an action: reverted, fixed, or a helper on it.
+- Helper benchclk resumed (v2, due 20:00Z): gsplit's edge-read check with a fixed point and fail-closed (A1-3b); one
+  period for the half check, the edge check and the model (A1-3c(a)); a patch on top of benchclk.patch for land34's
+  stack.
+- research/ONCALL/audit.md now holds T273: B1 ixrow v2's soundness, B2 B_v34 = the sizer's stop rule, B3 benchclk's
+  bench timing, B4 the collect_rejudge fix and the P/4 revert. These are the parts of v34's rule set that only their
+  own helpers have tested.
