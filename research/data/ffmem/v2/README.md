@@ -216,3 +216,80 @@ Outputs: start/25, start/89 (task.txt, built_from.txt, result.txt, toolchain.txt
 - v2's adoption rests on pmarker (pm_ab, designed and HELD, not run). Without pmarker, the arm's search refuses its own
   faster routes again wherever ffm tips the deep step past the 300 ps stop.
 - No GLS-edge, no board.
+
+## 7. Re-cut for flow v32 (helper heldab, written 2026-12-23T02:41Z, BEFORE any ffm2_ab result; NOT filed)
+
+**Why.** The held batch FLOW-FAILs at today's head (research's start-test at f4539ec726 on fofall / pm_ab; this body had
+the same kind of check). This body already accepted the x8 forms line. But it checked "v30's code or a later flow that
+keeps it" by grep, and it ran npnr_a18. Flow v32 pins npnr_a21 (PROGRAM 4.2, v32_code.sh).
+
+**Code check (the flow the ctl runs).** The body now sources research/data/v32/v32_code.sh:
+- `v32_tc`: npnr_a21 e5015ac1c00ecc25, toolchain.sh with BD_NPNR_REQUIRE=a21, the variable exported for the step;
+- `v32_check`: by emission, fixtures and fingerprints.txt. It includes v30's link fast fall (no ffm), so a checkout that
+  already has the memory fast fall fails, as before.
+- The pmarker logic (landed / patch) is unchanged. pmarker.patch and ffm2.patch both apply at 7cdcb5acda, which carries
+  signoff's gates.patch.
+- Set h kernels are checked against headline38/ours_u8m.tsv (v32's rows).
+
+**Forms: the A/B's own (x2, x4, p8); no x8.** None of the 10 sampled kernels has a cloud/fixtures/frontend_u8 fixture.
+Set v copies only u4 / p8 into cloud/fixtures, so edn_fir's validation frontend_u8 is never tried. The body refuses a
+kernel that gains a cloud x8 fixture, because the sample and the price were made without x8. ffm2 does change memory
+kernels' x8 netlists (edn_fir, test_memory_12); that is NOT judged here. mem stays 16G; the 32G case in section 4 was only
+for x8 fixtures in cloud/fixtures.
+
+**Judge.** Section 4b already made the KERNEL WINDOW at ship the figure, with the rule restated on it (22:52Z). What was
+missing is a reader that never substitutes the bench figure: research/tools/ab_pair_ctl.py pairs a window with the
+bench figure on both sides when either window is missing.
+- It gains an opt-in `--kwin-only [--min-pairs N]`. Without it nothing changes: on divack_ab's results the output is
+  byte-identical to HEAD's.
+- With it, a pair without both windows is NA, stays out of the geomean, and a kernel with fewer than N kwin pairs is
+  UNDECIDED for test 2 (not passed).
+- ffm2_ab is read with `--kwin-only --min-pairs 8` (the rule's 8 seeds). Self-test: dryrun/ab_pair_ctl_kwinonly_selftest.txt.
+
+**PREDICTION and decision rule:** unchanged from section 4 / 4b. They were already on the kernel window, restated at
+22:52:39Z. The NA rule above is a reading of "geomean over its 8 seeds", not a change: a kernel whose 8 seeds do not all
+carry a window is undecided until rerun, as "a missing task is rerun before the rule is read".
+
+**CHECK AT FILING (section 4), run at 7cdcb5acda:** em5.sh over the 9 carried kernels' flow inputs
+(dryrun/em5_carried_at_7cdcb5acda.txt; done 02:46Z): all 13 inputs (c_fill, c_gather, c_if_loop_1, c_if_loop_3, c_iir,
+c_image_resize, c_memsum, c_test_memory_12, c_video_filter, v_if_loop_3, v_test_memory_12, v_u4_ / v_u8_test_memory_12)
+are **CHANGED EQ EQ EQ**: ffm2 changes each netlist, v2 = v1, the arm equals ffm_ab2's arm and the ctl equals ffm_ab2's
+ctl. No carried kernel leaves EQ, so none joins the sample. bdc and every fixture are unchanged from 7cdcb5acda to
+63b6bca298, so the check holds there. The census uses v30's bdc environment, which is v32's (v32_code.sh v32_emit).
+
+**Note on section 4's exact-repeat predictions** (ctl edn_fir s1 403968, s3 381216, s4 424848; arm x2 435978 ...). They
+assumed the same flow code and nextpnr as ffm_ab2 / v30 (a18). At 7cdcb5acda both arms run npnr_a21, whose only change is
+the DSP-chain legaliser (edn_fir uses DSPs), and signoff's audit gates (61d6c3a6bd). So those exact numbers may not
+repeat. As section 4 says, misses of the PREDICTION's numbers do not decide; the rule reads arm against same-checkout ctl.
+
+**Under gates every sampled kernel ships NOT CLEAN in both arms, and the search never ships; edn_fir's PREDICTION is NA
+by construction (heldab for research, written 04:09Z 2026-12-23 by date -u; after this request's start-test arm task, BEFORE
+any ffm2_ab result; research's decision).**
+- signoff's gates (61d6c3a6bd) add a `G I-capture` GATE row (fix "unfixable") at every load-result link. Their README
+  says: "Every memory kernel will read NOT CLEAN the same way". All 10 sampled kernels have memory.
+- The start-test arm task 25 (test_memory_18 s1, 63b6bca298) shipped `status=NOT-CLEAN rule=not-clean-unfixable it=1`,
+  with 6 rows `G I-capture bridge_i.udut.ulink_n_dataResult{,_3,_5} ... unfixable` in negative_sized.tsv. Its ctl (task 105, pmarker only) had not
+  returned by 04:22Z; that the ctl reads the same rows is expected from signoff's README, but not shown here.
+- auto_size.sh:
+  - `nneg()` (research/tools/auto/auto_size.sh:846) counts those rows;
+  - search_phase takes a search route only when that count is 0 (lines 1239 / 1272), else "no clean route ... ships N_X"
+    (line 1285).
+  - So no search route ships on these kernels, in either arm.
+- **edn_fir's PREDICTION (section 4 and its 4b restatement: 0.92 (0.85-1.00), per seed s1 0.88 "the arm's u4 search route
+  now ships", s2 "both ship the deep route", s4, s5-s8 "which arm's search crosses the 300 ps stop") is NA by
+  construction.** It is withdrawn, not tested. edn_fir's 16 tasks stay in the sample: they still measure the fast fall on
+  the route each arm ships, for tests (1) and (2).
+- The decision rule (0)-(2) is unchanged. Test (1) (nothing lost against the ctl) and test (2) (kernel-window geomean) are
+  relative, so they read correctly when both arms are NOT CLEAN.
+- The other kernels' PREDICTION rows did not rely on the search and are kept.
+- The loop's phase 2 (raise-only until a route is clean) can now stop only on its cap or the unfixable verdict. This may
+  lengthen tasks; test_memory_18 s1 stopped at it=1. The price is unchanged (time=720 is the cap already).
+
+**START-TEST** (heldab, tree 63b6bca298, local, 1 CPU each; details in ffm2_ab_request.DRAFT.sh's header):
+- Task 25 (test_memory_18 s1 ffm2):
+  - task.txt "v32_check ok, 63b6bca298 + pmarker.patch + ffm2.patch";
+  - built_from: premise 1, pmark.py present, RFAST/FASTFALL(1) 8;
+  - result: `status=NOT-CLEAN rule=not-clean-unfixable it=1 bits=EQUIVALENT lat_call_sum_ns=888 kwin=713905` (gates, above).
+- Task 105 (its ctl): task.txt "v32_check ok, 63b6bca298 + pmarker.patch". It reseeded after a CERET_GATE NEG on seed 1,
+  and its result was not back when this was written.
+- Negative controls of the new checks: dryrun/neg_checks_v32.txt.

@@ -23531,3 +23531,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   line's assembly is NOT start-tested (the header says so).
 - Filed: pm_ab (array 9-16, 21-24, 33-40, 45-48 = branchloop, fold64, twoloops; 2 cores, 16G, 720: 3x twoloops' 3.9 h is
   over the cap).
+
+### progress 04:23 (ffm2_ab re-cut for v32 committed, NOT filed: every sampled kernel has memory, so both arms ship NOT CLEAN under gates)
+- heldab's ffm2_v32.patch (md5 570c7fa0) is applied: research/data/ffmem/v2 (body, DRAFT request, README 7 gates note
+  written before any result, NEG / dry-run evidence) plus research/tools/ab_pair_ctl.py opt-in --kwin-only /
+  --min-pairs (output unchanged without them).
+  - CHECK AT FILING at 7cdcb5acda: 13 / 13 inputs "CHANGED EQ EQ EQ", so no kernel joins.
+  - Start-test: arm task 25 NOT-CLEAN (gates), EQUIVALENT, kwin 713905. Ctl task 105 has no result line yet.
+- **Not filed (research's call):**
+  - Every kernel in ffm2's sample has memory, so under gates both arms ship NOT CLEAN, and edn_fir's search
+    prediction is void by construction.
+  - The routes' lines will change once the station-aware I-capture row is built: it sizes exactly the links gates
+    flag today. 160 tasks x 720 min now would measure lines about to change.
+  - ffm2 is not on PROGRAM 5 item 4's list.
+  - File it after the I-capture row lands, with the same draft (research/data/ffmem/v2/ffm2_ab_request.DRAFT.sh) and a
+    fresh CHECK AT FILING.
