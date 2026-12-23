@@ -14,3 +14,5 @@ PSCLK registers match (FCLK0 = 100 MHz); host / FCLK0 within 1.000 +- 0.001 with
 By the item's reading, the desktop's clock is right today, so today's August-route ratio (about 0.925) is crystal-true. That the earlier sessions since 11-29 are too assumes the host clock behaved the same on those days; this session does not measure them. August's own timing window stays open.
 
 Files: `ring_a.log`, `ring_b.log`, `measured_{a,b}.tsv`, `fclk_raw_{a,b}/`; the August ring's logs, raw folders and ratios.
+
+One redaction: the farm toolchain path on line 2 of ring_a.log and ring_b.log (copied from research/board/ro_many_fclk/toolchain.txt) reads $FARM_TC.
