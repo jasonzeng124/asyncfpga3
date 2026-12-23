@@ -5955,3 +5955,8 @@ reply is REPORT's T272 section and this journal.
   against $HOME/audit-mathlib/mathlib-src, own axiom audit with planted-sorry NEG, statements vs claims, witnesses,
   mutations, Ix INIT transcription. Out /tmp/bot/t272/f/out, interim ~17:30, final ~20:00 UTC. This also covers T271's
   open "formal A117 not audited here".
+### progress 15:5x
+- a2 helper reported (15:3x): rows A2-1..A2-7 (A2 final). Checked by me: collect_rejudge.py:36-56 (route by task number
+  from the routes file, result's kernel= / seed= never compared; a task with no result is skipped), rule_code_recomputed.txt
+  = 6ad3ba5224b9, the README's NEG M1 / M2 and the stale-SDF table. Removed the 9 worktrees rj_task.sh registered under
+  /tmp/bot/t272/a2/runs. Evidence audit/t272/a2/ (1.4 MB).
