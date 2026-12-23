@@ -25305,3 +25305,40 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     new files with --outdir; the default overwrites rj_ship_a's own routes file.
 - Not done: no separate rerun of the 5 cpl routes under 6ad3ba5224b9; R1's wave covers them. Until then the table's
   labels for them are not re-judge verdicts.
+
+### 15:39Z audit T272 A4 final: Dynamatic waves fair on selection / sample / npnr / corner; six tilts toward ours; decisions
+- Audit ac9a32dfe6, A4 (the dynbuf waves against PROGRAM 4.2). CONFIRMED:
+  - selection: one row per distinct placement, recomputed from 1771 tarballs;
+  - the GLS sample: fixed before any route, chosen by structure;
+  - the npnr_a21 pin;
+  - the corner: cycles x sta_so_slow, SLOW_MAX setup, as ours.
+- Tilts toward OURS, and what research does about each:
+  1. A4-1b: there is no rolled-C front for 23 of the 38 headline kernels, though $SHARED/dyn38/front/<k> is staged.
+     On 6 of them the rolled C is Dynamatic's strict best form and got no MILP buffering: branchloop, fill, ipow,
+     iterative_sqrt, horner, fold64. DECISION: add the rolled-C fronts of all 23 to the scope and run their MILP sweep
+     and route waves (4.2: "the forms ours gets, including the original rolled C").
+  2. A4-3: port B is used only where the RTL scan finds a collision, but 4.2 says "where ours has them", and ours
+     always has bd_mem2p. My 15:08Z ompb rule (port B for all only if it clears a high bar) tilts. DECISION: on every
+     store kernel, port B enters the pick as a candidate next to the default wrapper, chosen by the same rule as any
+     candidate. This replaces the global yes / no. ompb's 84 rows are its om candidates.
+  3. A4-6a: collect_cols.py drops every non-OK row from the pick (4.2: "refusals stay as rows"), and the on-merges
+     baseline (375 rows) ran without the controls the MILP rows must pass. DECISION: refusals become rows in the
+     table; the baseline gets a control pass (from rcache entries where they hit).
+  4. A4-6c: pick.py flags only CP 0.25 / 1000, so a pick at the grid's edge (2 or 100) is never flagged, and 8 to 100
+     has no refinement. DECISION: flag the grid's own edges; add the next step on an edge pick, plus interior
+     refinement where the pick sits at 16-100.
+  5. A4-6d: CBC stopped at 300 s on 774 of 1694 arms (median gap 31 %; the papers use Gurobi). DECISION: re-solve the
+     picked kernels' arms with a long limit to size it.
+  6. A4-6e: Dynamatic is picked on seed 1 and reported held-out on seeds 2-5; ours picks and reports on the same 4
+     seeds. DECISION: one protocol on both sides; the helper costs both options.
+- A4-5 (hold FAIL on Dynamatic routes, e.g. f22 row 670 hold_exact -137 ps). The -137 comes from bd_mem's WRITE_FIRST
+  (DS187 TRCKD_DI 667 ps; READ_FIRST would read about +123). 474 of 621 hold-failing rows fail only on flop D pins, by
+  at most 41 ps, against DS187's 262 ps bypass value. ADOPTED as proposed:
+  - keep the row and its setup figure, flagged "hold FAIL: needs repair" with the pin class;
+  - add a repaired-period sensitivity;
+  - keep hold out of the pick;
+  - check corner order and the datasheet value for the pin class (and BRAM write mode) before calling a FAIL real;
+  - charge ours the same values.
+- Also from A4: f22a task 2 was CONTROL-FAILED by a harness error (0 calls run).
+- Helper dynfair takes 1-6 (tools, tests, drafted farm requests with start-tests); research files them. Not changed
+  yet: no table or pick has been published from these waves, so nothing published moves.
