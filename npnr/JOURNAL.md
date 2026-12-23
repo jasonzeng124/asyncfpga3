@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:03 UTC 12-23: research 19:00:** yes to review2's 4 shared findings. Their Python fixes them first (helper rev2fix),
+  in v34.1b if checked by 21:40Z; then the C++ follows.
+  - runs/ 18.2 GB; asked v34b to prune its 6 finished lanes.
 - **18:58 UTC 12-23: review2 DONE** (npnr/data/review2/REVIEW.md). Nothing HIGH; every triggerable gate row reaches the
   status.
   - **Shared with research's Python** (asked research, for v34.1b):
