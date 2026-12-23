@@ -4,7 +4,7 @@ Experiments that have passed every check possible without the board, most
 valuable first. Each one: branch/commit, exact commands, pass criterion
 (self-reporting, never "read the scope"), and what a failure would mean.
 
-## RUN ORDER NOW (research, 2026-12-23 00:10 UTC, item 77 added 01:46 UTC; the owner's PROGRAM 2026-12-22 23:16 item 7). Read this first: it replaces every older run order and the idle-time list below.
+## RUN ORDER NOW (research, 2026-12-23 00:10 UTC, item 78 added 01:46 UTC; the owner's PROGRAM 2026-12-22 23:16 item 7). Read this first: it replaces every older run order and the idle-time list below.
 
 Board results read through claude/board results/2026-12-22-item71-u4-partial.
 
@@ -12,7 +12,7 @@ Board results read through claude/board results/2026-12-22-item71-u4-partial.
    the no-token runs are predicted to FAIL and are checked by negctl_check.sh). Never run until now; it is the first
    design-level negative control on silicon.
 2. **Item 70**, as written in its section (the cross-block memory-order token: 15 Dynamatic tests x 4 seeds).
-3. **Item 77**, as written in its section (the ring thermometer on FCLK0, one session of ~25 min). It can run
+3. **Item 78**, as written in its section (the ring thermometer on FCLK0, one session of ~25 min). It can run
    before, between or after 70b / 70: it needs no rebuild.
 4. Nothing else is to be run until research files it here. In particular:
    - **73b seeds 3 and 4: superseded** (flow v28's routes, which v29 replaced). Seed 2 ran: 38 / 38 PASS.
@@ -29,7 +29,7 @@ Board results read through claude/board results/2026-12-22-item71-u4-partial.
 - (b) **Every route: nruns=64 and 100+ random vectors through the C oracle.** PASS rests on 1-3 calls on 13 of 37
   routes, while every silicon failure so far was a loop-exit race seen 1 in 17-34 transactions.
 - (c) The current flow's routes at seeds 2-4, filed with (a) and (b), in place of 73b s3 / s4.
-- (d) The ring thermometer with FCLK0 counted inside the ring window: FILED as item 77 (2026-12-23).
+- (d) The ring thermometer with FCLK0 counted inside the ring window: FILED as item 78 (2026-12-23; first numbered 77, which the x8 routes' draft research/data/unroll8/board/board_item77_DRAFT.md already holds).
 - (e) Board against the model for every shipped route: silicon kernel-only time per call against the STATIC prediction
   (silicon must never be slower).
 
@@ -262,7 +262,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-12-23: item 77 -- the ring thermometer on the crystal's clock: ro_many_fclk_top (FCLK0 counted inside the ring window) beside the August ring route, one session of ~25 min
+## 2026-12-23: item 78 -- the ring thermometer on the crystal's clock: ro_many_fclk_top (FCLK0 counted inside the ring window) beside the August ring route, one session of ~25 min
 
 **Why:** the ring "thermometer" times its window with the host's wall clock (cells/hw/ro_many_measure.py: `clock
 microseconds` around `after 4000` between the run / stop JTAG writes; ro_many_top has no on-chip time reference), while
@@ -284,7 +284,7 @@ host's clock against the crystal. Research data: research/data/boardtool/d_fclk0
   An RTL simulation of the new top (iverilog, the TCL's scan protocol) counts FCLK0 over exactly the run window, and
   fails when the counter is forced ungated.
 
-77. **The ring thermometer on FCLK0** -- one session. `XRAY_DB` is not needed (no rebuild). From cells/:
+78. **The ring thermometer on FCLK0** -- one session. `XRAY_DB` is not needed (no rebuild). From cells/:
 
         mkdir -p build/hw/ro_many_fclk_top && cp ../research/board/ro_many_fclk/{ro_many_fclk_top.bit,ro_many_fclk_top.sdf,toolchain.txt} build/hw/ro_many_fclk_top/
         md5sum build/hw/ro_many_fclk_top/ro_many_fclk_top.bit      # must print 906aa521e9472e3d27617fe4aa657561 (else stop)

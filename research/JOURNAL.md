@@ -22877,3 +22877,23 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - PREDICTION: 84 / 84 and 18 / 18 SHIPPED at the spec's sdf. Each reported trimmed fasm should equal what the route's
   edge task rebuilt; I compare that after the fact.
 - The board item for these routes (c_item_DRAFT.txt) goes into BOARD-QUEUE only after the bits are back and checked.
+
+### progress 02:11 (PROGRAM rewritten 675f4b3f95: read; what it changes here; item 77 -> 78 renumbered)
+- Read the new PROGRAM.md in full (362 lines; the old file is PROGRAM-HISTORY.md). What it changes for work in flight:
+  - 4.2: "Same nextpnr binary for both sides: the one our shipped flow pins (npnr_a21 since v32)". sta's dynsta_a18
+    (ready to file, one arm on a18) is NOT filed. sta is converting it to one arm on a21:
+    - LOCAL CHECK on share_test_2 s1, with fasm / sdf compared against its a18 run;
+    - shown from the netlist that no async-specific mechanism (RLOC, PLACE_WEIGHT, the in-place sizer) acts on
+      Dynamatic's netlist.
+    - a21 is a18 + npnr's DSP-cascade legaliser fix. On ours, if_convert s1 routes byte-identically on both.
+  - 4.1: the 01:22 ASK OWNER on the sign-off direction is answered: the worst case, as research and audit read it.
+  - 4.1: clock uncertainty is the PS7 IP's FCLK input jitter if it can be found, else audit's 3 % of P, stated as an
+    assumption.
+  - 5 item 4: "Land the held items now, no quiet windows: fofall A, divack3, suitejoin, pm_ab, item 77's checks; then
+    rulefast7_v3, rulefast8_c and rule_dict; ruleval_v8s as the ~30-route sample". divack3's tool fixes landed at
+    02:00. The held requests are being re-checked at HEAD and filed next (no longer waiting for rcache).
+  - 7: research/cluster/README.md's Limits section still says 200 cores. To fix: 300 cores and the account's 250-task limit.
+  - 8: keep one draft PR claude/research -> main with a current description, if gh exists.
+- BOARD-QUEUE: the FCLK0 ring thermometer, filed at 01:46 as item 77, is renumbered to item 78. Number 77 already
+  belongs to the x8 routes' draft (research/data/unroll8/board/board_item77_DRAFT.md), which PROGRAM calls "item 77's
+  checks". The seed-2-4 shipped-bits item (boardtool's c draft) will be 79.
