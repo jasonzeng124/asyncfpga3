@@ -1,7 +1,8 @@
 #!/bin/bash
 # vdyn.sh -- one validation task on Dynamatic's side: its GLS edge on the SAME input as ours (research/data/validation/
-# README.md). Body = research/data/unroll8/dynedge38_u8b.sh's (a worktree at 8acc13adfc, cells/gls and research/tools/dyn38
-# tree ids checked, so every Dynamatic column of the headline and of this set shares one pipeline and one GLS version),
+# README.md). Body = research/data/unroll8/dynedge38_u8b.sh's (a worktree at the pin commit of research/tools/dyn38c/pin38.sh,
+# research/tools/dyn38, cells/gls and the generator checked there, so every Dynamatic column of this set shares one pipeline
+# and one GLS version; re-pinned 2026-12-22 from 8acc13adfc, whose sweep ran vvp, to the generator switch commit),
 # with the validation exports (research/data/validation/vstage.sh: research/tools/dynsame/front_same.sh on the validation
 # fixture of the task's form, staged at $SHARED/dyn38/front_val[_FORM]/K under the manifest dyn/front_val[_FORM]_manifest.sha256)
 # and the task list tasks_dyn.txt ("kernel seed form", the same set as tasks_build.txt).
@@ -19,17 +20,26 @@ grep " \./$K/" "$MF" > "$RUNS/manifest_$K.sha256"
   || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (staged export at \$SHARED/dyn38/front_val$SUF/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
 cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
   || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
-T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+# the tool pin (research/tools/dyn38c/pin38.sh, re-pinned 2026-12-22 from 8acc13adfc's vvp to the generator switch commit):
+# a worktree at the pin commit, its research/tools/dyn38, cells/gls and generator checked there, and nextpnr the image's
+. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$TASK (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
+PIN=$(pin38_commit) || { echo "status=FLOW-FAILED kernel=$K seed=$S (no commit of this checkout has pin38.sh's dyn38 / cells/gls / generator)" > "$OUT/result.txt"; exit 0; }
+T8=$RUNS/t8; git worktree add -q --detach "$T8" "$PIN" > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at the pin $PIN)" > "$OUT/result.txt"; exit 0; }
 cd "$T8" || exit 0
-[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
-  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+[ "$(git rev-parse HEAD)" = "$PIN" ] && pin38_ok HEAD \
+  || { echo "status=FLOW-FAILED task=$TASK (cells/gls, research/tools/dyn38 or the generator at ${PIN:0:10} is not pin38.sh's)" > "$OUT/result.txt"; exit 0; }
 cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
-  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at the pin ${PIN:0:10})" > "$OUT/result.txt"; exit 0; }
+NP=$(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)
+[ "$NP" = "$PIN38_NEXTPNR" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S (nextpnr $NP is not the Dynamatic image's $PIN38_NEXTPNR; TC=$TC)" > "$OUT/result.txt"; exit 0; }
+echo "pin ${PIN:0:10} (research/tools/dyn38c/pin38.sh: research/tools/dyn38 ${PIN38_DYN38:0:10}, cells/gls ${PIN38_GLS:0:10}, generator $PIN38_GEN, tag $PIN38_TAG)" >> "$OUT/task.txt"
 # expint / xbingcd take 3 / 4 argument words; exp38.py's host format holds 2 -- our harness's limit, not Dynamatic's (the
 # wrapper, wrap38.py, takes up to 8). For the kernels of dyn/wide_args.txt only, dyn/wide_args.patch is applied here:
 # opt-in DYN38_WIDE_ARGS=1, N words per vec.hex line and the host's stride max(2, N); with 1-2 words the same vec.hex and
 # the same RTL run (fill, collatz64: every exp38 output and DYNRES line equal to 8acc13adfc's); a stride-2 host on the
-# wide file FAILS (the control). Every other kernel runs 8acc13adfc's tools unchanged.
+# wide file FAILS (the control). Every other kernel runs the pin's tools unchanged. (Written at 8acc13adfc; both patches
+# apply at the pin too, and dyn/P_gensim.sha256 is their result there: wide_args' host38.py differs from 8acc13adfc's by the
+# pin's WRAP38_PORTB lines, narrow_args' oracle.sh is the same file.)
 # crcu8 takes an 8- and a 16-bit argument: 8acc13adfc's research/tools/dynsil/oracle.sh (exp38.py's scalar oracle) refuses
 # arguments narrower than 32 bits and stops at a "//" line of the vector file (0 results; val_dyn_s1m tasks 7 / 71). For the
 # kernels of dyn/narrow_args.txt only, dyn/narrow_args.patch makes it take such an argument from one word's low bits (what
@@ -37,8 +47,8 @@ cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
 # kernels/crcu8/vec.exp, and exp38.py checks them against the estimator's C run.
 for P in wide_args narrow_args; do
   if grep -qx "$K" "$OLDPWD/research/data/validation/dyn/$P.txt"; then
-    git apply "$OLDPWD/research/data/validation/dyn/$P.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/$P.sha256" \
-      || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/$P.patch did not apply to 8acc13adfc's tools)" > "$OUT/result.txt"; exit 0; }
+    git apply "$OLDPWD/research/data/validation/dyn/$P.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/${P}_gensim.sha256" \
+      || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/$P.patch did not apply to the pin's tools)" > "$OUT/result.txt"; exit 0; }
     echo "dyn/$P.patch applied" >> "$OUT/task.txt"
   fi
 done
@@ -53,16 +63,16 @@ if [ -d "$OLDPWD/research/data/suite/dynsrc/$K" ] && [ ! -e "research/data/suite
 VF=$OLDPWD/research/data/validation/fixtures; mkdir -p "build/frontend/$K/comp" && cp "$VF/frontend/$K/comp/"* "build/frontend/$K/comp/" \
   && { [ "$F" = x2 ] || cp "$VF/frontend_$F/$K/comp/handshake_transformed.mlir" "build/frontend/$K/comp/handshake_transformed.mlir"; } \
   || { echo "status=FLOW-FAILED (fixture copy for $K $F)" > "$OUT/result.txt"; exit 0; }
-# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache.patch (see its
-# header): the saved rows are only a cache and the search replays from the top of the ladder, so a resumed search makes
-# exactly the uninterrupted one's runs (8acc13adfc's resume could leave periods of an interrupted window unrun). Without
-# DYN38_RESUME, 8acc13adfc's edge38.sh runs unchanged.
+# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache_gensim.patch
+# (edge38_cache.patch rebased onto the switched edge38.sh; see its header): the saved rows are only a cache and the search
+# replays from the top of the ladder, so a resumed search makes exactly the uninterrupted one's runs, and rows saved under
+# another pin (8acc13adfc's vvp) are never used (OUT/sweep/sim.txt). Without DYN38_RESUME, the pin's edge38.sh runs unchanged.
 if [ "${DYN38_RESUME:-0}" = 1 ]; then
-  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache.sha256" \
-    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache.patch did not apply to 8acc13adfc's edge38.sh)" > "$OUT/result.txt"; exit 0; }
-  echo "research/tools/dyn38c/edge38_cache.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
+  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.sha256" \
+    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache_gensim.patch did not apply to the pin's edge38.sh)" > "$OUT/result.txt"; exit 0; }
+  echo "research/tools/dyn38c/edge38_cache_gensim.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
 fi
-echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
+echo "nextpnr $NP" >> "$OUT/task.txt"
 export DYN38_J=${JOBS:-4}
 research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1
 W=$RUNS/dyn38/${K}_s$S

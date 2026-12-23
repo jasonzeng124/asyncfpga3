@@ -6,12 +6,15 @@
 # saved state re-enters the sweep only if its rebuilt route has the same fasm and sdf md5 (run38.sh then runs only the
 # periods not yet run). So a Dynamatic validation edge longer than one farm task (prime: the call set is ~86600 cycles
 # with a divider on the loop's exit test) finishes over several starts. EDGE does not depend on the number of starts.
-# NAME = ${VR_TAG:-val}_K_sS_F (VR_TAG only for a local test, so it never shares state with a farm task).
+# NAME = ${VR_TAG:-val}_K_sS_F_TAG (VR_TAG only for a local test, so it never shares state with a farm task; TAG = the tool
+# pin's, research/tools/dyn38c/pin38.sh's PIN38_TAG, since the 2026-12-22 re-pin: a task of one pin never reads or writes
+# another pin's state, e.g. val_dyn_pr2's 8acc13adfc vvp sweeps; edge38's cache refuses such rows anyway, OUT/sweep/sim.txt).
 set -uo pipefail
 BODY=research/data/validation/vdyn.sh; T=$TASK
 read -r K S F < <(grep -v '^#' research/data/validation/tasks_dyn.txt | sed -n "${T}p")
 [ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${F:-}" ] || { echo "status=FLOW-FAILED task=$T (no line $T in tasks_dyn.txt)" > "$OUT/result.txt"; exit 0; }
-NAME=${VR_TAG:-val}_${K}_s${S}_$F; COMMIT=$(git rev-parse HEAD)
+. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$T (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
+NAME=${VR_TAG:-val}_${K}_s${S}_${F}_$PIN38_TAG; COMMIT=$(git rev-parse HEAD)
 B=$RUNS/jd; WT=$RUNS/wt_jd; ST=$SHARED/local_parts/val_dyn/dynstate/$NAME; W=$B/runs/dyn38/${K}_s$S
 mkdir -p $B/out $B/runs $ST; rm -f $ST/route.md5.cur
 echo "${RQ:-val_dynr} task $T: $NAME at ${COMMIT:0:10} (body $BODY, resume state $ST)" > "$OUT/task.txt"

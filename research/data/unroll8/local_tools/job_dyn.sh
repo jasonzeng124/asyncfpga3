@@ -10,13 +10,15 @@
 #    moved into W/edge/sweep before edge38.sh starts (DYN38_RESUME=1 then runs only the periods not yet run). If the route
 #    differs, or edge38.sh started before the check, the saved sweep is not used (logged) and the edge runs from scratch.
 #  - the result line says resume=no|yes(N rows kept)|route-differs|missed.
-BODY=$1; T=$2; NAME=$3; R=/tmp/bot/repo; COMMIT=abc8556c61a9db9edb452345a6dc13ef6392fe99
-# a body (or its task list / manifest) committed after abc8556c61 (dynedge38_u8b.sh, 12-19) runs from the repo HEAD at launch;
-# the body itself pins its tools (worktree at 8acc13adfc, cells/gls and research/tools/dyn38 tree ids checked)
-git -C $R cat-file -e $COMMIT:$BODY 2>/dev/null || COMMIT=$(git -C $R rev-parse HEAD)
+# Re-pinned 2026-12-22 (research/tools/dyn38c/pin38.sh): the body runs from the repo HEAD at launch (it ran abc8556c61's
+# bodies, which pin 8acc13adfc's vvp tools), and the body pins its tools (a worktree at the pin commit, research/tools/dyn38,
+# cells/gls and the generator checked there). The saved state carries the pin's tag (dynstate/NAME_TAG), so a run
+# never resumes a sweep of another pin (edge38's resume cache refuses such rows anyway: OUT/sweep/sim.txt); task.txt names the pin.
+BODY=$1; T=$2; NAME=$3; R=/tmp/bot/repo; COMMIT=$(git -C $R rev-parse HEAD)
+. <(git -C $R show $COMMIT:research/tools/dyn38c/pin38.sh) && [ -n "${PIN38_TAG:-}" ] || { echo "job_dyn: no research/tools/dyn38c/pin38.sh at $COMMIT"; exit 1; }
 J=${SLURM_JOB_ID:-$(basename "$(ls -d /sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_* | head -1)" | sed s/job_//)}
 F=/sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_$J/step_batch/task_0/memory.oom_control
-B=/tmp/bot/dyn/$NAME; WT=/tmp/bot/dyn/wt_$NAME; ST=$SHARED/local_parts/u8_v30/dynstate/$NAME
+B=/tmp/bot/dyn/$NAME; WT=/tmp/bot/dyn/wt_$NAME; ST=$SHARED/local_parts/u8_v30/dynstate/${NAME}_$PIN38_TAG
 K=$(echo "$NAME" | sed -E 's/^u[0-9a-z]+_//; s/_s[0-9]+$//'); S=$(echo "$NAME" | grep -oP '_s\K[0-9]+$')
 W=$B/runs/dyn38/${K}_s$S
 rm -rf $B $WT; git -C $R worktree prune; mkdir -p $B/out $B/runs $ST; rm -f $ST/route.md5.cur
@@ -59,7 +61,7 @@ wait $BP; RC=$?; wait $SP
 RES=$(cat $B/resume.state 2>/dev/null); [ "$RES" = pending-or-no ] && RES=$( [ -s $B/resume_sweep/sweep.tsv ] && echo never-checked || echo no)
 O1=$(awk '/^oom_kill /{print $2}' $F); W_S=$(( $(date +%s) - T0 ))
 RL=$(grep -h status= $B/out/result.txt 2>/dev/null | head -1); [ -n "$RL" ] || RL="status=NO-RESULT (rc $RC)"
-echo "$NAME :: $RL wall_s=$W_S task0_oom=$O0->$O1 rc=$RC resume=$RES at=${COMMIT:0:10}" >> /tmp/bot/dyn/results.txt
+echo "$NAME :: $RL wall_s=$W_S task0_oom=$O0->$O1 rc=$RC resume=$RES at=${COMMIT:0:10} pin=$PIN38_TAG" >> /tmp/bot/dyn/results.txt
 mkdir -p $SHARED/local_parts/u8_v30/dyn_$NAME && cp $B/out/*.txt $B/out/*.tsv $SHARED/local_parts/u8_v30/dyn_$NAME/ 2>/dev/null
 echo "resume=$RES wall_s_this_start=$W_S" > $SHARED/local_parts/u8_v30/dyn_$NAME/local_resume.txt
 case "$RL" in *status=OK*|*CONTROL-FAILED*|*BUILD-FAILED*) rm -rf $ST;; esac

@@ -7,9 +7,16 @@ its verdict column stops the search too). Result sha256: edge38_cache_gensim.sha
 (result sha256 0bea68fff63a7e29648cee3a284ad56b25778de755c57a07c7ab61635a5ab685). For a Dynamatic body re-pinned to the
 switch commit, under DYN38_RESUME=1, as vdyn.sh / dynedge38_u8.sh apply edge38_cache.patch at 8acc13adfc today.
 Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused and control rows, DYN38_RESUME=1).
+v2 (helper dynrepin, 2026-12-22, with the re-pin of the Dynamatic bodies to the switch commit, research/tools/dyn38c/pin38.sh):
+ONE PIN PER CACHE. The route does not change with a re-pin (build38.sh and nextpnr are the same), so the resume wrappers'
+fasm / sdf md5 check would let a sweep saved under 8acc13adfc's vvp into a re-pinned search. Now OUT/sweep/sim.txt
+("gensim COMMIT", the commit edge38.sh runs in) is written on every DYN38_RESUME=1 start and saved with the rows; saved rows
+without it, or of another commit, are moved to OUT/sweep_other and the search runs from scratch (cache.txt says so);
+DYN38_SEED_ROWS needs a sim.txt beside it naming the same commit. Everything else is v1. Result sha256:
+edge38_cache_gensim.sha256 (v1's was 37b0b908...). Tests: research/data/speed/held/switch/repin/ (stamp.txt).
 --- a/research/tools/dyn38/edge38.sh
 +++ b/research/tools/dyn38/edge38.sh
-@@ -21,6 +21,15 @@
+@@ -21,6 +21,17 @@
  #   Negative controls: 0.5 x STA(b) must FAIL (run if the ladder stopped above it); judge38.py --flip J (J = calls / 2)
  #     on EDGE's META_SEED 0 run must FAIL exactly one call.
  # DYN38_RESUME=1 keeps OUT/sweep/ (a task restarted from the top re-runs only what is missing).
@@ -22,16 +29,29 @@ Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused 
 +#   sweep_sorted.tsv) is used only if this route's STA columns equal DYN38_SEED_STA ("nextpnr sdf slowmax meas gls").
 +#   OUT/cache.txt counts the rows replayed and run; EDGE's META_SEED-0 log is judged as found, or rerun (OUT/fliprun) if
 +#   it is missing or does not give its row, and the rerun must give the same row (else flip_BAD).
++#   One pin per cache (dynrepin, 2026-12-22): OUT/sweep/sim.txt ("gensim COMMIT", the checkout edge38.sh runs in: the pin
++#   commit in the Dynamatic bodies) travels with the saved rows; rows without it or of another commit are not used.
  # Writes OUT/{sta.txt, sweep/, edge.txt}; edge.txt's last line is one TSV row:
  #   kernel seed nextpnr_ps sta_nextpnr_sdf_ps sta_slowmax_ps sta_meas_dyncorner_ps sta_meas_gls_ps edge_ps first_fail_ps
  #   edge/sta_meas_gls calls nonmonotone_passes negctl flipctl runs sim_wall_s cycles_sum
-@@ -46,6 +55,19 @@
+@@ -46,6 +57,31 @@
  NEG=$(per 0.50)
  if [ "${DYN38_RESUME:-0}" != 1 ]; then rm -rf "$O/sweep"; fi
  mkdir -p "$O/sweep"; touch "$O/sweep/sweep.tsv"
 +C=$O/sweep/cache.tsv
 +if [ "${DYN38_RESUME:-0}" = 1 ]; then
++  # one pin per cache (research/tools/dyn38c/pin38.sh): OUT/sweep/sim.txt names the commit whose dyn38 + cells/gls + generator
++  # made the rows (saved and restored with sweep/ by the resume wrappers). Saved rows without it (8acc13adfc's vvp) or of
++  # another commit are set aside in OUT/sweep_other and the search runs from scratch; seed rows need a matching sim.txt.
++  SIM="gensim $(git -C "$R" rev-parse HEAD 2>/dev/null || echo no-commit)"; OTHER=""
++  if { [ -s "$O/sweep/sweep.tsv" ] || [ -s "$C" ]; } && [ "$(cat "$O/sweep/sim.txt" 2>/dev/null)" != "$SIM" ]; then
++    OTHER="$(cat "$O/sweep/sim.txt" 2>/dev/null || echo "no sim.txt: 8acc13adfc's vvp")"
++    rm -rf "$O/sweep_other"; mv "$O/sweep" "$O/sweep_other"; mkdir -p "$O/sweep"; touch "$O/sweep/sweep.tsv"
++  fi
++  echo "$SIM" > "$O/sweep/sim.txt"
 +  if [ -n "${DYN38_SEED_ROWS:-}" ]; then
++    [ "$(cat "$(dirname "$DYN38_SEED_ROWS")/sim.txt" 2>/dev/null)" = "$SIM" ] \
++      || { echo "DYN38_SEED_ROWS refused: no sim.txt beside it naming '$SIM' (rows of another simulator or pin)"; exit 1; }
 +    [ "$pn $sn $sm $ma $mb" = "${DYN38_SEED_STA:-}" ] \
 +      || { echo "DYN38_SEED_ROWS refused: this route's STA ($pn $sn $sm $ma $mb) is not the seed's (${DYN38_SEED_STA:-unset})"; exit 1; }
 +    cut -f1-13 "$DYN38_SEED_ROWS" >> "$C"
@@ -41,11 +61,12 @@ Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused 
 +    || { echo "resume cache refused: two rows of one (period, META_SEED) differ"; exit 1; }
 +  awk -F'\t' '!seen[$1 FS $2]++' "$C" > "$C.u" && mv "$C.u" "$C"
 +  echo "resume cache: $(wc -l < "$C") rows" > "$O/cache.txt"
++  [ -z "$OTHER" ] || echo "resume cache refused: the saved rows were made by '$OTHER', not '$SIM' (set aside in OUT/sweep_other; this search runs from scratch)" >> "$O/cache.txt"
 +fi
  untested() {   # periods (args) not yet run at META_SEED $1
    local ms=$1; shift
    for p in "$@"; do awk -v p="$p" -v m="$ms" '$1 == p && $2 == m {f = 1} END {exit !f}' "$O/sweep/sweep.tsv" || echo "$p"; done
-@@ -56,11 +78,19 @@
+@@ -56,11 +92,19 @@
  not_failed() {  # the periods given with no FAIL yet
    local p; for p in "$@"; do failed_any "$p" || echo "$p"; done
  }
@@ -69,7 +90,7 @@ Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused 
  edge_of() {   # sweep.tsv -> "edge first_fail nonmono list" (edge.sh's definition)
    python3 - "$O/sweep/sweep.tsv" <<'PY'
  import sys, collections
-@@ -116,9 +146,26 @@
+@@ -116,9 +160,26 @@
  sw 0 $(untested 0 "$NEG")
  neg=$(awk -v p="$NEG" '$1 == p && $2 == 0 {print $3}' "$O/sweep/sweep.tsv" | head -1)
  n=$(wc -l < "$B/vec.exp"); fj=$(( n / 2 ))

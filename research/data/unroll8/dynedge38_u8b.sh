@@ -3,8 +3,9 @@
 # dynedge38_u8b (research, 2026-12-19; = dynedge38_u8.sh with the u8b x8 export front_u8b, its manifest and k_dynu8b.txt) -- dynedge38_u8 (research, 2026-12-17): Dynamatic's GLS edge on the x8 input (research/data/unroll8/fixtures/K.mlir through
 # research/tools/dynsame/front_same.sh, staged at $SHARED/dyn38/front_u8/K, front_u8.txt / front_u8_manifest.sha256), for
 # the form-matched pair of the u8_v30 A/B (PROGRAM 2026-12-03 20:30: "the input is the same"). Body = dynedge38_p8's
-# (6fe013bccf: a worktree at 8acc13adfc, cells/gls and research/tools/dyn38 tree ids checked, so every Dynamatic column
-# shares one pipeline and one GLS version) with the x8 export, manifest and task list (k_dynu8.txt). Run locally by the
+# (6fe013bccf: a worktree at the pinned commit, cells/gls and research/tools/dyn38 tree ids checked, so every Dynamatic column
+# shares one pipeline and one GLS version; the pin is research/tools/dyn38c/pin38.sh's since 2026-12-22, was 8acc13adfc)
+# with the x8 export, manifest and task list (k_dynu8.txt). Run locally by the
 # research job (research/data/unroll8/README.md); PREDICTION there, written before any run.
 set -uo pipefail
 NAME=dynedge38_u8b
@@ -18,13 +19,20 @@ grep " \./$K/" research/data/unroll8/front_u8b_manifest.sha256 > "$RUNS/manifest
   || { echo "status=FLOW-FAILED kernel=$K seed=$S (staged export at \$SHARED/dyn38/front_u8b/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
 cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
   || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
-T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+# the tool pin (research/tools/dyn38c/pin38.sh, re-pinned 2026-12-22 from 8acc13adfc's vvp to the generator switch commit):
+# a worktree at the pin commit, its research/tools/dyn38, cells/gls and generator checked there, and nextpnr the image's
+. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$TASK (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
+PIN=$(pin38_commit) || { echo "status=FLOW-FAILED kernel=$K seed=$S (no commit of this checkout has pin38.sh's dyn38 / cells/gls / generator)" > "$OUT/result.txt"; exit 0; }
+T8=$RUNS/t8; git worktree add -q --detach "$T8" "$PIN" > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at the pin $PIN)" > "$OUT/result.txt"; exit 0; }
 cd "$T8" || exit 0
-[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
-  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+[ "$(git rev-parse HEAD)" = "$PIN" ] && pin38_ok HEAD \
+  || { echo "status=FLOW-FAILED task=$TASK (cells/gls, research/tools/dyn38 or the generator at ${PIN:0:10} is not pin38.sh's)" > "$OUT/result.txt"; exit 0; }
 cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
-  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
-echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
+  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at the pin ${PIN:0:10})" > "$OUT/result.txt"; exit 0; }
+NP=$(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)
+[ "$NP" = "$PIN38_NEXTPNR" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S (nextpnr $NP is not the Dynamatic image's $PIN38_NEXTPNR; TC=$TC)" > "$OUT/result.txt"; exit 0; }
+echo "pin ${PIN:0:10} (research/tools/dyn38c/pin38.sh: research/tools/dyn38 ${PIN38_DYN38:0:10}, cells/gls ${PIN38_GLS:0:10}, generator $PIN38_GEN, tag $PIN38_TAG)" >> "$OUT/task.txt"
+echo "nextpnr $NP" >> "$OUT/task.txt"
 export DYN38_J=${JOBS:-4}
 research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1
 W=$RUNS/dyn38/${K}_s$S
