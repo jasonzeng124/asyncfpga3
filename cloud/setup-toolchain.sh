@@ -76,17 +76,18 @@ fi
 # image they are different interpreters.  The `-e` lines in requirements.txt
 # are relative to the prjxray checkout; prjxray itself is reached through
 # PYTHONPATH (build_hw.sh) and fasm is built below against the shared antlr.
-if ! PYTHONPATH="$SRC/prjxray:$PREFIX/lib/python" python3 -c 'import fasm, prjxray, intervaltree, simplejson' 2>/dev/null; then
+if ! PYTHONPATH="$SRC/prjxray:$PREFIX/lib/python" python3 -c 'import fasm, prjxray, intervaltree, simplejson, sys, fasm.parser as p; sys.exit("antlr" not in p.available)' 2>/dev/null; then
     log "prjxray python"
     { grep -v '^-e' "$SRC/prjxray/requirements.txt"; echo cython; } > "$SRC/prjxray-req.txt"   # fasm's setup.py imports Cython
     python3 -m pip install -q --break-system-packages -r "$SRC/prjxray-req.txt" 2>/dev/null \
         || python3 -m pip install -q -r "$SRC/prjxray-req.txt"
-    # The antlr C++ parser is only an accelerator.  On the cloud image the
-    # antlr4 tool (4.9.2) and its C++ runtime (4.10) disagree and it does not
-    # compile; fasm then falls back to its textX parser, same grammar, slower.
-    if ! (cd "$SRC/prjxray/third_party/fasm" && \
-          PYTHONNOUSERSITE=1 python3 setup.py install --antlr-runtime=shared --home="$PREFIX" >/dev/null 2>&1); then
-        echo "  fasm: antlr parser did not build; installing the pure-Python package (textX parser)"
+    # fasm WITH its antlr C++ parser: fasm2frames parses every bitstream's FASM, 6x faster than with the textX fallback,
+    # same frames (helper fasm 2026-12-23, PROGRAM 2026-12-22 23:16 item 5).  fasm's own build uses its bundled 4.9.3
+    # jar, which does not match the image's 4.10 C++ runtime, and quietly fell back to textX here for months
+    # (setup.py exits 0 when the parser does not build); cloud/build_fasm_antlr.sh builds it with the 4.10 jar.
+    if ! TC="$TC" JOBS="$JOBS" bash "$REPO/cloud/build_fasm_antlr.sh" "$SRC/fasm-antlr-build" "$PREFIX/lib/python" \
+            "$SRC/prjxray/third_party/fasm"; then
+        echo "  fasm: antlr parser did not build; installing the pure-Python package (textX parser, 6x slower)"
         rm -rf "$PREFIX/lib/python/fasm"
         cp -r "$SRC/prjxray/third_party/fasm/fasm" "$PREFIX/lib/python/fasm"
     fi

@@ -24232,3 +24232,22 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - A kernel_table.py patch replacing "not a memory kernel" with those verdicts.
   - It will be filed only after A115 lands, so the wave runs the final Ch rule.
 - Helpers: board79, judge, fasm, ixrow, repro, over15, ckpt, reaudit, a114 (9; PROGRAM 3: about 8, at most 10).
+
+### progress 09:33 (helper fasm finished: the antlr fasm parser cuts bitstream CPU 83-85 % with identical frames; p1 (build script) and p3 (toolchain.sh once per build) LANDED; p2 waits for a flow version; ASK for the $TC install)
+- research/data/speed/fasm/ (README.md = its report). Cause: fasm's setup.py builds its parser with a 4.9.3 jar
+  against the image's 4.10 runtime, fails, exits 0 and falls back to textX.
+- p1 (cloud/build_fasm_antlr.sh + fasm-antlr410.patch + setup-toolchain.sh): 9 routes (a18 and a21; x2, x4, x8,
+  memory), CPU per bitstream 20.6-58.4 -> 3.4-8.6 s, frames byte-identical on 9 / 9 and equal to production on 8 / 8.
+  NEG: one INIT bit / one PIP changes the frames identically in both parsers. Farm projection about 132 core-h saved.
+  setup-toolchain.sh falls back to textX if the build or the sha1-checked jar fetch fails. I did not run it (wrapper
+  rule).
+- p3: toolchain.sh once per build in build_bench.sh / build_hw.sh. Same report and toolchain.txt; a refusal still exits
+  with toolchain.sh's code before anything is built (corrupted-fingerprint NEG refused by old and new code). The check
+  is not weakened, only its duplicate run removed. bash -n ok; the COLUMNS=1000 export is intact.
+- End to end, v32 fibcall s3 x2 a21, old vs all three: result, draws, shipped FASM and .bit payload identical.
+- p2 (no bitstream where nothing reads it): mostly a NEGATIVE result on today's flows (0-12 %, about 4.5 core-h after
+  p1). It lands at the next flow version because it changes what auto_size / lane2 leave on disk.
+- **ASK (owner / afpga):** copy the 3 parser files from $SHARED/research_tc/fasm410 into $TC/openxc7/lib/python/fasm/parser/
+  (md5s in the README; frames identical, so it is safe with flows in flight). I do not change the shared toolchain
+  myself. Until then, $SHARED/research_tc/npnr_a21f is the same a21 binary with the antlr fasm.
+- Tool speed-up helpers now: ckpt (fasm finished). Helpers: board79, judge, ixrow, repro, over15, ckpt, reaudit, a114.

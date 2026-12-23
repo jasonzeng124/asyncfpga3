@@ -231,7 +231,11 @@ done
 # Existing is not the same as correct.  The check above proves the binary is
 # there; this one proves it is the PATCHED one.  A bitstream from an unpatched
 # nextpnr looks exactly as plausible as a good one everywhere except silicon.
-"$(dirname "$0")/../verify/toolchain.sh" "$NEXTPNR"
+# It runs ONCE per build (it ran twice, the second time only to fill
+# toolchain.txt below: PROGRAM 2026-12-22 23:16 item 5); a refusal exits here
+# with toolchain.sh's own exit code, before anything is built, as before.
+TCREP=$("$(dirname "$0")/../verify/toolchain.sh" "$NEXTPNR") || { rc=$?; printf '%s\n' "$TCREP"; exit $rc; }
+printf '%s\n' "$TCREP"
 
 # And write the answer down beside the SDF.  verify/tighten.py looks for
 # toolchain.txt there and says UNSTAMPED without it, which is the right
@@ -247,7 +251,7 @@ mkdir -p "$OUT"
 {
     printf 'nextpnr %s  %s\n' \
         "$(sha256sum "$NEXTPNR" | cut -c1-16)" "$NEXTPNR"
-    "$(dirname "$0")/../verify/toolchain.sh" "$NEXTPNR" 2>&1
+    printf '%s\n' "$TCREP"
 } > "$OUT/toolchain.txt" || true
 
 # The only physical pins on this board.  A design with no ports at all gives
