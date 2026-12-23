@@ -24964,7 +24964,7 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - one seed; divider routes rebuilt with R1's bdc, not the shipped sdfs.
   research/data/signoff/R1/rulefast/. R1's order is now 1-3, rulefast, then ixrow v2 (told to stack there and to
   report Ix per route on the rj NOT-CLEAN corpus). R1 is waiting on ixrow only.
-- **New helpers (14:1xZ launch; 8 running now with ixrow, selab, sofast, sosize v3):**
+- **New helpers (launched just after the 14:14Z R1 record; 8 running now with ixrow, selab, sofast, sosize v3):**
   - benchclk (CPU 54): does the GLS bench's clocked logic meet its clock at SLOW_MAX? Can a bench timing failure flip a
     verdict? Fix with a test (twoloops s1 x8's 64-cycle drop).
   - pipe (CPU 55): PROGRAM 5 item 11, pipelining across calls. Census + interface design + prediction by 17:30Z, then a
@@ -24980,3 +24980,22 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - A2: the rj re-judge claim (sample re-judges, mapping, NO-CHECK never CLEAN, stale-xray entries);
   - A3: ctl_widen's fallback;
   - A4: the Dynamatic f20/f22/alt/ompb waves against PROGRAM 4.2, before results.
+
+### 14:30Z board item 79 part 1 PASS 65/65; item 79b FILED (13 memory-heavy routes, ~11 h); 79c drafted; dynbuf_alta 4/4 OK
+- claude/board 7101290ca3 / d77866d776 (owner 09:25 local = 14:25Z): item 79 part 1, flow v32 seeds 2-4 from the farm's
+  judged bits. **PASS 65 / 65**, 7187 / 7187 calls at nruns 64 (459968 transactions), no wrong value, no disagreeing
+  runs, no hang. Rebuild sample collatz_s4 REPRODUCED (sdf b628dd1b, fasm 3ceb03f8, BITCFG 180c2c68) with x34. Ring
+  0.9248 -> 0.9247. My prediction (65 / 65, 7187 calls): right.
+  - First silicon for flow v32's p8, x8 and store-only / if-converted x2 routes.
+  - Not shown: part 2's 25 memory-heavy routes, any corner, and per-call time against the GLS (boardcmp is reading it).
+- Part 2's access time: sum of time.txt 7373 s; the board README's ~5.6 ms per access (assumes 15 s programming per
+  route) puts 14.3 M accesses at ~22 h, over the 12 h the item allows. Split by kernel, using calls x words per call
+  (vec/*.why) scaled to board79's 14.3 M:
+  - **79b, FILED:** nested_loop, iir, loop_path, image_resize, vector_rescale (13 routes, 7.2 M accesses, ~11.2 h), with
+    rebuild sample iir_s3 (verified by board79: BITCFG 2f190ce9). Self-reporting pass line "13 of 13 kernels PASS"
+    plus "REPRODUCED iir_s3". research/data/suite/board/v32s234/PART2B.txt.
+  - **79c, DRAFT:** single_loop, fir, share_test_1, sumi3_mem, video_filter (12 routes, ~11.1 h; PART2C.txt). Its
+    rebuild sample is not yet verified: fir_s3 has the same BUILD as iir_s3 (66ac848bb2). A local BUILD rebuild with an
+    empty rcache when a CPU frees (17:00Z) decides.
+- dynbuf_alta (4 x8 alt rows, countloop / horner u8): 4 / 4 OK, ctl_neg / ctl_flip ok on all 4; hold FAIL on 3 of 4
+  (dyn_sta's hold column on Dynamatic's clocked route, as audit A4 asks about). 136-415 s each (limit 60 min).

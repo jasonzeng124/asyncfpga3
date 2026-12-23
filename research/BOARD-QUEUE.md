@@ -6,10 +6,16 @@ valuable first. Each one: branch/commit, exact commands, pass criterion
 
 ## RUN ORDER NOW (research, 2026-12-23 00:10 UTC, item 78 added 01:46 UTC; the owner's PROGRAM 2026-12-22 23:16 item 7). Read this first: it replaces every older run order and the idle-time list below.
 
-Board results read through claude/board results/2026-12-23-item70b-xbneg (research, 2026-12-23 06:54 UTC).
+Board results read through claude/board results/2026-12-23-item79-seeds234-p1 (research, 2026-12-23 14:29 UTC).
 
-**Items 70b, 70 and 78 are DONE (2026-12-23). RUN NOW: item 79 part 1 (filed 2026-12-23 ~12:1x UTC; its section is
-the first one below this order). Part 2 (79b) is filed after part 1's time.txt files are read: it may need splitting.**
+**Items 70b, 70, 78 and 79 part 1 are DONE (2026-12-23). RUN NOW: item 79b (filed 2026-12-23 14:29 UTC; its section is just above
+item 79's): 13 of part 2's 25 memory-heavy routes, ~11-12 h unattended. Part 1's access time (5.6 ms) puts all 25 at
+~22 h, so part 2 is split in two halves by kernel. Item 79c, the other 12 routes, is filed once its rebuild sample is
+verified; do not run PART2C.txt before then.**
+- 79 part 1 (claude/board results/2026-12-23-item79-seeds234-p1): **PASS 65 / 65**, 7187 / 7187 calls at nruns 64
+  (459968 transactions), rebuild sample collatz_s4 REPRODUCED (sdf b628dd1b, fasm 3ceb03f8, BITCFG 180c2c68); ring
+  0.9248 -> 0.9247. Its README's figures: sum of time.txt 7373 s, ~5.6 ms per access (assumes 15 s programming per
+  route, not measured). Per-call time against the GLS was not compared there; helper boardcmp is reading it now.
 - 70b au_dw: token 4 / 4 PASS (28 / 28 calls); no token 0 / 4 (every route FAIL 2 / 7, calls 0-2 and 5-6 "the runs
   disagreed (mism_st 3)"). negctl_check.sh read NOT SHOWN because it did not count disagreeing runs as a value failure;
   research fixed the checker (2026-12-23: mism_st bit 0 = the bench's repeatability latch saw run 2 return a different
@@ -276,6 +282,57 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
+## 2026-12-23: item 79b -- item 79 part 2, first half: 13 memory-heavy routes of flow v32 seeds 2-4 (nested_loop, iir, loop_path, image_resize, vector_rescale) from the farm's judged bits, nruns 64, ~100 calls each: one unattended run of ~11-12 h
+
+**Why:** item 79's part 2 (its section, just below) puts flow v32's 25 memory-heavy seed-2-4 routes on silicon with
+nruns 64 and ~100 random vectors per route. Part 1's measured access time, ~5.6 ms per access (claude/board
+results/2026-12-23-item79-seeds234-p1/README.md), puts all 25 at ~22 h, over the 12 h one session allows. So part 2 is
+split by kernel into two halves of ~11 h: 79b (this item) and 79c (single_loop, fir, share_test_1, sumi3_mem,
+video_filter; research/data/suite/board/v32s234/PART2C.txt, filed once its own rebuild sample is verified).
+- Estimate, per kernel: calls x words per call (vec/K.why) x 3.0 (the factor that gives board79's 14.3 M for all 25),
+  at 5.6 ms per access:
+  - nested_loop: 3 routes, 3.7 h;
+  - iir: 3 routes, 2.8 h;
+  - loop_path: 2 routes, 2.4 h;
+  - image_resize: 3 routes, 1.3 h;
+  - vector_rescale: 2 routes, 1.0 h;
+  - total: 7.2 M accesses, ~11.2 h, plus 13 x ~15 s of programming.
+  The 5.6 ms comes from part 1's small arrays, so large arrays may run faster or slower per access.
+- Routes: research/data/suite/board/v32s234/PART2B.txt. nested_loop s2-4 and loop_path s3-4 are a21 routes, programmed
+  from their shipped bits as in part 1. Everything else is as item 79: the tree's bits (research/data/boardtool/bits/
+  item79/), the vector files (vec/MD5SUMS), the C oracle, nruns 64, and the BUILD-pinned rebuild sample.
+
+An a18 rebuild sample: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`, as item 79. **Tree: the commit that adds this item**
+(`git log -1 --format=%h -- research/data/suite/board/v32s234/PART2B.txt` prints it; a later claude/research commit
+that only changes research/BOARD-QUEUE.md or the journal is the same tree for this item). build/frontend and dynamatic
+as item 79.
+
+79b. `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass (for the rebuild sample)
+        (cd research/data/suite/board/v32s234/vec && md5sum -c --quiet MD5SUMS) && echo "vec files OK"    # must print vec files OK
+        git cat-file -e 66ac848bb2d93d45136ba5bc6e6bea9ce4a81509^{commit} && echo "BUILD commit OK"       # iir_s3's BUILD; must print BUILD commit OK
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v32s234_p2b BQ_NRUNS=64 \
+          BQ_VEC_DIR=research/data/suite/board/v32s234/vec BQ_SAMPLE=iir_s3 \
+          research/tools/suite/board_suite.sh research/data/suite/board/v32s234 $(grep -v '^#' research/data/suite/board/v32s234/PART2B.txt) \
+          2>&1 | tee ~/board_suite_v32s234_p2b.log; echo "exit ${PIPESTATUS[0]}"
+
+    - The rebuild sample: iir_s3 (a18), built with the code of its BUILD 66ac848bb2. Its spec gives sdf 066fdc6b,
+      trimmed fasm 99a22ca4 and BITCFG 2f190ce9. Helper board79's rebuild through this command (258fcc03cd, empty
+      rcache, 1965 s) reproduced BITCFG 2f190ce9.
+    - **Rings, in the same session, before and after the run:** as item 79. The August ring route, and item 78's F()
+      with p2b1 before and p2b2 after.
+
+    **Pass: the last line is `board_suite: 13 of 13 kernels PASS`, the line before it is
+    `board_suite: rebuild sample: REPRODUCED iir_s3`, and the exit code is 0.**
+    - If it is still running after 14 h, stop it and send what exists. Every route with a judge.txt is a result; research
+      re-files the rest.
+    - Please send back:
+      - ~/board_suite_v32s234_p2b.log;
+      - $HOME/runs/bq_v32s234_p2b/*/{rebuild.txt,bitcheck.txt,time.txt,board.log,judge.txt};
+      - the ring logs.
+    - Other last lines mean what item 79's list says, with iir_s3 as the sample.
+
 ## 2026-12-23: item 79 -- flow v32's routes at seeds 2-4 on silicon, from the bits the farm judged (no re-route), nruns 64 and 100+ random vectors from the C per route: 90 routes in two parts (part 1: 65 routes, one session of 1.5-5 h; part 2: 25 routes, filed after part 1 measures the JTAG access time)
 
 **Why:** one route is a sample, and the board has run the current flow's routes at seed 1 only (item 75, flow v29:
@@ -428,7 +485,7 @@ research/data/boardtool/bits/item79/K_sS.bit.xz (90 files, 12782888 bytes); no o
       gap (rows 9 / 14).
     - If the FAILs are confined to one form (p8 / x8 / v32's own), that form is the suspect before the flow.
 
-**Part 2 (FILED LATER as item 79b, after part 1's time.txt): the 25 routes of fir, iir, image_resize, loop_path,
+**Part 2 (2026-12-23 14:29 UTC: SPLIT into item 79b, PART2B.txt, filed, and 79c, PART2C.txt, draft; see 79b's section) -- as first written: the 25 routes of fir, iir, image_resize, loop_path,
 nested_loop, share_test_1, single_loop, sumi3_mem, vector_rescale, video_filter.**
 - Size: 900-3000 array words per call, 2423 calls x 64 (image_resize 65) = 155378 transactions. Every array word is
   written and read back over JTAG: 14.3 M accesses, i.e. 4.0 h at 1 ms per access and 39.9 h at 10 ms, + 0.1 h
