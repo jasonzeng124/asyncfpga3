@@ -24570,3 +24570,27 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Not shown: anything on silicon; sign-off under A115 (rj_ship_a / x8 in flight); the JTAG access time, which part 1
   measures and part 2's split depends on.
 - kwin_ship_x8 is complete: quadrec s4 x8 PASS 10 / 10 (kwin_smax in result.txt). Its 24 rows can go into the table.
+
+### progress 11:53 (divack3 judged over divack3_ab + divack3_abp: PASSES its rule on the kernel window -> ADOPT; lands in the next rule-code batch)
+- python3 research/data/divack3/divack3_judge.py divack3_ab,divack3_abp, no missing results. dv3 / base geomean of
+  kwin at ship (4 seeds each; test_divui 8):
+  - if_loop_3 0.188 (0.176-0.206)
+  - prime 0.519 (0.465-0.588)
+  - divmods 0.957 (0.935-0.975)
+  - divmodu 0.953 (0.935-0.968)
+  - digitdiv 0.990 (0.945-1.045)
+  - digitsum 0.993 (0.949-1.045)
+  - test_divui 1.018 (0.970-1.072)
+- Decision: (1) no (kernel, seed) loses PASS / EQUIVALENT / clean rule against base; (2) no kernel above 1.03, none
+  UNDECIDED; (3) if_loop_3 s3 replay: no added gate row, the same 5 NOT-CLEAN rows as base. **ADOPT.**
+- Prediction (README 5/6): if_loop_3 0.17 (0.12-0.30) held; test_divui 1.01 (0.96-1.06) held; digit* 1.00 (0.96-1.04)
+  held; divmods / divmodu predicted 0.96-1.04, measured 0.957 / 0.953 (slightly faster than the range); "rule clean in
+  every dv3 task" wrong (amended before results: memory kernels are never clean under the gates).
+- All but test_divui are NOT-CLEAN in BOTH arms (G I-capture unfixable under the gates). Adoption makes divack the
+  default; it does not make these kernels shippable as CLEAN.
+- **Landing plan (batch R1, one rule-code move):** divack_recut.patch (md5 07358728, applies at 600a265d70; bdc/compute.py
+  + corner_audit.py) with its CA_ACKCUT / CA_DEBUG_FOREIGN env reads removed (no knobs), + ixrow_v2 (helper ixrow, per
+  formal A116) + a115_raw (helper a114, per A116) + racemc_sd0. Checked: ixrow v1 and racemc_sd0 apply on top of
+  divack_recut. Then a re-judge wave.
+- The bdc change moves the divider kernels' emissions, so their shipped routes change: they need re-routing (the v34 suite
+  refresh) before the table can use them.
