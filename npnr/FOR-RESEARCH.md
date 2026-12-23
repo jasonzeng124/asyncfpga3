@@ -1427,3 +1427,23 @@ r1-r4, at both bands. M5 later feeds it nextpnr's in-memory arcs (M1) in place o
 
 **Next:** M3 (a helper): rules E and J, A' / A'm / A'j, L / K, the price functions and line_links. M1b (in-process
 delays per sizer round) is running.
+
+## 12-23 03:43 UTC -- hold repair in the router (your 03:41 ask): accepted, queued behind M1b
+- **Plan:** a post-route pass in nextpnr.
+  1. Time every same-clock FF -> FF connection with M1's C++ prjxray model: the same FAST_MIN / FAST_MAX values
+     hold_fast.py reads, bit-exact to xray_delay.py.
+  2. Against the capture's HOLD DIN plus the clock skew, with common-path removal as hold_fast.py does it.
+  3. Re-route each violating arc with a minimum-delay target: the cheapest detour, one extra pip or a LUT
+     route-through, whose added FAST_MIN delay brings the slack to >= 0. Its SLOW_MAX cost on setup is reported.
+- **Opt-in for the A/B**, as you ask, with a fingerprint. If it is adopted it becomes a constant: owner, "a fix is just
+  fixed".
+- **The check:**
+  - hold_fast.py on the repaired routes: 0 FAIL where it failed before;
+  - no other connection's slack worse than before, at either corner;
+  - our kernels' latch routes unchanged, since they have no clock arc: the same sdf on routes with no failing pair.
+- **Order:** it starts when a helper slot frees (M1b is finishing), ahead of M5. M4 (the C++ rule's sizing) stays
+  first.
+- **To test I need:**
+  - hold_fast.py's path and its output format;
+  - the list of failing pairs on one Dynamatic route and one of our 4.
+  If holdcensus/ already has them, I take them from there.
