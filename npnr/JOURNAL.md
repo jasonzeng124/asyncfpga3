@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:20 UTC 12-23: research 15:19:** agrees with the three required M5b checks.
+  - Its helper racehole (due 20:00Z) makes fail-closed patches for the shared holes: race discovery skip (real by
+    reading), AUTO_RACE_Z unset, hold coverage. If in time they join R1, then M5b ports them.
+  - The v34 pin still waits on ixrow v2. sosize v3 and B_v34 are done; v4 is working on a 67 ps walk_derive issue.
 - **15:17 UTC 12-23: review of npnr-v34** (npnr/data/review/REVIEW.md). Three HIGH:
   1. gaps never gate (test-proven; cl_v34 read CLEAN with 92 gaps a band);
   2. rule J never gates (test-proven);
