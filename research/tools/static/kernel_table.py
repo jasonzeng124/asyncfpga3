@@ -160,13 +160,18 @@ for spec in a.ours:
             r["src"] = lab
             ours[key] = r
 waiting = collections.defaultdict(list)   # (kernel, seed, form) -> labels
+nottasked = {}   # (kernel, seed, form) -> why, from a routes file's '-' lines ("not-tasked:<why>"; a later file replaces)
 for spec in a.planned:
     lab, p = spec.split("=", 1)
     for l in open(p):
         f = l.rstrip("\n").split("\t")
-        if l.startswith("#") or len(f) < 5 or f[1] not in ("h", "v") or f[0] == "-":
+        if l.startswith("#") or len(f) < 5 or f[1] not in ("h", "v"):
             continue
         key = (f[2], f[3], f[4])
+        if f[0] == "-":
+            if len(f) > 8 and f[8].startswith("not-tasked:"):
+                nottasked[key] = f[8][len("not-tasked:"):]
+            continue
         if ours.get(key, {}).get("status") != "OK":
             waiting[key].append(lab)
 
@@ -392,7 +397,9 @@ for K in H37 + [k for k in VAL if k not in H37]:
             for sk in sorted(full - set(v)):
                 s_, k_ = (sk.split("/") + [K])[:2]
                 w = "+".join(sorted(set(waiting.get((k_, s_, f_.split("/")[0]), [])))) if side == "ours" else ""
-                o.append("%s s%s %s%s" % (k_, s_, f_, (" (waiting %s)" % w) if w else " (no request)"))
+                nt = nottasked.get((k_, s_, f_.split("/")[0])) if side == "ours" else None
+                o.append("%s s%s %s%s" % (k_, s_, f_, (" (waiting %s)" % w) if w else
+                                          (" (not tasked: %s)" % nt[:150]) if nt else " (no request)"))
         return o
     row["cmp_ours"] = lacks(om, fo, "ours") if not (po and po[0] is not None and not po[3]) else []
     row["cmp_dyn"] = lacks(dm, fd, "dyn") if not (pd and pd[0] is not None and not pd[3]) else []
@@ -555,7 +562,7 @@ for stn in ("WAITING", "NO-REQUEST", "REFUSED", "NOT-CLEAN", "PROVISIONAL"):
     if rs:
         L.append("- %s (%d): %s" % (stn, len(rs), "; ".join("%s (%s)" % (r["kernel"], (r["why"] or "; ".join(r["notes"]))[:260]) for r in rs)))
 L.append("")
-L += ["## Complements: the routes that would make a partial form complete (each side; '(no request)' = nobody has drafted it)", ""]
+L += ["## Complements: the routes that would make a partial form complete (each side; '(no request)' = nobody has drafted it; '(not tasked: ...)' = a request's routes file says why it is not timed)", ""]
 for r in out:
     for side, key in (("ours", "cmp_ours"), ("Dynamatic", "cmp_dyn")):
         if r.get(key):

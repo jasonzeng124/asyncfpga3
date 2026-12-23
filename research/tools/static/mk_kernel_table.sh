@@ -4,7 +4,7 @@
 # are on origin/claude/cluster when it runs. Fetches origin claude/cluster first. Writes OUTDIR (default
 # research/data/static/kernel_table):
 # Dynamatic's periods: research/data/static/dyn_cols_{a21,v32,cmp}.tsv (collect_cols.py; cmp once dynsta_cmp is collected).
-#   ours_kw_ship.tsv / ours_x8.tsv / ours_cmp.tsv   table_kw.py on each kwin request that has results (kwin_ship with the
+#   ours_kw_ship.tsv / ours_x8.tsv / ours_cmp.tsv / ours_cpl.tsv   table_kw.py on each kwin request that has results (kwin_ship with the
 #                                                  kwin_ship_r30 reruns; kwin_ship_x8; kwin_ship_cmp, once filed)
 #   ours_area.tsv                                  collect_ours_area.py (our area, where a kwin task wrote area.tsv)
 #   dyn_route_info.tsv                             collect_dyn_routes.py on the a21 / v32 / cmp Dynamatic re-time requests
@@ -26,7 +26,7 @@ CL=$(git rev-parse --short=10 origin/claude/cluster)
 has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/null; }
 { echo "# inputs to kernel_table.md, $(date -u +%FT%TZ), origin/claude/cluster $CL, research $(git rev-parse --short=10 HEAD)"
   echo "rule code (research/tools/static/rule_code.sh): $("$TS/rule_code.sh" "$R")"
-  for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_cmp dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp rj_ship_a rj_ship_x8; do
+  for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_x8r kwin_ship_cmp kwin_ship_cpl dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp rj_ship_a rj_ship_x8; do
     if has "$q"; then echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}')"
     else echo "$q	no results on origin/claude/cluster"; fi
   done; } > "$O/inputs.txt"
@@ -42,9 +42,13 @@ if has kwin_ship; then
     PLAN+=(--planned "kwin_ship_r30=$O/routes_r30.tsv")
   fi
 fi
-for q in x8 cmp; do
+for q in x8 cmp cpl; do
+  # a rerun of request kwin_ship_Q (kwin_ship_Qr, e.g. kwin_ship_x8r): its ROWS are routes_Q.tsv lines; its result replaces
+  # the first request's for that route (as kwin_ship_r30 for kwin_ship)
+  QR=$(cat "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+  RR=(); [ -n "$QR" ] && has "kwin_ship_${q}r" && RR=(--rerun "kwin_ship_${q}r:$QR")
   if has "kwin_ship_$q"; then
-    python3 "$K/table_kw.py" "$K/routes_$q.tsv" "kwin_ship_$q" --out-tsv "$O/ours_$q.tsv" --md "$O/ours_$q.md" > /dev/null
+    python3 "$K/table_kw.py" "$K/routes_$q.tsv" "kwin_ship_$q" "${RR[@]}" --out-tsv "$O/ours_$q.tsv" --md "$O/ours_$q.md" > /dev/null
     OURS+=(--ours "kwin_ship_$q=$O/ours_$q.tsv")
   fi
   [ -s "$K/routes_$q.tsv" ] && PLAN+=(--planned "kwin_ship_$q=$K/routes_$q.tsv")
@@ -52,7 +56,10 @@ done
 # our area: area.tsv of kwin tasks run with kw_body.sh's area.py line (none before kwin_ship_cmp)
 { AR=(); has kwin_ship && AR=(kwin_ship); [ -n "$R30" ] && has kwin_ship_r30 && AR+=("kwin_ship_r30:$R30")
   [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
-  for q in x8 cmp; do has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "kwin_ship_$q" | tail -n +2; done
+  for q in x8 cmp cpl; do
+    QR=$(cat "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+    AQ=("kwin_ship_$q"); [ -n "$QR" ] && has "kwin_ship_${q}r" && AQ+=("kwin_ship_${q}r:$QR")
+    has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "${AQ[@]}" | tail -n +2; done
 } > "$O/ours_area.tsv"
 # the static re-judge of our shipped routes (rj_task.sh): CLEAN needs every seed of the pick CLEAN under THIS rule code
 RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')

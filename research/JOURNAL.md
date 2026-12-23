@@ -24648,3 +24648,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - **Not shown:** nothing on silicon; whether the patch changes any PASS route's SLOW_MAX verdict (only routes that
   would fire are affected; a PASS -> FAIL flip would be a real failure the model used to hide); interior-flop setup/hold
   is still not modelled. Record: research/data/gls_halfread/. Reports saved: $SHARED/helpers/{tlfail,rulefast,complete}/REPORT.md.
+
+### 12:21Z helper complete finished: complete.patch LANDED, its two drafts NOT filed yet
+- Landed: research/data/kwin/cpl/ (specs, shipref references, README = complete.md), routes_cpl.tsv, mkreq_cpl.py,
+  mkreq_x8r.py, drafts in research/data/kwin/requests_NOT_FILED/ (kwin_ship_cpl 7 tasks, kwin_ship_x8r 6 tasks),
+  kw_body.sh KW_KEEP=1 fix (kwin_ship_cmp wrote 0/9 area.tsv: kw_task.sh deleted the routed JSON before AREA),
+  edn_fir s2 u4 spec pinned (BUILD 00e44cfee0, MLIR fixture), kernel_table.py "(not tasked: why)" in Complements,
+  mk_kernel_table.sh reads x8r/cpl. My checks: git apply at ed1103290f, bash -n, py_compile; shipref logs scrubbed.
+- Measured locally (npnr_a18 8eb763d9512916cd, one run each): lfsrfind s1 x4 OK, kwin_smax 11089085 ps (x4 ratio 1.191 vs
+  x2 1.429; predicted ~1.19); xorshift s1 x8 OK at 8333032 ps (predicted ~8240); edn_fir s2 u4 OK 1009584 ns (rebuilds
+  only at its pinned BUILD; NOT-CLEAN in the table, memory kernel without a re-judge).
+- **Negative result to re-check:** iterative_sqrt s2 x4 meas PASS 12/12 but SLOW_MAX HANG in batch 0 (twice). This was
+  run BEFORE the gsplit half-read fix and is the same harness path; helper complete's "impossible" list (twoloops x8,
+  fold64 x4, xorshift x4) rests on SLOW_MAX failures that carry the gsplit artifact signature. Not filing the drafts
+  until the gsplit re-run says which failures survive.
