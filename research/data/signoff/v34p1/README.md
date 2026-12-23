@@ -17,3 +17,25 @@ Parts are collected here and land as ONE rule-code move, before v34's refresh is
 - cells/verify is in RULE_PATHS and in the memo keys: rule-code move.
 
 ## 2. racehole's fail-closed patches (due 20:00Z): race_find silent skip, AUTO_RACE_Z unset, hold coverage
+
+## 3. strict_fall/strict_fall_subset.patch (audit T273 B1-4's fix, adopted by main 12-23 18:03Z)
+- The finding: audit 7d38f7bdc9, B1-4 "REFUTED as coded". ixrow v2's waiting-chain check (corner_audit.py, landed in v34
+  part 4) accepts a FALL leg whose every step waits by its truth table even when a node on it never ROSE in this
+  handshake. Then the chain is not a chain of events, and A116's premise (d) is unchecked.
+  - The audit's synthetic NEGs: ORFALL (a decoy through a C-element whose sibling never rises, into an OR input) and
+    STEERFALL (the inactive half of a bd_steer). v2 gives margin +1420 on both where the real margin is -1680: fail-open.
+  - B1-6: if_loop_3 s1's 2 CLEAN rows (rj97 trueResult_26 / falseResult_27) are the only corpus rows resting on such a
+    fall leg (umux3.uor's OR fall). Unverified on the route.
+- The fix (audit's, 27 lines; md5 a0d6626b195f4dcd191b3bdcc3086bc5): a fall leg passes only if every LUT output on its
+  chain lies on the rise chain this up's rise leg passed with. Otherwise the fall leg falls back to the walk through every
+  node (fail closed). If no rise chain was accepted, every fall chain with a LUT output falls back.
+- My check at 9f82a687d8 (worktree, taskset 32):
+  - own_neg_test_audit_b1.py: HEAD FAIL (ORFALL and STEERFALL MISS, rc 1) -> patched PASS (0 MISS, rc 0)
+    (neg_head.txt / neg_pat.txt);
+  - research's tests/ix_onedge_test.py: PASS on both trees (ix_head.txt / ix_pat.txt).
+- The audit's own check: no Ix row changes on rj179, rj155 or rj136 at either band. Expected effect: if_loop_3's 2 rows
+  fall back. Every shipped route is NOT-CLEAN under 8775aff33888 anyway, so no table row changes before the refresh.
+- Not done yet: land34's run_unit.sh (45 tests) on the combined v34.1 stack. It runs once, when all parts are in.
+- research/tools/corner_audit.py is in RULE_PATHS and in the AUTO_CKPT memo keys: part of the same rule-code move.
+
+## 4. benchclk3 (helper, due 21:00Z): audit T273 B3-4 (12-ns hard-codes on SLOW_MAX paths) and B3-10 (bench_sta's async-pin blind spot)

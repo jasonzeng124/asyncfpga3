@@ -25966,3 +25966,34 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - If selab_ab8 passes, BDC_SEL_INIT becomes the default, and that changes emission. v34's refresh re-routes everything, so
   the default should be in place before the refresh is filed, or wait for the next one. v34flow is told to plan for
   either. The v34 rule set is not involved: emission only. A sel arm is still judged by the flow's rule.
+
+### 18:03Z val_dyn_pr5's start-test OK (edge 6745 as predicted; rows = m1's, = vvp's verdicts); dynbuf_edn22 done; audit B1 final -> strict fall fix joins v34.1
+- **Start-test of val_dyn_pr5's body** (st5, at 1aa177f1d4, J=4, uninterrupted, wall 1425 s):
+  - status=OK, edge 6745, first fail 6720, ratio 0.622, 70 runs, negctl FAIL, flip ok. This was the prediction.
+  - Same route id as the old pin's state (fasm 523301d3, sdf 28487198).
+  - All 69 of m1's rows are equal in columns 3-12, plus 5970 m0 from J=4's batching.
+  - All 61 vvp rows are present with the same verdict.
+  - Record: research/data/validation/prime_s2_xpin/ (README, st5/, both joins). vdynr removed the local state dir on OK.
+- **dynbuf_edn22 done** (20 edn_fir fpl22 rows, farm at b8bd113d8f, npnr_a21):
+  - 16 OK (10 of them hold FAIL, A4-5).
+  - 2 CONTROL-FAILED: GLS FAIL at P with clean plumbing.
+    - Row 3 (x2): endpoint RAMB18 ADDRARDADDR10 setup, sta 4429.6. That is group A.
+    - Row 18 (x4): endpoint RAMB18 **DIADI14** setup, sta 4997.4. A data-in pin, a new pin class for the setup gap.
+  - 1 NO-CHECK: row 8, the fasm2net lost-arc signature (0 nocell / 1 lost).
+  - 1 died at launch: task 14 (2 s).
+  - dyntool has rows 3, 18 and 8. Task 14 goes into the next filing.
+- **audit T273 B1 final** (7d38f7bdc9, ixrow v2 as landed in v34):
+  - B1-1 / B1-5 CONFIRMED: byte-identical landing, 94 corpus items 0 differ.
+  - B1-2 CONFIRMED against A116: the waiting test equals Lean's Needs except A116's protocol-fact falls, and it rejects
+    R0 on both edges, stricter than A118.
+  - B1-3 CONFIRMED on 2 routes by GLS trace checks: rj179 0 errors in 245 tokens at 0.20 / 0.31 / FAST_MIN / a draw;
+    rj136 too.
+  - **B1-4 REFUTED as coded:** fall legs are sound only under A116's premise (d), which nothing checks. The audit's NEGs
+    ORFALL / STEERFALL pass at +1420 against a real -1680. Of 11 weakening mutants, research's test kills 1.
+  - **B1-6:** if_loop_3's 2 CLEAN rows rest on that gap.
+- **Adopted:** the audit's strict_fall_subset.patch (a0d6626b) becomes **v34.1 part 3**: a fall chain's LUT outputs must
+  lie on the accepted rise chain, else it falls back. My check at 9f82a687d8: the audit's NEG FAILs at HEAD (2 MISS) and
+  PASSes patched (0 MISS); research's ix_onedge_test PASSes on both. The audit saw no Ix row change on 3 routes.
+  Record: research/data/signoff/v34p1/strict_fall/ and README part 3.
+- v34.1 is now: ftap_late + racehole (20:00Z) + strict_fall + benchclk3 (21:00Z). Then land34's 45-test unit run on the
+  stack, one rule-code move, and v34flow's refresh is filed at it.

@@ -14,5 +14,18 @@ Result:
 - 54 are equal in columns 3-12. The other 6 are FAIL rows (6510 m0, 6585 m0, 6610 m1, 6685 m1, 6710 m1, 6720 m1): vvp ran
   all 12 calls (11 OK), and the generator stopped after the first failing call (6 OK of 7).
 - Old only: 5970 m0. New only: META 2 at 6745-6940, all PASS. That includes the single run vvp's search still had to do.
-- What it shows: on this route the two pipelines reach the same EDGE / FIRST_FAIL. What it does not show: the route
-  identity of m1's build against the saved state's (fasm 523301d3, sdf 28487198). The val_dyn_pr5 start-test checks that.
+- What it shows: on this route the two pipelines reach the same EDGE / FIRST_FAIL.
+
+## Start-test of val_dyn_pr5's body at 1aa177f1d4 (st5/, main session, 17:3x-18:00Z)
+- vdynr.sh run locally: VR_TAG=st5, J=4, CPUs 16, 17, 32, 55, VR_TIMEOUT=1500. Uninterrupted (resume=no), wall
+  1425 s. Image nextpnr 6e5d224472232d5d; generator stamp gensim@c6722b54/faithful/ea374ddf62+dirty (the pin plus the
+  checkpoint patch).
+- The rebuilt route id equals the old pin's saved state: fasm 523301d3, sdf 28487198. So the vvp rows, m1's rows and these
+  rows all come from the same route.
+- Result: status=OK, edge 6745, first fail 6720, ratio 0.622, 70 runs, negctl FAIL (5420), flip ok. This is the
+  PREDICTION, which was written before the run.
+- Against m1: all 69 of m1's (period, META) keys are present and equal in columns 3-12. One extra row, 5970 m0 FAIL,
+  comes from J=4's batch boundary on ladder A. vvp's search ran it too, with the same verdict.
+- Against the vvp rows (join_vvp_vs_st5_cols3-12.tsv): all 61 keys are present, and none differs in verdict. The calls-run
+  columns differ on FAIL rows only (the generator stops at the first failing call).
+- The farm request val_dyn_pr5 (filed 17:40Z) runs this body at 193647d4e1.
