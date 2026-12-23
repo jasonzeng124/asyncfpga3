@@ -24302,3 +24302,20 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   cycles is below its floor). The table uses kwin, which is right; lat_smax_ns is a bench latency figure. Noted, not
   chased.
 - Not shown: the gains are bounds, not measured; one graphed seed; no FAST corner; no board.
+
+### progress 09:47 (helper complete launched: finish ours' leading partial forms so the table can pick them)
+- PROGRAM 5 item 3 (the table). On ours' side several kernels' faster form is partial only because some seed was
+  never timed (no board spec, no kwin reference, or no request):
+  - lfsrfind: x2 1.429 picked; x4 leads 7942 vs 10570 on s2-4, so about 1.08 once s1 x4 is timed;
+  - iterative_sqrt: x4 on s2 / s4;
+  - branchloop: p8 on s1;
+  - horner: s1 in any form, and s3 x8.
+- **complete (new; CPUs 19-21, freed by over15):**
+  - Per kernel, the missing (seed, form) and what each needs (spec / reference / timing), with a predicted ratio.
+  - Specs and references verified locally.
+  - DRAFT edge and kwin requests with a prediction, one start-tested task and a NEG. Nothing filed.
+- PROGRAM 5 item 5 (validation's compiler fixes) is covered as it stands:
+  - if_loop_3's select line: divack3_ab / abp in flight;
+  - the memory kernels' fast fall: fofall NOT ADOPTED 07:51, with helper ixrow on its Ix gate;
+  - valslow: done earlier.
+- Helpers: board79, judge, ixrow, repro, ckpt, reaudit, a114, complete (8).
