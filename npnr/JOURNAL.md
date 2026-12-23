@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:40 UTC 12-23: tc/hold3 ready on the farm** (079adeacdd19dff4: toolchain.sh 10 ok, both fingerprints, binary_search gate sdf 27c6fabb). **FILED np_hold_dyn_a (1-124) / _b (125-247):** dynsta_a21's body with tc/hold3 + NEXTPNR_HOLD_FIX=1 on all 247 Dynamatic routes.
+  - Prediction: at least 165 of the 175 FAIL routes PASS, 0 PASS -> FAIL, sta_so_slow within +2 %. Told research.
 - **10:14 UTC 12-23: hold3 checked locally on Dynamatic routes; FILED np_build_hold3** (patches/hold3 27c8b876c6a12966; nextpnr npnr-hold3 22b20282; tc/hold3 453097c2c5de0c5e; npnr/data/holddyn/README.md).
   - **Run like dynsta_a21** (research ec1908c88c + dynsta patches, a21 env, NEXTPNR_HOLD_FIX=1):
     | route | a21 | hold2 | hold3 |

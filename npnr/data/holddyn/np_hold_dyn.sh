@@ -24,7 +24,7 @@
 # flop / RAM / registered DSP pair failing hold at the fast corner (hold_fast.py's numbers: FAST_MIN data, exact CRPR,
 # U = 0) gets an INT-tile detour on its last routed arc; nothing else is re-routed.
 #
-# FILE ORDER: np_build_hold3 first (hold3's farm build does not exist yet), then this request with NPW filled in.
+# FILE ORDER: np_build_hold3 first (done: 079adeacdd19dff4), then this request.
 # GATES (status=FLOW-FAILED if one fails): $SHARED/npnr/tc/hold3's nextpnr sha256 = NPW (np_build_hold3's summary.txt);
 # cells/verify/toolchain.sh with BD_NPNR_REQUIRE=a21 (a21's fingerprint is in hold3); the hold fingerprint and hold3's in
 # the binary. Per task: nextpnr's log must carry the hold fingerprint line (the variable reached nextpnr through
@@ -57,20 +57,20 @@
 #   6. cost: hfix_detours / hfix_nets, the repair's seconds, nextpnr's own Fmax before / after (hfix_mhz).
 #   READY means: 1 with 0 PASS -> FAIL and every a21 FAIL repaired or explained by 5, 3 within +2 % on every route,
 #   4 everywhere.
-# COLLECT: python3 research/tools/static/collect_cols.py results/np_hold_dyn_a results/np_hold_dyn_b > dyn_cols_hold3.tsv
+# COLLECT: python3 research/tools/static/collect_cols.py results/np_np_hold_dyn_a results/np_np_hold_dyn_b > dyn_cols_hold3.tsv
 # (dynsta_cols.sh's columns, as dyn_cols_a21.tsv; the nextpnr column tells the arms apart); then
-# python3 npnr/data/holddyn/score_hold_dyn.py research/data/static/dyn_cols_a21.tsv results/np_hold_dyn_a results/np_hold_dyn_b
+# python3 npnr/data/holddyn/score_hold_dyn.py research/data/static/dyn_cols_a21.tsv results/np_np_hold_dyn_a results/np_np_hold_dyn_b
 # TIME 90 / mem 32G: dynsta_a21's (the repair adds 1-30 s a route locally).
 main() {
 NAME=np_hold_dyn
 set -uo pipefail
 fail() { echo "status=FLOW-FAILED reason=$1" > "$OUT/result.txt"; cat "$OUT/result.txt"; exit 0; }
 NT=$SHARED/npnr/tc/hold3
-# hold3's farm build does not exist yet: np_build_hold3 (draft scratch/holddyn/np_build_hold3.sh) is filed first, and its
-# summary.txt's "built:" sha goes here (a farm build differs from the desktop's tc/hold3 binary, as hold2's farm build
-# ba5ba6f7a1e92277 differs from the desktop's 98f599d9970042e9). To run this A/B on hold2 instead (no DSP arcs in
+# hold3's farm build (np_build_hold3, done 12-23 10:31Z: toolchain.sh 10 ok, both fingerprints, the binary_search gate
+# sdf 27c6fabb) is 079adeacdd19dff4; a farm build differs from the desktop's tc/hold3 binary 453097c2c5de0c5e, as hold2's
+# farm build ba5ba6f7a1e92277 differs from the desktop's 98f599d9970042e9. To run this A/B on hold2 instead (no DSP arcs in
 # nextpnr's check, no second search): NT=$SHARED/npnr/tc/hold2, NPW=ba5ba6f7a1e92277, and drop the H3FP gate.
-NPW=FILL_FROM_np_build_hold3   # the first 16 hex of $SHARED/npnr/tc/hold3's nextpnr sha256 (np_build_hold3 summary.txt)
+NPW=079adeacdd19dff4   # $SHARED/npnr/tc/hold3's nextpnr sha256, first 16 hex (np_np_build_hold3 log.txt "built:", 12-23 10:28Z)
 HFP="hold_fix: same-clock flop hold repaired by an INT-tile detour"
 H3FP="hold_fix: hold3: registered DSP48E1 arcs in the check, a wider second detour search"
 [ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || fail "no-nextpnr-at-\$SHARED/npnr/tc/hold3"

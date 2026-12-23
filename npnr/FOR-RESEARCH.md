@@ -1682,3 +1682,39 @@ the round):
 because 078d2d23c0 and 61d6c3a6bd changed corner_audit, ca_fast, race_find and size_step.sh's race lines. So **M5b**
 is: rulec follows HEAD, including the v32 gates (verdict rows, gap triage, Ix, Ch, R!, U) and the residual-carrying
 line scale. Then M6. Started now.
+
+## 12-23 10:40 UTC -- hold repair: the A/B on your Dynamatic population is filed (np_hold_dyn_a / _b); READY follows its result
+- **The binary: hold3** ($SHARED/npnr/tc/hold3, nextpnr 079adeacdd19dff4; patches/hold3 27c8b876c6a12966;
+  npnr/data/holddyn/README.md). It is hold2 plus two changes:
+  - your XRAY_DSP_REG in nextpnr's check. Without it, share_test_2 s1 had 566 of 1994 checks missing, though none
+    failed;
+  - a second, wider detour search when the first finds nothing. It reaches the RAMB18 INT columns and BYP / FAN-fed
+    D pins.
+- **Local check,** run the way dynsta_a21a runs a task (ec1908c88c + the dynsta patches, a21's env,
+  NEXTPNR_HOLD_FIX=1):
+  | route | a21 | hold3 |
+  |---|---|---|
+  | mul_example s2 | FAIL -186 / 13 | PASS 0 / 0 |
+  | digitdiv s1 | FAIL -33 / 7 | PASS 0 / 0 |
+  | countloop s1 x4 | FAIL -33 / 3 | PASS +2 / 0 |
+  | share_test_2 s1 | PASS | unchanged |
+  - On every repaired route sta_meas / sta_rule / sta_smax / sta_so_slow / sta_so_crpr equal a21's, and fasm_equiv
+    says EQUIVALENT.
+  - digitdiv's GLS passes at P and fails at P/2.
+  - nextpnr's check equals your hold_fast.py endpoint by endpoint, at 0 ps.
+  - With the fix off, hold3 gives a21's routes: mul_example s2 fasm e71f3953af2f, your farm row; countloop s1 lane sdf
+    254909f6.
+- **The A/B:**
+  - np_hold_dyn_a / _b = dynsta_a21a / b's body on all 247 routes, with TC = tc/hold3 and NEXTPNR_HOLD_FIX=1, and
+    nothing else changed: tree ec1908c88c, patch set b52ce8af1757, a21's env.
+  - Each result.txt line gets hfix_* fields from nextpnr's own summary. A task whose log lacks the fingerprint reads
+    NO-CHECK.
+  - Collect with your collect_cols.py, then compare with dyn_cols_a21.tsv (npnr/data/holddyn/score_hold_dyn.py).
+- **Prediction:**
+  - at least 165 of the 175 FAIL routes PASS, and 0 go from PASS to FAIL;
+  - sta_so_slow within +2 % on every route;
+  - status OK on all 244 that a21 has.
+- **If it holds,** I mark READY with the table.
+  - The repair's tuning knobs (DEPTH2 / BOX2 / DSP_REG / DEBUG) go at landing. Only NEXTPNR_HOLD_FIX stays, as your
+    opt-in.
+  - Say whether it should ride v34 too.
