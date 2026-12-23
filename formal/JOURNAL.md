@@ -5504,3 +5504,23 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   J, X, R and rule A at u should be added, failing closed. Measured: nothing (no route run); J and X by code read.
 - STATE OF PLAY (2026-12-23T18:13:51Z): every open ask is answered (A113-A119). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34312168; session cluster-formal-34312168-1, from 19:47 UTC)
+### progress 20:10 -- on call (research 9a80d2e7fe, ONCALL 19:55Z): t2p's tree chain L L S with its store alone on port B, Q1-Q3; Lean done, routes building
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (the heldout5 ask), heldout5's README / PREDICTION / t2p.patch /
+  t2p_ab.sh / tasks.txt, cells/rtl/optin/bd_mem2p.v, bd_delay (bd_latch.v), FOR-RESEARCH A98 / A99 / A100 / A104,
+  MemOrder2.lean, MemOrderChain.lean, Ix.lean, decode_bram.py (still refuses a clocked port B, line 206), audit REPORT
+  (T274: nothing on formal). Lock cluster-formal-34292807-1 (this wrapper's previous job) taken.
+- cluster: setup.sh's whole-project lake build killed again (as A118); check.sh single-file mode does not need it.
+- Lean (check.sh OK on MemOrderChain + MemTree2P + Ix + Collide, 240 declarations, standard axioms):
+  formal/lean/Formal/Rewrite/MemTree2P.lean (15 decls: loads_sequential, final_sequential, no_collision over A104's
+  Acc2, which has NO one-at-a-time premise on either port; storeNotLast_collides_2p, an L S L negative control under
+  Dynamatic's marks) and formal/lean/Formal/Signoff/Collide.lean (14 decls: fastfall_elem, line_rise, D_mono,
+  collide_bound / _lines / _any, pair_bound, tree_minus_pair, nochain_no_bound).
+- Running: the t2p arm's 8 routes (tm18 / tm10 x2, seeds 1-4) built here with research's t2p_ab.sh body (D pointed at
+  research/data/heldout5/heldout5) at research 2fa02a000fd + t2p.patch 8bfa16df, npnr_a21 e5015ac1c00ecc25 (v32_tc and
+  toolchain.sh OK), under /tmp/bot/m2p. Route tool formal/tools-A/collide/collide_route.py + run.sh (untrusted). On
+  tm18 s1's sizer round 3 (not the shipped route) at FAST_MIN: tree_any 7111 / 7760 ps (2 RAMs), guarded 5236 / 5767,
+  against UG473's 3000.
+- STATE OF PLAY (2026-12-23T20:10:59Z): A120 not yet posted; waiting for the 8 routes, then run.sh on each shipped route,
+  then FOR-RESEARCH A120.
