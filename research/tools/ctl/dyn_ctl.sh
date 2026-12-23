@@ -12,6 +12,14 @@
 # third run: edge38.sh's flip). J = the md5 of BUILD/route/route.txt mod the calls, then the next calls (wrapping; call 0
 # only with one call) until one is flippable: a result neither it nor its flip (XOR 0x5a5a5a5a, judge38.py's) is 00000000
 # / ffffffff, or a void call whose first expected array's element 0 is such a word (judge38.py flips that element).
+# Only when that finds none (5 of the 77 dynbuf kernel/fronts, 2026-12-23: every call void, element 0 of the first array
+# degenerate or the only call skipped), one fixed fallback, nothing keyed on a kernel: (1) the first call, 0 included, whose
+# result is such a word ("J j result W fallback", judge38.py --flip j); else (2) the first element, scanning calls, then
+# arrays in memgeo order, then elements, whose value masked to the array's width is none of 0 / all ones / 5a5a5a5a /
+# a5a5a5a5 masked ("E j mem:ARRAY:I W fallback"). (2) is judged by the unchanged judge38.py, without --flip, against a copy
+# of BUILD's expected data with that one element XORed 0x5a5a5a5a (OUT/flipvec; judge38.py's --flip reaches only element 0
+# of a void call's first array, and judge38.py is in rcache's DYN_TOOLS key); ok only if exactly call j is wrong, through
+# that array alone, in exactly that element. No such value anywhere: NONE, ctl_flip BAD, as before.
 #   ctl_neg   ok when the PERIOD/2 run FAILS (any call, any reason judge38.py names); BAD(passed_at_P/2_...) when it passes
 #   ctl_flip  ok when the PERIOD run PASSES and its --flip J judgment FAILS with right = calls - 1 and exactly call J
 #             listed wrong. A FAIL at PERIOD itself is BAD(at_P_FAIL...): the static figure is below a failing period (a
@@ -53,6 +61,21 @@ for k in range(n):
             if w and ok(int(w[0], 16) & 0xFFFFFFFF):
                 print("J %d mem:%s:0 %s" % (j, g, w[0])); sys.exit()
             break
+# fallback, only when the choice above found nothing: one fixed order, nothing keyed on a kernel
+for j in range(n):   # (1) the first call (0 included) whose result is a flippable word
+    if exp[j] != "-" and ok(int(exp[j], 16) & 0xFFFFFFFF):
+        print("J %d result %s fallback" % (j, exp[j])); sys.exit()
+wd = {t.split(":")[0]: int(t.split(":")[2]) for t in open(os.path.join(b, "memgeo")).read().strip().split(",")
+      if len(t.split(":")) == 3} if os.path.exists(os.path.join(b, "memgeo")) else {}
+for j in range(n):   # (2) else the first flippable element: calls, then arrays (memgeo order), then elements
+    for g in geo:
+        f = os.path.join(b, "mem", "exp_%d_%s.hex" % (j, g))
+        if g not in wd or not os.path.exists(f):
+            continue
+        m = (1 << wd[g]) - 1
+        for i, x in enumerate(open(f).read().split()):
+            if int(x, 16) & m not in (0, m, 0x5A5A5A5A & m, 0xA5A5A5A5 & m):
+                print("E %d mem:%s:%d %s fallback" % (j, g, i, x)); sys.exit()
 print("NONE no-flippable-call(%d)" % n)
 PY
 )
@@ -77,6 +100,19 @@ case "$vp" in
                 note "flip $j on P=$P: $(head -1 "$O/flip.judge"); $(grep '^  call ' "$O/flip.judge" | head -3 | tr '\n' ' ')"
                 if grep -q "VERDICT FAIL" "$O/flip.judge" && [ "$fr" = $((N - 1)) ] && [ "$nb" = 1 ] && grep -q "^  call $j " "$O/flip.judge"; then CP=ok
                 else CP="BAD(flip_at_call_${j}:_right_${fr:-NA}_of_${N},_${nb}_wrong)"; fi;;
+          E\ *) j=$(echo "$J" | cut -d' ' -f2); g=$(echo "$J" | cut -d' ' -f3 | cut -d: -f2); i=$(echo "$J" | cut -d' ' -f3 | cut -d: -f3)
+                FV=$O/flipvec; rm -rf "$FV"; mkdir -p "$FV/mem"; cp "$B/vec.exp" "$B/memgeo" "$FV/"; ln -s "$B"/mem/* "$FV/mem/"
+                rm -f "$FV/mem/exp_${j}_${g}.hex"
+                python3 -c 'import sys; w = open(sys.argv[1]).read().split(); i = int(sys.argv[2]); w[i] = "%08x" % (int(w[i], 16) ^ 0x5A5A5A5A); print("\n".join(w))' \
+                  "$B/mem/exp_${j}_${g}.hex" "$i" > "$FV/mem/exp_${j}_${g}.hex"
+                python3 "$D/judge38.py" "$O/sweep/p${P}_m0.log" "$FV" "$B/est.txt" --memout "$O/sweep/mem_p${P}_m0" > "$O/flip.judge" 2>&1
+                fr=$(grep -oP 'right=\K\d+' "$O/flip.judge" | head -1); nb=$(grep -c '^  call ' "$O/flip.judge")
+                na=$(grep -oP 'array \S+: \d+ of \d+ elements differ' "$O/flip.judge" | wc -l)
+                note "flip $j array $g element $i on P=$P ($(diff <(tr -s ' \n' '\n\n' < "$B/mem/exp_${j}_${g}.hex") "$FV/mem/exp_${j}_${g}.hex" | grep -c '^>') word changed): $(head -1 "$O/flip.judge"); $(grep '^  call ' "$O/flip.judge" | head -3 | tr '\n' ' ')"
+                if grep -q "VERDICT FAIL" "$O/flip.judge" && [ "$fr" = $((N - 1)) ] && [ "$nb" = 1 ] && [ "$na" = 1 ] \
+                   && grep -qP "^  call $j args=\S+: array \Q$g\E: 1 of \d+ elements differ \(first \[$i\] " "$O/flip.judge"; then CP=ok
+                else CP="BAD(flip_at_call_${j}_${g}_${i}:_right_${fr:-NA}_of_${N},_${nb}_wrong)"; fi
+                rm -rf "$FV";;
           *) CP="BAD($(blank "${J:-tool:no_flip_choice}"))";;
         esac;;
   FAIL) CP="BAD(at_P_FAIL_${P}ps:$(blank "$(head -1 "$O/sweep/p${P}_m0.judge" 2>/dev/null | grep -oP 'right=\d+|wrong_\w+=[1-9]\d*|hang=[1-9]\d*' | tr '\n' ',')"))";;

@@ -24883,3 +24883,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   artifacts: they reproduce with the gsplit fix. The 12:31Z STATUS block called them void; corrected in
   board_item77_DRAFT.md. Prediction (60 % "late on 6 goes"): wrong; bench PASS at 3 corners: right.
 - Tasks 2 (xorshift s1) and 3 (iterative_sqrt s2) still running. Item 77 is filed only if both pass too.
+
+### 14:02Z dynbuf3's ctl_widen.patch LANDED: the Dynamatic flip control reaches the 5 kernel/fronts that had none
+- research/data/dynbuf/ctl_widen/ (README, choice_77x3_old_new.tsv, the real run's ctl/result lines, tests). The patch
+  changes research/tools/ctl/dyn_ctl.sh (not rule code, not a memo key, outside rcache's DYN_TOOLS) and adds
+  research/tools/ctl/test_ctl_widen.sh.
+- When HEAD's flip choice is NONE, one fixed fallback: the first flippable call result (call 0 included); otherwise the
+  first non-degenerate array element, masked to the array width, judged by the unchanged judge38.py on a copy of the
+  expected data with that word flipped. ok only if exactly that call, array and element come back wrong.
+- 231 choices (77 kernel/fronts x 3 routes) identical to HEAD wherever HEAD had one; the 5 NONE ones (loop_path, matrix
+  val / val_u4, share_test_2, test_memory_12 val) now have one.
+- Real run: dynbuf_ompb task 37 re-run at 5aa3ff670c, status=OK, ctl_flip=ok (inA element 1), same route (fasm
+  ee15a2da964d). Its prediction held.
+- Mine: test_ctl_widen.sh, patched 10/10 PASS (rc 0); HEAD's dyn_ctl.sh fails c3-c6 and n1 (rc 1); git apply + bash -n.
+- Not shown: one real route; the rows that came back CONTROL-FAILED before this are not re-run here (f20 / f22 carry
+  the patch).
