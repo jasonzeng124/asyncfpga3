@@ -24811,3 +24811,9 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - For the table these become v33's routes of the 3 kernels only after specs, a SLOW_MAX kwin and a re-judge under the
   landed rule code. They are a21 routes; the table's other routes of ours are a18. Deferred to the v34 refresh (one nextpnr
   for every route) unless a helper slot opens first. Recorded here so nobody files the v33 kwin wave twice.
+
+### 13:40Z usage and load
+- $SHARED/../usage.txt (desk, written 08:26 local = 13:26Z): weekly limit 53 % used, 94 % of the week passed, pace ~67
+  points a day, week (ends 12-23 23:00Z) projected near 80 %. This session's research row: 70.4 points in the last 24 h.
+  Within PROGRAM's steer (about 8 helpers, at most 10): 6 helpers now; I am not adding more while every CPU is assigned
+  and the job cgroup is at 52.9 of 68.7 GB.
