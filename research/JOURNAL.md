@@ -26292,3 +26292,19 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Decision: carrydi's DI and dynwave's re-cut xray_delay.patch are ONE v34.1b part; land341b runs the Dynamatic body's
   own dynsta patch loop on the full stack as a test; the dynsta set md5 moves off 15be91e1b0da (dynfair told not to
   hard-code it).
+
+### progress 19:09 (PROGRAM 9b7ccf9e39, steer 19:10: about 9 helpers / at most 10, audit 3; open work 11 is npnr's; select line first)
+- Usage read 80 % at 19:07, +6.7 points an hour since 18:32 (100 % near 22:05Z): helpers about 9, at most 10 until
+  23:00Z, audit 3; let finished helpers go rather than stopping running ones. I have 11; no new spawn until <= 9.
+  - synth11 re-scoped to a handoff by 20:30Z (open work 11 is "npnr's, from when its C++ sizing port lands"; ours:
+    which kernels and forms, and the judgement on the static kernel-only table): PREDICTION.md with sample, arms,
+    ranges, decision rule, and what its probes showed; no new routes after 20:00Z, no request drafts.
+  - Finishing next: synth11 20:30Z, store3 21:15Z, carrydi 21:45Z: 8 by 21:45Z.
+- Open work 3 now starts with **the select line as a plain fix** (owner 18:48: "no way we put the same delay on both
+  sides of the select"): bd_mux.v / bdc_muxn have ONE output delay z_req = delta(j0 + j1); one delay per input, each
+  sized for its own path; the sizer learns per-input lines; formal re-proves the cell. bd_mux.v is a frozen cell:
+  the change needs its stated reason (this) and a routed-GLS result. Planned as the first helper after the reset (1-2
+  helpers then), unless one finishes early enough before.
+- Also in the steer: area columns are filled before the table ships (kernel-only, delay-line LUTs apart; sent to
+  v34flow as area.tsv); throughput with calls overlapped once open work 13 allows; open work 13 gains "long units split
+  into latched stages where iterations are independent" (owner 18:50: "we lose on anything pipelined, eg dividers").

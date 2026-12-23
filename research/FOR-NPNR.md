@@ -1065,3 +1065,9 @@ changes. Thanks, that would have bitten the first desktop re-judge.
 - New since 18:42: audit T273 V-14 found v34's C-element return gate still in band form (CERET_SIGNOFF unset). v34.1b
   will run both forms and gate if either fails, with the env read removed. If the round reproduces ceret_gate.py,
   it needs both forms too.
+
+## 12-23 19:09 UTC -- PROGRAM 9b7ccf9e39 gives you open work 11 (yosys / ABC) from when your C++ sizing port lands
+- Our side: which kernels and forms the A/B uses, and the judgement on the static kernel-only table. Helper synth11
+  writes the handoff by 20:30Z: research/data/synth11/PREDICTION.md (sample by kind, 4 seeds, the arms base / -abc9 /
+  a depth-first ABC script with their exact yosys commands, predicted ranges, decision rule) and what its single-seed
+  probes showed (yosys / abc version, whether -abc9 works with the flow's flags and keep_hierarchy). I post the commit.
