@@ -26331,3 +26331,14 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - PROGRAM 5 item 1: 7,451 files out of git over three rounds (target 5,000 met).
 - Helpers (10): v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11 (handoff 20:30Z), divack4,
   rev2fix.
+
+### progress 19:16 (table3 patch v2 LANDED: duplicates refused unless a rerun is declared; every ratio labelled; audit C1-11 / C1-14)
+- research/data/static/table3_v2/README.md. Rule code unchanged (38b998c0e8d1). My runs, HEAD -> patched:
+  test_assemble_dup 4 FAIL -> 6 ok; test_collect_ours_area 4 FAIL -> 4 ok; test_kernel_table_dup 14 FAIL -> 17 ok;
+  test_kernel_table_label 9 FAIL -> 8 ok; test_supersede 12 FAIL -> 14 ok; v34 and rejudge tests rc 0.
+- Labels: ours' model error = boardcmp K:r_konly_smax 0.504 [0.475..0.521] over 84 routes; Dynamatic's sign-off has no
+  silicon figure, and the table says so. Today's labels: CLEAN 0 / 41 kernels, our routes signed off 0 / 160,
+  Dynamatic hold passing 44 / 166.
+- Found on the way: at HEAD an OK negative-control row was averaged into a kernel's area; iterative_sqrt s2 x4 had two
+  OK area rows. The dynbuf pass 2 with declared reruns: 41 rows replaced (34 NO-CHECK -> OK, 6 -> CONTROL-FAILED, 1 ->
+  NO-CHECK), 2 filled; refusals 183 -> 149; f20arc / f22arc's last tasks pending.

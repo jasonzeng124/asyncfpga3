@@ -50,6 +50,19 @@ ho, hd = H37[0][0], H37[1][0]
 dk = {l.split()[0] for l in open(tdyn) if l.strip() and not l.startswith("#")}
 p37 = pair(ho, H37[0][1], hd, H37[1][1])
 pv = pair(ho, [r for r in VAL[0][1] if r[ho.index("kernel")] in dk], hd, VAL[1][1])
+# audit T274 C1-11: this assembler declares no rerun, so each (kernel, seed) is ONE row per side and group; a duplicate row,
+# identical or conflicting, stops it (before, the first row silently won). Test: research/tools/headline38/test_assemble_dup.sh
+dup = []
+for g, (O, D) in (("h37", p37), ("val", pv)):
+    for name, h, R in (("ours", ho, O), ("dyn", hd, D)):
+        seen = {}
+        for r in R:
+            k = (r[h.index("kernel")], r[h.index("seed")])
+            if k in seen:
+                dup.append("%s %s %s s%s (%s)" % (g, name, k[0], k[1], "identical" if seen[k] == r else "conflicting"))
+            seen[k] = r
+if dup:
+    raise SystemExit("assemble_full_v32: duplicate (kernel, seed) rows (no rerun rule here): " + "; ".join(dup))
 bad = []
 for g, (O, D) in (("h37", p37), ("val", pv)):
     for h, R in ((ho, O), (hd, D)):

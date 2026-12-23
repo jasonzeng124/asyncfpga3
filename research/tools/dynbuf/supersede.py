@@ -1,27 +1,34 @@
 #!/usr/bin/env python3
-"""supersede.py [--log FILE] [--requests DIR] REQDIR... -- the task directories collect_cols.py must read, one per routes
-row, a RERUN replacing the original wave's row (research/data/dynbuf/README_all.md pass 2; helper table3 2026-12-23).
+"""supersede.py [--log FILE] [--requests DIR] [--rerun NAME]... REQDIR... -- the task directories collect_cols.py must
+read, one per routes row, a DECLARED rerun replacing the original wave's row (research/data/dynbuf/README_all.md pass 2;
+helper table3 2026-12-23; audit T274 C1-11: a rerun replaces its original only by a stated rule, any other duplicate stops).
 
 collect_cols.py does not deduplicate: given a wave (results/dynbuf_f20b) and its rerun (results/dynbuf_f20arc, the same
 routes file, task N = routes row N) it prints BOTH rows of a route -- an original NO-CHECK stays a refusal next to the
 rerun's figure, and two OK rows of one route (a re-STA rerun such as f20clk / f22clk) give pick.py two figures for one key.
-This step keeps exactly one task directory per (routes file, row): the LAST REQDIR on the command line that has a
-result.txt for it.  Give the waves first, the reruns after, in the order they were filed.
-
+This step keeps exactly one task directory per (routes file, row), by one stated rule:
+  originals   every REQDIR NOT named by --rerun.  Each (routes file, row) may have a task directory in ONE original only;
+              a second one -- identical result or not, with or without result.txt -- stops the step (exit 1).
+  reruns      --rerun NAME (repeatable) declares results dir NAME (its basename) a rerun.  A rerun task WITH result.txt
+              replaces the row's current directory (an original's, or an earlier rerun's); reruns apply in the order of
+              the --rerun options (give them in the order filed), whatever the order of the REQDIRs.  A --rerun NAME that
+              is no REQDIR stops the step (a misspelt declaration must not drop a rerun silently).
+  pending     a rerun task directory WITHOUT result.txt replaces nothing (logged "rerun pending"); a row with no
+              result.txt anywhere is passed on (collect_cols.py counts it as "without result.txt").
   REQDIR      a request's results directory (REQDIR/<N>/result.txt), named like the request (basename = NAME, e.g. a
               `git archive` of origin/claude/cluster:results/dynbuf_f20arc).  Its routes file is the RT= line of
               --requests/NAME.sh (default research/cluster/requests): requests on different routes files never replace
               each other.  A request file without RT= (dynbuf_milp: no routes) is refused.
-  identity    the winning result's kernel / seed / form / front must equal routes row N's (columns 2-5); any mismatch
-              -- on a replaced row or on the winner -- stops the step (exit 1): a rerun mapped to the wrong row must
-              never replace a route's verdict (audit T272 A2-4's lesson for the re-judge collector).
-  pending     a rerun task directory WITHOUT result.txt replaces nothing (the original row stays and is listed as
-              "rerun pending" in the log); a row with no result.txt anywhere is passed on (collect_cols.py counts it).
+  identity    every result's kernel / seed / form / front must equal routes row N's (columns 2-5); any mismatch -- on a
+              replaced row or on the winner -- stops the step (exit 1): a rerun mapped to the wrong row must never replace
+              a route's verdict (audit T272 A2-4's lesson for the re-judge collector).
 stdout: the chosen task directories, one per line, in (routes file, row) order -- collect_cols.py's DIR arguments:
     python3 research/tools/static/collect_cols.py $(python3 research/tools/dynbuf/supersede.py results/dynbuf_f20? \\
-        results/dynbuf_f20cr results/dynbuf_f20arc) --refused refused_p1.tsv > cols_p1.tsv
---log FILE: one line per replaced row (routes file, row, the old dir and status -> the new dir and status) and per
-pending rerun.  Exit 0 = done; 1 = an identity mismatch or an unreadable request / routes file (nothing printed)."""
+        results/dynbuf_f20cr results/dynbuf_f20arc --rerun dynbuf_f20cr --rerun dynbuf_f20arc) --refused refused_p1.tsv > cols_p1.tsv
+--log FILE: one line per replaced / filled row (routes file, row, the old dir and status -> the new dir and status) and
+per pending rerun.  Exit 0 = done; 1 = a duplicate among originals, an identity mismatch, an undeclared or unknown
+rerun, or an unreadable request / routes file (nothing printed).
+Test: research/tools/dynbuf/test_supersede.sh."""
 import argparse
 import os
 import re
@@ -30,6 +37,7 @@ import sys
 ap = argparse.ArgumentParser()
 ap.add_argument("reqdirs", nargs="+")
 ap.add_argument("--requests", default="research/cluster/requests")
+ap.add_argument("--rerun", action="append", default=[], help="NAME: results dir NAME is a rerun (apply in this order)")
 ap.add_argument("--log", default=None)
 a = ap.parse_args()
 
@@ -61,9 +69,8 @@ def routes_of(rt):
     return routes[rt]
 
 
-chosen = {}      # (routes file, row) -> task dir
-log = []
-for d in a.reqdirs:
+def tasks(d):
+    """[(key, task dir, result dict or None)] of one results dir, identities checked"""
     name = os.path.basename(os.path.normpath(d))
     rq = os.path.join(a.requests, name + ".sh")
     if not os.path.exists(rq):
@@ -75,34 +82,72 @@ for d in a.reqdirs:
     rows = routes_of(rt)
     if not os.path.isdir(d):
         die("results dir %s not found" % d)
+    out = []
     for t in sorted((x for x in os.listdir(d) if x.isdigit()), key=int):
         td = os.path.join(d, t)
-        key = (rt, int(t))
         if int(t) not in rows:
             die("%s: task %s is no row of %s" % (d, t, rt))
-        if not os.path.exists(os.path.join(td, "result.txt")):
-            if key in chosen:
-                log.append("%s row %s: rerun pending (%s has no result.txt); kept %s" % (rt, t, td, chosen[key]))
-            else:
-                chosen[key] = td          # nothing better yet: collect_cols.py counts it as "without result.txt"
-            continue
-        r = kv(os.path.join(td, "result.txt"))
-        got = (r.get("kernel", "-"), r.get("seed", "-"), r.get("form", "-"), r.get("front", "-"))
-        if r.get("status", "").startswith("FLOW-FAILED") and got == ("-", "-", "-", "-"):
-            got = rows[int(t)]            # a body that stopped before naming its route: identity from the routes row
-        if got != rows[int(t)]:
-            die("%s: result names %s, routes row %s of %s is %s" % (td, "/".join(got), t, rt, "/".join(rows[int(t)])))
+        r = None
+        if os.path.exists(os.path.join(td, "result.txt")):
+            r = kv(os.path.join(td, "result.txt"))
+            got = (r.get("kernel", "-"), r.get("seed", "-"), r.get("form", "-"), r.get("front", "-"))
+            if r.get("status", "").startswith("FLOW-FAILED") and got == ("-", "-", "-", "-"):
+                got = rows[int(t)]        # a body that stopped before naming its route: identity from the routes row
+            if got != rows[int(t)]:
+                die("%s: result names %s, routes row %s of %s is %s" % (td, "/".join(got), t, rt, "/".join(rows[int(t)])))
+        out.append(((rt, int(t)), td, r))
+    return out
+
+
+def rd(td, f):
+    p = os.path.join(td, f)
+    return open(p).read() if os.path.exists(p) else None
+
+
+byname = {}
+for d in a.reqdirs:
+    n = os.path.basename(os.path.normpath(d))
+    if n in byname:
+        die("results dir %s given twice (%s, %s)" % (n, byname[n], d))
+    byname[n] = d
+for n in a.rerun:
+    if n not in byname:
+        die("--rerun %s names no REQDIR given (%s)" % (n, ", ".join(sorted(byname))))
+if len(set(a.rerun)) != len(a.rerun):
+    die("--rerun given twice for one dir: %s" % ", ".join(a.rerun))
+
+chosen = {}      # (routes file, row) -> (task dir, result or None)
+log = []
+for d in a.reqdirs:                       # originals: disjoint, by rule
+    if os.path.basename(os.path.normpath(d)) in a.rerun:
+        continue
+    for key, td, r in tasks(d):
+        if key in chosen:
+            old, ro = chosen[key]
+            same = ro is not None and r is not None and all(rd(old, f) == rd(td, f) for f in ("result.txt", "cols.tsv"))
+            die("%s row %s is in two results dirs not declared reruns: %s and %s (%s); declare the later one with --rerun "
+                "NAME, or drop one" % (key[0], key[1], old, td, "identical results" if same else "results differ"))
+        chosen[key] = (td, r)
+for n in a.rerun:                         # reruns: in the declared order
+    for key, td, r in tasks(byname[n]):
         old = chosen.get(key)
-        if old is not None and os.path.exists(os.path.join(old, "result.txt")):
-            log.append("%s row %s: %s (%s) replaced by %s (%s)" % (rt, t, old, kv(os.path.join(old, "result.txt")).get("status", "?"),
+        if r is None:
+            if old is not None:
+                log.append("%s row %s: rerun pending (%s has no result.txt); kept %s" % (key[0], key[1], td, old[0]))
+            else:
+                chosen[key] = (td, None)  # nothing better: collect_cols.py counts it as "without result.txt"
+            continue
+        if old is not None and old[1] is not None:
+            log.append("%s row %s: %s (%s) replaced by %s (%s)" % (key[0], key[1], old[0], old[1].get("status", "?"),
                                                                   td, r.get("status", "?")))
-        elif old is not None:
-            log.append("%s row %s: %s had no result.txt; filled by %s (%s)" % (rt, t, old, td, r.get("status", "?")))
-        chosen[key] = td
+        else:
+            log.append("%s row %s: %s; filled by %s (%s)" % (key[0], key[1], "%s had no result.txt" % old[0] if old else
+                                                            "no original task dir", td, r.get("status", "?")))
+        chosen[key] = (td, r)
 for key in sorted(chosen):
-    print(chosen[key])
+    print(chosen[key][0])
 if a.log:
     open(a.log, "w").write("".join(l + "\n" for l in log))
-sys.stderr.write("supersede.py: %d routes rows, %d replaced, %d filled, %d reruns pending\n" % (
+sys.stderr.write("supersede.py: %d routes rows, %d replaced, %d filled, %d reruns pending (declared reruns: %s)\n" % (
     len(chosen), sum(1 for l in log if " replaced by " in l), sum(1 for l in log if " filled by " in l),
-    sum(1 for l in log if "rerun pending" in l)))
+    sum(1 for l in log if "rerun pending" in l), ", ".join(a.rerun) or "none"))

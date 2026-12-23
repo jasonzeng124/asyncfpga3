@@ -57,7 +57,27 @@ off under the landed rule: the kernel is NOT-CLEAN, memory kernel or not (PROGRA
 entered the geomean; at a rule-code move that promoted every kernel re-judged NOT-CLEAN under the old code to PROVISIONAL.
 The older verdict is quoted in the reason.  PROVISIONAL now means: every reported seed signed off CLEAN under the landed
 code, but a partial form leads on its seeds or planned routes are still waiting.  NOT-CLEAN rows are shown and left out
-of the geomean."""
+of the geomean.
+DUPLICATES (audit T274 C1-11: a rerun replaces its original only by a stated rule; any other duplicate stops the table,
+exit 1, identical or conflicting -- before, the last row silently won):
+  --ours      one row per (kernel, seed, form) and file (table_kw.py applies its request's declared reruns, --rerun
+              SRC:ROWS); across files a NOT-TASKED / MISSING row is no measurement (it fills an empty key and any
+              measured row replaces it); a key measured in two files stops the table unless the later file's LABEL is
+              declared with --ours-rerun LABEL (declared files apply in the --ours-rerun order, after the others).
+  --rejudge   one row per (kernel, seed, form) and request (the req column); a second request's row replaces it only if
+              that request is declared with --rejudge-rerun REQ (rj_ship_ar for rj_ship_a: mk_kernel_table.sh); declared
+              reruns apply in that order.
+  --ours-area set h / v rows only (a negative-control route's area row is not the route's); one per (kernel, seed, form)
+              (collect_ours_area.py applies the kwin reruns, as table_kw.py).
+  --dyn-info, --dyn-cols, --dyn-repaired, --v34: one row per key over all files given (no rerun rule: Dynamatic pass-2
+              reruns are applied before collect_cols.py by research/tools/dynbuf/supersede.py).
+LABELS (audit T274 C1-14; PROGRAM "name the corner", "model error beside the headline", "edges are not a speed figure"):
+  the header and every summary line carrying a ratio name the corner of each figure, the CLEAN fraction (kernels CLEAN of those with
+  both sides; ours' reported routes signed off CLEAN under the landed code; Dynamatic's picked routes passing hold) and
+  the model error (silicon / model on the board) read from --model-error (research/data/boardcmp/model_error.tsv,
+  its summary rows): ours K:r_konly_smax for the SLOW_MAX columns, K:r_konly_meas for the typical one; Dynamatic has no
+  silicon figure for its sign-off (stated), D:dyn_edge_vs_sta_smax / _meas (collatz only) for the other two.  With no
+  model-error file every label says "model error NOT AVAILABLE": never omitted."""
 import argparse
 import collections
 import csv
@@ -98,6 +118,12 @@ ap.add_argument("--v34", default=None, help="collect_v34.py --routes table (flow
 ap.add_argument("--dyn-repaired", action="append", default=[], help="collect_cols.py table of hold-repaired Dynamatic "
                 "re-routes (same kernel / seed / form / front): the repaired-period sensitivity column (A4-5)")
 ap.add_argument("--min-seeds", type=int, default=4, help="reported seeds needed on each side for the geomean")
+ap.add_argument("--ours-rerun", action="append", default=[], help="LABEL: that --ours file's measured rows replace earlier "
+                "files' rows of the same route (stated rerun rule; otherwise a route measured in two files stops the table)")
+ap.add_argument("--model-error", default="research/data/boardcmp/model_error.tsv", help="boardcmp's silicon / model table "
+                "(summary + kernel rows): the model error named beside the headline and in every summary line")
+ap.add_argument("--rejudge-rerun", action="append", default=[], help="REQ: that re-judge request's rows replace another "
+                "request's rows of the same route (rj_ship_ar); otherwise a duplicate route stops the table")
 ap.add_argument("--md", required=True)
 ap.add_argument("--tsv", required=True)
 ap.add_argument("--title", default="")
@@ -112,6 +138,24 @@ same = dict(x.split(":") for x in a.same.split(",") if x)
 def rows(p):
     with open(p) as f:
         return list(csv.DictReader((l for l in f if l.strip() and not l.startswith("#")), delimiter="\t"))
+
+
+def dupstop(what, key, old, new):
+    """a duplicate no stated rule covers: stop (audit T274 C1-11)"""
+    print("kernel_table.py: %s: duplicate row for %s (%s) and no rerun rule covers it: refused" % (
+        what, "/".join(key), "identical" if old == new else "conflicting"), file=sys.stderr)
+    sys.exit(1)
+
+
+def unique(rs, keyf, what, into=None):
+    """rows -> {key: row}, one row per key (rows already in INTO count as given before)"""
+    d = {} if into is None else into
+    for r in rs:
+        k = keyf(r)
+        if k in d:
+            dupstop(what, k, d[k], r)
+        d[k] = r
+    return d
 
 
 def num(x):
@@ -176,22 +220,35 @@ DYN_V32 = {k for k, b in v32.items() if any(x.endswith(":dyn") for x in b)}
 
 # ---------------- ours ----------------
 ours = {}        # (kernel, seed, form) -> row (+ src)
-for spec in a.ours:
+UNMEASURED = ("NOT-TASKED", "MISSING")
+OLABS = [spec.split("=", 1)[0] for spec in a.ours]
+for lab in a.ours_rerun:
+    if lab not in OLABS:
+        print("kernel_table.py: --ours-rerun %s names no --ours LABEL (%s)" % (lab, ", ".join(OLABS)), file=sys.stderr)
+        sys.exit(1)
+for spec in sorted(a.ours, key=lambda x: (x.split("=", 1)[0] in a.ours_rerun,
+                                          a.ours_rerun.index(x.split("=", 1)[0]) if x.split("=", 1)[0] in a.ours_rerun else 0)):
     lab, p = spec.split("=", 1)
     if not os.path.exists(p):
         continue
-    for r in rows(p):
-        if r.get("set") not in ("h", "v"):
-            continue
-        key = (r["kernel"], r["seed"], r["form"])
+    mine = unique((r for r in rows(p) if r.get("set") in ("h", "v")), lambda r: (r["kernel"], r["seed"], r["form"]),
+                  "--ours %s" % lab)
+    for key, r in mine.items():
         old = ours.get(key)
-        if old is None or r["status"] == "OK" or (old["status"] != "OK" and r["status"] != "MISSING"):
-            r["src"] = lab
+        r["src"] = lab
+        if old is None or old["status"] in UNMEASURED:
             ours[key] = r
+        elif r["status"] in UNMEASURED:
+            continue                      # a later file that did not measure this route: the measured row stays
+        elif lab in a.ours_rerun:
+            ours[key] = r                 # declared rerun file: replaces
+        else:
+            dupstop("--ours %s and %s" % (old["src"], lab), key, {x: y for x, y in old.items() if x != "src"},
+                    {x: y for x, y in r.items() if x != "src"})
 waiting = collections.defaultdict(list)   # (kernel, seed, form) -> labels
 V34FORMS = collections.defaultdict(set)   # kernel (joined) -> every form the refresh tasked, timed or not
 if a.v34:
-    for r in rows(a.v34):
+    for r in unique(rows(a.v34), lambda r: (r["kernel"], str(r["seed"]), r["form"]), "--v34").values():
         k, s, f = r["kernel"], str(r["seed"]), r["form"]
         V34FORMS[jk(k)].add(f)
         kw, km = num(r.get("kwin_smax_ps")), num(r.get("kwin_meas_ps"))
@@ -224,10 +281,24 @@ for spec in a.planned:
 
 # the static re-judge (rj_task.sh): (kernel, seed, form) -> row; only rows of the landed rule code count
 rejudge = {}
+RJ_REPLACED = []
 for p in a.rejudge:
     if os.path.exists(p):
-        for r in rows(p):
-            rejudge[(r["kernel"], r["seed"], r["form"])] = r
+        R = rows(p)
+        for r in R:
+            r.setdefault("req", os.path.basename(p))
+        orig = [r for r in R if r["req"] not in a.rejudge_rerun]
+        unique(orig, lambda r: (r["kernel"], r["seed"], r["form"]), "--rejudge %s" % p, into=rejudge)
+        for q in a.rejudge_rerun:         # declared reruns, in the declared order
+            for key, r in unique([r for r in R if r["req"] == q], lambda r: (r["kernel"], r["seed"], r["form"]),
+                                 "--rejudge %s (%s)" % (p, q)).items():
+                if key in rejudge:
+                    RJ_REPLACED.append("%s s%s %s: %s %s -> %s %s" % (key[0], key[1], key[2], rejudge[key]["req"],
+                                                                     rejudge[key]["status"], q, r["status"]))
+                rejudge[key] = r
+if RJ_REPLACED:
+    print("kernel_table.py: %d re-judge rows replaced by declared reruns (%s)" % (len(RJ_REPLACED), ", ".join(a.rejudge_rerun)),
+          file=sys.stderr)
 
 
 def rj_state(k, s, f):
@@ -259,25 +330,22 @@ def rj_state(k, s, f):
     return "bad", "s%s %s %s(%s)" % (skey(k, s), f, r["status"], (why or "-")[:120])
 
 
-oarea = {}       # (kernel, seed, form) -> area row (status OK only)
+oarea = {}       # (kernel, seed, form) -> area row (status OK only; set h / v: a negative control's row is not the route's)
 for p in a.ours_area:
     if os.path.exists(p):
-        for r in rows(p):
-            if r["status"] == "OK":
-                oarea[(r["kernel"], r["seed"], r["form"])] = r
+        unique([r for r in rows(p) if r.get("set", "h") in ("h", "v")], lambda r: (r["kernel"], r["seed"], r["form"]),
+               "--ours-area %s" % p, into=oarea)
+oarea = {k: r for k, r in oarea.items() if r["status"] == "OK"}
 
 # ---------------- Dynamatic ----------------
-info = {}
-for r in rows(a.dyn_info):
-    info[(r["kernel"], r["seed"], r["form"], r["front"])] = r
+DKEY = lambda r: (r["kernel"], r["seed"], r["form"], r["front"])  # noqa: E731
+info = unique(rows(a.dyn_info), DKEY, "--dyn-info")
 dcol = {}
 for p in a.dyn_cols:
-    for r in rows(p):
-        dcol[(r["kernel"], r["seed"], r["form"], r["front"])] = r
+    unique(rows(p), DKEY, "--dyn-cols %s" % p, into=dcol)
 drep = {}        # (kernel, seed, form, front) -> hold-repaired re-route's row (A4-5 sensitivity)
 for p in a.dyn_repaired:
-    for r in rows(p):
-        drep[(r["kernel"], r["seed"], r["form"], r["front"])] = r
+    unique(rows(p), DKEY, "--dyn-repaired %s" % p, into=drep)
 dyn = {}         # (kernel, seed, menu item) -> dict
 dyn_bad = collections.defaultdict(list)
 for key, i in info.items():
@@ -340,6 +408,31 @@ for p in a.rolled:
     for r in rows(p):
         if r.get("status") == "OK" and num(r.get("sta_ps")) and num(r.get("cycles")):
             rolled[jk(r["kernel"])].append(num(r["cycles"]) * num(r["sta_ps"]) / 1000)
+
+# model error (silicon / model on the board; boardcmp): summary rows by (side, basis), kernel rows by (side, basis, kernel)
+ME, MEK = {}, {}
+if a.model_error and os.path.exists(a.model_error):
+    for r in rows(a.model_error):
+        v = (num(r.get("ratio")), num(r.get("ratio_lo")), num(r.get("ratio_hi")), r.get("samples", "-").split(";")[0])
+        if v[0] is None:
+            continue
+        if r.get("row_type") == "summary":
+            ME[(r["side"], r["basis"])] = v
+        elif r.get("row_type") == "kernel":
+            MEK[(r["side"], r["basis"], r["kernel"])] = v
+
+
+def me1(side, basis, what):
+    v = ME.get((side, basis))
+    return ("%s %.3f [%.3f..%.3f] (%s, %s)" % (what, v[0], v[1], v[2], basis, v[3])) if v else "%s NOT AVAILABLE" % what
+
+
+ME_SRC = a.model_error if ME else None
+ME_SHORT = ("model error (silicon / model, one board; %s): ours SLOW_MAX %s, meas %s; Dynamatic slow sign-off NOT MEASURED, "
+            "SLOW_MAX %s, meas %s" % (ME_SRC, *("%.3f" % ME[k][0] if k in ME else "NA" for k in (
+                ("ours", "K:r_konly_smax"), ("ours", "K:r_konly_meas"), ("dynamatic", "D:dyn_edge_vs_sta_smax"),
+                ("dynamatic", "D:dyn_edge_vs_sta_meas"))))) if ME else \
+    "model error NOT AVAILABLE (no --model-error table: %s)" % a.model_error
 
 # ---------------- per kernel ----------------
 
@@ -584,6 +677,7 @@ for K in H37 + [k for k in VAL if k not in H37]:
             s_, k_ = (sk.split("/") + [K])[:2]
             st_.append(rj_state(k_, s_, f))
         row["rejudge"] = "%d/%d CLEAN at %s" % (sum(1 for x in st_ if x[0] == "clean"), len(st_), a.rejudge_code or "-")
+        row["rj_clean_n"], row["rj_n"] = sum(1 for x in st_ if x[0] == "clean"), len(st_)
         bad = [x[1] for x in st_ if x[0] == "bad"]
         nre = [x[1] for x in st_ if x[0] in ("none", "stale")]
         wtv = [x[1] for x in st_ if x[0] == "wait"]
@@ -636,6 +730,8 @@ L += ["Ours: the GLS kernel window of the route as SHIPPED (lines as the static 
       "calibration) on both sides. No 1.155 / 8.5 %% guard on either side: ours carries exactly what the sizing rule put in "
       "its lines, Dynamatic its clock paths + U in the headline column and nothing at sta_smax. Each value is the mean over "
       "the pick's reported seeds, [min..max] beside it." % a.dyn_npnr, ""]
+HDR_LABEL = None    # filled once the rows exist (below): corner, CLEAN fraction, model error (audit T274 C1-14)
+L += ["@@HDR_LABEL@@", ""]
 L += ["Forms: per KERNEL. %s Dynamatic: its form with the smallest mean slow sign-off over the kernel's FULL seed set "
       "(research/tools/static/forms_table.py pick_full: in-sample; 'partial n/N' forms are listed, never picked). The "
       "typical column uses the same picks. CLEAN (ours): every reported seed of the pick timed, no shipped route of it "
@@ -688,6 +784,20 @@ for r in out:
 L.append("")
 
 
+def cfrac(rs):
+    """the CLEAN fraction of a set of kernel rows with both sides (C1-14)"""
+    rc, rn = sum(r.get("rj_clean_n", 0) for r in rs), sum(r.get("rj_n", 0) for r in rs)
+    hp = [tuple(int(x) for x in r["dyn_hold"].split(" ")[0].split("/")) for r in rs if re.match(r"\d+/\d+ FAIL", r.get("dyn_hold", ""))]
+    return ("CLEAN %d/%d kernels; ours' reported routes signed off CLEAN under %s: %d/%d; Dynamatic's picked routes passing "
+            "fast-corner hold: %d/%d" % (sum(1 for r in rs if r["status"] == "CLEAN"), len(rs), a.rejudge_code or "(no code)",
+                                          rc, rn, sum(n - f for f, n in hp), sum(n for f, n in hp)))
+
+
+def lablr(pop):
+    """the label of a summary line: CLEAN fraction over POP (the line's kernels with both sides), the model error"""
+    return " {corners as named; of the kernels with both sides here: %s; %s}" % (cfrac(pop), ME_SHORT)
+
+
 def geo(rs, key):
     v = [r[key] for r in rs if r.get(key)]
     return gmean(v), len(v)
@@ -702,22 +812,24 @@ both = [r for r in out if "ratio_so" in r]
 clean = [r for r in both if r["in_geomean"]]
 c37 = [r for r in clean if r["set"] == "h"]
 L += ["## Geomeans (ours / Dynamatic; each side its picked form per kernel; CLEAN + PROVISIONAL, >= %d reported seeds per side)" % a.min_seeds, ""]
-for lab, rs in (("the 37 + the validation 21 (the %d other suite kernels have no route on either side)" % len(SUITE_REST), clean),
-                ("the 37 only", c37), ("validation only", [r for r in clean if r["set"] == "v"])):
+for lb, rs, pop in (("the 37 + the validation 21 (the %d other suite kernels have no route on either side)" % len(SUITE_REST), clean, both),
+                    ("the 37 only", c37, [r for r in both if r["set"] == "h"]),
+                    ("validation only", [r for r in clean if r["set"] == "v"], [r for r in both if r["set"] == "v"])):
     g1, n1 = geo(rs, "ratio_so")
     g2, n2 = geo(rs, "ratio_smax")
     g3, n3 = geo(rs, "ratio_meas")
     L.append("- **%s: ours SLOW_MAX / Dynamatic slow sign-off (CRPR, U 3 %%) %s** (HEADLINE); conservative, "
-             "SLOW_MAX / SLOW_MAX (Dynamatic ideal clock) %s; typical silicon, measured band / measured band %s."
-             % (lab, gs((g1, n1)), gs((g2, n2)), gs((g3, n3))))
+             "SLOW_MAX / SLOW_MAX (Dynamatic ideal clock) %s; typical silicon, measured band / measured band %s.%s"
+             % (lb, gs((g1, n1)), gs((g2, n2)), gs((g3, n3)), lablr(pop)))
 co = [r for r in clean if r["status"] == "CLEAN"]
-L.append("- CLEAN only (no provisional kernel): sign-off %s (%s)." % (gs(geo(co, "ratio_so")), ", ".join(r["kernel"] for r in co)))
+L.append("- CLEAN only (no provisional kernel): ours SLOW_MAX / Dynamatic slow sign-off %s (%s).%s" % (
+    gs(geo(co, "ratio_so")), ", ".join(r["kernel"] for r in co), lablr(both)))
 nsd = [r for r in both if r["status"] in ("CLEAN", "PROVISIONAL") and not r["in_geomean"]]
 L.append("- Left out for fewer than %d reported seeds (shown, flagged): %s." % (a.min_seeds, ", ".join(
     "%s (ours %s, Dyn %s)" % (r["kernel"], r.get("ours_n"), r.get("dyn_n")) for r in nsd) or "none"))
 g1, n1 = geo(both, "ratio_so")
 L.append("- Context, NOT a headline: every kernel with both sides, NOT-CLEAN included (not signed off, failed ship routes): "
-         "sign-off ratio %s." % gs((g1, n1)))
+         "ours SLOW_MAX / Dynamatic slow sign-off %s.%s" % (gs((g1, n1)), lablr(both)))
 L.append("- Kernels in the headline geomean: " + (", ".join("%s%s" % (r["kernel"], "*" if r["status"] == "PROVISIONAL" else "")
                                                             for r in clean) or "none") + " (* provisional).")
 hf = [r for r in clean if r.get("dyn_hold", "").split("/")[0] not in ("0", "")]
@@ -729,10 +841,10 @@ sens = [r for r in clean if r.get("dynbuf")]
 if sens:
     v = [r["ours_smax"] / r["dynbuf"]["smax"] for r in sens]
     L.append("- Sensitivity, Dynamatic's best clock (dynbuf sample, %s; held-out seeds; npnr %s): on %s the SLOW_MAX ratio "
-             "becomes %s (on-merges: %s)." % (",".join(sorted(set(r["dynbuf"]["src"] for r in sens))),
+             "becomes %s (on-merges: %s).%s" % (",".join(sorted(set(r["dynbuf"]["src"] for r in sens))),
                                               ",".join(sorted(set(r["dynbuf"]["npnr"][:16] for r in sens))),
                                               ", ".join(r["kernel"] for r in sens), ", ".join("%.3f" % x for x in v),
-                                              ", ".join(fmt(r.get("ratio_smax"), "%.3f") for r in sens)))
+                                              ", ".join(fmt(r.get("ratio_smax"), "%.3f") for r in sens), lablr(both)))
 nsb = [r for r in both if r.get("dynbuf")]
 L.append("- dynbuf rows present for: %s (of them in the CLEAN geomean: %s)." % (
     ", ".join(r["kernel"] for r in nsb) or "none", ", ".join(r["kernel"] for r in sens) or "none"))
@@ -742,7 +854,8 @@ if rs_:
     win = [r["kernel"] for r in rs_ if r["rolled_smax_est"] < r["dyn_so"]]
     L.append("- Sensitivity, Dynamatic's rolled C (NOT routed on a21: headline38/dyn.tsv's 6e5d routes, cycles x sta_ps at the "
              "measured band x the kernel's a21 median sign-off / sta_meas -- an estimate): rolled would be Dynamatic's best "
-             "on %s; the headline geomean would move %.3f -> %.3f." % (", ".join(win) or "no kernel", geo(clean, "ratio_so")[0], gmean(adj)))
+             "on %s; the headline geomean would move %.3f -> %.3f.%s" % (", ".join(win) or "no kernel", geo(clean, "ratio_so")[0], gmean(adj),
+                                                                  lablr(both)))
 L.append("")
 # coverage
 cnt = collections.Counter(r["status"] for r in out)
@@ -761,16 +874,20 @@ for r in out:
         if r.get(key):
             L.append("- %s, %s: %s" % (r["kernel"], side, ", ".join(r[key])))
 L.append("")
-L += ["## Model error (PROGRAM 4.2: each side's, beside the headline)", "",
-      "- Per-kernel model-error columns: **a gap** -- no kernel but collatz has a silicon measurement of either side, and "
-      "those are older routes (flow v16 / Dynamatic 6e5d), not the routes in this table.",
-      "- Dynamatic, collatz (board item 64, 4 seeds, 6e5d routes): its clock on silicon reached 1.32-1.49 x (mean 1.39) "
-      "the static frequency at the measured band; the routed GLS edge was 5-20 % pessimistic (research/data/dynsil/board/"
-      "README.md). If that holds generally, the typical-silicon column overstates Dynamatic's time by up to ~1.4x and "
-      "every ratio in it moves AGAINST ours by that much; the SLOW_MAX column is a sign-off bound, not a silicon estimate.",
-      "- Ours, collatz (board item 65, flow v16): the measured-band GLS edge was right on s1 / s2 and one rung OPTIMISTIC "
-      "on s3 / s4; per-call time 1-2 % pessimistic (research/data/corner/measband_v16). Ours / Dynamatic at both silicon "
-      "knife edges for collatz: 1.83 per iteration (BOARD-QUEUE 1u).", ""]
+nme = sum(1 for r in both if ("ours", "K:r_konly_smax", r["kernel"]) in MEK)
+L += ["## Model error (PROGRAM 4.2: each side's, beside the headline; silicon / model, one board at room temperature)", "",
+      "- Source: %s (helper boardcmp: board runs matched to routes by sdf / fasm md5; per call, same inputs on both sides). "
+      "The routes measured are the shipped routes of board items 73-79 (ours) and 64 (Dynamatic, 6e5d): older than this "
+      "table's rule code, none signed off under %s." % (ME_SRC or "NOT AVAILABLE", a.rejudge_code or "(no code)"),
+      "- USED beside the headline (ours SLOW_MAX / Dynamatic slow sign-off): ours %s; Dynamatic: no silicon figure for its "
+      "sign-off on any kernel (a gap: its sign-off period is longer than its SLOW_MAX one, so on collatz silicon / sign-off "
+      "is below the SLOW_MAX figure next)." % me1("ours", "K:r_konly_smax", "silicon / SLOW_MAX kernel window"),
+      "- Conservative column: ours as above; Dynamatic %s -- the fastest passing clock on one board, an edge, not an "
+      "operating point (PROGRAM: edges are not a speed figure)." % me1("dynamatic", "D:dyn_edge_vs_sta_smax", "silicon clock edge / SLOW_MAX ideal-clock period (collatz only)"),
+      "- Typical-silicon column: ours %s; Dynamatic %s." % (me1("ours", "K:r_konly_meas", "silicon / measured-band kernel window"),
+                                                         me1("dynamatic", "D:dyn_edge_vs_sta_meas", "silicon edge / measured-band period (collatz only)")),
+      "- Per kernel: TSV columns me_ours_smax / me_ours_meas / me_dyn_smax (boardcmp's kernel rows: every board-run route of "
+      "the kernel, not only this table's pick); %d of the %d kernels with both sides have an ours figure." % (nme, len(both)), ""]
 L += ["## Gaps in this draft (stated, not filled)", "",
       "- Ours' area: kwin requests filed before kw_body.sh's area.py line (kwin_ship, kwin_ship_r30, kwin_ship_x8) "
       "published no routed JSON and no area.tsv, so their routes are 'not measured'; kw_body.sh now writes area.tsv (the "
@@ -822,6 +939,12 @@ for r in both:
     L.append("| %s | %s | %s | %s | %s | %s | %s | %s | not measured |" % (
         r["kernel"], aw, ak, oas, fmt(to, "%.3g"), fmt(td, "%.3g"), fmt(tm, "%.3g"), fmt(tdm, "%.3g")))
 L.append("")
+HDR_LABEL = ("**Corner, CLEAN fraction, model error** (audit T274 C1-14). Corners: ours = the kernel window with every arc at "
+             "SLOW_MAX (prjxray slow corner, max delays); Dynamatic headline = setup sign-off at the slow corner (launch / data "
+             "SLOW_MAX, capture SLOW_MIN, CRPR, U 3 %%), conservative = SLOW_MAX ideal clock, typical = the measured band; "
+             "Dynamatic hold = the FAST corner. No figure here is a GLS edge. CLEAN fraction over the %d kernels with both "
+             "sides: %s. %s; per column: section Model error." % (len(both), cfrac(both), ME_SHORT))
+L = [HDR_LABEL if x == "@@HDR_LABEL@@" else x for x in L]
 open(a.md, "w").write("\n".join(L) + "\n")
 H = ["kernel", "set", "status", "memory", "rejudge", "ours_form", "ours_n", "ours_smax_ns", "ours_meas_ns", "ours_rtz_smax_ns",
      "ours_rtz_meas_ns", "ours_nextpnr", "ours_sim", "ours_src", "dyn_form", "dyn_n", "dyn_cycles", "dyn_smax_ns",
@@ -830,7 +953,8 @@ H = ["kernel", "set", "status", "memory", "rejudge", "ours_form", "ours_n", "our
      "dyn_lut", "dyn_ff", "dyn_carry4", "dyn_dsp", "dyn_ramb18", "dyn_slices", "dyn_k_lut", "dyn_k_ff", "dyn_k_slices",
      "ours_menu", "dyn_menu", "cmp_ours", "cmp_dyn", "why", "notes",
      "in_geomean", "pick_rule", "ours_seeds", "ours_smax_min_ns", "ours_smax_max_ns", "dyn_signoff_min_ns",
-     "dyn_signoff_max_ns", "dyn_hold_pins", "dyn_repaired_signoff_ns", "ratio_repaired", "dyn_repaired_note", "thr_dyn_signoff"]
+     "dyn_signoff_max_ns", "dyn_hold_pins", "dyn_repaired_signoff_ns", "ratio_repaired", "dyn_repaired_note", "thr_dyn_signoff",
+     "me_ours_smax", "me_ours_meas", "me_dyn_smax"]
 
 
 def g(r, k):
@@ -844,6 +968,11 @@ def g(r, k):
         v = (r.get("dyn_area") or {}).get(k[4:])
     elif k == "dynbuf_smax_ns":
         v = r["dynbuf"]["smax"] if r.get("dynbuf") else None
+    elif k in ("me_ours_smax", "me_ours_meas", "me_dyn_smax"):
+        side, basis = {"me_ours_smax": ("ours", "K:r_konly_smax"), "me_ours_meas": ("ours", "K:r_konly_meas"),
+                       "me_dyn_smax": ("dynamatic", "D:dyn_edge_vs_sta_smax")}[k]
+        x = MEK.get((side, basis, r["kernel"]))
+        v = ("%.4f [%.4f..%.4f] %s" % x) if x else None
     elif k in ("notes", "cmp_ours", "cmp_dyn"):
         v = " | ".join(r.get(k, [])) or None
     else:

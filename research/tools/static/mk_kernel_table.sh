@@ -36,7 +36,11 @@ has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/nul
   for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_x8r kwin_ship_cmp kwin_ship_cpl kwin_hr dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp rj_ship_a rj_ship_x8; do
     if has "$q"; then echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}')"
     else echo "$q	no results on origin/claude/cluster"; fi
-  done; } > "$O/inputs.txt"
+  done
+  # the model error named beside the headline and in every summary line (audit T274 C1-14; kernel_table.py --model-error)
+  ME=research/data/boardcmp/model_error.tsv
+  if [ -s "$ME" ]; then echo "model error: $ME md5 $(md5sum < "$ME" | cut -c1-12) (git $(git log -1 --format=%h -- "$ME"))"
+  else echo "model error: $ME absent: every label says NOT AVAILABLE"; fi; } > "$O/inputs.txt"
 # kwin_ship_r30's rows are kwin_ship's routes listed in its request file (kw_body.sh's ROWS)
 R30=$(cat "$R"/research/cluster/requests/kwin_ship_r30.sh "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
 V34Q=()
@@ -89,18 +93,23 @@ else
   # our area: area.tsv of kwin tasks run with kw_body.sh's area.py line (none before kwin_ship_cmp)
   { AR=(); has kwin_ship && AR=(kwin_ship); [ -n "$R30" ] && has kwin_ship_r30 && AR+=("kwin_ship_r30:$R30")
     has kwin_hr && AR+=("kwin_hr:${HR[kw]}")
-    [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
+    # collect_ours_area.py keeps one row per route (the declared rerun's, as table_kw.py) and exits 1 on an undeclared
+    # duplicate (audit T274 C1-11): stop here then, never build the table on a partial area file
+    if [ ${#AR[@]} -gt 0 ]; then python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}" || exit 1; fi
     for q in x8 cmp cpl; do
       QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
       AQ=("kwin_ship_$q"); [ -n "$QR" ] && has "kwin_ship_${q}r" && AQ+=("kwin_ship_${q}r:$QR")
       [ -n "${HR[$q]:-}" ] && has kwin_hr && AQ+=("kwin_hr:${HR[$q]}")
-      has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "${AQ[@]}" | tail -n +2; done
+      if has "kwin_ship_$q"; then python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "${AQ[@]}" | tail -n +2 || exit 1; fi; done
   } > "$O/ours_area.tsv"
   # the static re-judge of our shipped routes (rj_task.sh): CLEAN needs every seed of the pick CLEAN under THIS rule code
   RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')
   RQ=(); for q in a ar x8; do has "rj_ship_$q" && RQ+=("rj_ship_$q=$R/research/data/reaudit/routes_rj_$q.tsv"); done
   RJ=(--rejudge-code "${RJC:-none}")
   if [ ${#RQ[@]} -gt 0 ]; then python3 "$TS/collect_rejudge.py" "${RQ[@]}" > "$O/rejudge.tsv" && RJ+=(--rejudge "$O/rejudge.tsv"); fi
+  # the stated rerun rule (audit T274 C1-11): rj_ship_ar re-ran rj_ship_a's NO-CHECK routes; its rows replace them. Any
+  # other route judged twice stops kernel_table.py (exit 1)
+  has rj_ship_ar && RJ+=(--rejudge-rerun rj_ship_ar)
 fi
 DQ=(dynsta_a21a dynsta_a21b dynsta_v32); has dynsta_cmp && DQ+=(dynsta_cmp)
 python3 "$TS/collect_dyn_routes.py" "${DQ[@]}" > "$O/dyn_route_info.tsv"
@@ -110,5 +119,5 @@ python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" "${RJ[@]}" \
   --dyn-info "$O/dyn_route_info.tsv" --ours-area "$O/ours_area.tsv" "${DB[@]}" --rolled "$R/research/data/headline38/dyn.tsv" \
   --extra-refusal "modul64=Dynamatic refuses it (its i128 constant); bdc builds it (research/data/validation/table)" \
   --title "THE RE-BASED STATIC, KERNEL-ONLY TABLE (DRAFT, $(date -u +%FT%TZ), origin/claude/cluster $CL)" \
-  --md "$O/kernel_table.md" --tsv "$O/kernel_table.tsv"
+  --md "$O/kernel_table.md" --tsv "$O/kernel_table.tsv" || { echo "mk_kernel_table.sh: kernel_table.py exited nonzero: no table" >&2; exit 1; }
 sed 's/^/# /' "$O/inputs.txt" >> "$O/kernel_table.md"
