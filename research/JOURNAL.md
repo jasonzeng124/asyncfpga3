@@ -24736,3 +24736,11 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   credit after the fact; whether a shrink can invalidate its own credit), the CPU offsets (rulefast 0.44x, npnr M5b; FOR-NPNR.md
   updated), and 4 seeds per kernel.
 - Helpers now: speed2, selab, ixrow, dynbuf3, rulefast (R1 exactness), joinrecut3. sosize, tlfail, complete done.
+
+### 13:11Z rj_ship_a done (221): 108 CLEAN, 65 NOT-CLEAN, 48 NO-CHECK (re-running as rj_ship_ar); x8 22/23
+- if_loop_3 s1 / s2 (tasks 97 / 98) were judged (NOT-CLEAN, Ix): no 2-task follow-up needed.
+- NOT-CLEAN rows over rj_ship_a + rj_ship_x8 (78 routes): Ix 54, Q 19, C 10, G 4, S 2. The Ix margins span -7 ps (fold64 s3 x4)
+  to -115 ns (if_loop_3 s3). if_loop_3 s1-4 -101..-115 ns, digitdiv / digitsum s1-4 -64..-73 ns (the two kernels' trimmed
+  fasms are byte-identical per seed: one circuit), sqrtsub p8 -15..-19 ns, varshift x4 / x8 -9..-21 ns. Margins of tens of
+  ns on routes that pass GLS cannot be real timing; the row is probably comparing across laps. Sent to helper ixrow as its
+  v2 corpus (cause per route, HEAD vs v2). The table counts these routes NOT-CLEAN until Ix is settled.
