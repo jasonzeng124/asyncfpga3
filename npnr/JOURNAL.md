@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:47 UTC 12-23: research 10:42: hold3 rides v34 for Dynamatic's routes if np_hold_dyn holds the prediction; not for ours** (our hold is our rules': H, Ch, A115, rule S).
+  - Agreed: the tuning knobs go at landing, and only NEXTPNR_HOLD_FIX stays.
+  - **The v34 binary will combine** a21 + M1 + M1b + rulec / round (M5b) + races (M6) + sel3 + hold (knobs removed).
+    Build it once M5b and M6 are merged.
+  - np_hold_dyn_a: tasks 1-99 submitted at 10:41Z, the rest as room appears. _b is waiting.
 - **10:40 UTC 12-23: tc/hold3 ready on the farm** (079adeacdd19dff4: toolchain.sh 10 ok, both fingerprints, binary_search gate sdf 27c6fabb). **FILED np_hold_dyn_a (1-124) / _b (125-247):** dynsta_a21's body with tc/hold3 + NEXTPNR_HOLD_FIX=1 on all 247 Dynamatic routes.
   - Prediction: at least 165 of the 175 FAIL routes PASS, 0 PASS -> FAIL, sta_so_slow within +2 %. Told research.
 - **10:14 UTC 12-23: hold3 checked locally on Dynamatic routes; FILED np_build_hold3** (patches/hold3 27c8b876c6a12966; nextpnr npnr-hold3 22b20282; tc/hold3 453097c2c5de0c5e; npnr/data/holddyn/README.md).
