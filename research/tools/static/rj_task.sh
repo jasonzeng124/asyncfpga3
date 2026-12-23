@@ -7,7 +7,7 @@
 #             in-place sizer are the ones the route was made with.
 # Where the route comes from, in order (the first that gives the spec's SDF and bits wins; the rule is always HEAD's):
 #   1. the routed-file cache: an entry named by the spec (rcache.py key-ours) -> board_rebuild.sh here (a hit; md5-checked);
-#   2. a rebuild in a worktree at built_at (build/frontend = that commit's cloud/fixtures/frontend, the validation prelude
+#   2. (not for a spec with BUILD=: step 3 builds it with BUILD's code) a rebuild in a worktree at built_at (build/frontend = that commit's cloud/fixtures/frontend, the validation prelude
 #      for set v): an INPLACE=1 rebuild runs its checkout's sizing rule inside nextpnr, so a checkout whose rule or bdc
 #      changed since builds ANOTHER route (helper repro, 12-23: 078d2d23c0 for single seeds, storeonly / ifconv / v33's
 #      fixtures for whole kernels; the 0647ce6577 landing changes rule C and adds rule S, which the sizer reads);
@@ -43,8 +43,15 @@ try() {   # try LABEL TREE: rejudge_static.sh with the route built (or taken fro
   cp "$O/rj/rebuild.txt" "$O/rebuild_$lab.txt" 2>/dev/null
   local st; st=$(sed -n 's/^status=\([^ ]*\).*/\1/p' "$O/rj/result.txt" 2>/dev/null)
   TRIES="$TRIES${TRIES:+,}$lab:${st:-none}"
+  # a build tree refused before anything was built (rejudge_static.sh's spec / file identity checks: "the build tree's
+  # ...") gave no route: the next source is tried (rj_ship_a, 12-23: 48 set-v tasks stopped here, their specs pinned
+  # since f3eef7a4bb -- MLIR=path and BUILD= against built_at's MLIR=-)
+  [ "$st" = NO-CHECK ] && grep -q " reason=the_build_tree's" "$O/rj/result.txt" 2>/dev/null && return 1
   [ "$st" != REBUILD-FAILED ] && [ -n "$st" ]
 }
+# a spec with BUILD= (research/tools/suite/pin_spec.py, f3eef7a4bb) is rebuilt by THIS checkout's board_rebuild.sh with
+# BUILD's code and the spec's pinned inputs, so built_at is not tried for it
+SB=$(sed -n 's/^BUILD=//p' "$SPEC" | head -1)
 WHY=""
 KEY=$(python3 research/tools/rcache/rcache.py key-ours "$SPEC" 2>/dev/null | tail -1)
 CD=${RCACHE_DIR:-${SHARED:+$SHARED/rcache}}
@@ -52,7 +59,8 @@ done_=""
 if [ -n "$KEY" ] && [ -n "$CD" ] && [ -f "$CD/$KEY.rc" ]; then
   fixtures "$R"; try cache "$R" && done_=1 || WHY="cache: $(sed -n 's/.* reason=\([^ ]*\).*/\1/p' "$O/rj/result.txt")"
 fi
-if [ -z "$done_" ] && [ -n "$BAT" ] && [ "$BAT" != - ]; then
+if [ -z "$done_" ] && [ -n "$SB" ]; then TRIES="$TRIES${TRIES:+,}built_at:skipped-spec-has-BUILD"
+elif [ -z "$done_" ] && [ -n "$BAT" ] && [ "$BAT" != - ]; then
   W=$RUNS/bt_$BAT
   # git >= 2.36 gives a new worktree the sparse patterns of the tree it is made from: the build tree must be whole
   wt() { git worktree add -q --detach "$W" "$BAT" > "$O/worktree.txt" 2>&1 || return 1

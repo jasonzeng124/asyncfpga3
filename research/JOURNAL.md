@@ -24662,3 +24662,24 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   run BEFORE the gsplit half-read fix and is the same harness path; helper complete's "impossible" list (twoloops x8,
   fold64 x4, xorshift x4) rests on SLOW_MAX failures that carry the gsplit artifact signature. Not filing the drafts
   until the gsplit re-run says which failures survive.
+
+### 12:28Z kwin_hr FILED (gsplit fix on the 5 routes with its signature + NEG); rj_ship_a: 48 set-v tasks NO-CHECK, rj_task.sh fixed
+- **kwin_hr** (6 tasks, time 330): twoloops s1 x8 (route 12), the same with GSPLIT_NEG=nohalf, fold64 s2 x4 (kwin_ship/41),
+  xorshift s1 / s2 x4 (148 / 149), iterative_sqrt s2 x4 (routes_cpl 5, helper complete's SLOW_MAX hang). Prediction in
+  the header (before the start-test).
+- **Start-test** (local, npnr_a18 8eb763d9512916cd, toolchain.sh ok): NEG task 2 in 240 s gives SHIP-FAILED, smax
+  FAIL_1/11, kwin_smax 308703, with benchres/verdict/kwin_lines md5 = the farm's kwin_ship_x8/12, so the farm path does
+  use gsplit and the NEG reproduces the old split. Task 1: smax PASS 11/11, kwin_smax_ps=5237111 (tlfail's whole-netlist
+  figure, exactly; predicted within 1 %), 0 ack=none, split.txt "2 interior comb input(s) ... 124 cells". So on this
+  route the farm's harness now agrees with the whole netlist. One route, one run; the others are the farm's job.
+- **rj_ship_a (198/221 read): 95 CLEAN, 58 NOT-CLEAN, 48 NO-CHECK.** All 48 NO-CHECK are set v, reason "the build
+  tree's spec is not this checkout's": rj_task.sh tries built_at (2b841b8f4a / 3a525770d8, MLIR=-) before HEAD, and
+  f3eef7a4bb pinned those specs since (MLIR=fixture path, BUILD=00e44cfee0), so rejudge_static.sh's key check refused, and
+  a refusal counted as done, so HEAD was never tried. My miss: the start-test ran two set-h tasks only.
+  Fix (research/tools/static/rj_task.sh; not rule code, rule_code stays 6ad3ba5224b9): a spec with BUILD= skips built_at
+  (board_rebuild.sh here builds it with BUILD's code and checks the PIN); a build-tree refusal falls through to the next
+  source. Start-test of task 85 (countnegative s1 x2) running: board_rebuild took "code of BUILD 00e44cfee094 ... PIN
+  checked". The re-run (rj_ship_ar, renumbered routes file so collect_rejudge maps it) is filed after that passes and
+  rj_ship_a finishes.
+- NOT-CLEAN rows so far (rj_ship_a + x8): Ix 47, Q 16, C 9, G 4, S 2 (fir s1-4 Ix -3589..-4901; iir s1-4 C/G/Ix). Ix is
+  the row helper ixrow is checking (ixrow v1 found a fail-open; v2 pending), so these Ix counts are under today's Ix.
