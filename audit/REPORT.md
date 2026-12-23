@@ -8,7 +8,29 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 Evidence under audit/t273/. **Status: INTERIM (16:5x UTC). B4 is final (mine).** B2 (B_v34 vs the sizer's stop rule) and
 B3 (benchclk) and B1 (ixrow v2 vs formal A116 / A118) were relaunched at 17:0x after a container restart at 17:00 UTC
-killed the first B2 / B3 helpers; a 4th helper audits formal's new A118 (DivIx.lean). Interim ~19:15, final ~21:30 UTC.
+killed the first B2 / B3 helpers. Interim ~19:15, final ~21:30 UTC. **F2 (formal A118, DivIx.lean) is final:** the step the ack cut
+rests on (D8: `settle_walk` + `uhold_arc_dead`) does not compose as written; the cut's soundness needs conditions that
+neither the Lean nor ack_cut() states (D8, D11). Research holds divack_recut for formal's Q-DIV1: A118 does not yet settle it.
+
+### F2: formal A118 (Formal/Signoff/DivIx.lean at 700651f058; Q-DIV1a / Q-DIV1b / Q-IX2), final
+
+The helper's own build, axiom audit, 80-constant witness file W_DivIx.lean, 40 mutants and INIT extraction are in
+audit/t273/f2/. Toolchain: Lean v4.35.0, Lake 5.0.0, Mathlib at mathlib-src 56a005855e. The one line `import Mathlib`
+was replaced by 44 built modules in the audit copy; the bodies are byte-identical. **Checked by me:** the statements of
+`settle_walk` (DivIx.lean:116; `hdead` requires the dead arc's SOURCE constant over [D n - d, E)) and `uhold_arc_dead`
+(:142; proves the SINK o5 constant over [Tj + d0, Taf + d1)). Also formal's own docstring (DivIx.lean:24-29: "a dead arc's
+source is constant ... The ack -> O5 arc is dead over the window in which the ack rises") and FOR-RESEARCH.md:56-57. And
+the helper's `w_dead_arc_no_gain` / `w_masked_src` statements; W_DivIx audits clean, 80 constants, bad = 0.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| D8 | DivIx docstring item 5 / FOR-RESEARCH: "The ack -> O5 arc is dead over the window in which the ack rises (`uhold_arc_dead`), so leaving it out of a data walk ... keeps an upper bound (`settle_walk`)" | **REFUTED as composed (a proof gap; the conclusion may be repairable)** | settle_walk calls an arc dead only if its **source** is constant from (sink label - delay) to the window's end. The ack is that source, and it rises inside the window, so the hypothesis fails. uhold_arc_dead proves something else: the **sink** O5 is constant. The helper's `w_dead_arc_no_gain` proves it under all of settle_walk's hypotheses: an in-arc whose source changes at Ta < E forces D(sink) >= Ta + d, live or dead. So in this framework the cut can never lower O5's label. **Repair** (`w_masked_src`): make O5 a source node, discharged by uhold_arc_dead. That needs three conditions the file never states: D(O5) >= Tj + d0; the window ends before the ack's fall reaches O5 (E <= Taf + d1, on every row that uses the cut); and the tap subtree settled by another check. |
+| D11 | headline: "divack_recut's ack cut is sound for the A' rows under ack_cut()'s own conditions" | **OVERSTATED** | Beyond D8's conditions, the Lean also needs the race inequality (`race_of_shared_pin`: d1 <= d6 + L + d0) and no glitch on O5 (NG). divack_recut_noknob.patch's ack_cut() checks the structure and rule H >= 0, but not the race. FOR-RESEARCH's body calls the race "the one physical assumption left"; the headline drops it. |
+| D20 | Q-IX2: "certifying the shortest-path input is not enough (`or_argmin_misses`). Every OR input the restricted walk reaches needs its own waiting chain (mode C)" | **OVERSTATED** | In or_argmin_misses (400 vs 150), the other OR input is **not reached** by the restricted walk (`w_or_b_unreached`). Mode C, mode B and argmin-only all give 400 there. The 150 ps path is A116's premise-(d) case, the same shape as `fallback_misses`. The example shows only that skipping nodes can miss a path; it does not show that mode C is needed. |
+| D12 | Q-DIV1b: Ix may take the cut under ack_cut() at u, rule H at u, the divider's rule A at u, own walk only; "A116 premise (ii) is not engaged" | **UNVERIFIED** (prose) | No Lean statement mentions Ix, rule A, rule H or premise (ii). The patch does not check rule A at u; only the run's overall CLEAN includes it. The ack's **fall** into O5 is not masked (`uhold_o5_low_join`); covering it by rule H is prose. |
+| D3-D7, D13-D19 | `uhold_o5_masked`, `o5_holds`, `race_of_shared_pin`, `lut2_race_dips`, `const_comb`, `settle_walk`, `r0_rise_granted`, `r0_fall_held`, `q_held_A0`, `mux_or_selected`, `mux_joins_exclusive`, `stays_comb_side`, `or_argmin_misses` | CONFIRMED as stated; mostly truth-table facts and worked examples | Each has a non-vacuity witness. Mutants: 40, 34 killed, 6 equivalent (M2, M4, M29, M32, M34, M37). `race_of_shared_pin` is transitivity of <=. `lut2_race_dips` and `or_argmin_misses` are examples. `mux_joins_exclusive` covers rises only (uj0 stays up across s = 1, so s must be held). Protocol preconditions (q settled, A0 held, s held, no glitch) are assumptions, as stated. |
+| D1, D2, D21 | builds, 24 decls; only propext / Classical.choice / Quot.sound; INITs | CONFIRMED | 46 constants clean; a planted sorry in settle_walk is flagged. The helper's own extraction matches research 3b2977bb53 (bd_arb.v, bd_mux.v, divack_recut_noknob.patch's LUT6_2 uhold). Research HEAD still emits a LUT2 4'he uhold, so the LUT6_2 lemmas apply only once the R1 patch lands. |
+| D22-D24 | measured: il3_R1 / pr_R1 / prime s1-4 numbers, race margin +2017..+2664, "off by default: verdicts byte-identical", "k0 reproduces the helper's numbers exactly" | internally consistent; byte-identity UNVERIFIED; one 96 ps difference | All ranges recomputed from RESULTS.txt; nothing re-run. The patches apply in order on 60a72275f0 and are off with the knobs unset (code read; no verdict md5s committed). prime s3 n_index_31: formal's k0 gives -82424 / -93620, the helper's -82328 / -93524 (different research tree; no verdict depends on it). formal's own k0 gives pr_R1 -81.2 / -93.3 ns, against the message's "-92..-105 ns". |
 
 ### B4: collect_rejudge.py's route-row check (44d9dd0b08) and the P/4 revert (c29edb7bd8), final
 

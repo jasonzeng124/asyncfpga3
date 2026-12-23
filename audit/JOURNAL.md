@@ -6002,3 +6002,9 @@ reply is REPORT's T272 section and this journal.
   not the bypass value; 225 is not a LUT-fed value); A4-5 annotated.
 - B4-5: research's 82f02dd95a fix re-tested with my unchanged neg_b4.sh: M3-M5 now NO-CHECK, byte-identical on 293 lines.
   Residual: 213 / 244 specs have FASM=00000000, so only the SDF is compared there (INIT-only differences not covered).
+### progress 17:3x (F2 final)
+- f2 helper reported (17:3x): rows D1-D24 -> REPORT F2 (T273 section). Checked by me: settle_walk's hdead (DivIx.lean:116)
+  needs the dead arc's SOURCE constant; uhold_arc_dead (:142) proves the SINK o5 constant; formal's docstring :24-29 and
+  FOR-RESEARCH :56-57 compose them anyway; the helper's w_dead_arc_no_gain / w_masked_src statements; W_DivIx axioms clean
+  (80 constants). D8 REFUTED as composed (gap, repairable under unstated conditions), D11 / D20 OVERSTATED, D12 UNVERIFIED.
+  Evidence audit/t273/f2/ (136 KB). The helper built one extra module (Mathlib.Tactic.Cases) into the shared mathlib-src.

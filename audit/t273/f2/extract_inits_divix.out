@@ -1,0 +1,16 @@
+divack_recut uhold O5      LUT6_2  INIT 64'hCCCCCCCCEEEEEEEE -> O5 restricted (5 pins) 0xEEEEEEEE | Lean 0xEEEEEEEE (in DivIx.lean: True) MATCH | pins {'I0': 'join', 'I1': 'ack', 'I2': "1'b0", 'I3': "1'b0", 'I4': "1'b0", 'I5': "1'b1", 'O5': 'tp[0]'} roles MATCH
+divack_recut uhold O6      LUT6_2  INIT 64'hCCCCCCCCEEEEEEEE -> O6 restricted (5 pins) 0xCCCCCCCC | Lean 0xCCCCCCCC (in DivIx.lean: True) MATCH | pins {'I0': 'join', 'I1': 'ack', 'O6': 'ack_out'} roles MATCH
+divack_recut call site: join=joined ack=z_ack ack_out=join_ack: True; bd_join .ack = join_ack (O6) for DIV: True
+HEAD bdc/compute.py uhold: LUT2 4'hE pins {'I0': 'join', 'I1': 'ack', 'O': 'tp[0]'} (lut2_race_dips models O = joined | ack; Lean has no INIT for it)
+bd_arbiter ustate O5 R0    LUT6_2  INIT 64'hFFF0FFB2ACACACAC -> O5 restricted (5 pins) 0xACACACAC | Lean 0xACACACAC (in DivIx.lean: True) MATCH | pins {'I0': 'r1', 'I1': 'r2', 'I2': 'q', 'I3': 'rst', 'I4': 'A0', 'O5': 'R0'} roles MATCH
+bd_arbiter ustate O6 q     LUT6_2  INIT 64'hFFF0FFB2ACACACAC -> O6 restricted (5 pins) 0xFFF0FFB2 | Lean 0xFFF0FFB2 (in DivIx.lean: True) MATCH | pins {'I0': 'r1', 'I1': 'r2', 'I2': 'q', 'I3': 'rst', 'I4': 'A0', 'I5': "1'b1", 'O6': 'q'} roles MATCH
+bd_mux uj0                 LUT6    INIT 64'hAE080000AE08 -> O restricted (5 pins) 0xAE08 | Lean 0xAE08 (in DivIx.lean: True) MATCH | pins {'I0': 'x_req', 'I1': 'ctl_req', 'I2': 's', 'I3': 'j0', 'I4': 'rst', 'I5': "1'b0", 'O': 'j0'} roles MATCH
+bd_mux uj1                 LUT6    INIT 64'hEA800000EA80 -> O restricted (5 pins) 0xEA80 | Lean 0xEA80 (in DivIx.lean: True) MATCH | pins {'I0': 'y_req', 'I1': 'ctl_req', 'I2': 's', 'I3': 'j1', 'I4': 'rst', 'I5': "1'b0", 'O': 'j1'} roles MATCH
+bd_mux uor                 LUT2    INIT 4'hE -> O restricted (2 pins) 0xE | Lean 0xE (in DivIx.lean: True) MATCH | pins {'I0': 'j0', 'I1': 'j1'} roles MATCH
+cells/sim LUT6_2 model: O6 half select by I5 (INIT[63:32] at I5=1): True; O5 from INIT[31:0] by I4..I0: True
+Lean uhold_o5_masked uses ['m.testBit 0 = true', 'm.testBit 2 = false', 'm.testBit 3 = false', 'm.testBit 4 = false']: present
+Lean uhold_o6_is_ack uses ['m.testBit 1']: present
+Lean q_held_A0 uses ['m.testBit 3 = false', 'm.testBit 4 = true', '= m.testBit 2']: present
+Lean mux_joins_exclusive uses ['m.testBit 3 = false', 'm.testBit 4 = false', 'm.testBit 2 = false', 'm.testBit 2 = true']: present
+Lean r0_fall_held uses ['m.testBit 2 = false', 'm.testBit 1 = false', 'm.testBit 2 = true', 'm.testBit 0 = false']: present
+ALL MATCH
