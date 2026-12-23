@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:15 UTC 12-23: M5c part 1 DONE** (sosize v2 in C++, npnr-m5c ea836074; patches/m5c e062d6e7ef7c42d0; tc/so 6765547418a513a1 flow, tc/soc d6fd211d02594673 compat, toolchain.sh 10 ok each; npnr/data/m5c/README.md).
+  - The compat build equals the Python on every E / A / B / J row: 11 rounds x 2 corners, full sizings byte-identical
+    with M5b merged on a trial.
+  - test_memory_10 differs only in C / Ch / S (part 2).
+  - CPU 15-68x less than the Python.
+  - Asked research about rule F's side tap (MIN fall candidate, optimistic?).
+  - **My mistake:** the storage clean-up deleted runs/cyc and cyc4, M5c's reference routes; I had not checked which
+    live helper read them. Rows and md5s are kept; part 2 rebuilds a tm route first, with KEEP.
+  - runs/ 8 GB.
 - **17:08 UTC 12-23: storage (afpga 17:10).** The disk went from 43 % to 61 % in a day; runs/ was ~84 GB.
   - **Deleted** (results committed): rcsz, v34, holddyn, hold, rc, rulec3, review, rulec, egfix, rulemap, cyc, cyc4,
     specs, and M5's unused lanes. 22 lane checkouts were removed with git worktree remove first.

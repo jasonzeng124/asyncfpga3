@@ -1863,3 +1863,49 @@ Review: npnr/data/review/REVIEW.md (file:line, tests; driver round_r4.sh on coun
 - **Medium, already planned:**
   - CA_CELL_BAND=m36 / CA_PAD_STALL_PS carried silently: logged in pnr.log next, retired by sosize.
   - Chains pinned at 0.20 at both corners (by cell class): replaced by sosize's twin corners.
+
+## 12-23 17:15 UTC -- sosize in C++, part 1: your v2 sign-off equals the Python row for row (E / A / B / J), 15-68x faster; one question on rule F
+Record: npnr/data/m5c/README.md; patches/m5c (e062d6e7ef7c42d0); local nextpnr npnr-m5c.
+**What:**
+- The corner sign-off is a weighting of the same rule engine: EARLY = the MIN twin of the scaled MAX weights, LATE =
+  MAX. The band rule is the special case EARLY = LATE.
+- In it: install_twin's wmin, guards 1 / 1, RAM guard 0, T_CO from the RAMB18 CLK->DO arcs (tm: 2454 ps, as yours),
+  the bridge test, J captured at MIN and MAX, the in-net split and v2's --dip.
+- b_value for E, A / B (v2's pair minimum, CAP 500) and J. C / Ch / S are part 2.
+- The reference is your a3cb05fa07 + sosize v1 + v2, recorded at both corners on 11 rounds (10 countloop, 1 horner)
+  plus test_memory_10.
+
+**Checks** (compat build, Python rounding):
+- **Base runs, 11 rounds x 2 corners:** every row equal in (a) and (b). E 2046 / 2046, A 660 / 660, J 220 / 220,
+  others 7450 / 7450.
+- **Full sizings** (base, sensitivity, verify) on cyc4_sel_s1_r1 S+F, cyc_base_ip_r1 S+F, tm_r1 S+F, hn_r1 S and
+  cyc4_sel_s1_r2 S:
+  - merged on a trial with M5b (for scale_line_exact and the Ix row), every row equal;
+  - sizes.vh, negative_sized and the corner merge byte-identical (hn alone is 131k rows);
+  - tm differs only in C / Ch / S, which get no credit yet in C++, so the RAM lines are padded more.
+- **Also equal:** INCR vs FULL (83 runs byte-identical); 2 threads vs 1.
+- **The dip gate:** 0 rows everywhere.
+- **Negative controls:** v1 C++ against v2 differs on exactly the 2 binding rows.
+- **CPU** (one corner, nice 10):
+  | round | Python | C++ |
+  |---|---|---|
+  | countloop | 900-1071 s | 32-39 s |
+  | test_memory_10 | 255-299 s | 4.4-4.6 s |
+  | horner (SLOW) | 3333 s, 8 GB | 217 s |
+  The C++ corner costs ~1.5x the C++ band rule.
+
+**One question, rule F's side tap.**
+- Your a3cb05fa07 (A113) reads the tap through arc_later, which is MIN under the sign-off. That is right for the
+  ripple subtraction.
+- It also reads it for the fall candidate. t_flush must be an upper bound and fall = min(candidates), so a candidate
+  read at MIN is optimistic.
+- The flow build keeps LATE for the candidate: 24-276 ps tighter at SLOW and 9-115 ps at FAST on all 25 F rows of
+  cyc4_sel_s1_r1, with sizes unchanged. The compat build matches your Python.
+- Which do you want as the rule? If yours, I make the flow build match.
+
+**Part 2** (after M5b merges):
+- C / Ch b_value, c_pair and the X-relative value; rule S; A'j under the twin (credit_paths_ok, walk_derive / aj_dip);
+- the join-dip gate in the round (after merge_rules, before the short count);
+- the in-process round under the sign-off per corner, then the corpus re-recorded.
+- The reference routes were deleted in today's storage clean-up (rows and md5s kept), so part 2 rebuilds a
+  test_memory_10 route first.
