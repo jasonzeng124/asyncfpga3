@@ -1,0 +1,61 @@
+# selline PREDICTION -- one matched delay per mux input (PROGRAM open work 5, "the select line first, as a plain fix").
+# Written before any routed result of the change (the arm). Two HEAD control routes (if_loop_3 s1, collatz s1, npnr_a21
+# e5015ac1c00ecc25, HEAD 8cca605118d, the v34 corner rule as committed) were STARTED at 19:54:56Z and are not finished;
+# the only number read from them so far is collatz's mux line lengths (5 / 4 / 1 elements, its sizes_0_trim.vh).
+#
+# A. CENSUS (emission, not routes; keep/census/census_table.txt, census_head.tsv; bdc at HEAD under flow v32/v33's bdc env,
+#    BDC_AUTO=1, every fixture of research/tools/suite/kernels.txt's 83 kernels in cloud/fixtures frontend{,_u4,_u8,_p8}
+#    and research/data/validation/fixtures; complexdiv / external_integration have no fixture there):
+#    - 127 kernel-forms of 81 kernels; 2 bdc refuses at HEAD (matvec, test_constant_array).
+#    - EMISSION CHANGES on 114 of the 125 that emit (every one with a mux); 69 of the 81 kernels in some form.
+#      Unchanged (no mux in any form): cmpchain divmods divmodu simple_example_1 straight test_bool_array test_divui
+#      test_int16 test_loop_free unused_arg (+ crcu8's u8 form).
+#    - mux lines today 1126 -> legs after 2359 (over the 125 kernel-forms); per kernel-form counts in census_table.txt.
+#    - Structural scan (census/asym.py: a mux input whose request comes, through links / aliases, from a divider):
+#      exactly 2 muxes: if_loop_3 umux3 (y = udivsi0) and expint umux31 (x = udivsi2). expint is out of the v34
+#      refresh (PNR-TIMEOUT 4/4). Every other mux line is sized by the select's path / rule A (typically 1-6 elements;
+#      if_loop_3's shipped v30 route: 6 3 5 441 3 3 1; collatz HEAD: 5 4 1), the same for both inputs.
+#
+# B. if_loop_3 x2 seed 1 (the routed proof; arm = HEAD + keep/patches/selline_*.patch, control = HEAD; same seed,
+#    npnr_a21, both sized by the v34 corner rule to CLEAN or their rows):
+#    - legs of umux3: uleg0 (x, n_falseResult_15: the no-divide path) 1-10 elements; uleg1 (y, n30 = the divider)
+#      380-520 elements (A'm through the divider's z_ack-gated datapath, as today's 441: the row moves to the leg it
+#      belongs to, it does not go away; formal A119 decides whether it is a false path). Every other mux: each leg
+#      within +-3 elements of the control's one line.
+#    - trips: 553 of the vector's 570 pay uleg0 (every non-divide trip); 17 pay uleg1 (14 mid-call + 3 on trip 0).
+#    - a non-divide trip falls from ~250 ns to the control ring's ~37-45 ns (at meas; trace REPORT sec. 7b, +1 LUT
+#      hop of uzor); a divide trip RISES from ~250 to ~330-380 ns (the divider no longer hides in mux3's 120 ns fall:
+#      join wait 6-15 + divider line ~113 + uleg1 rise ~120 + fall ~120 ns, symmetric: memory kernel, no fast fall).
+#    - kernel-only window (kwin, SLOW_MAX), arm / control: 0.24 (range 0.18-0.35). lat_call_sum moves the same way.
+#    - control: P_meas 240-260 ns, CLEAN or NOT-CLEAN on class (a) rows only; arm: same verdict class.
+#    - kernel LUTs: arm - control = +20 to +45 (7 muxes: +2 each, + a second line each: 6 lines of 1-6, uleg1 ~441
+#      against uleg0's 1-10 means mux3 itself adds only ~2 + uleg0).
+#    - NEG: the arm's route with umux3.uleg1 forced to 1 element must give a gate row on umux3.uleg1 (A'm / A at the
+#      sign-off corners) and NOT CLEAN; with uleg0 forced to 1 element: no new row if uleg0's own rows allow 1.
+# C. collatz x2 seed 1 (a 2-way loop-header mux kernel of the 37; 3 bd_mux, FASTFALL):
+#    - legs within +-2 elements of the control's lines (5 / 4 / 1) on both legs: no asymmetric mux.
+#    - kwin arm / control 1.02 (range 0.97-1.07): +1 LUT hop (uzor, ~0.3-0.5 ns at meas) per mux pass on the critical
+#      cycle and the anchors' place; a placement draw can hide it. kernel LUTs +10 to +25.
+# D. THE A/B (draft only, keep/ab/; arm = the v34 refresh body + this patch, control = the v34 refresh's own routes at the
+#    same (kernel, form, seed), 4 seeds; kernels = v34 coverage set f INTERSECT the 69 whose emission changes):
+#    - per kernel-form kwin arm / control (seed means): median 1.01 (range 1.00-1.03); >= 90 % of kernel-forms in
+#      0.97-1.06; a gain > 10 % only on if_loop_3 (0.18-0.35); no kernel-form above 1.10 except inside its own seed
+#      range. Suite geomean (changed kernel-forms) 0.97-1.02 (if_loop_3 alone is ~ -3 % of a 50-kernel geomean).
+#    - verdicts: the same CLEAN fraction as the control within +-5 points; no new NOT-CLEAN class on mux legs.
+#    - area (kernel LUTs, delay lines counted apart): +1 to +5 % per kernel-form, median +2 %.
+# DECISION RULE: land as the flow change (open work 5's plain fix; "right in principle" [12-22 02:00]) if, over the
+#    A/B's changed kernel-forms: every route EQUIVALENT; CLEAN fraction not below the control's by more than 5 points;
+#    geomean kwin ratio <= 1.03 and no kernel-form's 4-seed mean above 1.10 outside its seed range; and if_loop_3 <= 0.5.
+#    If the geomean is above 1.03 (the uzor hop, sec. 6 of CELL.md), do not land as is: credit uzor's hop in rule A
+#    (measure at the cell's request output) or move to the shared-tail form, then re-run the A/B. If if_loop_3 is above
+#    0.5, the cheap leg is being sized by something other than its own path: read its rows before anything else.
+# written 2026-12-23T20:06:27Z
+
+# ---- APPENDED (nothing above changed) ----
+# The first arm (patch v1, c_arm fc55935252c) had a rule bug seen in its ROUND-1 rows, before any arm route finished: every
+# A'm mux row was gone (collatz umux0/1, if_loop_3 umux0-5; another input's acknowledge was a leg peer with no common
+# source, so A' refused the leg as a foreign launch). Both v1 routes were killed; v2 (924d43f9770 = v1 + other_leg_outs)
+# was relaunched 20:19Z. The predictions above are for v2 and are NOT revised. Seen so far (v2's corner_audit A' on v1's
+# round-1 if_loop_3 route, slow corner, uniform start sizes 6): umux3.uleg1 margin -231534 ps from link n30 (the divider
+# input), umux3.uleg0 +1753 ps (no divide) -- the split the prediction assumes; the routed result decides.
+# appended 2026-12-23T20:22:03Z
