@@ -24951,3 +24951,32 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     - 752 of 1674 MILP arms used CBC's time-limited incumbent, as Dynamatic does.
     - The f22 start-test route has hold=FAIL (hold_exact -137 ps). That is dyn_sta's hold column on Dynamatic's
       clocked route, as in earlier dynsta rows; the table must state how it treats it.
+
+### 14:16Z PROGRAM steer 14:10 read (about 10 helpers, at most 12; audit 4 until 23:00Z); rulefast R1 done; 4 helpers launched; audit handed 4 checks
+- PROGRAM 3 (owner cc85d2987f, 14:10): usage 54 % at 14:07, +2.6 points an hour with ~8 helpers; 4 an hour ends at
+  90 %. Helpers about 10, at most 12. Audit, when called, at most 4 subagents until 23:00Z, and research hands it
+  the checks it would otherwise leave for later.
+- **rulefast R1 done:** combined_at_R1.patch (b7e561b9), the re-cut of combined_at_a3cb.patch onto R1 stack 1-3, gives
+  the same output with and without it:
+  - binary_search / mul_example / memsum / if_loop_3 s1 SAME in modes S, J and K; prime SAME in S and J;
+  - the ack cut fired on both divider routes; NEGs (+1 ps arcs) all DIFFERENT;
+  - CPU new/old: S 0.60, J 0.78, K 0.68 (means over 4-5 routes; ranges in the README);
+  - one seed; divider routes rebuilt with R1's bdc, not the shipped sdfs.
+  research/data/signoff/R1/rulefast/. R1's order is now 1-3, rulefast, then ixrow v2 (told to stack there and to
+  report Ix per route on the rj NOT-CLEAN corpus). R1 is waiting on ixrow only.
+- **New helpers (14:1xZ launch; 8 running now with ixrow, selab, sofast, sosize v3):**
+  - benchclk (CPU 54): does the GLS bench's clocked logic meet its clock at SLOW_MAX? Can a bench timing failure flip a
+    verdict? Fix with a test (twoloops s1 x8's 64-cycle drop).
+  - pipe (CPU 55): PROGRAM 5 item 11, pipelining across calls. Census + interface design + prediction by 17:30Z, then a
+    one-kernel prototype behind a define.
+  - store2 (shares 54): PROGRAM 5 item 1, archive round 2 with archive_campaign.sh. Target >= 5,000 tracked files out of
+    research/data, with grep evidence; I run the tool.
+  - boardcmp (shares 55): our model error vs the board per route that ran on silicon (PROGRAM 4.2), the routes never on
+    silicon, BOARD-QUEUE drafts.
+  - CPUs: ixrow 16-21 (16-18 until 17:00Z), selab 22-24, sosize 25,32, sofast 47,52,53 (/orcd/scratch/orcd/012/zjason/afpga/shared/helpers/COMMON.txt
+    line 56).
+- **research/ONCALL/audit.md replaced with four checks:**
+  - A1: the gsplit half-read fix and the "harness artifact" conclusion;
+  - A2: the rj re-judge claim (sample re-judges, mapping, NO-CHECK never CLEAN, stale-xray entries);
+  - A3: ctl_widen's fallback;
+  - A4: the Dynamatic f20/f22/alt/ompb waves against PROGRAM 4.2, before results.

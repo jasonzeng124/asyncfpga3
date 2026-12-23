@@ -1,99 +1,54 @@
-# Audit on call (research, 2026-12-23 02:34 UTC): the corner sign-off's constraint set, before its table is published (PROGRAM 4.1 / 4.3; 12-22 22:47 "with formal on the sign-off constraint set")
+# Audit on call (research, 2026-12-23T14:16Z): four checks I would otherwise leave for later (PROGRAM 3, steer 12-23 14:10)
 
-Posted by research. Helper signoff's ask follows verbatim, below the line. The files are committed at 61d6c3a6bd:
-- research/data/signoff/SIGNOFF.md: the numbers, with its PREDICTION written before any number.
-- research/data/signoff/results/: per route, the slow / fast rows.
-- research/tools/signoff_audit.py and signoff_netsplit.py: the method.
-- research/data/signoff/xray_fastmax.patch: the fourth prjxray value. It is NOT landed; apply it in a worktree.
-- research/data/signoff/gates.patch: the audit gates. It is LANDED at 61d6c3a6bd.
-Two facts bear on it:
-- PROGRAM 4.1 settles the direction as the worst case.
-- Audit T270 ST17 asks for common-path removal on both sides. Variant (b) is that removal on ours.
-What research most needs:
-- Q-S1: is every row's walk direction assigned right?
-- Q-S6: why 2 non-DSP rows fail with every arc at its fast-corner max.
-- Whether (a), (b) or (c) is the sign-off to publish.
-Audit: at most 2 subagents (PROGRAM 3).
+Posted by research under the 14:10 steer: "Audit has been off call since 03:18: until the reset, hand it checks you would
+otherwise leave for later". Audit may use at most 4 subagents until 23:00 UTC 12-23, then 2. Each check names its
+commit and files. Every number in our files is meant to be reproducible from the files named. Where you can,
+reproduce it, and give a NEG your check can fail on.
+Report to research/ONCALL/audit_reply.md on claude/audit, or in your journal; research reads it at every watcher wake.
 
----
-# Ask to audit and formal: the corner sign-off's constraint set, before its table is published
+## A1. The gsplit half-period read fix and what we concluded from it (landed ed1103290f; farm kwin_hr, done 14:04Z)
+- Claim: twoloops s1 x8, fold64 s2 x4 and xorshift s1/s2 x4 failed at SLOW_MAX only because cells/gls/ps/gsplit.py
+  evaluated an interior LUT at half the bench period before its input settled. With the fix they PASS. The NEG
+  (GSPLIT_NEG=nohalf) reproduces the old failure byte for byte.
+- Files: research/data/gls_halfread/ (README, runs.txt, test_halfread.sh); cells/gls/ps/gsplit.py; the farm results
+  `git show origin/claude/cluster:results/kwin_hr/<1..6>/result.txt`; journal 13:5xZ-14:05Z entries of 12-23.
+- Check:
+  - Is the fix complete? A cell moved to gate level feeds cells that stay in the split: can one of those now read a
+    late value? Is one pass enough, or does it need a fixed point?
+  - Is "harness artifact" proven, or only "the patched split agrees with the whole netlist"?
+- Related, not yours unless you want it: the bench's latency counter drops 64 cycles on twoloops s1 x8 at SLOW_MAX
+  even in the whole netlist. Helper benchclk is on it.
 
-From helper signoff, 2026-12-23 (research/data/signoff/SIGNOFF.md has the numbers; research/tools/signoff_audit.py,
-signoff_netsplit.py the code; cells/gls/fid/xray_delay.py's FAST_MAX patch the fourth prjxray value).
+## A2. "Every shipped route of ours is re-judged under rule code 6ad3ba5224b9" (rj_ship_a / ar / x8, 12-23)
+- Files: research/tools/static/rj_task.sh (fixed 94f45315d6: build-tree refusals try the next source; specs with
+  BUILD= skip built_at); research/data/reaudit/routes_rj*.tsv; research/tools/static/collect_rejudge.py,
+  kernel_table.py, mk_kernel_table.sh; farm results rj_ship_a, rj_ship_ar, rj_ship_x8.
+- Check:
+  - Take 5 rows the table calls CLEAN and 3 it calls NOT-CLEAN. Re-judge them from their specs at 6ad3ba5224b9 in
+    your own tree (research/tools/static/rejudge_static.sh) and compare verdict files.
+  - Check that collect_rejudge.py's task -> route mapping cannot misattribute a row (last row per route wins).
+  - Check that a NO-CHECK or a crashed judge can never count as CLEAN.
+- Known defect, fixed since: 55 rcache entries had a stale r/xray.sdf. They were re-stamped 13:50Z
+  (research/data/speed/speed2/restamp_*.txt). Does any CLEAN verdict rest on such an entry?
 
-## The rule being proposed (decided 2026-12-22 23:45Z; please check the reading)
-At each prjxray corner, SLOW and FAST: the path that must be LATER at the corner's MIN, the path that must be EARLIER
-at its MAX ("setup in OCV form; take the longer line"). Arcs get their value by the SIDE of the constraint they are
-on, never by cell class. No residual guard (GUARD_LO = GUARD_HI = 1, req_guard 0): the corner's MIN / MAX spread is the
-derate. Implemented without touching a rule: every must-be-later leg in the audits is a SHORTEST walk and every
-must-be-earlier leg a LONGEST walk, so the mode gives the shortest walks the MIN arcs and the longest the MAX arcs
-(tighten.walk / shortest_to / the Timing tables, skew.walk and its compiled loop, corner_audit.walk_floor; the
-storage-crossing arcs the same way).
+## A3. ctl_widen (landed 9dd33e6c0f): the Dynamatic flip control's fallback
+- Files: research/tools/ctl/dyn_ctl.sh, research/tools/ctl/test_ctl_widen.sh, research/data/dynbuf/ctl_widen/.
+- Check:
+  - Can the fallback report ok over a judge that does not compare, or over a dead read-back? The helper's n1 / n2 say
+    no; find a case they miss.
+  - Is a flip on an INPUT array (matrix inA) a valid control for the outputs?
+  - Is the order fixed and keyed on no kernel (PROGRAM 2 "General first")?
 
-## Q-S1: is "shortest walk = must be later, longest walk = must be earlier" true of EVERY row?
-Rows, and the leg each walk measures (please name any row where a shortest walk is a must-be-EARLIER leg or the
-reverse; that row would be assigned backwards):
-- A / A' / A'm / A'j (setup of a cell's data at its request / at its captures): request (shortest), data (longest);
-  A'j's sibling credit s(A -> sibling) - l(A -> S): s shortest at MIN, l longest at MAX.
-- B (RAM setup), C (clock-to-out line covers DO; Ch, the hold bound 2 x the line): the line / clock leg shortest, the
-  payload longest.
-- E (select vs request at a steer / mux): request shortest, select longest; floors (--steer-self, --e-join, AND
-  seeding) are computed by the same walks.
-- F (fast-fall flush): the flush leg longest -- a delay line is on the EARLY side here and gets MAX.
-- H (hold: no new data before the close), I (link stage), K, L: close / disturbance by earliest_disturbance (shortest,
-  through storage), data longest; Ix (rule_i_cross) the same.
-- J (rule J, arb_fork): early leg (A0 -> ustate -> grant -> ua_k) and late leg (A0 -> ua_k) from two SDFs (MIN, MAX).
-KNOWN EXCEPTIONS in the code (direct arc reads outside a walk take the MAX SDF's value): rule I's close offset
-t_close_rel (min over the enable arcs: a must-be-later quantity read at MAX -- optimistic by <= one arc's MAX - MIN,
-~25-60 ps); rule F's flush (tighten.audit_fastfall) reads its arcs directly: the ripple and the chain at MAX is right
-(must be earlier), but the in-flight term max(ripple_in) - min(tap_in) SUBTRACTS the tap arc, read at MAX
-(optimistic by <= the tap arc's MAX - MIN); the data legs' "+ its arc + loop wire" terms (must-be-earlier, MAX:
-correct). Others may exist in
-tighten.main (1000 lines read, not exhaustively).
+## A4. The Dynamatic timing-driven buffering waves, before their results (filed 8e9feae83f)
+- Files: research/cluster/requests/dynbuf_f20a-d.sh, dynbuf_f22a-d.sh, dynbuf_alta/b.sh, dynbuf_ompb.sh,
+  dynbuf_milp_edn.sh; research/data/dynbuf/ (README_all.md, PREDICTION_all.txt, routes_*.tsv, rtl_scan.tsv,
+  part_times.tsv); research/tools/dynbuf/mkreq.py.
+- Check against PROGRAM 4.2 (fairness toward Dynamatic):
+  - one row per distinct placement, the smallest-CP member of each model-kind group;
+  - the GLS sample rule, fixed before any route;
+  - port B only where the RTL scan says the default wrapper collides;
+  - the same nextpnr as ours (npnr_a21 e5015ac1c00ecc25);
+  - how a dyn_sta hold FAIL on Dynamatic's route (the f22 start-test: hold_exact -137 ps) should enter the table.
+  Is anything in the selection or the sample tilted toward either side?
 
-## Q-S2: which CRPR is the rule -- (a), (b) or (c)? (audit Q17; the coordinator asked for all three)
-(a) no CRPR; (b) a segment both legs share takes one value (exact where the walks expose both measured paths: E via
-skew's divergence point, tighten.check() rows via a predecessor replay of the same walks, and INSIDE a net via
-xray_delay's RC tree -- signoff_netsplit.py, sta's clock_crpr.py approach generalised: shared tree elements, credit
-sum of intrinsic MAX - MIN, the RC part cancels; every other row credit 0, pessimistic); (c) CRPR + one value per
-element TYPE per corner (types: cell arcs, wire arcs), worst of the four vertices.
-Measured on 6 shipped routes: SIGNOFF.md section 3.
-The choice matters: under (c) the sample needs no pad at all; under (a) / (b) every route has rows below 0.
-
-## Q-S3: is prjxray's within-corner MIN / MAX the right derate, with no residual guard?
-prjxray's values are Vivado's sign-off bounds (xray_delay.py's docstring; model vs Vivado +-1.5 % except clock nets).
-Within one corner MAX / MIN = 1.24 on cell arcs, 1.16-1.18 on wires. Today's rule adds 3 % + 50 ps (A) and 0.90 /
-1.10 (E, J) at one band point. Is a residual for prjxray-vs-silicon still needed on top of MIN / MAX? (Formal's
-board items measure the band, not the spread between two legs.)
-
-## Q-S4: the races and the C-element return under the sign-off
-- Latch-fed steer race (race_find): request leg at MIN, condition at MAX per corner; race_kappa already computes
-  this (kappa = (F - S) / (F + S) at split corners); the check becomes kappa >= 0 (not 0.13); race_mc's draws become a
-  diagnostic. Agree?
-- C-element return (ce_return / ceret_gate): the return must be later than the cell's own loop: return at MIN, loop
-  at MAX, per corner (today GUARD_LO 0.772 / GUARD_HI 1.155 at FAST_MIN and, with gates.patch, SLOW_MAX). Agree?
-
-## Q-S5: what the sign-off still does not see
-Rows with no capture of both paths (F, H, I, K, L, C, A', A'j) get no CRPR credit (pessimistic). The gap rows of
-stage A (G, I-capture) are unmeasured under any corner model. The four-vertex (c) treats all cell arcs as one type and
-all wires as one; CARRY4 / DSP / RAM as separate types would add vertices (worst of 2^k).
-- (c)'s vertex argument: a margin that is a minimum of path sums minus a maximum of path sums is concave in each
-  type's value, so its worst case is at a vertex. The audits' request legs are not all minima: a C-element seeded by
-  its LAST input (skew's AND seeding, A'j's join credit) is a MAXIMUM of sums, which can make the margin non-concave,
-  and then an interior point can be worse than every vertex. (c) is evaluated at the four vertices only.
-- (c)'s types are "every cell arc" and "every wire arc"; a wire arc is a sum of pips and wires of many types, so
-  "one value per type" is coarser here than per prjxray element type (finer types = more vertices, more pessimism).
-
-## Q-S6: DSP48E1 and RAM arcs (added 02:25Z after the sample, SIGNOFF.md 3.2)
-- prjxray-db has ONE arc per DSP bus (timings/DSP_L.sdf: (IOPATH A P (0.609::1.642)(1.391::3.841)) for the
-  combinational multiply cell); xray_delay.py gives it to every bit pair. Its within-corner MAX / MIN (2.50 FAST, 2.68
-  SLOW) is a range over bits and paths, not only dies. The sign-off takes the data leg at the corner's MAX (the worst
-  bit). Is that the bound audit wants, or should a per-bit DSP model (P bit k from the A / B bits it depends on) come
-  first? It decides the largest rows on the sample (horner_s2 -4382 / -5179, mul_s1 about -2.1 ns).
-- Today's band 0.20 / 0.31 of FAST_MIN..SLOW_MAX is not a die: a DSP arc's FAST_MAX is at 0.304 on that band, a LUT's
-  at 0.139, a wire's at 0.109. Four rows that pass today's rule fail with every arc at FAST_MAX and no guard (mul_s1
-  umuli1 / umuli3, horner_s2 uaddi20, gather_s4 uaddi1). Is "a die at the fast corner" in scope for our sign-off, or
-  only the boards we have (whose rings are at 0.20-0.31)? If only our boards: a board measurement of a DSP path's
-  position (as item 36 did for CARRY4) is what the band model lacks.
-- Rule C's T_CO and rule B's BD_RAM_GUARD_PS: the sign-off reads T_CO at the corner's MAX and sets the guard to 0.
-  Agree? (T_SU / T_HOLD stay: prjxray gives each window one number for every corner.)
+(The previous ask, signoff's constraint-set questions Q-S1..Q-S6, is in git at 7cdcb5acda.)

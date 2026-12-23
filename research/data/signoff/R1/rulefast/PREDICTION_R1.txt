@@ -1,0 +1,19 @@
+PREDICTION_R1 written 2026-12-23T12:37:54Z, before any R1 result (helper rulefast)
+Base ec90a65008 (rule code 6ad3ba5224b9). R1 = base + divack_recut_noknob (37584dd1) + racemc_sd0 (b1fa0f6f) + a115_raw (1955e5b6).
+R1F = R1 + combined_at_a3cb.patch (d15e2a76).
+1. Apply: combined_at_a3cb.patch applies on R1 without conflict (R1 touches corner_audit.py, race_mc.py, tighten.py,
+   bdc/compute.py; my patch touches corner_audit.py / ca_fast.py / skew.py / tighten.py / _walkc.c; expected hunks offset
+   only). If it does not apply, re-cut as combined_at_R1.patch and say why.
+2. Exactness, R1 vs R1F, every output file + stdout normalised as in EXACTNESS.txt: SAME on
+   binary_search s1, mul_example s1, memsum s1 (modes S = auto_size.sh rule() both bands, J = rejudge_rule.sh; K too),
+   and on one divider route (if_loop_3 s1 rebuilt from R1's tree so bdc/compute.py's LUT6_2 uhold exists).
+   Risk I expect to be the most likely source of a DIFFERENT: the ack cut's skew.walk wrapper calls inner.__wrapped__
+   (the raw walk) and the cut walk_floor goes through the CA_FAST memo with its own key; my patch memoizes T.check via
+   guard_key and compiles tighten.walk / skew.path_to. If a cut walk's result reaches a memo keyed without the cut, the
+   outputs would differ on the divider route only. Prediction: SAME (the cut wraps skew.walk / walk_floor at module
+   level, and my compiled walk is below those wrappers).
+3. ACKCUT lines in the CA_DEBUG_FOREIGN file on the divider route, including at least one "cut N arc(s)" line (the
+   divack3 il3_s1 evidence showed "cut 1 arc(s) into [...udivsi0.uhold$LUT5]"); identical ACKCUT line sets in both arms.
+   On bs/mul/ms (no divider) only "no ack site" lines or none.
+4. NEG (+1 ps on one CLKARDCLK arc inside _walkc twalk, on R1F) reads DIFFERENT on bs mode S, as at a3cb.
+5. CPU NEW/OLD like EXACTNESS.txt's: S ~0.4-0.8, J ~0.95-1.0, K ~0.8-0.9 (contended CPUs 16-18).

@@ -10,7 +10,15 @@ PROGRAM 5 item 4: land the held items as ONE rule-code change, then one re-judge
 2. research/data/signoff/racemc_sd0/racemc_sd0.patch (md5 b1fa0f6f26d53c65a2c908bcf2d1e943): race_mc.py, sd = 0 no longer passes.
 3. research/data/signoff/a115_raw/a115_raw.patch (md5 1955e5b68d0e08e07ebc8ccdd87af52a): tighten.py's hold_delta on the raw arcs.
 4. PENDING: ixrow v2 (helper ixrow; formal A116 Q-IX1: drop `.udone` from the skip set, waiting-chain check).
-5. PENDING: rulefast's combined_at_a3cb.patch, after an exactness check on the stacked tree (1-4).
+5. DONE 14:14Z 12-23 (helper rulefast; recorded 14:14Z): `rulefast/combined_at_R1.patch` (md5 b7e561b9bbf5465913de590b38c0626c), the
+   re-cut of combined_at_a3cb.patch onto stack 1-3 (one corner_audit.py hunk's context moved; added/removed lines
+   byte-identical). EXACT on stack 1-3 vs 1-3 + it: binary_search / mul_example / memsum s1 SAME in modes S, J, K;
+   if_loop_3 s1 SAME S/J/K; prime s1 SAME S/J (K not run); only CA_DEBUG_FOREIGN's line order differs (concurrent
+   appends; same sorted). The ack cut fired on both divider routes (if_loop_3 184 cuts, deciding umux3's row; prime
+   142 site + 30 + 142 wrapper cuts, all 172 walk digests equal). NEGs (+1 ps RAM clock arc; +1 ps launch arcs) all
+   DIFFERENT. CPU new/old: S 0.60 (0.44-0.73), J 0.78 (0.46-1.00), K 0.68 (0.38-0.84). npnr_a18 8eb763d9512916cd.
+   Divider routes rebuilt with R1's bdc (not the shipped sdfs). rulefast/REPORT_R1.md. ORDER NOW: 1, 2, 3, 5, then 4
+   (ixrow v2 stacks on 1-3 + 5).
 
 ## Checks so far (stack 1-3, tree /tmp/bot/tmp/wtr1)
 - Every patch applies in order; py_compile of the touched files.
