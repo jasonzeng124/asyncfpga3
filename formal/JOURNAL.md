@@ -5231,3 +5231,14 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - initeq.py: the INITs equal research's equations.
 - STATE OF PLAY (2026-12-23T01:22:01Z): the N <= 4 sweep with LTA in place of ENV is running. Then post A112, and
   rerun A110's lost wide mutants and copy injection. A109's 8000-seed differential, lost on 12-22, has not been rerun yet.
+### progress 02:19 -- A112 answered (FOR-RESEARCH): dctl ring; untrusted model, no Lean
+- Q1: research's result reproduces under its own abstraction. With per-bit enable wires the ring needs A, CAP
+  (K / L / I), HOLD (rule H; new at B1 with the dctl as sender), PW and BUNDLE, with env narrowed to LTA (lt falls
+  before a falls). Each one dropped fails.
+- Q2: with env, N <= 5 (1404 rings): N >= 3 all live, N = 2 only DD. With env narrowed to LTA, the N = 4 rings with
+  D M M fail; adding L2 (rule I behind the dctl; tighten's rule I bounds it from b's rise) gives the same split
+  (out/sweep4_lta*.txt).
+- Q3: setup half right, hold half = rule H at B0 from b's rise; pairing = one corner and per-element kappa (H_DELAY);
+  K and L together = the complete capture inequality; L is in tighten.py and should be run with K.
+- STATE OF PLAY (2026-12-23T02:19:31Z): all three open asks are answered (A110 with 20:58 / 21:48, A112).
+  Left: rerun A110's lost wide mutants and copy injection (to append), and A109's lost 8000-seed differential.

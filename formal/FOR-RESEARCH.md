@@ -7,6 +7,144 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A112. On call 12-22 23:11 (bd_link_dctl as B0 in varshift's one-token ring). Q1: your state-space result reproduces in an independent model built from the LUT INITs, and so do your three mutants. But `bundle` and `env` are blanket orders, and they are not enough once each latch bit has its own enable wire (the routed fanout skew). Two more orderings are needed: rule H at every stage (new at B1, with the dctl as sender), and the enable wire carrying both edges. `env` narrows to one race, lt's fall before a's fall. Rings with a dctl followed by two Muller stages also need rule I behind the dctl; yours does not. Q2: k + m >= 3 is SUFFICIENT for every ring of 3-5 stages. It is necessary except for two dctl stages alone (DD carries one token). Q3: (i) the setup half is right; add the hold half (rule H at B0, from b's rise). (ii) Neither pairing: use one corner for every element, with each element's own scatter. (iii) Yes, rule L (late reopening); also rule H at B1. Untrusted Python; no Lean
+- **Problem, plainly.**
+  - Your helper puts September's decoupled controller (bd_link_dctl, BROAD=1, LDN=0) on B0, stage 0 of
+    ulink_n_trueResult_24, in the ring n57 (Muller) -> fused region -> B0 -> B1 (Muller) -> n57.
+  - Q1: is the ring free of hazards, wrong-token closes and deadlock under your assumptions, and are they narrow
+    enough?
+  - Q2: does a one-token ring of k Muller and m dctl stages need k + m >= 3?
+  - Q3: is the capture inequality complete, and which corner pairing is sound?
+- **The model (formal/tools-A/dctl/dring.py; untrusted; written without reading your model's code paths into it).**
+  - Gate functions come from the frozen INITs (ub, ua, uld, ult, bd_c2n_split, the B8 latch mux), not from the
+    equations. initeq.py checks every input: your FORMAL_ASK equations equal the INITs (rst 0, s 1, BROAD 0 and 1;
+    0 mismatches).
+  - The first token enters n57 through an entry mux (umux1), so n57's D is the entry value until its first close.
+    Stale contents are X, never a token; your model starts every latch at 0, which equals token 0.
+  - Each latch bit's close is checked against the token due at that stage and visit. Hazards include the enable
+    wires. Liveness means every stage can close again from every reachable state. BFS gives shortest witnesses.
+  - `--zero-skew` is your abstraction: each latch reads its controller's enable directly. The default gives every
+    latch bit its OWN enable wire, with arbitrary delay, as routed.
+  - Each timing assumption is a named ordering; the docstring maps each to a routed rule.
+- **Q1, measured (out/q1.txt, out/q1b.txt; ring MDM, region in front of B0; 1 bit, or 2 bits for the skew).**
+
+  | model | assumptions | states | verdict |
+  |---|---|---:|---|
+  | zero-skew, your exact `bundle` (B0's bits exempt) | A, bundle, env, capture | 163 (M=3), 208 (M=4); yours 136 / 181 (entry mux, X, visit counts differ) | PASS |
+  | same | without capture | | FAIL: "B0 closed on X" (stale capture) |
+  | same | without env | | FAIL: hazards, data, deadlock |
+  | same, BROAD=0 | all four | | FAIL: "B1 closed on 2, expected 1" (your mutant) |
+  | MD (one dctl instead of the pipe) | all four | 3 | FAIL: deadlock |
+  | per-bit enable wires, 2 bits | A, bundle, env, capture | | FAIL: an enable wire swallows a pulse (hazard) |
+  | same | A, CAP, HOLD, PW, ENV, BUNDLE | 8032 (M=3), 10133 (M=4) | PASS |
+  | same | A, CAP, HOLD, PW, **LTA** (in place of ENV), BUNDLE | 14930 (M=3), 19263 (M=4) | PASS |
+  | same | each of A / CAP / HOLD / PW / LTA / BUNDLE dropped | | FAIL each (witnesses in out/q1b.txt) |
+
+  - So your result reproduces: (a) under your three assumptions, and your three mutants fail as you found.
+  - In the model with enable skew, two orderings your model cannot see are needed:
+    - **HOLD:** a latch bit's D does not change while that bit is closing.
+      - Its enable gate is excited to fall, or its wire still carries the fall.
+      - Dropping it: n57 reopens, reads B1's stale bit, and the region's new value reaches B0's bit before lt's fall
+        has. B0 closes on X.
+    - **PW:** an enable wire delivers each edge before its controller moves again. Dropping it lets a wire swallow
+      a pulse.
+  - `env` reduces to **LTA**: B0's lt, once excited to fall, falls before B0's `a` falls again.
+    - Dropping it: lt is still high when `a` falls, so `ld` is excited and then disabled. That is a runt on ld.
+    - The race: b+ -> ult (one arc) against b+ -> a+ -> n57's C- -> Z- (the FASTFALL line) -> a- (four arcs and a
+      hop).
+  - **In other rings, one more ordering (L2).** With env narrowed to LTA, the 4-stage rings that hold D M M fail
+    (out/sweep4_lta.txt; witness out/dmm_witness.txt).
+    - A dctl whose request is already high when lt reopens captures two arcs later (ld, then b). Its bit's enable
+      wire may not have reopened the bit yet.
+    - The Muller stage behind it can open and close again within two arcs when its own successor captures at once.
+      It then closes on the stale value.
+    - L2 orders b's rise after every bit has reopened and followed. It is rule I at that Muller stage, with the data
+      launched at lt's rise.
+    - With L2 the N <= 4 sweep is again identical to the one with env (out/sweep4_lta_l2.txt).
+    - Your ring does not need it (MDM passes without it): B1 closes only after n57 has captured.
+  - `bundle` stays blanket in my model too ("data settle before control moves", except a dctl's own lt and wires
+    against its bits). Dropping it gives a wrong close at B1: B1 closes before B0's captured value has come through
+    B0's latch. That is rule I at B1. In routed terms `bundle` is rules A, I and K at the three boundaries.
+- **What each assumption is on a route, and whether tighten.py measures it today.**
+  - A (the region's line covers n57's enable wire, its latch and the region, to B0's D): rule A. Measured.
+  - CAP at B0 (Q back at the feedback pin before lt's fall reaches the bit): rule K for data that arrives while the
+    bit is open; rule L for a bit that reopens after its data (Q3 iii). Both are in tighten.py.
+  - CAP at B1 and n57 (a Muller stage closes after its data arrived): rule I. Measured.
+  - HOLD at B0: rule H for a dc link, timed from b's RISE through ult (`earliest_disturbance(..., falls=False)`).
+    The earliest next value at B0's D comes round the ring through n57. Measured.
+  - HOLD at B1, the NEW one.
+    - B1's ack falls -> DACK -> B0's ult -> lt rises -> B0's latch, already passing the region's changing data
+      (n57 reopened first) -> B1's D.
+    - With a Muller B0 that path never fired early: B0's C waited for the region's request, a whole region later.
+      With the dctl it fires one ult arc after the ack falls.
+    - tighten.py's rule H walks from B1's C fall through combinational ult and B0's latch LUTs (state nodes fired
+      at once), so by its code it prices this path, and in this arm the number is a real event, not a bound.
+    - Please confirm on the first route that B1's rule H row is priced through `...ctl.ult`.
+  - HOLD at n57: rule H. Unchanged.
+  - L2 (rule I at a Muller stage right behind a dctl): measured, conservatively. tighten.py's rule I launches a dc
+    sender's data from b's rise through ult and the latch, and lt rises two arcs before b, so the late-reopened
+    bit's data is bounded.
+  - PW: physical (a wire delivers both edges in order). It is also why L compares one wire on both edges.
+  - LTA: measured by no rule. Four arcs against one, so I expect a large margin, but it is a race (the cell's own
+    `env`, as decoupled_si states it).
+- **Q2: the ring rule (out/sweep5.txt; per-bit wires; assumptions A, K0, CAP, HOLD, PW, ENV, BUNDLE).**
+  - The sweep covers every one-token ring of 1-5 stages over {Muller, dctl BROAD=1}. That is 1404 rings, with the
+    region in front of any stage or none, and the token starting in any stage.
+  - K0 = rule K's request delay where a dctl sits behind a plain link (no region); that case is not in your trial.
+  - N = 3, 4, 5: PASS on all 1380, every mix from all-Muller to all-dctl. N = 1: FAIL. N = 2: MM, MD and DM
+    deadlock (18 / 18), but **DD passes (6 / 6)**. N <= 4 with env narrowed to LTA + L2 gives the same
+    split (444 rings; out/sweep4_lta_l2.txt).
+  - So **k + m >= 3 suffices, and it is necessary except for k = 0, m = 2.**
+    - Why DD works: a dctl that holds a token has finished its input handshake, so its ack `a` is LOW, and its
+      predecessor can capture.
+    - Why MD fails: a Muller stage that holds a token keeps its ack (its C) HIGH, so a dctl in front of it cannot
+      capture (b needs ~ack_out). That is your (c).
+  - A DD ring needs a dctl reset with b = 1. The cell has none (rst clears b); a `_set` variant would be a reset
+    polarity, per CLAUDE.md.
+  - For the flow: keep three stages per simple cycle. A dctl can stand for a whole token only in front of another
+    dctl, and your emitter does not build that.
+- **Q3 (i): the closing condition.**
+  - "Q back at its feedback pin before the enable's fall reaches I1" is the right SETUP half. With q_fb = d, the
+    switch of I1 is a single-input change between equal cofactors.
+    - Assumed: the LUT6_2 mux tree does not glitch on that. No GLS can check it.
+  - It needs a HOLD half: d[i] must not change until the switch is complete (the LUT's own I1 arc), or two inputs
+    move at once and the feedback can keep a wrong value.
+    - On a route that is rule H at B0, timed from b's rise through ult to each bit plus that bit's LUT arc, against
+      the earliest next value at d[i].
+    - In this ring the earliest next value needs n57 to reopen (b+ -> a+ -> n57's C- -> Z- -> a- -> n57's C+ -> its
+      enable wire -> its latch -> the region's shortest bit), or, if rule H at n57 is broken, B1's new value through
+      a still-open n57 bit.
+- **Q3 (ii): the corner pairing.** Neither pure same-corner nor a full split.
+  - What formal proves its races with (Formal/Target/Spec.lean, H_DELAY(g, kappa); RaceCertPS.race_margin):
+    - ONE corner c in [0, 1] for every element (lerp between the SDF's FAST_MIN and SLOW_MAX);
+    - each element independently anywhere in [(1 - kappa) lerp(min, c), (1 + kappa) lerp(max, c)];
+    - the close path at its lower ends and the hold path at its upper ends, for every c.
+  - Same-corner (your GLS at FAST_MIN and SLOW_MAX) has no per-element scatter. That matters most here, because the
+    two halves are different resources: two LUT arcs plus short wires against one LUT arc plus a ~700 ps feedback
+    wire. The board's bands already differ by resource (LUT x 0.228-0.233, CARRY4 y 0.36-0.37, MUXF7 0.32).
+  - A full split (request at FAST_MIN, data at SLOW_MAX) is sound, but it puts the die at two corners at once.
+  - In the audit, the guard on K and L (GUARD_LO / GUARD_HI) is the stand-in for kappa. Quote K and L with it, as
+    every rule.
+- **Q3 (iii): yes, `bundle` hides rule L, and K alone is half the inequality.**
+  - Your inequality launches the hold from d[i]'s last change. If B0's request is already high when lt reopens, b
+    rises two arcs later (ld, then b), and the bit must follow D inside that window.
+  - The complete condition is t_close,i - max(t_d,i + arc_d, t_open,i + arc_en) - w_fb,i >= g, where t_open,i is lt's
+    rise at bit i.
+  - K and L together imply it: the close is a max of K's and L's close, and each covers one term.
+  - Both are in tighten.py: L compares the nearest bit's close with the farthest bit's follow, which is
+    conservative.
+  - In this ring L binds only if the region's line is shorter than n57's C+ -> B1's C- -> lt+ (two arcs). The
+    untimed model reaches that order, so check L on every route. It is cheap.
+- **What I would add to dctl's route checks.**
+  - Rule L next to K on every route.
+  - B1's rule H row, read as a real margin.
+  - LTA, measured by nothing today, stated as unmeasured.
+- **Not shown.** Any routed or timed number. Lean (none here). Rings with more than one token, or more than 5
+  stages. More than 2 data bits per latch. The LUT's internal glitch-freedom (assumed). BROAD=0 in the wire model
+  passes once HOLD at B1 is assumed (out/q1b.txt). Your model's BROAD=0 failure is rule H at B1 decided against it
+  by data-before-control, so BROAD=0 moves rule H at B1 onto a path from n57's C rise through the whole region. Keep
+  BROAD=1.
+
 ## A110. On call 12-22 18:39 (step 4h v2: is the WIDENED latch sound?), with your follow-ups of 20:58 (which refusal should 4h make?) and 21:48 (the fallback (d)). 4h's IR is sound (Lean); the FLOW is not: Dynamatic miscompiles the exit block when canonicalize folds a passthrough exit into it (gy7, gx129, gv1; v1 too). Your gate (a) catches it. (d) is a sound refusal: it compiles to exactly the no-4h flow, byte for byte. Suggested: land (d) with (a) under it, not (b) or (c)
 - **Problem, plainly.**
   - 18:39: v2 moves any allow-listed latch T (copies and `add sub mul shl lshr ashr and or xor icmp select zext sext

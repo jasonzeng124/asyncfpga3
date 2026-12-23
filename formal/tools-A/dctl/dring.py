@@ -10,6 +10,9 @@ orders two events; each assumption is one race a routed rule has to measure:
         sender's latch has settled (rule A at the region's receiver, rule I at its sender folded in).
   K0    a dctl with no region in front captures (b rises) only once its D is settled back to a closed latch: the
         request delay rule K asks for on a plain link into a dctl (the sender's req_out leads its data).
+  L2    a dctl captures (b rises) only after every one of its bits has seen lt's last edge and followed its D: rule L
+        measured to b's rise (lt+ -> ld+ -> b+, two arcs) instead of to lt's fall at the bit; it is what a Muller
+        stage right behind the dctl needs when that stage can close again within two arcs (D M M).
   CAP   a latch bit CLOSES (its enable wire falls at the bit) only after its Q has followed its present D: rules K and
         L at a bd_link_dctl, rule I at a Muller stage. (Whether that D is the RIGHT token is not assumed: A makes the
         region's data right when the request rises, and the ghost check at the close judges it.)
@@ -227,6 +230,13 @@ class Ring:
                 b = "b%d" % j
                 if k == "D" and j != self.R and b in g and s[b] == 0 and \
                         not all(self.d_settled(s, j, i, self.N + 1) for i in range(self.B)):
+                    g.remove(b)
+        if "L2" in rt:                                 # a dctl captures (b rises) only once every bit has reopened
+            for j, k in enumerate(self.K):            # and followed its D: rule L, measured to b's rise
+                b = "b%d" % j
+                if k == "D" and b in g and s[b] == 0 and not all(
+                        self.ebit(s, j, i) == s["lt%d" % j] and s["Q%d_%d" % (j, i)] == self.d_val(s, j, i)
+                        for i in range(self.B)):
                     g.remove(b)
         if "CAP" in rt:
             for j in range(self.N):
