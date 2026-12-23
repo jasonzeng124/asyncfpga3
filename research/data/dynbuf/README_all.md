@@ -49,6 +49,10 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
            results/dynbuf_edn22 results/dynbuf_f20cr --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
    (dynbuf_f20cr re-runs f20c's tasks 457 / 458, which died at launch with no result.txt: their f20c dirs count only
    as "without result.txt". The dynbuf_f20? glob does not match it, so it is named.)
+   **Reruns filed 2026-12-23 at c100d8aad5 (v34.1a): dynbuf_f20arc / dynbuf_f22arc / dynbuf_omarc / dynbuf_ednarc** re-judge
+   the lost-arc NO-CHECK rows with the fasm2net const-LUT fix. Name them in pass 2 (no glob matches them). collect_cols.py
+   does NOT deduplicate, so each rerun row must REPLACE the original wave's row of the same routes file and row before
+   pick.py. That step is not written yet (main to helper table3, 12-23).
        python3 research/tools/dynbuf/pick.py pick research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
            --refused research/data/dynbuf/refused_p1.tsv --arms research/data/dynbuf/arms_all.tsv \
            --next research/data/dynbuf/next_p1.tsv > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt

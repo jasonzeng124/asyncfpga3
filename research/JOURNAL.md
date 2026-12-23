@@ -26135,3 +26135,14 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     - For v34.1b with the DI patch (reruns f20clk / f22clk need both).
   - **DI on Dynamatic:** 1242 / 1897 rows have a CARRY4 on the critical path. A random 12 gives 2 that move (+191, +39 ps);
     roughly 200 rows (25-600) rise by 40-300 ps. The DI-less GLS was wrong at P on f20c 489 only, among the rows checked.
+
+### 18:41Z FILED dynbuf_f20arc (19) / f22arc (18) / omarc (5) / ednarc (1): the lost-arc rows re-judged at v34.1a
+- dyntool's drafts as is, plus a FILED line. The bodies are dynbuf_edn22's with NAME / RT and one guard (the fasm2net fix
+  must be in the checkout); the four differ only in NAME / RT.
+- My start-test of ednarc task 8 at c100d8aad5 (fresh worktree, farm-like): status=OK, sta 6334.0, hold PASS, fasm
+  6c017ddb4b53 (= dyntool's), 9 / 9 dynsta patches applied, 2:36 wall, 1.8 GB.
+- PREDICTION (from dyntool's 3 rebuilt rows):
+  - most rows OK, GLS PASS at P / FAIL at P/2;
+  - the rows of groups A / B inside these sets still fail as classified (clock gap, port-B hold) until v34.1b.
+- README_all pass 2 now names them. collect_cols does not deduplicate, so a replace step must come before pick.py (to
+  table3).
