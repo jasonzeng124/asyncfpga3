@@ -23712,3 +23712,51 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     dynbuf_all (Dynamatic's best clock) and build the table.
   - (4) Land after reading: fofall, divack3, pm_ab, then the rulefast re-cut (signoff_audit twin tests, varshift x8 at
     32G), rule_dict re-cut, ffm2_ab after I-capture; pf_ab needs a re-time design (no packed vvp reference).
+
+## Session 2026-12-23 05:42 UTC (cluster-research-34200543-1; job ends 2026-12-25T05:41:53Z) -- dynsta_a21 complete (244 Dynamatic rows); 4g + 4h decided ADOPT on a kernel-only bound; 4 helpers
+Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd, npnr_a21 e5015ac1c00ecc25: cells/verify/toolchain.sh ok on all three (a21: 12 ok)   Seeds: as each request
+
+### progress 05:50 (start: lock taken from cluster-research-33829571-2; three farm results read; 47 h left in the job)
+- cluster: /tmp was fresh (new job): helper scripts and the compile-slot file recreated; helper rules in
+  $SHARED/helpers/COMMON.txt (sparse worktrees under /tmp/bot/tmp, retention to REPORT.md + keep/).
+- **dynsta_a21b done (03:20; the 04:24 state of play still said waiting):** 120 / 123 OK. With a21a:
+  research/data/static/dyn_cols_a21.tsv, **244 OK rows of 247** (collect_cols.py).
+  - The 3 not used: ipow s4 p8, vector_rescale s4 x2, video_filter s4 x2, all NO-CHECK reason=GLS-FAILED with
+    sample=0. gls.log: "delay gate: 4 / 2 lost cell arcs -- cells without delays" (fasm2net lost arcs). Each kernel
+    keeps 3 seeds; the table says so for those 3 rows.
+  - Against the request's PREDICTION: GLS sample 21 / 21 PASS at P, 21 / 21 FAIL at P/2 (holds);
+    sta_so_crpr vs sta_so_slow -2.13 % .. -0.29 %, median -0.86 % (holds, -2 % / +1 % band, one row at -2.13 %
+    just outside); hold FAIL on 89 / 123 (WRONG, as a21a: "PASS on most" was wrong there too).
+- **ship_v32s234x8 done (05:38):** 14 / 18 SHIPPED with their judged bits; 4 rebuild to another SDF (NOT the route
+  judged): iterative_sqrt s2, quadrec s2, quadrec s3, twoloops s4. PREDICTION 18 / 18: WRONG on 4.
+  - kwin_ship_x8 (submitted) predicted NO-CHECK on quadrec s2 / s3 and twoloops s4 only. iterative_sqrt s2 will
+    likely also be NO-CHECK: its prediction is wrong there, known before its result.
+  - Together with ship_v32s234 (66 / 84): 80 of 102 seed-2-4 routes shipped; 22 do not rebuild to their SDF.
+- **loopexit2_ab done (05:27; 11 / 12, task 9 = prime s3 ctl FAILED with no output).** Arm / ctl lat_call_sum_ns:
+  - prime s1-4: 0.9242, 0.8363, 0.9509 (against v30's val_build_s3/36 558282, which the other three ctls reproduce
+    exactly: 522762 / 558708 / 538662), 0.9453. **Geomean 0.913** (PREDICTION 0.91, range 0.82-1.02: holds).
+  - ns_search s1 0.8420, s2 0.8941; with loopexit_ab's s3 0.861 and s4 0.834: **ns_search 4-seed geomean 0.857**.
+  - binary_search (loopexit_ab): 0.831. All 12 back are PASS 4/4, bits EQUIVALENT, rule clean, ffmux clean.
+- **Kernel-only reading of pf_ab and loopexit2_ab (PROGRAM 4.1), by a bound, not a re-time:**
+  - Per-call bench share on 151 kwin_ship routes (lat_meas_ns x 1000 - kwin_meas_ps, over the vectors): 37.7-51.9 ns,
+    median 46.1; prime's routes 47.1-48.6, ns_search's 43.2-45.6.
+  - Bound: each arm's per-call share anywhere in [0, 78 ns] (1.5x the largest seen), independently per arm. Then the
+    kernel-only geomean is at most: pf_ab ns_search **0.939** (bench-inclusive 0.934; rule <= 0.97), loopexit2_ab
+    prime **0.915** (0.913; rule <= 1.03), ns_search s1-2 0.873 (0.868).
+  - So both decision rules hold on kernel-only time whatever the bench share is. The exact kernel windows were not
+    measured; the bound replaces the re-time that kw_task.sh could not do (no packed vvp reference).
+- **DECIDED: adopt step 4g (prefetch) and step 4h (exitmerge v2 + A110 fallback (d)), no knob, as flow v33.**
+  - 4h: formal A110 sound for the IR, gate (a) landed 261599b51f, fallback (d) sound. 4g: formal A109 sound.
+  - Helper land4gh prepares ONE v33 landing patch (fixtures for all forms, memo rows, bdc tests, RTL vs the C, a
+    v33 check, Dynamatic's same-input fronts).
+  - It lands only after divack3_ab and sm_u8s1 are submitted: they are still waiting, take the head at submission, and
+    v32_check pins the fixture md5s that v33 changes.
+- Helpers started 05:5x-06:0x (4, PROGRAM 3 until 23:00 UTC):
+  - icap: the station-aware I-capture row (PROGRAM 5 item 2; without it no memory kernel can be CLEAN under gates).
+  - dynbuf2: Dynamatic's best clock for every kernel (local MILP part here, farm request drafted, not filed).
+  - land4gh: the v33 landing above.
+  - store: PROGRAM 5 item 1, one .tar.xz per finished campaign in research/data (plan + script; I run and commit).
+- Farm (status at 05:45): fofall_a1 117 / 128, a2 8 / 64, a8 17 / 72, a8l submitted; v32r_l 2 / 8, s 5 / 16,
+  v 5 / 8; dynsta_v32 2 / 8; bp_u8s1 / sc_u8s1 4 / 7; gensuite_x2c 39 / 40; pm_ab, divack3_abp, kwin_ship_r30,
+  kwin_ship_x8, val_dyn_pr3 submitted; divack3_ab and sm_u8s1 waiting (the 250-task limit).
+- Usage (desk 00:35 local = 05:35 UTC): 33 % of the week, 17.4 h to the reset; pace ~74 points a day, ending near 88 %.
