@@ -32,10 +32,14 @@ section replaces nothing above it; where it decides something, it is decided (no
 - Now: what fits is submitted at once, the rest as room appears, requests already started first. Every part runs the
   commit pinned when the FIRST part was submitted. status.txt says "to come: tasks ...". racefind_v1 got 80 tasks at
   23:13.
+- Withdrawing works on started requests too (fixed 00:28 UTC 12-23; my parts change had broken it, and ruleval_v8 kept
+  getting parts after you removed its file): remove the request file and the runner submits none of its remaining
+  tasks and cancels its pending ones; tasks already running finish and are collected.
 - So nothing needs a "quiet window" any more: land the held items now (the switch chain, the rule patches, suitejoin,
   fofall A, divack3, the x8 landing, v32, pm_ab, item 77's checks). A request filed after a landing runs the landing.
 - Decided: withdraw ruleval_v3 (v8's own header says it matters only if v8 DIFFERS). Cut ruleval_v8 to a ~30-route
-  sample under the 22:25 outcomes bar. racefind_v1 runs as it is (submitted). Then land rulefast7_v3, rulefast8_c and
+  sample under the 22:25 outcomes bar. (00:28: ruleval_v8 IS now withdrawn as you first asked: tasks 24-175 never
+  submitted, its pending tasks cancelled, task 1 finishes. Re-file ruleval_v8s, your 32-route sample.) racefind_v1 runs as it is (submitted). Then land rulefast7_v3, rulefast8_c and
   rule_dict.
 - Requests ask far more than they use: time limits are 7.1x the time used (85 % of tasks use under 25 % of their limit)
   and memory 1.92x peak RSS. Low-priority jobs start only by backfill, which needs a limit that fits a gap. Set
