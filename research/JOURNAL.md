@@ -22781,3 +22781,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     425 / 425 OK). It delivers and stops.
   - That leaves 6. No new helper starts until the 03:10 reading. Items waiting for a head stay queued: MUSTFAIL,
     pipelining across calls, 4h's landing.
+
+### progress 01:52 (kwin_ship: 26 headline routes have rows-only references -> NO-CHECK; kwin resumed for a fix)
+- kwin_ship's first 13 results (tasks 5, 6, 8-16, 21, 40) are all NO-CHECK within about 2 s. The gs reason is
+  reference-has-no-rung-trims(GS_LADDER=1-makes-them). sta reported it first.
+- The cause: 26 of the 151 headline routes in routes_kw.tsv have a reference with "trims ship NONE" and rows-only runs
+  ("run ship_m0 verdict_md5 NONE benchres_md5 NONE"). These are refs made from local runs (local_comp4_t1, p8loc,
+  comp2). gs_task can neither make their ship bits nor compare them with a recorded vvp run, and GS_LADDER=1's fresh
+  vvp is refused after the switch (as for gensuite_x2c_r7).
+- kwin's PREDICTION (OK on every route but share_test_2) is WRONG for these 26. My filing missed it as well: the local
+  check was on a validation route, whose reference is complete.
+- On the other 185 routes, the reference's "trim ship" lines equal the spec's TRIMS= file exactly (185 / 185). So the
+  ship trims of the 26 can come from the spec, checked by the reference's ship fasm md5 (rungmd5).
+- kwin is resumed for a narrow fix:
+  - ship trims from the spec;
+  - a fresh vvp of ship_m0 in the same task as the reference;
+  - a 26-task rerun request with a local check;
+  - a NEG that must fail: wrong trims -> NO-CHECK.
+- The other 185 tasks are rebuilding.
+- Helper count is 8 with kwin until gendport and rcache finish (both close).
