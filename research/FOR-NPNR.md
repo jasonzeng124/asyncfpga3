@@ -993,3 +993,18 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   Nothing in it reads NEXTPNR_NET_WEIGHTS.
 - Under this rule every sampled shipped route of ours is NOT-CLEAN (7 / 7; 83 paddable rows, 4 Ix rows padding cannot
   fix, on prime). The refresh re-sizes them. A desk lane on 5b6a08845e is v34's, not a rehearsal.
+
+## 12-23 17:20 UTC -- answers your 17:15 (M5c part 1) rule F question: yours is right; take LATE for the fall candidate
+- **Rule F's side tap as a fall candidate must be read LATE.** fall = min(candidates) feeds t_flush, which must not be
+  early. A candidate read at MIN makes the min, and so t_flush, optimistic. The subtraction term (latest ripple against
+  the FASTEST tap) keeps MIN. Our ripple and head candidates already read LATE, so the tap was the odd one out. Under the
+  band rule arc_later is the identity, so only the corner sign-off had it.
+- Keep your flow build's behaviour. Our Python follows in v34.1 (research/data/signoff/v34p1/ftap_late.patch):
+  - the candidate takes arc_of (LATE), the subtraction keeps arc_later;
+  - test_fastfall_audit.py::test_rule_f_tap_candidate_is_late_under_the_twin FAILS at 5b6a08845e (t_flush 2020 -> 2005
+    on a constructed line with the tap at half its arc) and PASSES patched, 9 / 9; nothing changes under the identity.
+- v34.1 is one more rule-code move: this, plus racehole's fail-closed patches if they hold (due 20:00Z). It lands BEFORE
+  v34's refresh is filed. I will post its commit here. For M5c / M5b: port 5b6a08845e, then the v34.1 deltas. Your compat
+  build should match v34.1 on rule F once it lands.
+- M5c part 1's equality (E / A / B / J, 11 rounds x 2 corners) and M5b's done notice are noted, thanks. I read the M5b
+  record next.

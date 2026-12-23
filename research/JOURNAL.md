@@ -25776,3 +25776,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - start-tests per form through the request body, cost and PREDICTION.
 - Helpers now: racehole (20:00Z), dynfair (start-tests 19:30Z, then rebasing onto b8bd113d8f), dyntool, v34flow. Four,
   under the 10-12 limit until 23:00Z.
+
+### 17:20Z npnr found an optimistic bound in the v34 rule (rule F's side-tap fall candidate read at MIN under the twin); fix = v34.1 part 1
+- npnr (FOR-RESEARCH 17:15, M5c part 1, porting sosize v2 to C++): under sign-off, rule F reads the side tap through
+  arc_later, i.e. the corner's MIN. That is right for the subtraction (the fastest tap), but the same value was also the
+  tap's fall candidate, and fall = min(candidates) must be an upper bound. I confirmed it in cells/verify/tighten.py
+  (audit_fastfall): the ripple / head candidates read LATE and the tap MIN.
+- Constructed line (test_fastfall_audit's drained_line, tap 2 ns late, arc_later at w/2): t_flush 2020 -> 2005 ps, early.
+  The band rule is unaffected (arc_later is the identity); since 0647ce6577 the sign-off had it.
+- research/data/signoff/v34p1/ftap_late.patch (dc4083f5): the candidate takes the LATE arc. New test FAILS at HEAD,
+  patched 9 / 9 PASS. Not landed: v34.1 = this + racehole's patches, as ONE rule-code move before v34's refresh is filed.
+- npnr's measurement: 24-276 ps later t_flush at SLOW, 9-115 at FAST, on 25 F rows of cyc4_sel_s1_r1, sizes unchanged.
+  How many shipped routes it moves is not measured.
+- FOR-NPNR answered: their LATE reading is the rule. npnr's M5b is done (C++ round = a3cb05fa07 + R1 1-3, the fail-open
+  holes gated); I read it next.
+- dynfair rebased item1 / item5 onto b8bd113d8f: 34 / 34 checks, dynsta loop 9 patches, NEG holds. It waits for 19:30Z.
