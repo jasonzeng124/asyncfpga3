@@ -24447,3 +24447,25 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   In-flight requests (val_dyn_pr3 etc.) pin their own commit and are unaffected.
 - Open: rcache's key does not hash the generator, but a cached build holds a compiled simulator (helper's finding).
   The checkpoint for our own bench.c is the next lead (63% of gensuite time is in runs over 60 s).
+
+### progress 10:58 (sm_u8s1 done + kwin_ship_x8 23 / 24: the shipped twoloops s1 x8 route FAILS GLS at SLOW_MAX in two harnesses; a safety finding)
+- **kwin_ship_x8 task 12, twoloops s1 x8** (sdf 74c3cb5c, trimmed fasm 1cde5295, npnr_a18 8eb763d9512916cd, rebuilt to
+  spec): status=SHIP-FAILED, verdict_smax=FAIL_1/11 (tail ack=none-batch-1); at the measured corner PASS 11/11.
+- **sm_u8s1 task 3, same route, same rebuild** (bench_gate.sh with the stage monitor): max FAIL 7/11, "o_req transient
+  (hold_fallback) in batch(es) 1,4,9,10", 2849 cycles (min 518, worst 655, both PASS 11/11). bench_gate's own note:
+  hold_fallback was never set on a real draw (0 in 16 390 BENCHRES lines) before this.
+- The flow judged this route PASS 4/4 draws, rule clean (u8b_v30, research/data/unroll8/results_local.txt line 19).
+  twoloops s2 / s3 x8 PASS at SLOW_MAX (kwin 5423994 / 5303746 ps); s4 NO-CHECK.
+- Prediction (sm_u8s1 header) wrong: "the bench PASS at all 3 corners on all 7".
+- **Table: not affected.** kernel_table.py lets a form compete only with OK rows on every seed; x8 is out for twoloops,
+  which stays x4 (1.413 at 0900Z).
+- **Board item 77** (research/data/unroll8/board/board_item77_DRAFT.md, still a draft) holds this route: it must not be
+  filed with a PASS prediction for it.
+- kwin_ship_x8, the rest: countloop s1-4, horner s2 / s4, quadrec s1, twoloops s2 / s3, varshift s1-4, xorshift s2-4
+  OK and PASS at SLOW_MAX. NO-CHECK (rebuild refused before the pins landed) on 7, 9, 10, 15, 20, 24; their unroll8
+  specs carry BUILD / PIN now. Task 11 (quadrec s4) still running.
+- sm_u8s1, the rest (stage monitor, PROGRAM 5 item 4, item 77's checks): countloop, quadrec, varshift, horner PASS at
+  all 3 corners. REBUILD-FAILED: xorshift s1 (9f032851, not c3733279) and iterative_sqrt s2 (2aa9ec92, not 17bf97cb).
+  This is the repro class. Their u8s1 board specs are not pinned yet: pin_spec.py looks for <spec dir>/../local, but
+  the task records are in research/data/unroll8/local.
+- Next: a diagnosis helper on the twoloops failure; a pinned re-run of the 6 NO-CHECK x8 kwin tasks.
