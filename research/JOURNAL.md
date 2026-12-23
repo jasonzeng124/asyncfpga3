@@ -25106,3 +25106,19 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   route.
 - Next: sosize v4 explains the walk_derive 67 ps (a fix only if it is a bug, with a test that can fail, and fail-closed
   kept). B_v34 lands with v34's sign-off set after R1.
+
+### 15:01Z dynbuf_f20a done (71 u8 rows): 39 OK, 23 CONTROL-FAILED on P/2, 9 NO-CHECK on a fasm2net lost arc; dynbuf_f20ar FILED
+- dynbuf_f20a (submitted at ac3573f94f, before the P/4 step): 39 OK; 23 CONTROL-FAILED with ctl_neg=BAD(passed_at_P/2)
+  and ctl_flip=ok, which is 32 % of the u8 rows against 6 / 128 on alt's x2 rows. They are horner 1, iterative_sqrt 9,
+  twoloops 7, varshift 2 and xorshift 4.
+- The 9 NO-CHECK rows (countloop, horner x2, iterative_sqrt x2, quadrec, twoloops, varshift, xorshift; all u8) are
+  reason=GLS-FAILED. Their gls.log says "delay gate: 0 nocell arcs, 1 lost cell arcs -- cells without delays", with
+  fasm2net "lost arcs 1". So the gate refused the GLS; the circuit did not fail it. It is a tool gap on u8 routes and
+  fails closed as designed. Not investigated yet.
+- dynbuf_f20ar FILED: the 23 rows, the same body (dynbuf_f20a's = altr's), time 45 (slowest 640 s in f20a). Prediction
+  in the header: at least 20 of 23 come back OK with ctl_neg_div=4 (65 %), and the routes are identical to f20a's.
+  Checked before filing: each row's kernel / form / front in routes_f20.tsv matches f20a's result.txt; bash -n; the
+  body is byte-equal to f20a's below NAME / RT. Not start-tested on a u8 row. The P/4 code was start-tested on alt
+  row 101 (e6596cb031).
+- dynbuf_milp_edn done 14:40Z (20 tasks, all exit 0). Staging its edn_fir fpl22 arms and a route request is next.
+  It must not rewrite routes_f20/f22.tsv while parts of those waves can still check out the head.
