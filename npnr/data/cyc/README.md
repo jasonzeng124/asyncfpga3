@@ -455,3 +455,7 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - The graph has only 40 nodes, against ~650 on other countloop routes. There is no critical cycle, so no check.
   - Under the fix, np_sel's countloop s4 pass 2 would have shipped: same sizer rows assumed, 7.7 % lower P than pass 1.
   - Reported to research as a possible second bug.
+- **00:27 UTC 12-23: np_self 47 of 48 back** (np_self_b done, 24/24 COMPLETED; np_self_a task 4, fold64, still running).
+  - **0.980** over the 11 kernels with 4/4 seeds; 0.981 over all 12.
+  - All PASS-clean, no failures. Prediction: 0.98-0.99.
+  - Per kernel: varshift 0.954, lfsrfind 0.943, collatz 0.967; countloop 1.010 and twoloops 1.011 are the two slower.
