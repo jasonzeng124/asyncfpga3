@@ -26202,3 +26202,26 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     only backend changes move the ratio. Bears on open work 12's fairness clause.
   - M11 (the bench's request fall inside the window, +20-28 ns per looping call) is still inside kwin, not subtracted.
 - Helpers (11): racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11, store3, divack4.
+
+### progress 18:55 (table3 patch v1 LANDED: the PROVISIONAL leak closed; audit T273 V-14 and T274 C1 read)
+- table3.patch v1 (md5 bbfe67e6) applied at d74c5485da: research/data/static/table3_v1/README.md. Rule code unchanged
+  (38b998c0e8d1, code_dirty=0). My runs: test_kernel_table_v34.sh HEAD rc 1 (14 FAIL / 1 ok) -> patched 15 / 15;
+  rejudge test rc 0 patched (3 expectations moved by design); supersede test rc 0 with both NEGs refusing.
+  - A seed with no verdict under the landed code now makes its kernel NOT-CLEAN (memory or not); at HEAD the rule-code
+    move had put 20 un-signed-off kernels in a "headline geomean" of 0.830. Patched: headline none (0 CLEAN), as it
+    must be until the refresh.
+  - table3 for v34flow: collect_v34.py picks a multi-form kernel's form while other forms' seed 1 are still WAITING
+    (xorshift start-test rows); the table treats that pick as WAITING; plan B's --wave2 needs the same guard.
+- **Audit T273 V-14 (interim, 9afbf45f19): OVERSTATED.** v34's C-element return gate still runs in BAND form in the
+  re-judge (rejudge_rule.sh:86) and the sizer (auto_size.sh:258): ceret_gate.py takes the corner form (formal A113
+  Q-S4) only with CERET_SIGNOFF=1, which no flow sets and nothing hashes. Which is stricter is unmeasured. Sent to
+  land341b as v34.1b part "ceret_both": both forms at both call sites, a row gates if EITHER fails (CLAUDE.md: take the
+  longer number), the env read removed, a NEG per form, and gating-row counts on 3-5 shipped routes. V-4 (the rule code
+  does not identify the suite verdict or the sizer: signoff_verdict.sh, corner_tri.py, ... unhashed) also sent.
+- **Audit T274 C1 final (5ed3d92df6):** every number recomputed from the farm rows: CONFIRMED (1.00067 / 1.02149 /
+  1.64272 / 1.70922 / prime 0.77067). **C1-14 OVERSTATED (label):** they are GLS-edge, bench-inclusive figures with no
+  corner, passing fraction or model error; re-judge CLEAN fraction of the ratio routes 128 / 204 (37: 94 / 148;
+  validation 34 / 56; prime 0 / 4), 0 under v34. Label added to research/data/validation/README.md. C1-11: the
+  assembler lets a duplicate (kernel, seed) row win silently (not in today's data) -> table3. C1-6: full_v30's
+  nested_loop is 1.021 on 3 / 3 routes, not 1.013 on 4 / 3; the geomean does not move.
+- dynbuf_ednarc done (task 8, 2:47, rc 0); collected with the other three in pass 2.

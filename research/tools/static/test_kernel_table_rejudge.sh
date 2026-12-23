@@ -5,12 +5,14 @@
 # Seven kernels, each with ours (x2, seeds 1-4, status OK) and Dynamatic (x2 front, seeds 1-4, OK on the required
 # nextpnr), so every one reaches the status decision; only the re-judge rows and memory differ:
 #   memA   memory, 4/4 re-judged CLEAN at the landed code               -> CLEAN       (the old rule: NOT-CLEAN, "memory kernel")
-#   plainB not memory, no re-judge row                                  -> PROVISIONAL (the old rule: CLEAN by default)
+#   plainB not memory, no re-judge row                                  -> NOT-CLEAN "not signed off" (PROVISIONAL until
+#                                                                          table3's v34 patch; CLEAN by default before that)
 #   plainC not memory, 4/4 CLEAN at the landed code                     -> CLEAN
 #   memD   memory, seed 4 re-judged NOT-CLEAN (rows S:1)                -> NOT-CLEAN, the reason names s4 and its rows
-#   plainE not memory, 4/4 CLEAN but under ANOTHER rule code (stale)    -> PROVISIONAL, the reason names the stale code
+#   plainE not memory, 4/4 CLEAN but under ANOTHER rule code (stale)    -> NOT-CLEAN, the reason names the stale code
+#                                                                          (PROVISIONAL until table3's v34 patch)
 #   plainF not memory, seed 2 REBUILD-FAILED (the judge never ran)      -> NOT-CLEAN (PROGRAM 4.3)
-#   memG   memory, no re-judge row                                      -> NOT-CLEAN, "memory kernel not re-judged"
+#   memG   memory, no re-judge row                                      -> NOT-CLEAN, "not signed off"
 # Exit 0 = every case as required; 1 = a case wrong (printed).  On the pre-patch tool (no --rejudge option) the cases are
 # run without the re-judge arguments and 6 of the 7 fail (all but plainC; measured 12-23 on 0647ce6577's tool):
 #   git show 0647ce6577:research/tools/static/kernel_table.py > /tmp/kt_old.py
@@ -54,10 +56,10 @@ want() {   # want KERNEL STATUS [WHY_SUBSTRING]
   else echo "FAIL $1: wanted $2${3:+ with '$3'}, got '${st:-no row}' why '${why:0:200}'"; bad=1; fi
 }
 want memA CLEAN
-want plainB PROVISIONAL "not re-judged"
+want plainB NOT-CLEAN "not signed off"
 want plainC CLEAN
 want memD NOT-CLEAN "s4 x2 NOT-CLEAN(S:1)"
-want plainE PROVISIONAL "under rule code $OLD"
+want plainE NOT-CLEAN "under rule code $OLD"
 want plainF NOT-CLEAN "s2 x2 REBUILD-FAILED"
-want memG NOT-CLEAN "memory kernel not re-judged"
+want memG NOT-CLEAN "not signed off"
 exit $bad

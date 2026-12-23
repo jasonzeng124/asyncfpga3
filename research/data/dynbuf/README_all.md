@@ -52,7 +52,16 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    **Reruns filed 2026-12-23 at c100d8aad5 (v34.1a): dynbuf_f20arc / dynbuf_f22arc / dynbuf_omarc / dynbuf_ednarc** re-judge
    the lost-arc NO-CHECK rows with the fasm2net const-LUT fix. Name them in pass 2 (no glob matches them). collect_cols.py
    does NOT deduplicate, so each rerun row must REPLACE the original wave's row of the same routes file and row before
-   pick.py. That step is not written yet (main to helper table3, 12-23).
+   pick.py: research/tools/dynbuf/supersede.py (helper table3) prints one task dir per (routes file, row), the LAST
+   results dir given that has a result.txt for it (routes file = the request's RT= line; a rerun without result.txt
+   replaces nothing; a result naming another route than its row stops it, exit 1), and collect_cols.py reads those dirs.
+   Give the waves first, then the reruns in filing order (f20cr, the *arc reruns, later f20clk / f22clk):
+       python3 research/tools/static/collect_cols.py $(python3 research/tools/dynbuf/supersede.py --log research/data/dynbuf/supersede_p1.log \
+           results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? results/dynbuf_edn22 results/dynbuf_f20cr \
+           results/dynbuf_f20arc results/dynbuf_f22arc results/dynbuf_omarc results/dynbuf_ednarc) \
+           --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
+   (test: research/tools/dynbuf/test_supersede.sh; `head` mode, collect_cols.py straight on every dir, FAILS it.)
+   The same step goes in front of every later collect_cols.py call that takes a wave and its rerun (cols_pb, cols_p2).
        python3 research/tools/dynbuf/pick.py pick research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
            --refused research/data/dynbuf/refused_p1.tsv --arms research/data/dynbuf/arms_all.tsv \
            --next research/data/dynbuf/next_p1.tsv > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt

@@ -218,6 +218,14 @@ PASSes with rw=none and the form PASSes with a smaller lat_call_sum_ns, rule-cle
 - Requests val_edge_a1 / a2 (lines 1-21, the six long kernels, cores 4, time 720) and val_edge_b1 / b2 (lines 22-57, cores
   2, time 420). Not built: x2 edges where another form ships (the headline has none either).
 
+> **LABEL (audit T274 C1-14, 12-23 18:5x UTC; the arithmetic is CONFIRMED, the label was OVERSTATED):** every ratio in
+> this section (and the full suite's 1.001 / 1.021) is a GLS-EDGE, bench-inclusive figure: the shortest period at which
+> the routed design's GLS passes at the corner its edge_task run used (OE_CORNER, default meas), not a static sign-off at the
+> prjxray corners. It is not a speed figure
+> in PROGRAM's sense. Re-judge CLEAN fraction of the ratio routes (audit's count): 128 / 204 overall; the 37: 94 / 148;
+> validation: 34 / 56; prime: 0 / 4; under the v34 corner rule: 0. Model error: not quantified on either side (the
+> CARRY4 DI arcs, audit C3, are unmeasured). The static, corner-named table is open work 3 (helper table3).
+
 ## RESULT, complete (2026-12-23 18:10 UTC): prime's Dynamatic row is in; 14 kernels with a ratio, 4 seeds per side (test_memory_18: 3 on Dynamatic's)
 - Command: `VAL_DYN="val_dyn_s1m val_dyn_s1r val_dyn_s2n val_dyn_s3n val_dyn_s4n val_dyn_pr val_dyn_pr2 val_dyn_pr4 val_dyn_pr5"
   bash research/data/validation/assemble_val.sh`. Output: table/, with ours 60 rows, 0 MISSING; Dynamatic 96 tasks, 0 MISSING.

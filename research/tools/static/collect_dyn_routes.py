@@ -8,6 +8,9 @@ facts collect_cols.py's period table does not carry.
           table meant (dyn_routes.tsv's fold64 s3 / s4: an x2 recipe where dyn_u8ms.tsv's row is the x4 route, cycles 139
           against x2's 223) cannot pair one form's period with another form's cycles.
   area    the task's area.tsv row (research/tools/static/area.py on the route's san_routed.json): whole design and kernel-only.
+  hold_pins  the failing capture-pin classes of the fast-corner hold check (the task's hold.txt, hold_fast.py's line
+          "exact checks < 0 by capture pin: D 4, DIADI 4" -> "D:4,DIADI:4"; "none" -> "none"; no hold.txt or no such
+          line -> "NA"): the table's A4-5 flag (audit T272 A4-5: a hold FAIL is flagged with its pin class).
 Every task with a result.txt gets a row (status and reason= from result.txt; only status=OK rows are timed by the table)."""
 import re
 import subprocess
@@ -27,7 +30,23 @@ def ls(path):
     return r.stdout.split() if r.returncode == 0 else []
 
 
-H = ["req", "task", "status", "kernel", "seed", "form", "front", "nextpnr", "cycles", "calls", "est_status"] + list(AREA) + ["reason"]
+def hold_pins(txt):
+    """hold_fast.py's 'exact checks < 0 by capture pin:' line -> 'D:4,DIADI:4' / 'none'; NA when absent"""
+    m = re.search(r"^\s*exact\s+checks < 0 by capture pin:\s*(.*?)\s*$", txt or "", re.M)
+    if not m:
+        return "NA"
+    if m.group(1) == "none":
+        return "none"
+    out = []
+    for x in m.group(1).split(","):
+        p = x.split()
+        if len(p) != 2 or not p[1].isdigit():
+            return "NA"
+        out.append("%s:%s" % (p[0], p[1]))
+    return ",".join(out)
+
+
+H = ["req", "task", "status", "kernel", "seed", "form", "front", "nextpnr", "cycles", "calls", "est_status"] + list(AREA) + ["reason", "hold_pins"]
 print("\t".join(H))
 for req in sys.argv[1:]:
     tasks = sorted((t for t in ls("results/%s" % req) if t.isdigit()), key=int)
@@ -56,4 +75,4 @@ for req in sys.argv[1:]:
             if len(ln) >= 2:
                 ar = dict(zip(ln[0], ln[-1]))
         print("\t".join([req, t, st, k, s, kv.get("form", "-"), kv.get("front", "-"), kv.get("nextpnr", "-"), cyc, calls,
-                         est_st] + [ar.get(x, "NA") for x in AREA] + [kv.get("reason", "-")]))
+                         est_st] + [ar.get(x, "NA") for x in AREA] + [kv.get("reason", "-"), hold_pins(show(base + "/hold.txt"))]))
