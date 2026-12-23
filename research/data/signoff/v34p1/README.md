@@ -39,3 +39,10 @@ Parts are collected here and land as ONE rule-code move, before v34's refresh is
 - research/tools/corner_audit.py is in RULE_PATHS and in the AUTO_CKPT memo keys: part of the same rule-code move.
 
 ## 4. benchclk3 (helper, due 21:00Z): audit T273 B3-4 (12-ns hard-codes on SLOW_MAX paths) and B3-10 (bench_sta's async-pin blind spot)
+
+## 5. (candidate) carrydi (helper, due 21:45Z): CARRY4 DI -> CO / O arcs missing from xray.sdf
+- Found by dyntool (12-23 18:1xZ). xray.sdf has no `IOPATH DI`, and cells/verify/tighten.py's parse_sdf makes cell edges
+  only from IOPATHs, so a longest walk cannot leave a CARRY4 DI pin. The GLS uses prims.v's 100 ps placeholder for DI.
+- Input patch: dyntool_carry4_di_arcs (md5 a2e9ef93; cells/gls/fid/xray_delay.py, in RULE_PATHS).
+- It joins v34.1 if carrydi shows a fail-open (rows that change sign, or paths seen only through DI) and a test that
+  fails at HEAD.
