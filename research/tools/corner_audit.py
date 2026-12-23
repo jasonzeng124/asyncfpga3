@@ -220,6 +220,38 @@ def link_srcs(path, edges, pin_split):
     return r
 
 
+# scale_line_exact (2026-12-22, helper divack3; landed with no knob 2026-12-23 after audit T270 item 3, rows 3a-3i):
+# a scaled line's arcs keep their rounding residual.  Why: the verify step prices a pad of m - n links at D(m) = D + (m - n) * c_lo and re-times the route with
+# every arc of the line at int(round(w * D(m) / D)).  On a divider's ~100 ns line one link at c_lo is f - 1 ~ 0.0012, so
+# every arc under ~410 ps rounds back to itself: the request moves by ~2 ps instead of ~130, CA_PAD_STALL_PS undoes the
+# pad and the row is called unfixable (divack_ab task 23 if_loop_3 s3: A udivsi0 -120, "bought +2 ps"; ctl tasks 47 / 50
+# digitdiv / digitsum s4 it 1: A udivui0 -111, "+9 ps"; reproduced on the patched il3 s1 route: f = 1.001156 -> req +2 ps,
+# research/data/divack3/).  A shrink is under-priced the same way (a 1-link shrink re-times at ~half its loss).  Here the
+# arcs are taken in chain order (element index, pin) and each class -- the line's own hops (O -> next element), the LUT
+# arcs from a hop-fed pin, the LUT arcs from a side pin (a fast-fall gate) -- carries its rounding residual to the next
+# arc of the same class, so any walk along the line moves by D * (f - 1) within a few ps.  f = 0 (the sensitivity runs)
+# and f = 1 are left to the old loop (exact there).  A factor <= 1 still only lowers weights (the residual is in
+# [-0.5, 0.5)), so ca_fast's decrease_only stays true; ca_fast.changed_pins marks every pin of a line scaled by f != 1.
+
+def scale_line_exact(edges, srcs, b, f, pin_split, is_output):
+    def order(src):
+        inst, port = pin_split(src)
+        return (int(RE_LINK.match(inst).group("i")), port)
+    srcs = sorted(srcs, key=order)
+    fed = {dst for src in srcs if is_output(src) for dst, _ in edges[src] if link_base(pin_split(dst)[0]) == b}
+    res = collections.defaultdict(float)
+    for src in srcs:
+        cls = "hop" if is_output(src) else ("lut" if src in fed else "side")
+        new = []
+        for dst, w in edges[src]:
+            if link_base(pin_split(dst)[0]) == b:
+                x = w * f + res[cls]
+                w = int(math.floor(x + 0.5))
+                res[cls] = x - w
+            new.append((dst, w))
+        edges[src] = new
+
+
 def worker(sdf, spec):
     """Run tighten.main, skew.main (verbose), arb_fork.main on `sdf`, with guards patched and chain arcs scaled per
     spec['scale'] {chain base: factor}.  -> JSON-able dict of constraints (+ chain geometry when spec['chains'])."""
@@ -280,6 +312,9 @@ def worker(sdf, spec):
         edges, celltype, n_io, n_ic = orig_parse(path)
         srcs = link_srcs(path, edges, T.pin_split)   # made once per route (the base run): every fork inherits it
         for b, f in scale.items():                     # each src is rewritten on its own, so the order is free
+            if f not in (0.0, 1.0):
+                scale_line_exact(edges, srcs.get(b, ()), b, f, T.pin_split, T.is_output)
+                continue
             for src in srcs.get(b, ()):
                 new = []
                 for dst, w in edges[src]:

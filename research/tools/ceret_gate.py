@@ -46,6 +46,13 @@ def main():
         print("CERET_GATE ERROR %s: %s" % (type(e).__name__, str(e)[:200]))
         return 2
     rows = [(n, v) for n, v in s["per"].items() if v[0] == "INTERNAL"]
+    if not rows and s["n_ce"]:
+        # With the INIT-dead arcs cut (ce_return.dead_lut_arcs), a small design can have no internal return within loop + cap
+        # at all (test_divui: its join's only short return was the dead uhold$LUT6 arc).  That is the gate passing, not
+        # "nothing analysed"; the flow never refused either (exit 2 is not refused), this only says which it was.
+        print("CERET_GATE ok n_ce=%d worst_raw=- worst_guarded=- n_neg_guarded=0 cell=- (no internal return within loop + "
+              "cap) q_halves=%d" % (s["n_ce"], s.get("n_q", 0)))
+        return 0
     if not rows:
         print("CERET_GATE ERROR n_ce=%d: no internal C-element return found" % s["n_ce"])
         return 2

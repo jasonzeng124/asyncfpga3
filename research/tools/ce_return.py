@@ -225,6 +225,50 @@ def soak_ports(routed_json):
 
 
 # ---------------------------------------------------------------- analysis
+# INIT-dead LUT arcs are cut (2026-12-22, helper divack3; landed with no knob 2026-12-23 after audit T270 item 3,
+# rows 3c / 3d / 3f, the cut arcs checked dead against the bitstream on 4 routes): a LUT's IOPATH from a physical pin its
+# INIT does not depend on is not a path.  prjxray gives every connected LUT pin an arc to the output; in a fractured
+# LUT6_2 both halves are wired to the shared A-pins, so each half carries arcs from pins only the other half uses.  The
+# divider's uhold as one LUT6_2 (divack.patch: O5 = joined | z_ack, O6 = z_ack -> the join's senders) then gives the
+# join's own output a structural return  ujoin q -> uhold$LUT6 (A-pin of joined -> O6) -> join_ack -> sender ctl -> sender
+# req -> ujoin  that the logic cannot take (O6 = I1, INIT CCCC_CCCC: joined cannot change it); the real return runs
+# through z_req, the consumer and z_ack.  divack_ab: CERET_GATE NEG at udiv*0.ujoin on 4 / 28 arm placements, 0 / 28 ctl;
+# arm join returns 979-2026 ps against ctl 2834-5450 (research/data/divack3/).  The test is cells/verify/tighten.py's
+# false_arcs(), the same INIT walk and the same X_ORIG_PORT_A<k> permutation record (a pin whose record names several
+# logical ports, or none, is never cut).  Cutting a dead arc can only lengthen a return, never shorten one; it rests on
+# the library's assumption that a LUT output does not move when one input it does not depend on changes (the same one
+# every fractured cell and bd_c2n_split's hold half make).
+
+
+def dead_lut_arcs(cells):
+    """{(cell, physical in pin, out pin)} for every LUT input its INIT is independent of (tighten.false_arcs' test)."""
+    dead = set()
+    for name, cell in cells.items():
+        init = cell.get("parameters", {}).get("INIT")
+        conns, attrs = cell.get("connections", {}), cell.get("attributes", {})
+        outs = [p for p in conns if p.startswith("O")]
+        if not init or not outs or set(init) - {"0", "1"}:
+            continue
+        n = len(init).bit_length() - 1
+        if 1 << n != len(init):
+            continue
+        phys = {}
+        for k in range(1, 7):
+            orig = attrs.get("X_ORIG_PORT_A%d" % k)
+            if orig and orig.startswith("I") and orig[1:].isdigit():
+                phys[int(orig[1:])] = "A%d" % k
+        bit = lambda a: init[len(init) - 1 - a]
+        for k in range(n):
+            if any(bit(a) != bit(a ^ (1 << k)) for a in range(len(init))):
+                continue
+            pin = phys.get(k)
+            if pin is None:
+                continue
+            for o in outs:
+                dead.add((name, pin, o))
+    return dead
+
+
 def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_async=None):
     ci = 0 if corner == "fast_min" else 1
     top = json.loads(Path(routed_json).read_text())["modules"]["top"]
@@ -277,11 +321,16 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
     adj = defaultdict(list)
     for dst, (src, d) in ic.items():
         adj[src].append((dst, d[ci], None))
+    dead = dead_lut_arcs(cells)
+    n_dead = 0
     for cell, arcs in io.items():
         if ctype.get(cell) in CUT_TYPES:
             continue
         for (i, o), d in arcs.items():
             if i == "CK":
+                continue
+            if (cell, i, o) in dead:
+                n_dead += 1
                 continue
             if cell + "/" + o in blocked:
                 continue
@@ -347,7 +396,7 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
             (roles.get(int(m.group(1)), ("?",))[0] if m else "bd_c2n_split" if split_h else "?")
         ces.append(r)
     info = dict(n_struct=n_struct, n_init=n_init, n_name=n_name, disagree=disagree, dut_prefix=dut_prefix,
-                n_ports=len(extra), blocked=len(blocked), soak=bool(ports), env=env)
+                n_ports=len(extra), blocked=len(blocked), soak=bool(ports), env=env, n_dead=n_dead)
     an = [r for r in ces if all_ce or r["name"].startswith(dut_prefix)]
     info["n_outside"] = len(ces) - len(an)
     return adj, io, ic, ci, an, info
@@ -465,6 +514,7 @@ def run(routed_json, sdf, corner, cap=5000, dut_prefix=None, all_ce=False, out=s
        (env, "soak tb (0 ps turnaround)" if info["soak"] else
         ("none: routed harness/environment kept whole, no arc cut beyond flops/BUFG/BSCAN" if env == "harness" or
          not dp.startswith("uut.") else "none (on-chip environment)"), info["blocked"], info["n_ports"]))
+    pr("# %d LUT arc(s) from INIT-dead pins cut" % info["n_dead"])
     worst = {"INTERNAL": None, "ENV": None, "PORT": None}
     nneg = {"INTERNAL": 0, "ENV": 0, "PORT": 0}
     res = []

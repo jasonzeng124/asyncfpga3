@@ -22800,3 +22800,33 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - a NEG that must fail: wrong trims -> NO-CHECK.
 - The other 185 tasks are rebuilding.
 - Helper count is 8 with kwin until gendport and rcache finish (both close).
+
+### progress 01:57 (divack3's two rule fixes LANDED with no knob, per audit T270 item 3)
+- scale_exact (corner_audit.py + ca_fast.py) and ceret_dead (ce_return.py + ceret_gate.py) are landed unconditionally.
+  The landing patch is research/data/divack3/landing/landing.patch, md5 36181e49.
+  - scale_exact: a scaled line keeps its rounding residual.
+  - ceret_dead: INIT-dead LUT arcs are cut from the C-element return graph.
+  - Audit T270 rows 3a-3i: both are sound and should land in one commit with no knob. Today's rounding makes prime s1
+    r1's divider line UDIVUI0 one element SHORT: 594 elements, A margin -18 ps at the exact re-timing; 595 gives +112 ps.
+  - The opt-in protected no memo key: rck_key holds the files' git ids anyway.
+- Edits beyond the patches: the CA_SCALE_EXACT / CERET_PRUNE_DEAD reads are removed, and so is "(CERET_PRUNE_DEAD=1)"
+  from ceret_gate's ok line (audit edit 2).
+  - ceret_gate now exits 0 with "CERET_GATE ok ... worst_guarded=-" for a design with C-elements and no internal return
+    (it was exit 2, ERROR, on e.g. ctl test_divui). auto_size.sh acts only on NEG; v26_cmp / v27_cmp skip the "-".
+  - ce_return prints "# N LUT arc(s) from INIT-dead pins cut".
+- Checks here (research/data/divack3/landing/):
+  - rulepar's corpus round usqrt_s1_x2_r1, the patches with both knobs SET against the landed no-knob tree: every
+    output identical (sizes.vh x3, negative_sized.tsv x3, lines.tsv, verify.txt, report.txt, tighten.log) after
+    normalizing the run dir's name.
+  - The landed tree against the corpus reference (HEAD e1a3615e58's rule): OUTCOME SAME on usqrt_s1_x2_r1 and on
+    prime_1_0. Only verify.txt rows and lines.tsv differ: the fix acts on the verify step, and no size moves on these
+    two rounds.
+  - test_ce_return_lag.py: 6 OK.
+  - Audit's own checks (bitstream-dead cuts on 4 routes, NEGs for both fixes) are in audit/t270/divack3/.
+- Not shown here: a routed result with the fixes. 2 of 29 rounds move a merged line by one element (audit 3b), and
+  the next flow's farm runs carry the fixes.
+- Latent and unguarded: like tighten.false_arcs, dead_lut_arcs would read a LUTRAM's INIT as a function. No LUTRAM is
+  in today's routes, and in the routed JSON LUTs appear as SLICE_LUTX, so a type guard needs the LUTRAM representation
+  first. Recorded, not fixed.
+- divack3_ab.sh (held draft) must be re-cut before filing. Its "tls" arm applies patches that are now landed, so the
+  A/B is now base vs dv3 (= base + divack.patch).

@@ -1066,8 +1066,8 @@ def changed_pins(scale, RE_LINK, pin_split, prime=False):
                     if i not in lb:
                         m = RE_LINK.match(i)
                         lb[i] = m.group("base") if m else None
-                    if lb[i] == b and int(round(w * f)) != w:
-                        hits.append((n, k, src))
+                    if lb[i] == b and (int(round(w * f)) != w or (f not in (0.0, 1.0) and w)):
+                        hits.append((n, k, src))   # scale_line_exact: any arc of a line scaled by f != 0, 1 may move
                         break
     if not scale:
         return frozenset()
