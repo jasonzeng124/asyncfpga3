@@ -25618,3 +25618,14 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Helpers still running: land34 (20:30Z), dynbuf4 (20:30Z, plus the f22c / f22d addendum), racehole (20:00Z), dynfair
   (start-tests 19:30Z), pipe phase 2. CPUs freed: 22-24 (benchclk), 25 / 32 (ctlfix), 47 / 52 / 53 (sofast; dynfair
   takes them at 19:30Z).
+
+### 16:44Z dynbuf_f20b done: 204 / 240 OK
+- 240 tasks at 926dc7528f; nextpnr npnr_a21 e5015ac1c00ecc25 on all 238 rows that name one.
+- 21 CONTROL-FAILED:
+  - 18 pass at P/2 (2 of them with gls_at_neg=PASS);
+  - 3 flip-at-P failures (204 / 205 dot2 x2, 220 edn_fir x4).
+- 13 NO-CHECK: 8 REBUILD-FAILED (expint, all 8 CPs: the P&R capacity case dynbuf3 predicted) and 5 GLS-FAILED (123
+  collatz p8, 186 crcu8 x4, 249 fir, 263 fold64, 270 gather).
+- The flip-at-P and GLS-FAILED rows went to dynbuf4 (addendum 2), to be classified with the f22 rows.
+- ASK OWNER count: 69 Dynamatic placements pass the GLS at 0.5x STA (51 + 18 in f20b).
+- Still running: dynbuf_f20c (submitted at 926dc7528f). selab_ab / ab8 are submitted at 2f6cb8163e.
