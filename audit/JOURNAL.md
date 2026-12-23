@@ -6020,7 +6020,7 @@ reply is REPORT's T272 section and this journal.
   1aa177f1d4 (rule_code.sh LC_ALL=C: en_US.UTF-8 gave another code). 4th slot -> helper v34: composition and rule code,
   rulefast's EXACT claim (own differential on routes research did not test), racemc_sd0, a115_raw, F4 / F5, the 7-route
   tally. Out /tmp/bot/t273/v34/out, final ~22:00 UTC. Running: b1, b3, rr, v34.
-### progress 18:0x (B3 final)
+### progress 17:5x (B3 final)
 - b3 helper reported: rows B3-1..B3-14 (final). Checked by me at research 193647d4e1: benchclk REPORT.md:70 ("How to land" 4),
   fullstack_bands.sh:48/60/64 +FCLK_PS=12000 via p_corner.sh:30 / suite_one.sh:368, `latmin * 12` in single_loop /
   twophase / unroll_collatz gls.sh and edge_task.sh:183-189, whole_rejudge.sh:18. B3-4 REFUTED, B3-10 latent blind spot,
