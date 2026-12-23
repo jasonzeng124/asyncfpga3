@@ -26,4 +26,6 @@ cp "$O/lane/wt/vb_lane/cells/build/hw/$B/pnr.log" "$O/pnr.log" 2>/dev/null
   cat "$O/lane/sizer/bq_${K}_$S/summary.txt"; } >> "$O/info.txt" 2>&1
 # the rounds' own timings (nextpnr's log lines) and the peak memory of the build's processes
 grep -E "sizer: (round [0-9]+: (in-process round|  band|xray in-process|IN-PROCESS|  races|.* took )|M5 in-process|in-process rounds|TEST|wrote )" "$O/pnr.log" > "$O/rounds.txt" 2>/dev/null
+# the route's bulk goes once the rows above exist (npnr/tools/prune_lane.sh; a KEEP file in $O keeps it; a failed lane stays for a look)
+[ $rc = 0 ] && "$D/repo/npnr/tools/prune_lane.sh" "$O"
 exit $rc

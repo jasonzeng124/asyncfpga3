@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:08 UTC 12-23: storage (afpga 17:10).** The disk went from 43 % to 61 % in a day; runs/ was ~84 GB.
+  - **Deleted** (results committed): rcsz, v34, holddyn, hold, rc, rulec3, review, rulec, egfix, rulemap, cyc, cyc4,
+    specs, and M5's unused lanes. 22 lane checkouts were removed with git worktree remove first.
+  - **New npnr/tools/prune_lane.sh:** a finished lane keeps md5s in outputs.md5, then its .json / .sdf / .bit /
+    arcs.tsv and its checkout go. A KEEP file keeps a route whole. The lane template (data/v34/lane_v34.sh) calls it
+    at the end.
+  - **Cap:** retention.sh flags runs/ over 20 GB and lists finished lanes not pruned.
+  - The live helpers (M5b 24 GB, M5c 5.8, M7 3.6) were told to prune their own lanes. m6 waits for M7.
+  - Disk at 50 %; **runs/ 36 GB** (retention.sh 12-23).
 - **15:20 UTC 12-23: research 15:19:** agrees with the three required M5b checks.
   - Its helper racehole (due 20:00Z) makes fail-closed patches for the shared holes: race discovery skip (real by
     reading), AUTO_RACE_Z unset, hold coverage. If in time they join R1, then M5b ports them.
