@@ -38,7 +38,26 @@ Parts are collected here and land as ONE rule-code move, before v34's refresh is
 - Not done yet: land34's run_unit.sh (45 tests) on the combined v34.1 stack. It runs once, when all parts are in.
 - research/tools/corner_audit.py is in RULE_PATHS and in the AUTO_CKPT memo keys: part of the same rule-code move.
 
-## 4. benchclk3 (helper, due 21:00Z): audit T273 B3-4 (12-ns hard-codes on SLOW_MAX paths) and B3-10 (bench_sta's async-pin blind spot)
+## 4. benchclk3/benchclk3.patch (helper benchclk3, delivered 18:34Z 12-23; md5 3a5c5643, 18 files): audit T273 B3-4 and B3-10
+- B3-4: every SLOW_MAX site that assumed a 12 ns bench now takes the period from bench_sta / the run's fclk_ps. These are
+  the audit's sites (fullstack_bands / p_corner, edge_task latsum, three gls.sh, whole_rejudge, the splitcorner label)
+  plus six more (run_env.sh, lengthen.sh, corner_table, suite_table, board_lat_cmp, board_vs_gls_suite).
+  fullstack_dump.sh (lane2) and build_ps.sh's run path refuse with exit 3 when the bench misses 12 ns, because their readers
+  assume it.
+- B3-10: bench_sta now times the sync part of async-tainted FF / PS7 pins, the D / CE of async-reset flops, and the release
+  of async resets (TSU / THD stand in for recovery). It refuses a RAMB18 / DSP48 on the bench clock.
+  - NEG (the audit's RDATA9 plant): HEAD 15000 (GLS FAIL 4 / 11), patched 31000 (req 27977, = the audit's STA; GLS PASS
+    11 / 11).
+- No real period changes on the audit's 14 routes (npnr_a18 8eb763d9512916cd): the BENCHSTA lines are byte-identical at
+  SLOW_MAX / worst / FAST_MIN (42 rows). p_corner slowmax on twoloops s1 runs at 15 ns patched (byte-identical to the
+  audit's 15 ns copy); P is unchanged.
+- **My check at 9fe13b205c** (fresh worktrees): `git apply --check` rc 0. tests/run_all.sh gives HEAD 24 FAIL, rc 1;
+  patched 32 PASS / 0 FAIL, rc 0 (main_run_all_*.txt). The route tests (t_bench_sta, t_build_ps) are the helper's only.
+- Memo keys: stk_key and vck_key move (cells/gls/ps, research/tools/eventgraph). rule_code does not move (8775aff33888).
+- B3-5: tail_smax / lat_smax moved with v34; with v34.1 the edge, p_corner and gls.sh SLOW_MAX latencies move too. Do not mix
+  rows across either landing.
+- Not fixed: B3-2b on the old PS7 pins (safe side: prime / sqrtsub at 15 ns where 14 would do); recovery in GLS;
+  margin_gate's 60 us TBATCH.
 
 ## 5. (candidate) carrydi (helper, due 21:45Z): CARRY4 DI -> CO / O arcs missing from xray.sdf
 - Found by dyntool (12-23 18:1xZ). xray.sdf has no `IOPATH DI`, and cells/verify/tighten.py's parse_sdf makes cell edges

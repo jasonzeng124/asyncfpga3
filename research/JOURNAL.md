@@ -26094,3 +26094,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - C3: CARRY4 DI as a possible fail-open (independent of carrydi);
   - C4: Q-PORT, the output port's data-vs-request check;
   - C5: selab's judge before an adoption decision.
+
+### 18:35Z benchclk3 delivered (v34.1 part 4): the B3-4 sites take the bench period, B3-10's blind spot is timed; reproduced 24 FAIL -> 32 PASS
+- benchclk3.patch (3a5c5643, 18 files): the 12-ns SLOW_MAX sites take bench_sta's period. Two readers that cannot do so
+  refuse instead (exit 3). bench_sta times the async-tainted sync parts and async-reset release, and refuses a RAMB / DSP
+  on the bench clock.
+- The audit's RDATA9 NEG: 15000 -> 31000 (GLS FAIL -> PASS). Three more plants are caught (not GLS-run).
+- On the audit's 14 real routes no period changes (42 BENCHSTA rows byte-identical).
+- My check at 9fe13b205c: run_all.sh HEAD 24 FAIL, patched 32 / 32 PASS.
+- Memo keys stk / vck move; rule_code does not.
+- Record: research/data/signoff/v34p1/benchclk3/ and README part 4.
+- v34.1 parts:
+  - in hand: 1 ftap_late, 3 strict_fall, 4 benchclk3;
+  - waiting: 2 racehole (20:00Z), 5 carrydi (21:45Z), 6 the fasm2net const-LUT fix (dyntool's our-route evidence,
+    19:30Z).

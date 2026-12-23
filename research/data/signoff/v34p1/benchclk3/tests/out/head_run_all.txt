@@ -1,0 +1,38 @@
+## t_latsum
+FAIL edge_task.sh latsum OE_CORNER=smax benchres_audit_nA_16000.txt: got 4440, want 5920
+PASS edge_task.sh latsum OE_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+FAIL edge_task.sh latsum OE_CORNER=smax nofclk.txt: got 96, want NA
+FAIL single_loop/gls.sh lat GLS_CORNER=max benchres_audit_nA_16000.txt: got 4440, want 5920
+PASS single_loop/gls.sh lat GLS_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+FAIL single_loop/gls.sh lat GLS_CORNER=max nofclk.txt: got 96, want NA
+FAIL unroll_collatz/gls.sh lat GLS_CORNER=max benchres_audit_nA_16000.txt: got 4440, want 5920
+PASS unroll_collatz/gls.sh lat GLS_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+FAIL unroll_collatz/gls.sh lat GLS_CORNER=max nofclk.txt: got 96, want NA
+FAIL twophase/gls.sh lat GLS_CORNER=max benchres_audit_nA_16000.txt: got 4440, want 5920
+PASS twophase/gls.sh lat GLS_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+FAIL twophase/gls.sh lat GLS_CORNER=max nofclk.txt: got 96, want NA
+## t_fullstack
+FAIL fullstack_bands bench_sta=15000: exit 0, gsplit GSPLIT_PERIOD=12000, gensim_dump +FCLK_PS=12000, dump_split.flag=12000, whole_dump.sh +FCLK_PS=12000 (want all 15000)
+PASS fullstack_bands bench_sta=12000: exit 0, gsplit GSPLIT_PERIOD=12000, gensim_dump +FCLK_PS=12000, dump_split.flag=12000, whole_dump.sh +FCLK_PS=12000 (want all 12000)
+FAIL fullstack_bands bench_sta fails: exit 0, gensim_dump +FCLK_PS=12000 (want exit 3, not run)
+FAIL fullstack_bands run at another period: exit 0, run.log present (want exit 3, absent)
+FAIL p_corner slowmax reports the bench period: P line: 'P=45000 corner=slowmax band=1 cells=CARRY4=1,SELMUX2_1=1,SLICE_FFX=1,RAMB18E1_RAMB18E1=1 chains=1 VERDICT: EQUIVALENT' (want bench_p=15000)
+FAIL fullstack_dump bench_sta=15000: exit 0, gensim_dump +FCLK_PS=12000 (exit 3 BENCHCLK-REFUSED, not run)
+PASS fullstack_dump bench_sta=12000: exit 0, gensim_dump +FCLK_PS=12000 (run at 12000)
+## t_rerun
+FAIL whole_rejudge.sh bench_sta=15000 FCLK_PS arg=-: exit 0, vvp +FCLK_PS=12000 (want 15000) PASS 1/1 cycles 30 
+FAIL whole_rejudge.sh bench_sta=15000 FCLK_PS arg=12000: exit 0, vvp +FCLK_PS=12000 (want refuse) PASS 1/1 cycles 30 
+FAIL whole_rejudge.sh bench_sta=none FCLK_PS arg=-: exit 0, vvp +FCLK_PS=12000 (want refuse) PASS 1/1 cycles 30 
+PASS whole_rejudge.sh bench_sta=15000 FCLK_PS arg=24000: exit 0, vvp +FCLK_PS=24000 (want 24000) PASS 1/1 cycles 30 
+FAIL run_env.sh bench_sta=15000: exit 0, vvp +FCLK_PS=12000 (want 15000)
+FAIL run_env.sh bench_sta=none: exit 0, vvp +FCLK_PS=12000 (want refuse)
+PASS lengthen.sh bench_sta=12000: exit 0, vvp +FCLK_PS=12000 (want 12000)
+FAIL lengthen.sh bench_sta=15000: exit 0, vvp +FCLK_PS=12000 (want 15000)
+FAIL lengthen.sh bench_sta=none: exit 0, vvp +FCLK_PS=12000 (want refuse)
+## t_tables
+FAIL corner_table.py worst host-clock test: refused as host-clocked: 'collatz gcd ' (want 'gcd xorshift ')
+FAIL suite_table.py host-clock test on lane2's P: refused: 'xorshift seed 1 P=45000 = 3 x 15000 ps' (want 'collatz seed 1 P=36000 = 3 x 12000 ps')
+FAIL board_lat_cmp.py latmin x fclk_ps: 'B / A = 1.000' (want 'B / A = 1.250': the same cycles at 15 vs 12 ns)
+FAIL board_vs_gls_suite.py calls()/ns() latmin x fclk_ps: sum AttributeError: module 'board_vs_gls_suite' has no attribute 'ns'. Did you mean: 'ls'? (want 5920 = sum latmin x 16)
+## run_all rc=1
+exit=1
