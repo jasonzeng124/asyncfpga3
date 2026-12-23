@@ -46,3 +46,11 @@ Parts are collected here and land as ONE rule-code move, before v34's refresh is
 - Input patch: dyntool_carry4_di_arcs (md5 a2e9ef93; cells/gls/fid/xray_delay.py, in RULE_PATHS).
 - It joins v34.1 if carrydi shows a fail-open (rows that change sign, or paths seen only through DI) and a test that
   fails at HEAD.
+
+## 6. (candidate) dynbuf4_fasm2net_constlut.patch (cells/gls/fid/fasm2net.py; helper dynbuf4, checked by dyntool on our routes, interim 19:30Z)
+- It fixes the "lost cell arcs" GLS gate: fasm2net decodes a LUT driven to a constant wrongly. 42 of 1935 Dynamatic rows show
+  the signature. The lost-arc reruns are drafted: dynbuf_ednarc (row 8 of edn22, md5 77f11f91, its start-test OK with the
+  patch) and dynbuf_f20arc / f22arc / omarc. Each guard refuses unless the fix is in the checkout. They are filed after
+  v34.1 lands.
+- cells/gls/fid is in RULE_PATHS and in the memo keys, and our GLS uses fasm2net, so it lands only with dyntool's evidence
+  of what it does on our routes.

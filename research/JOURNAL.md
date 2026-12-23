@@ -26038,3 +26038,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Caveat: the CARRY4 DI placeholder (carrydi) applies to both sides' GLS. Not measured.
 - Next: suitejoin3 (joinrecut3's merge, "waits for val_dyn_pr3 and the held-out table") can now be re-checked at HEAD
   and landed.
+
+### 18:11Z dyntool: DI patch and test in keep (a2e9ef93; test HEAD FAIL / patched PASS); dynbuf_ednarc NOT filed (needs the fasm2net fix landed)
+- dyntool keep/di/:
+  - dyntool_carry4_di_arcs.patch, unchanged at a2e9ef93;
+  - test_xray_carry4_di.sh (meant for research/tools/static/, outside cells/gls): POS-o5 / POS-x expect prjxray's
+    CARRY4_O5 / CARRY4_BX values; NEG-out and NEG-gnd; S arcs intact. TEST FAIL at 1f1c82990a, PASS patched, and PASS
+    with dynsta's xray_delay.patch.
+  - Corners as every xray_delay arc: (FAST_MIN:SLOW_MIN:SLOW_MAX) with FAST_MAX in the comment. Arcs missing from prjxray
+    are counted and skipped.
+- dynbuf_ednarc (77f11f91, array=8): start-test OK at 0f070bb652 with dynbuf4_fasm2net_constlut.patch applied locally
+  (sta 6334.0, GLS PASS at 6340 / FAIL at 3170, ctl ok / ok, 0 lost arcs). **Not filed:** its guard refuses unless the fix
+  is in HEAD, and the fix is not landed.
+  - The fasm2net fix becomes v34.1 candidate part 6, after dyntool shows its effect on our routes (19:30Z).
+  - ednarc / f20arc / f22arc / omarc are filed as one batch at v34.1, each start-tested there.
