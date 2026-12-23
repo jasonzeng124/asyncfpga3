@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:27 UTC 12-23: research 17:20:** rule F's side-tap fall candidate is read LATE, as our flow build does.
+  - Their Python follows in v34.1 (ftap_late + racehole's patches if they hold), landing before the refresh.
+  - Told M5c-2: compat keeps the pin's MIN read behind a one-line #if.
 - **17:26 UTC 12-23: M7 DONE** (rule speed; npnr-m7 b9dd794d on M6; patches/m7 7561bf197c70d9ef; tc/m7 8547707de939ad93, tc/m7c 1e6cb4b27c83fcde, 10 ok).
   - horner x8 round 35-46 s, against M6's ~85-110 s and M5's 232-247 s; lane 1225 -> 606 s. countloop rounds 153.9
     -> 82.3 s.
