@@ -189,7 +189,27 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
   were re-assembled: fold64 4 / 4 routes, table_v30s 1.670 (1.478-1.855; was 1.626 on s1 alone), geomean 0.829 -> 0.830;
   table_v30best fold64 1.744, 0.840 -> 0.841. The u8m verdict now waits only for our local quadrec s4 x8 edge.
 
-## u8m RESULT (2026-12-22 15:1x UTC): ALL THREE RULES HOLD -> the x8 form is ADOPTED for the next flow version
+## u8m RESULT (2026-12-22 15:1x UTC): ALL THREE RULES HOLD -> the x8 form is ADOPTED for the next flow version (CORRECTED 23:4x: most of the headline's move is Dynamatic's x8 slowing down)
+
+**CORRECTION (2026-12-22 23:4x UTC; afpga session 23:16 item 3, re-derived by helper x8land from table_v30s.txt and
+table_u8ms.txt, the "at edge" columns of the 37 kernels).** The 0.830 -> 0.782 drop below is mostly NOT our speed-up:
+- Geomean over the 37, u8m / v30: **ours x0.981, Dynamatic form-matched x1.041** (their quotient is the headline's
+  x0.942). About two thirds of the move (in log terms) is Dynamatic getting slower on the x8 input it was given.
+- Only 7 kernels moved (countloop, horner, iterative_sqrt, quadrec, twoloops, varshift, xorshift). On them, ours x0.902
+  and Dynamatic x1.234. Per kernel, ours / Dynamatic: countloop 0.897 / 1.375, horner 0.963 / 1.023, iterative_sqrt
+  1.024 / 1.058, quadrec 0.951 / 1.329, twoloops 0.919 / 1.550, varshift 0.927 / 1.439, xorshift 0.676 / 0.988.
+- Rule (3) cannot tell the two apart, and its threshold (<= 0.804) was written on 12-20 with Dynamatic's countloop x8 row
+  already known ("countloop 1.018 (known)" in the PREDICTION above). The proposal said most of the ratio's move would
+  be Dynamatic's x8 slowing down; the RESULT did not say how much.
+- **What stands:** x8 is kept. Rules (1) and (2) are about OUR side only and hold: every shipping x8 route PASSES 4/4
+  rule-clean EQUIVALENT, and our x8 edge beats our x4 edge on 22 of 23 shipping pairs.
+- **What changes:** a flow version's progress is reported on OURS ALONE (ours new / ours old, same kernels and seeds).
+  The ratio to Dynamatic is a separate figure, with Dynamatic on its own best form (afpga 23:16 item 3: the same menu
+  of forms, including its rolled C, each side's best by its own static time). Under the owner's 22:38 method that ratio
+  is static on both sides; the edge figures here stay as records.
+- Not re-derived here: the static (22:38) version of these two numbers; the 0.825 "against Dynamatic's faster form" row
+  below picks Dynamatic's form per (kernel, seed) on the same vectors (in-sample, item 3).
+
 The last missing row was our quadrec s4 x8 edge (edge_local/quadrec_s4/, STOPPED.txt):
 - The local edge_task hit its 24 h limit at 10:43 UTC with d7 / d8 unfinished. Their vvp logs hold HANG batches, so
   d7 is the first failure.

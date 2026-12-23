@@ -1,5 +1,39 @@
 # v32: the next re-timing campaign, parameterised by which candidates are adopted -- PREPARED, NOT FILED
 
+## STATIC headline (owner 2026-12-22 22:38 UTC; helper x8land, times from date -u): v32 files builds only, on a21
+
+The owner made static timing the headline on both sides (research/PROGRAM.md, "the headline is STATIC timing"): edge
+searches are no longer a speed figure and are NOT filed for a new flow version. So v32 files NO edge request on either side
+(the old drafts v32e1_v / v32e1_l / v32e1_s and v32d are gone; their bodies v32_edge.sh / v32_dyn.sh stay as records).
+v32 = its builds (ship routes) + Dynamatic's routes for STA. The static table is helper sta's (Dynamatic's STA) and helper
+kwin's (our kernel-window re-time of the shipped routes); nothing here computes a speed figure.
+- **v32's nextpnr is npnr's a21** (FOR-NPNR 22:23; a18 + the DSP-chain legaliser fix, claude/npnr
+  npnr/patches/a21/npnr-async-timing.patch sha256 5d2a2f956ffb4977; binary e5015ac1c00ecc25 at $SHARED/npnr/tc/a21).
+  `v32_code.sh` pins it (`V32_NPNR`, `V32_NPNR_SHA`, `V32_NPNR_FP`); `v32_tc` refuses any other binary and exports
+  TC=$SHARED/research_tc/npnr_a21. **It is not installed there yet**: every v32b / v32r task stops with "no nextpnr at
+  $SHARED/research_tc/npnr_a21" until research installs it with patches/ and a cells/verify/toolchain.sh fingerprint that
+  fails on a18 (CLAUDE.md). `V32_NPNR_FP` ('chains of type %s column by column') is such a literal: present in
+  e5015ac1c00ecc25, absent in a18's 8eb763d9512916cd and in 6e5d224472232d5d (grep -ac, 2026-12-22).
+- **v32r_v / v32r_l / v32r_s** (`v32_route.sh`, PART = e1V / e1L / e1S of edge_tasks.txt; 32 tasks, 2 cores, 16G): the
+  ship routes v32 reuses are A/B arm routes made on a18. Each task rebuilds one with v32's nextpnr from its e1 spec, exactly
+  as edge_task.sh's step 1 does (board_rebuild.sh, INPLACE), after v32_edge.sh's checks, and reports SAME-ROUTE (the
+  rebuilt sdf is the arm's: the arm route IS v32's), ROUTE-DIFFERS (that kernel and seed becomes a v32b build:
+  `mk_v32.py --rebuild K:S`) or REBUILD-FAILED. No GLS, no edge. Time: 3x the kernels' longest farm build (an INPLACE
+  rebuild re-runs the route with the sizes fixed: if_convert s1 took 30 min locally against a 63 min build).
+- **v32dr** (`v32_dynroute.sh`, dyn_tasks.txt, 8 tasks, 2 cores, 16G, 60 min): v32_dyn.sh's checks and 8acc13adfc's tools,
+  then build38.sh + gls38.sh (the route and its prjxray SDF, as run38.sh makes them; Dynamatic's nextpnr stays
+  6e5d224472232d5d), then the five STA columns exactly as 8acc13adfc's edge38.sh computes them, with 8acc13adfc's
+  dyn_sta.py and with HEAD's (so helper sta's arc fixes count once they land), and both SDFs kept (gzip) for a later re-time.
+  No GLS run, no edge.
+- **v32b** is unchanged apart from v32_tc (tasks_build.txt is empty for ADOPTED = ifconv,storeonly: no v32b).
+- **Found by the real a21 run (2026-12-22 23:26Z): the request's `PART=e1S exec bash ...` EXPORTS PART, and
+  cells/hw/build_bench.sh reads PART as the FPGA part.** The rebuild routed (sdf b81780a4 = the arm's), then fasm2frames
+  failed ("Part None not found"). v32_route.sh now takes PART and unsets it. **v32_edge.sh (and v31_edge.sh) have the same
+  leak** (edge_task.sh step 1 calls board_rebuild.sh): every v32e1_* / v31 edge task would have ended REBUILD-FAILED. Neither
+  was filed. The dry runs could not see it (the step was stubbed); the board_rebuild stub now records PART.
+- Dry runs: stubs.diff now also stubs board_rebuild.sh (it records TC, its nextpnr sha, BQ_*, the spec and the fixture md5,
+  then exits 1, so a dry v32r task ends REBUILD-FAILED with "board_rebuild: STUB" after every check passed).
+
 **State (helper retime, 2026-12-22, times from date -u): nothing here is filed or committed.** Flow v32 = flow v30 + the x8
 form (u8m, ADOPTED by research at 42f9e2f848, 15:1x UTC; section 0) + M3 (landed, fcb428e871) + the candidates named in
 `ADOPTED`; its rows start from u8m's (table_u8ms.txt, 0.782), not v30's. At writing `ADOPTED` = `ifconv`.
@@ -301,6 +335,8 @@ ifconv,divack,exitmerge,storeonly: v32e1_l 16 x2 720min; v32e1_s 20 x2 240min; v
 | `v32_edge.sh` | one OUR-edge task (edge_tasks.txt, PART=...): v32_check, then edge_task.sh (its sdf check) | v31_edge.sh |
 | `v32_dynstage.sh FORM K...` | stage Dynamatic's export of v32's input at `$SHARED/dyn38/front_v32[_F]/K` (+ input_md5.txt, manifest) | vstage.sh |
 | `v32_dyn.sh` | one Dynamatic-edge task (dyn_tasks.txt): committed fixture md5 = staged input md5 = the line's, then vdyn.sh's pipeline | vdyn.sh |
+| `v32_route.sh` | STATIC: one v32r task (edge_tasks.txt part e1*): v32_edge.sh's checks, v32_tc (a21), board_rebuild.sh, SAME-ROUTE / ROUTE-DIFFERS | v32_edge.sh |
+| `v32_dynroute.sh` | STATIC: one v32dr task (dyn_tasks.txt): v32_dyn.sh's checks, build38.sh + gls38.sh, the five STA columns (8acc13adfc's and HEAD's dyn_sta.py) | v32_dyn.sh |
 | `research/tools/headline38/assemble_v32.sh` | ours_v32 / dyn_v32{s,best} / table_v32{s,best} + val21/ + rows_v32.tsv | assemble_v31.sh + the Dynamatic rows on v32's input |
 | `hist/times.tsv` | farm seconds by kind (build_h, build_v, edge_h37, edge_val, dyn) and kernel: v31's hist + the A/B requests + val_dyn_* + dynedge38_b* | new |
 | `dryrun/` | dryrun.sh (v31's), mkvar.sh (the dry-run heads), run_dry.sh (every run), stubs.diff, records/ | new |

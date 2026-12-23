@@ -26,15 +26,9 @@ read -r K S SET F EXP < <(grep -v '^#' $D/tasks_build.txt | sed -n "${TASK}p")
 fail() { echo "status=FLOW-FAILED ($*)" > "$OUT/result.txt"; exit 0; }
 [ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${SET:-}" ] && [ -n "${F:-}" ] && [ -n "${EXP:-}" ] || fail "no line $TASK in tasks_build.txt"
 rm -rf research/data/eventgraph/graphs/su_* research/data/eventgraph/graphs/u4_* research/data/eventgraph/graphs/p8_* research/data/eventgraph/graphs/u8_*   # flow v17: no committed graph files under a flow route's name
-NT=$SHARED/research_tc/npnr_a18
-[ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || fail "no nextpnr at \$SHARED/research_tc/npnr_a18"
-[ "$(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = "8eb763d9512916cd" ] || fail "npnr_a18 is not 8eb763d9512916cd"
-grep -aq "re-place: attempt" "$NT/openxc7/bin/nextpnr-xilinx" || fail "npnr_a18 lacks the in-process re-place"
-grep -aq NEXTPNR_SIZER_DIR "$NT/openxc7/bin/nextpnr-xilinx" || fail "npnr_a18 lacks the sizer"
-export TC=$NT
-TC=$NT BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 || fail "toolchain.sh on npnr_a18"
-unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
 . $D/v32_code.sh
+v32_tc > "$RUNS/v32_tc.txt" || fail "$(head -1 "$RUNS/v32_tc.txt")"   # flow v32's nextpnr (v32_code.sh: a21 since FOR-NPNR 12-22 22:23; was npnr_a18)
+unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
 why=$(v32_check) || fail "$why"
 FXD=build/frontend/$K/comp
 FXNOTE=""

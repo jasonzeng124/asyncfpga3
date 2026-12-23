@@ -17,12 +17,13 @@ Writes (into --out, default research/data/v32/):
                      reuse.tsv) or MISSING;
   tasks_build.txt    the MISSING builds (v32_build.sh: "kernel seed set form expect fixture"), as v31's;
   reuse_counts.tsv   per A/B request, the arm tasks that count as v32 builds (mk_v32_specs.sh reads it);
-  dyn_tasks.txt      Dynamatic's same-input edges v32 needs (an adopted fe patch changed the kernel's input; README
-                     "Dynamatic side"): "kernel seed form group fixture_md5";
+  dyn_tasks.txt      Dynamatic's same-input routes v32 needs (an adopted fe patch changed the kernel's input; README
+                     "Dynamatic side"; v32dr: route + STA, no edge): "kernel seed form group fixture_md5";
   fingerprints.txt   what v32_code.sh's v32_check tests at the filing head (emission and fixture md5s, the steps present);
   plan.txt           the requests, their task counts, cores and farm time (3x the longest run of the same kernel and
                      kind in hist/, cap 720 min), and what is reused;
-  requests_NOT_FILED/v32*.sh  the request drafts (arrays from the lists above; PREDICTION placeholders).
+  requests_NOT_FILED/v32*.sh  the request drafts (arrays from the lists above; PREDICTION placeholders). STATIC headline
+                     (owner 2026-12-22 22:38): v32b / v32r_* / v32dr only, no edge request on either side.
 --all-subsets: print one summary line per subset of the scanned patches (no files written).
 """
 import itertools, math, os, re, sys
@@ -347,25 +348,32 @@ if NB:
     tv, whyv = tmin("build_v", [K for K, s in sorted(set(NB)) if s == "v"]) if any(s == "v" for _, s in NB) else (0, [])
     R.append(("v32b", "1-%d" % len(NB), 2, "16G", max(t, tv), why + whyv, "RQ=v32b exec bash research/data/v32/v32_build.sh",
               "the builds no A/B arm made: tasks_build.txt (%d lines)" % len(NB)))
-for part in sorted(parts):
+# STATIC headline (owner 2026-12-22 22:38, PROGRAM.md): no edge search is filed for a new flow version, on either side. v32's
+# requests are its builds: v32b (the builds no A/B arm made, on v32's nextpnr), v32r_* (each reused arm route rebuilt by v32's
+# nextpnr from its e1 spec: the arm routes are a18's, v32's toolchain is a21, v32_code.sh V32_NPNR; SAME-ROUTE keeps the
+# arm's route as v32's) and v32dr (Dynamatic's route + STA on v32's input). An e2 part (no arm route) is v32b's build: nothing
+# to rebuild. Time: 3x the kernels' longest farm BUILD (a rebuild re-runs the build's route with the sizes fixed: at most that).
+for part in sorted(p_ for p_ in parts if p_.startswith("e1")):
     Ks = parts[part]
     n = 4 * len(Ks)
-    tw = [tmin("edge_" + ch[K]["group"], [K]) for K in Ks]
+    tw = [tmin("build_" + ("v" if ch[K]["group"] == "val" else "h"), [K]) for K in Ks]
     t, why = max(x[0] for x in tw), [w for x in tw for w in x[1]]
-    c, m = (4, "32G") if part.endswith("V") else (2, "16G")
-    R.append(("v32%s_%s" % (part[:2], part[2].lower()), "1-%d" % n, c, m, t, why, "PART=%s exec bash research/data/v32/v32_edge.sh" % part,
-              "OUR GLS edge, part %s of edge_tasks.txt (%s; written by mk_v32_specs.sh %s): up to %d routes" % (
-                  part, " ".join(Ks), part[:2] + " " + " ".join(sorted({reuse_for(K, keys, ch)[0]["req"] for K in Ks if reuse_for(K, keys, ch)[0]}) or ["v32b"]), n)))
+    R.append(("v32r_%s" % part[2].lower(), "1-%d" % n, 2, "16G", t, why, "PART=%s exec bash research/data/v32/v32_route.sh" % part,
+              "v32's nextpnr rebuilds each reused A/B arm route, part %s of edge_tasks.txt (%s; written by mk_v32_specs.sh %s), "
+              "and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): %d routes, no GLS, no edge" % (
+                  part, " ".join(Ks), part[:2] + " " + " ".join(sorted({reuse_for(K, keys, ch)[0]["req"] for K in Ks if reuse_for(K, keys, ch)[0]})), n)))
 if ND:
-    t, why = tmin("dyn", sorted(set(ND)))
-    R.append(("v32d", "1-%d" % len(ND), 4, "16G", t, why, "RQ=v32d exec bash research/data/v32/v32_dyn.sh",
-              "Dynamatic's GLS edge on v32's input (dyn_tasks.txt, %d lines; staged by v32_dynstage.sh)" % len(ND)))
+    # build38.sh + gls38.sh: 56-62 s and 123-139 s in val_dyn_s2n/23, /29 (countnegative, xbingcd), so the 60 min floor
+    R.append(("v32dr", "1-%d" % len(ND), 2, "16G", 60, ["build + gls_build 179 s / 201 s (val_dyn_s2n/29, /23), floor 60"],
+              "RQ=v32dr exec bash research/data/v32/v32_dynroute.sh",
+              "Dynamatic's route and its static timing (dyn_sta.py, 8acc13adfc's and HEAD's) on v32's input (dyn_tasks.txt, %d lines; "
+              "staged by v32_dynstage.sh): no GLS run, no edge" % len(ND)))
 with open(os.path.join(OUT, "plan.txt"), "w") as o:
     o.write("# research/data/v32/plan.txt -- %s\n" % stamp)
     o.write("changed: the 37: %d kernel(s) %s; the 21: %d kernel(s) %s\n" % (len(h), " ".join(h) or "-", len(v), " ".join(v) or "-"))
     o.write("builds reused from A/B arms: %s\n" % (" ".join("%s<-%s" % (K, re_[K]["req"]) for K in sorted(ch) if re_[K]) or "none"))
     o.write("builds MISSING (v32b): %s\n" % (" ".join(miss) or "none"))
-    o.write("Dynamatic same-input (v32d): %s\n" % (" ".join(dyn) or "none (no adopted frontend step changes a kernel with a row)"))
+    o.write("Dynamatic same-input (v32dr): %s\n" % (" ".join(dyn) or "none (no adopted frontend step changes a kernel with a row)"))
     for l_ in open(os.path.join(D, "provisional.txt")):
         if l_.strip() and not l_.startswith("#"):
             k_, f_, g_, w_ = l_.rstrip("\n").split("\t")[:4]
@@ -375,6 +383,8 @@ with open(os.path.join(OUT, "plan.txt"), "w") as o:
             "so v32's rows for them are u8m's (no build); new under this subset: %s (suite kernels only: the landing adds the fixture, no table row); "
             "lost: %s\n" % (U8["tree"], U8["bt"], len(U8["forms"]), " ".join(sorted(U8["forms"])), " ".join(sorted(U8["new"])) or "none",
                             " ".join(sorted(U8["lost"])) or "none"))
+    o.write("headline method: STATIC (owner 2026-12-22 22:38): no edge requests; ours = the shipped route's kernel-only time (helper kwin's re-time), "
+            "Dynamatic = cycles x its STA period (helper sta); v32's nextpnr: research/data/v32/v32_code.sh V32_NPNR\n")
     o.write("request\tarray\tcores\tmem\ttime_min\ttasks x cores\ttime basis (3x the longest same-kind run, cap 720)\twhat\n")
     for name, arr, c, m, t, why, body, what in R:
         a, b = arr.split("-"); n = int(b) - int(a) + 1
@@ -388,14 +398,19 @@ for name, arr, c, m, t, why, body, what in R:
         o.write("# %s (research, NOT FILED; %s): flow v32 = v30 + x8 form (u8m) + M3 + %s (adopted in <ADOPTION COMMIT(S)>) -- %s.\n" % (name, stamp, ",".join(names) or "nothing", what))
         o.write("# Body: %s. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:\n" % body.split()[-1])
         o.write("# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.\n")
-        o.write("# Sizing: cores %d, mem %s; time %d = 3x the farm's longest run of the same kernels and kind (research/data/v32/hist/times.tsv), cap 720: %s.\n" % (c, m, t, "; ".join(why)))
-        if name.startswith("v32e"):
-            o.write("# WHEN: after its builds have landed: research/data/v32/mk_v32_specs.sh %s <the requests whose arm tasks count: reuse_counts.tsv / v32b>, commit, set array to the part's line count (grep -c), file.\n" % name[3:5])
-        if name == "v32d":
-            o.write("# WHEN: after research/data/v32/v32_dynstage.sh staged every kernel of dyn_tasks.txt at $SHARED/dyn38/front_v32[_F] and its manifest is committed.\n")
+        o.write("# Sizing: cores %d, mem %s; time %d = 3x the farm's longest run of the same kernels and the kind named (research/data/v32/hist/times.tsv; a rebuild: the build), floor 60, cap 720: %s.\n" % (c, m, t, "; ".join(why)))
+        if name.startswith("v32r"):
+            o.write("# WHEN: after its arm requests are done and research/data/v32/mk_v32_specs.sh e1 <them> has written the part (set array to its line count, grep -c), and\n"
+                    "# after $SHARED/research_tc/%s is installed with patches/ and a cells/verify/toolchain.sh fingerprint (v32_code.sh v32_tc refuses otherwise).\n" % "npnr_a21")
+        if name == "v32b":
+            o.write("# WHEN: after $SHARED/research_tc/npnr_a21 is installed (v32_code.sh v32_tc).\n")
+        if name == "v32dr":
+            o.write("# WHEN: after research/data/v32/v32_dynstage.sh staged every kernel of dyn_tasks.txt at $SHARED/dyn38/front_v32[_F] and its manifest is committed.\n"
+                    "# Dynamatic's nextpnr is the default toolchain's (6e5d224472232d5d, as every Dynamatic row): v32's a21 is ours only.\n")
         for l_ in open(os.path.join(D, "provisional.txt")):
             if l_.strip() and not l_.startswith("#") and re.search(r"\b%s\b" % re.escape(l_.split("\t")[0]), what):
                 o.write("# PROVISIONAL: %s's rows may move once the auto_size.sh marker fix lands (research/data/v32/provisional.txt).\n" % l_.split("\t")[0])
         o.write("# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).\n# PREDICTION: <research, before filing>\n")
-        o.write("# READ: result.txt per task; research/tools/headline38/assemble_v32.sh.\n%s\n" % body)
+        o.write("# READ: result.txt per task; %s.\n%s\n" % ("research/tools/headline38/assemble_v32.sh" if name == "v32b" else
+                "the status= line (no speed figure: the static table is helper sta's / kwin's)", body))
 print(open(os.path.join(OUT, "plan.txt")).read(), end="")

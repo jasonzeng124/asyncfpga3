@@ -49,3 +49,26 @@ v32_check() {
   done < $FP
   return 0
 }
+# Flow v32's nextpnr (FOR-NPNR 2026-12-22 22:23: a21 ADOPTED for flow v32): npnr's a21 = a18 + the DSP-chain legaliser fix
+# (claude/npnr npnr/patches/a21/npnr-async-timing.patch, sha256 5d2a2f956ffb4977; npnr/data/a21/README.md), the binary
+# np_build_a21 made (sha256 e5015ac1c00ecc25; $SHARED/npnr/tc/a21), installed for the flow as $SHARED/research_tc/npnr_a21.
+# V32_NPNR_FP is a literal of the fix (its log_info when it packs a chain type column by column): CHECKED present in
+# e5015ac1c00ecc25 and absent in a18's 8eb763d9512916cd (helper x8land, 2026-12-22). cells/verify/toolchain.sh does not tell
+# a21 from a18 (10 ok on both); the flow's switch adds this fingerprint there (CLAUDE.md).
+V32_NPNR=npnr_a21; V32_NPNR_SHA=e5015ac1c00ecc25; V32_NPNR_FP='chains of type %s column by column'
+#   v32_tc  sets and exports TC = $SHARED/research_tc/$V32_NPNR after checking it (sha, fingerprint, sizer, in-process
+#           re-place, cells/verify/toolchain.sh into $OUT/toolchain.txt); else prints the first reason and returns 1.
+v32_tc() {
+  local NT=$SHARED/research_tc/$V32_NPNR B
+  B=$NT/openxc7/bin/nextpnr-xilinx
+  [ -x "$B" ] || { echo "no nextpnr at \$SHARED/research_tc/$V32_NPNR (flow v32's toolchain is not installed)"; return 1; }
+  [ "$(sha256sum "$B" | cut -c1-16)" = "$V32_NPNR_SHA" ] || { echo "$V32_NPNR is not $V32_NPNR_SHA"; return 1; }
+  grep -aqF -- "$V32_NPNR_FP" "$B" || { echo "$V32_NPNR lacks a21's legaliser fix ('$V32_NPNR_FP')"; return 1; }
+  grep -aq "re-place: attempt" "$B" || { echo "$V32_NPNR lacks the in-process re-place"; return 1; }
+  grep -aq NEXTPNR_SIZER_DIR "$B" || { echo "$V32_NPNR lacks the sizer"; return 1; }
+  local L=/dev/null; [ -n "${OUT:-}" ] && L=$OUT/toolchain.txt
+  TC=$NT BD_NPNR_REQUIRE=${V32_NPNR#npnr_} BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$L" 2>&1 || { echo "toolchain.sh on $V32_NPNR"; return 1; }
+  # BD_NPNR_REQUIRE: every toolchain.sh the flow step runs also asks for a21's fingerprint, once toolchain.sh has the opt-in
+  # check (helper x8land's toolchain_a21.patch; an older toolchain.sh ignores it)
+  export TC=$NT BD_NPNR_REQUIRE=${V32_NPNR#npnr_}
+}

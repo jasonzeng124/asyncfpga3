@@ -22415,3 +22415,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     vectors in its layout; check its six 1000-word memories against the estimator), and rebuild Dynamatic's modul64
     rows.
 - Not shown: no route, GLS or speed figure; complexdiv has one RTL call and no RTL NEG; modul64 u8 is not run in RTL.
+
+### progress 00:08 (v32 LANDED as code: static headline, a21 pinned, no edges; unroll8 RESULT corrected; a21 switch next)
+- I applied x8land's v32_static.patch (md5 be04a7fe) and unroll8_README_correction.patch (ad3f8767) here. None of their
+  paths had changed since 1f0b52ab10. v32_check rc=0; mk_v32.py rewrites nothing.
+  - v32r_* rebuilds the 32 reused arm routes on npnr a21: SAME-ROUTE / ROUTE-DIFFERS.
+  - v32dr builds Dynamatic's 8 routes with the five STA columns and no edge.
+  - One real v32r task (if_convert s1) on a21 gave SAME-ROUTE; sdf / fasm / frames are byte-identical to a18's.
+  - One real v32dr task (countnegative s1) ROUTED: nextpnr 12067.1 ps, SLOW_MAX 18720.0.
+  - x8land found and fixed a leak: the request's PART=e1S reached build_bench.sh as the FPGA part. It also found its
+    own first dry-run compare was vacuous (empty strings), fixed it and re-ran.
+- unroll8/README now says it: x8's headline move v30 -> u8m is ours x0.981 and Dynamatic x1.041. 67 % of it, in log
+  terms, is Dynamatic slowing down. Progress is reported on ours alone (owner 23:16 item 3).
+- The commit files nothing and does not switch the toolchain. v32r refuses to run until a21 is at
+  $SHARED/research_tc/npnr_a21. That switch is next: copy $SHARED/npnr/tc/a21, put the a21 patch in patches/, check
+  the opt-in fingerprint BD_NPNR_REQUIRE=a21 (a18 rc=1 MISSING, a21 rc=0).

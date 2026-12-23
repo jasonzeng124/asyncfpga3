@@ -27,6 +27,29 @@ index 65d0c758b7..f72bd65d34 100755
  # edge_task.sh SPEC OUTDIR -- OUR GLS edge on one shipped route, research/data/ouredge/'s method for any kernel (the owner's
  # headline of 2026-12-03 20:30: ours / Dynamatic with each design at its simulated GLS edge, through the same model).
  #   SPEC    a board spec (research/data/suite/board/<flow>/K_sS.spec): the route, its sizes, its shipped trims.
+diff --git a/research/tools/suite/board_rebuild.sh b/research/tools/suite/board_rebuild.sh
+index 066247fbed..4d33c75c37 100755
+--- a/research/tools/suite/board_rebuild.sh
++++ b/research/tools/suite/board_rebuild.sh
+@@ -1,4 +1,18 @@
+ #!/usr/bin/env bash
++# === retime (v32) DRY-RUN STUB (uncommitted, local clone only): records what the body hands the flow step, then exits ===
++R=$(cd "$(dirname "$0")/../../.." && pwd); SP=$1
++L=${V32_DRYLOG:-/dev/stderr}
++{ echo "STUB $(basename "$0") args: $*"
++  echo "  cwd $PWD; checkout HEAD $(git -C "$R" log -1 --format='%h %s' | cut -c1-90)"
++  echo "  TC=${TC:-} (nextpnr $(sha256sum "${TC:-/nonexistent}/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)) BQ_RUNS=${BQ_RUNS:-} BQ_LANE=${BQ_LANE:-} BQ_FASM_REPORT=${BQ_FASM_REPORT:-} NEXTPNR_ASYNC_GRAPH=${NEXTPNR_ASYNC_GRAPH:-unset} BDC_LINK_FASTFALL=${BDC_LINK_FASTFALL:-unset} PART=${PART:-unset} (build_bench.sh's FPGA part)"
++  echo "  spec $SP: K=$(sed -n 's/^K=//p' $SP) SEED=$(sed -n 's/^SEED=//p' $SP | head -1) SDF=$(sed -n 's/^SDF=//p' $SP) MLIR=$(sed -n 's/^MLIR=//p' $SP) SIZES=$(sed -n 's/^SIZES=//p' $SP) ($( [ -f "$R/$(sed -n 's/^SIZES=//p' $SP)" ] && echo present || echo MISSING)) INPLACE=$(sed -n 's/^INPLACE=//p' $SP)"
++  K=$(sed -n 's/^K=//p' $SP); FX=$R/build/frontend/$K/comp/handshake_transformed.mlir
++  echo "  build/frontend/$K/comp/handshake_transformed.mlir md5 $(md5sum < "$FX" | cut -c1-8)"
++  ML=$(sed -n 's/^MLIR=//p' $SP); [ "$ML" != - ] && echo "  MLIR override md5 $(md5sum < "$R/$ML" | cut -c1-8)"
++} >> "$L"
++echo "board_rebuild: STUB (retime (v32) dry run: board_rebuild.sh was not run)"
++exit 1
++# === end of stub; the original follows ===
+ # board_rebuild.sh SPEC -- rebuild one route of the automatic flow for the board, byte for byte, and put its bitstream
+ # where cells/hw/loop_cost.sh reads it (cells/build/hw/K_bench_gen/K_bench_gen.bit).  Exit 0 only when the route and
+ # the trimmed bits are the ones SPEC names; any mismatch exits 1 and copies nothing.
 diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
 index 030488e0e5..174ca0452e 100755
 --- a/research/tools/suite/suite_one.sh
