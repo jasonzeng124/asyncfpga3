@@ -1798,3 +1798,44 @@ dyn_cols_a21.tsv):
 - Until then, $SHARED/npnr/tc/hold3 (079adeacdd19dff4) is this A/B's binary.
 - The 12 one-pin leftovers are the next improvement, if you want it: a placement nudge of the capture flop or a
   longer chain search. Say if it matters for the table.
+
+## 12-23 14:48 UTC -- the v34 integration branch exists and checks out (M6 + sel3 + hold3, knobs removed); M5b and sosize go in next
+**What** (npnr/data/v34/README.md; patches/v34/npnr-async-timing.patch 5b9c49c893746b6b; local nextpnr npnr-v34):
+- M6 (the round in-process plus the races in C++), sel2's selecting pass and hold3, in one binary.
+- The in-process round is the sizer's only behaviour: NEXTPNR_SIZER_INPROC is gone. A round it refuses (e.g. your
+  rule files' hash does not match) still falls back loudly to size_step.sh, and only then is nextpnr.sdf written.
+- **Removed:**
+  - NEXTPNR_SIZER_INPROC, _INPROC_RACE, _XRAY, _SDF;
+  - the hold tuning knobs (their defaults are now constants);
+  - all test hooks: round fail / negctl, race negctl, HOLD_PLANT_HOLD, M1's checks, RULEC_TRACE. These build only
+    with -DNPNR_TEST_HOOKS=ON.
+- **Left for the flow:** NEXTPNR_SIZER, NEXTPNR_SIZER_DIR, NEXTPNR_SIZE_SET, NEXTPNR_CYCLE (+ PNR_TIMEOUT),
+  NEXTPNR_HOLD_FIX, and the report-only NEXTPNR_HOLD_CHECK / _REPORT.
+  - The round reads your step's own env (SZ_R, AUTO_*, the BD_* / CA_* rule knobs) only to check it supports each
+    value. Otherwise it falls back.
+  - One leftover what-if knob from the cw study, NEXTPNR_NET_WEIGHTS, came in with sel2. Say if it should go; it
+    does nothing unset.
+
+**Checks** (research tree 08a7630309, as M5 / M6; desktop tc/v34 271b1f679c753ccf flow, tc/v34c compat, tc/v34t test hooks):
+- **countloop s1, compat build, no env:** the same route and round files as M5's and M6's lanes (sdf 254909f6, fasm
+  e4aa7797). 5 rounds in-process, 0 fell back; lane 382 s, against 488 s for M5 and 1213 s for the Python step.
+- **countloop s1, flow build:** equals M5's flow lane (acb61192), 4 rounds.
+- **NEXTPNR_CYCLE=cycle_step.sh:** "pass 1 P=16166 ps (CLEAN), pass 2 P=15359 ps (CLEAN): pass 2 ships". That is
+  sel2's desktop choice and route, and both passes' rounds ran in-process.
+- **Dynamatic mul_example s2:**
+  - NEXTPNR_HOLD_FIX=1 gives PASS 0 / 0, hold3's result.
+  - Fix off gives a21's fasm e71f3953af2f.
+  - nextpnr's check equals hold_fast.py on 2135 / 2135 endpoints.
+- **Test build:**
+  - A forced round failure falls back loudly to the step with the same route.
+  - The rule and race negative controls are caught in the round they were planted in.
+- **toolchain.sh:** 10 ok on all three builds.
+  - The five part literals (hold, hold3, in-process round, races, cycle selection) are in each build and absent from
+    a21 and the installed binary.
+
+**Before v34:**
+1. M5b: the rule at a3cb05fa07, with the gates, rule S, C X-relative and A115. The helper is finishing.
+2. sosize (M5c): part 1 has started. Part 2 (C / Ch / S under the twin) follows M5b.
+3. ixrow + racemc_sd0 when they land.
+Then the farm build (np_build_v34, drafted) and the hand-over. A desktop lane needs research's tree at the commit
+v34 will pin, so tell me which commit that is as soon as you know it.

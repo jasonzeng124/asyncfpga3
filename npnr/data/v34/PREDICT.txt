@@ -1,0 +1,48 @@
+v34 predictions, written 2026-12-23 ~06:50 local (before any v34 binary ran; the merge state compiled except for my
+edits in flight, the knob edits not yet compiled).
+
+Branch npnr-v34 = npnr-m6 f59f67fc + merge npnr-hold3 22b20282 + merge npnr-sel2 c113f55a + one knob commit.
+Research tree for the sizer lanes: runs/m5/res = research 08a7630309 (as data/m5, data/m6); spec
+repo/npnr/data/cyc/specs/countloop_s1.spec; lane = scratch/v34/lane_v34.sh (data/m6/lane_m6.sh, bulk in runs/v34).
+
+(a) countloop s1, tc/v34c (compat), no env:
+  final sdf 254909f6, fasm e4aa7797, routed.untrimmed without creator 1ca3114c (= cl_m6c, cl_c); rounds short 47 / 9 /
+  36 / 2 / clean 0, 509 elements, bench clock 91.15; "in-process rounds: 5 ok, 0 fell back"; cmp_round vs
+  runs/m6/cl_m6c --final: SAME (0 differences).  Confidence 90 %: the merge adds code that is off unless its env is set
+  (hold, cycle), and the in-process path is M6's.  Risk: the merged sizerWrite (nextpnr.sdf no longer written in an
+  in-process round, as M5/M6) -- no route effect expected.
+  Time: lane ~420-520 s wall at load 5-7 (cl_m6c 423 s, cl_c 488 s by time.txt); per round r1 25-40 s, r2-r5 25-35 s.
+(b) the same with tc/v34 (flow build): = M5's cl_f: sdf acb61192, fasm f0381de0, 4 rounds short 47 / 9 / 15 / clean 0,
+  505 elements.  Confidence 85 %: M5's flow rule is unchanged, and the exact race decisions differed from the Python's
+  on no cl_f round in M6's corpus (cl_f r3, r4 SAME in flow_diff.txt).  If it differs: a race boundary decision (a
+  "DECIDED" line in the log) on a round the corpus did not hold.
+(c) countloop s1, tc/v34c, NEXTPNR_CYCLE=repo/npnr/data/cyc/cycle_step.sh, CYC_R=wt/v29 (the research tree sel2's
+  desktop run measured with; the sizer stays on 08a7630309):
+  pass 1 = (a): its cycle-point write sdf 254909f6 / fasm e4aa7797, P1 = 16166 EQUIVALENT, nets.txt = scratch/cyc/cw8.txt;
+  pass 2 = cw8_ip: 4 sizer evaluations, 521 elements, cycle-point write 48dfc394 / 8d96ed07, P2 = 15359;
+  "cycle: selection: pass 1 P=16166 ps (sizer CLEAN), pass 2 P=15359 ps (sizer CLEAN): pass 2 ships";
+  shipped sdf 48dfc394, fasm 8d96ed07 (sel2_s1's).  Both passes' rounds in-process: "5 ok, 0 fell back" (pass 1, in
+  cyc/pass1's log lines = pnr.log's first part) and "4 ok, 0 fell back" (pass 2).  Confidence 75 %: of the rule files
+  only cells/verify/skew.py differs between wt/v29 (c42537904d, where sel2's pass 2 was sized) and 08a7630309, and
+  pass 1 agreed.  Time: ~30-40 min (pass 1 ~8, step ~3, pass 2 ~7, measure ~3, plus the lane's build).
+(d) Dynamatic mul_example s2 x2 (task 152), data/holddyn/run_task.sh, tc/v34:
+  NEXTPNR_HOLD_FIX=1 (+ NEXTPNR_HOLD_REPORT): status OK, hold PASS 0.0 / nfail 0, fasm 4c9d7a44fa27 (= hold3's
+  m152_h3), 13 detours in round 1; sta_so_slow 9680.0.  Fix off: fasm e71f3953af2f, npsdf cae4c5558502 (a21's), hold
+  FAIL -186.0 / 13; no hold_fix line in nextpnr's log.  hold_fast.py agreement (dsp_cmp.sh): before (v34's report vs
+  research on the fix-off route) 2135 endpoints, max |diff| 0, failing sets equal (13); after (on the fix-on route)
+  2135, all equal, 0 fail.  Confidence 90 % (hold3's defaults fixed as constants; HOLD_DEBUG only logged).
+(e) tc/v34t (compat + NPNR_TEST_HOOKS):
+  e1 NEXTPNR_SIZER_INPROC_FAIL=2:rule: Warning "IN-PROCESS ROUND FAILED (error: test hook: forced failure at stage
+     rule) ... FALLING BACK", size_step.sh runs round 2 (~150 s, xray_delay.py on the nextpnr.sdf the fallback writes),
+     "4 ok, 1 fell back"; final route = (a)'s (254909f6 / e4aa7797), cmp_round vs cl_fb SAME.  90 %.
+  e2 NEXTPNR_SIZER_INPROC_NEGCTL=1:0.20:BD_SZ_BRIDGE_I_UDUT_ULINK_N127_FOLINK:1 (M5's cl_neg plant): caught in round
+     1 exactly where planted (rule_0.20 sizes.vh N127 2 -> 3, rule/sizes.vh, chains.tsv rdly 2 -> 3); final sdf
+     8affae35 / fasm ff07dc59 = cl_neg's; cmp_round vs cl_neg SAME.  85 %.
+  e3 NEXTPNR_SIZER_INPROC_RACE_NEGCTL=BD_SZ_BRIDGE_I_UDUT_ULINK_N81_FOLINK:1: r1-r2 SAME as cl_m6c; caught in round 3
+     (race_pad.txt and ca/rule/sizes.vh: N81 one element more than cl_m6c's), the route differs from then on.  80 %
+     (needs N81 padded in r3 of this route, as in cl_c r3).
+  The flow build tc/v34 has none of the hook names in its binary (strings): NEXTPNR_SIZER_INPROC*, HOLD_PLANT_HOLD,
+  HOLD_SDF, XRAY_RC_NEGCTL, NEXTPNR_XRAY_SDF, NEXTPNR_SIZER_XRAY_CHECK / _KEEP.  95 %.
+(f) cells/verify/toolchain.sh ok on tc/v34, tc/v34c, tc/v34t (every fingerprint, rc 0); the hold and hold3 literals in
+  all three binaries; each part's literal (in-process round line, race line, cycle selection line) present in v34 and
+  absent in tc/a21.  95 %.

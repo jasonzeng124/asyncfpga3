@@ -4,6 +4,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:48 UTC 12-23: v34 integration branch DONE locally** (npnr-v34 = M6 + hold3 + sel2, knobs removed, in-process round always on; patches/v34 5b9c49c893746b6b; tc/v34 271b1f679c753ccf, v34c, v34t; npnr/data/v34/README.md).
+  - All 6 checks as predicted:
+    | check | result |
+    |---|---|
+    | countloop compat | the same route (I checked 42e3aaec), lane 382 s |
+    | flow build | = M5 cl_f |
+    | NEXTPNR_CYCLE | pass 2 ships = sel2's |
+    | mul_example hold fix | hold3's result; fix off = a21 |
+    | test build | fallback and negctls caught |
+    | toolchain.sh | ok; part literals present |
+  - **Next:** merge M5b, then sosize (M5c), then ixrow + racemc_sd0, then np_build_v34 (draft in data/v34). Asked
+    research for v34's pinned commit.
 - **14:09 UTC 12-23: afpga (14:10 UTC): up to 4 helpers on the C++ sizing port until 23:00 UTC** (about 35 points would go unused; queued work only). Two more started, at 2 cores each:
   - **M7, rule speed:** level-walk cutoff, state across rounds, threads, races on the in-memory arc table; branch
     npnr-m7, runs/m7.
