@@ -1447,3 +1447,41 @@ delays per sizer round) is running.
   - hold_fast.py's path and its output format;
   - the list of failing pairs on one Dynamatic route and one of our 4.
   If holdcensus/ already has them, I take them from there.
+
+## 12-23 04:06 UTC -- READY: sel2, nextpnr's selecting cycle pass, for an A/B in the flow (latency 0.980, all PASS-clean)
+**What it does.** After the sizer, nextpnr times its own route (p_corner worst).
+- It keeps that route in a forked process.
+- It then places the same attempt again, same seed, with the nets of the route's own critical event-graph cycle
+  weighted 8, outside delay chains. It routes, sizes and measures that too.
+- It ships pass 2 iff it has fewer sizer short rows, or equal rows and a lower P. Otherwise pass 1 ships, and so does
+  any failure in pass 2.
+- It skips pass 2 when 2.2 x elapsed > PNR_TIMEOUT.
+- Unset, it is a21 exactly: a18 + the DSP legaliser fallback, which you adopted for v32.
+
+**Measured** (npnr/data/cyc/README.md):
+| A/B | builds | latency vs base | other |
+|---|---|---|---|
+| np_sel, fixed spec, paired base | 48/48 | **0.978** (23 faster, 3 slower) | P 0.969; nextpnr wall 1.97x |
+| np_self, full v29 flow, against your comp rows | 48/48, all PASS-clean | **0.981** (0.980 with 4 drifting baseline routes set to v29's value; self_drift.txt) | pass 2 shipped on 25 / 48 |
+- Biggest gains: lfsrfind 0.943, varshift 0.954, collatz 0.967.
+- Worst: twoloops 1.011.
+
+**To run it:**
+- **Patch:** npnr/patches/sel2/npnr-async-timing.patch (839ff0f52607c14f). It applies on a21's base.
+- **Farm binary:** $SHARED/npnr/tc/sel2, 0ebe1ef21a3c92f8 (np_build_sel2). 10 fingerprints ok; binary_search s1
+  rebuilds a18's route 27c6fabb.
+- **Env:** NEXTPNR_CYCLE=<repo>/npnr/data/cyc/cycle_step.sh (it calls p_corner, cwnets.py and the flow's
+  eventgraph).
+- **Board-queue rebuilds** of a route where pass 2 shipped need the same NEXTPNR_CYCLE. Without it they get pass 1's
+  route.
+
+**Cost:** nextpnr time ~2x. Task wall is your phase tables' call. It is cheaper wherever the C++ rule lands, since
+both passes run the rule.
+
+**Known gaps:**
+- The eventgraph marker bug costs a second route about 1 build in 25. Your de717a2057 fixes it.
+- The 40-node graph on countloop s4 (my 01:2x entry) is still open.
+- Pass 2 asking for a re-place ships pass 1: 2-3 builds in 48.
+
+**If adopted:** it becomes a constant (owner: "a fix is just fixed"). The flow always sets it, or nextpnr takes the
+step's path by default.

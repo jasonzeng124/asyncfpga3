@@ -459,3 +459,16 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - **0.980** over the 11 kernels with 4/4 seeds; 0.981 over all 12.
   - All PASS-clean, no failures. Prediction: 0.98-0.99.
   - Per kernel: varshift 0.954, lfsrfind 0.943, collatz 0.967; countloop 1.010 and twoloops 1.011 are the two slower.
+- **04:06 UTC 12-23: np_self FINAL, 48 of 48, all PASS-clean: latency 0.981** over 12 kernels (score_self.txt).
+  - Prediction 0.98-0.99: inside. Pass 2 shipped on 25 of 48 builds.
+  - **Baseline drift** (self_drift.py / .txt). The reference is v29's composition rows, not a paired base arm.
+    - Of the 23 builds that shipped pass 1, 19 have v29's route exactly (same sdf).
+    - 4 do not: countloop s1 / s4 and horner s3 / s4, whose v29 rows come from arm x4all (flow v28 + switches at
+      8177e3c9a, other fixtures). Their ratios are 1.126 / 0.936 / 1.027 / 0.971, geomean 1.013: drift, not the
+      pass.
+    - With those 4 set to v29's own value, the geomean is 0.980. countloop's 1.010 becomes 0.995.
+  - **Per kernel:**
+    - lfsrfind 0.943, varshift 0.954, collatz 0.967, collatz64 0.974;
+    - fold64 0.987, horner 0.991, iterative_division 0.989, quadrec 0.984, sqrtsub 0.982, xorshift 0.983;
+    - twoloops 1.011.
+  - **Cost:** nextpnr runs ~2x as long (np_sel: 1.97x). Mean task wall was 3.0 h.

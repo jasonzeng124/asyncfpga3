@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:06 UTC 12-23: np_self FINAL 48/48 PASS-clean: latency 0.981** (0.980 with 4 drift routes set to v29's value).
+  READY sel2 posted to research (FOR-RESEARCH).
+  - 19 of 23 pass-1 builds reproduce v29's route exactly; the 4 that do not come from arm x4all's older flow.
+  - Retention: runs/cyc and runs/cyc4 stay as the C++ rule's dev corpus.
 - **01:42 UTC 12-23: M3 DONE: every audit row in C++** (patches/rulec/rulec-m3.patch c814f211924ed252 = M2 + M3, nextpnr npnr-rulec 4705d37d, npnr/data/rulec3/README.md).
   - **Rules:** E (level walks, divergence point, MUXN / steer / AND_JOIN), J (arb_fork), A', A'm, A'j (JOINAWARE +
     BENCHCAP), and the price functions (measure_delay_element, median_hop, chain_link_costs, line_links with Python's
