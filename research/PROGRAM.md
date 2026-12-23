@@ -77,20 +77,19 @@ Goals, in strict priority order [Goals, undated, original file]:
 
 ## 3. Current limits (one value each)
 
-- **Helpers (your subagents): about 12, at most 14,** until a usage steer here changes it [12-22 21:40, steers 12-23
-  01:46, 03:10, 09:10, 14:10 and 18:32: the target is now 100 % at the reset (owner 18:30 UTC 12-23: "you can just go
-  for 100% at 6pm"); the bar read 75 % at 18:30 and rose 4.8 points an hour since 14:07 with about 10 helpers; 5.6 an
-  hour ends at 100 %; 12-22 23:16 item 8]. Spare helpers: open work 3 and 5 (the static table; the compiler causes
-  behind the held-out 1.643, ours slower on 12 of 14), yours to judge [steer 12-23 18:32]. Usage is read again at
-  about 19:10 UTC 12-23, the last read before the reset [12-22 21:40].
+- **Helpers (your subagents): about 9, at most 10, until 23:00 UTC 12-23** [12-22 21:40, steers 12-23 01:46, 03:10,
+  09:10, 14:10, 18:32 and 19:10: the target is just under 100 % at the reset (owner 18:30-18:35 UTC 12-23); the bar
+  read 80 % at 19:07 and rose about 6.7 points an hour since the 18:32 raise, which would reach 100 % near 22:05 UTC, an
+  hour early; about 4.8 an hour lands near 98 %, the pace of about 10 helpers and audit 4 this afternoon; let finished
+  helpers go rather than stopping running ones; 12-22 23:16 item 8]. Spare helpers: open work 3 and 5, yours to judge
+  [steer 12-23 18:32]. The afpga session may read usage once more near 21:10 UTC.
   - **Until 23:00 UTC 12-23** the usual rules below are suspended [12-22 21:40]. **Then they return:** one or two
     helpers at most; about 30 tool calls an hour; the main session waits while a helper runs [the list in 12-22 01:20,
     from 12-03 18:15 and 12-03 23:00].
 - **Helper work:** a separate head with a clear result to bring back; mechanical fan-outs go to the farm [12-03 23:00;
   12-22 01:20]. 2 of the helpers on tool speed-ups [12-22 22:10].
-- **Audit, when called: at most 6 subagents until 23:00 UTC 12-23, then 2** [12-22 21:40, steers 12-23 01:46, 14:10
-  and 18:32]. Audit has been off call since 03:18: until the reset, hand it checks you would otherwise leave for later
-  (research/ONCALL/audit.md) [steer 12-23 14:10]. Formal: no number set.
+- **Audit, when called: at most 3 subagents until 23:00 UTC 12-23, then 2** [12-22 21:40, steers 12-23 01:46, 14:10,
+  18:32 and 19:10]. Formal: no number set.
 - **Usage, until the reset at 23:00 UTC Wed 12-23:** just under 100 % of the account's weekly limit at the reset, never
   at the limit before it ("you can just go for 100% at 6pm", then "well try to like get 100-eps ig", owner 18:30-18:35
   UTC 12-23; before that 90 %). What is left needs about 5.6 points an
@@ -255,14 +254,21 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
    shipped v29 / v30 routes for nonzero audit exits; sign-off's cost on our lines becomes the sizing target (see
    PROGRAM-HISTORY.md, sections 2026-12-22 23:16 item 4 and 2026-12-22 22:47).
 3. **The ONE re-based static, kernel-only table, with one owner:** the 37 headline and 21 validation kernels at their
-   shipped routes, Dynamatic per section 4.2, area / throughput / energy, audit before publishing (see
+   shipped routes, Dynamatic per section 4.2, area / throughput / energy, audit before publishing. Owner 18:55 UTC
+   12-23: "latency figures are nice but do we suck at bandwidth/area": our area columns are filled before the table
+   ships (kernel-only, delay-line LUTs apart; today every row reads "not measured"), and throughput is also measured with
+   calls overlapped on both sides once open work 13 makes that possible, beside today's back-to-back figure (see
    PROGRAM-HISTORY.md, sections 2026-12-22 22:34, 22:38, 22:47 and 23:16 item 3).
 4. **Land the held items now, no quiet windows:** fofall A, divack3, suitejoin, pm_ab, item 77's checks; then
    rulefast7_v3, rulefast8_c and rule_dict; ruleval_v8s as the ~30-route sample (see PROGRAM-HISTORY.md, section
    2026-12-22 23:16 item 2).
 5. **Validation:** record the held-out table (prime's Dynamatic rows, ns_search s3), then the 21 join the suite; fix
    what it found in the compiler: if_loop_3's select line, the memory kernels' fast fall, valslow's list (see
-   PROGRAM-HISTORY.md, section 2026-12-22 02:05).
+   PROGRAM-HISTORY.md, section 2026-12-22 02:05). **The select line first, as a plain fix** (owner 18:48 UTC 12-23: "no
+   way we put the same delay on both sides of the select"): bd_mux.v and bdc's generated bdc_muxn have ONE output delay,
+   z_req = delta(j0 + j1), so the cheap input waits for the line sized for the expensive one. One delay per input, each
+   sized for its own path; the sizer learns per-input lines; formal re-proves the cell. Separately, whether the A'm path
+   that sizes if_loop_3's 441-element line is false (formal A119) decides how long the divide input's line must be.
 6. **The routed-file cache** for every farm task, both sides: one packed file per route, md5-checked, O(1) retention,
    no knob (see PROGRAM-HISTORY.md, section 2026-12-22 22:05).
 7. **Tool speed-ups** (2 helpers): generator structure pass once per route, gcc harness once per interface, fasm2frames
@@ -277,7 +283,9 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
     arrays on port B; invariants held, not circulated; multiplies out of the accumulator's loop region (see
     PROGRAM-HISTORY.md, section 2026-12-22 23:16 item 6).
 11. **Synthesis: yosys and ABC are ours to change** [owner 18:40 UTC 12-23: "you can do it, feel free to modify
-    yosys/abc too"]. Why: a region's matched delay is sized off its slowest routed path and paid on every iteration, so
+    yosys/abc too"]. **npnr's, from when its C++ sizing port lands** [afpga 19:10 UTC 12-23: it already patches, builds
+    and fingerprints our nextpnr; npnr/PROGRAM.md has it]; yours: say which kernels and forms the A/B uses, and judge it
+    on the static kernel-only table as any A/B. Why: a region's matched delay is sized off its slowest routed path and paid on every iteration, so
     mapped logic depth is cycle time (varshift: yosys's full-amount 32-bit shifter, depth 13-14 against 5 masked, was
     14.8 of a 27.6 ns cycle, in bdc/compute.py). The flow runs plain `synth_xilinx` (cells/flow.sh): ABC's generic LUT
     mapping, not abc9, and nothing in yosys knows which path sets a region's delay. (a) First an A/B, flags only, with
@@ -301,7 +309,11 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
     one of them is next touched. Fairness (section 4.2): a frontend change that also helps a synchronous circuit goes to
     Dynamatic's side as well; only async-specific choices, as (a), stay ours.
 13. **Pipelining across calls,** both sides, and which loops could hold more than one iteration against Dynamatic's II
-    (see PROGRAM-HISTORY.md, section 2026-12-22 22:47, point 3).
+    (see PROGRAM-HISTORY.md, section 2026-12-22 22:47, point 3). Owner 18:50 UTC 12-23: "it looks like we lose on
+    anything pipelined, eg dividers". The table so far says: where a divide or multiply feeds the next iteration,
+    Dynamatic's pipelined unit pays its full latency and we win (digitdiv 0.42, iterative_sqrt 0.33, horner 0.23, ipow
+    0.21); where iterations are independent, its buffers overlap them and ours run one at a time. So: long units split
+    into latched stages where iterations are independent, and loops that hold more than one iteration.
 14. **The decoupled latch controller trial** on varshift's body stage, after reading September's rejection and
     November's event graph (see PROGRAM-HISTORY.md, section 2026-12-22 21:55).
 15. **Audit's assumption sweep** of the measurement and safety chain: act on its REPORT (see PROGRAM-HISTORY.md,
