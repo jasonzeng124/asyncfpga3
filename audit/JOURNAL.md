@@ -6105,3 +6105,6 @@ PROGRAM 21:40 allowance (4 helpers) ended at 23:00 UTC; from now on at most 1 he
 - New-pin runs done (23:21-23:22Z): s1 / s3 / s4 EDGE / FF = 6700 / 6675, 6770 / 6745, 5875 / 5850, the old pin's farm values;
   0 verdict differences on 181 shared keys; negctl / flip as before. REPORT T274 C2 rows C2-1..C2-7 (INTERIM; C2-3 waits
   for the old-pin s2 completion, /tmp/bot/t274/c2/old_s2, 9 vvp rows at J=9, ETA ~01:30-02:30Z).
+- 23:4x: own per-call check (tools/gen_s2_keys.sh, dynres_cmp.sh): s2 rebuilt at the current pin (route id = the saved
+  state's), generator with DYN38_STOP=0 on 13 keys: every DYNRES / DYNSUMMARY line incl. t= byte-identical to vvp's logs.
+  REPORT row C2-2b. Old-pin s2 vvp rows (9 x META 2) still running.
