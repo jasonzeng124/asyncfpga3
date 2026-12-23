@@ -23547,7 +23547,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - File it after the I-capture row lands, with the same draft (research/data/ffmem/v2/ffm2_ab_request.DRAFT.sh) and a
     fresh CHECK AT FILING.
 
-### progress 04:24 -- STATE OF PLAY at the job's end (job 33829571 ends 05:31:31Z; /tmp is lost). Read this first.
+### progress 04:24 -- STATE OF PLAY at the job's end (job 33829571 ends 05:31:31Z; /tmp is lost). Read this first. (updated 04:33)
 **The measure (PROGRAM 4.1 / 4.2): the ONE re-based static, kernel-only table. Where its inputs stand:**
 - **Dynamatic side, npnr_a21 with the fixed STA:**
   - dynsta_a21a: done, 124 / 124 OK, GLS P PASS / P/2 FAIL on 22 / 22.
@@ -23561,7 +23561,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - **Our side, kernel window at ship (kwin):**
   - kwin_ship: 149 OK, all SLOW_MAX PASS.
   - Still owed:
-    - 26 rows-only refs + share_test_2 + kwin_ship's 2 farm-FAILED tasks: kwin's r30 request;
+    - 26 rows-only refs + share_test_2 + kwin_ship's 2 farm-FAILED tasks: **kwin_ship_r30, FILED 04:36 at 269c884c2c**
+      (r30 landed as c7d9970b8e; 32 tasks, a18). Read with `table_kw.py routes_kw.tsv kwin_ship --rerun kwin_ship_r30:<ROWS>`
+      (ROWS in the request);
     - the v32-changed kernels: v32r_l / s / v (filed), then a re-time;
     - **x8 rows (none in kwin_ship): kwin_ship_x8**, drafted by kwin in $SHARED/helpers/kwin/keep.
   - Two shipped-form routes FAIL at SLOW_MAX (fold64 s2 x4 8 / 10, xorshift s2 x4 2 / 19; vvp-confirmed on xorshift).
@@ -23571,9 +23573,12 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     (research/data/signoff/README.md "Designs, not implemented") and not built. Until it is, every memory kernel is
     out of our geomean.
   - (2) Formal A113 found optimistic rows: C / I / L / K / steer-self / A'j / F-tap, CRPR (b) sound only on bridges,
-    the join |q1-q2| / 4 term, and ce_return needing 4 columns. Helper signoff's patches (due 05:05) go to
-    $SHARED/helpers/signoff/keep2 -> research/data/signoff/a113/. They touch memo keys (tighten.py, skew.py,
-    corner_audit.py), so land them when no AUTO_CKPT flow is in flight.
+    the join |q1-q2| / 4 term, and ce_return needing 4 columns. **Helper signoff delivered all four fixes:
+    research/data/signoff/a113/** (a113.patch applies at HEAD; tests fail at HEAD, pass patched, fail their NEGs; see the
+    04:30 note). NOT landed: it touches memo keys (tighten.py, skew.py, corner_audit.py), so land it when no AUTO_CKPT
+    flow is in flight, after xray_fastmax.patch, and resolved against the rulefast re-cut. Its new sample failures come
+    mostly from rule C's bridge credit (gather) and the join dip. Formal was asked F1 / F2 (ONCALL/formal.md "Follow-up to
+    A113"); their answers decide whether the dominator reading (C) and the crossing-aware dip are allowed.
   - (3) **Flop hold FAILs at the fast corner on both sides**: Dynamatic 86 / 124 (32 of 61 sample pairs in its
     kernel), ours 4 / 6 (bench only). The shortest flop-LUT-flop hop against prjxray's 262 ps hold; nextpnr has no hold
     repair (FOR-NPNR ask). Hold is a pass / fail column with its location.
@@ -23592,6 +23597,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - divack3_ab / abp (66);
   - pm_ab (24);
   - v32r_l / s / v (32);
+  - kwin_ship_r30 (32, filed 04:36);
   - dynsta_v32 (8);
   - dynsta_a21b (123);
   - sm / bp / sc_u8s1;
@@ -23607,9 +23613,11 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - ship_v32s234: 66 / 84 shipped, 18 rebuild to another SDF.
 - **Board:** BOARD-QUEUE unchanged (70b, 70, 78). Item 79 (seed-2-4 shipped bits) needs ship_v32s234x8, v32r's 12,
   random vectors and the bits branch; leave fold64 s2 out (it fails SLOW_MAX).
-- **Helpers at the end:** kwin (r30 / x8 / A/B drafts) and signoff (A113) deliver to $SHARED/helpers/NAME/keep*; heldab
-  is wrapping up. All of sta, genfast, gendport, rcache, dynbuf, selfork and dctl are finished, their keep/ committed.
-- Usage: 30 % at 03:07, PROGRAM steer about 4 helpers.
+- **Helpers at the end:** kwin is wrapping up; its x8 and kwin_ab_rt DRAFTS are in $SHARED/helpers/kwin/keep (REPORT.md
+  STATE has the bases and md5s). signoff is finished (A113 committed). heldab is wrapping up. All of sta, genfast,
+  gendport, rcache, dynbuf, selfork and dctl are finished, their keep/ committed.
+- Usage: 30 % at 03:07, 32 % at ~04:08 (desk's usage.txt: pace ~78 points a day, the week ending near 94 %). PROGRAM steer
+  about 4 helpers.
 
 ### progress 04:30 (signoff's A113 fixes delivered, not landed: all four implemented and tested; new failures mostly from rule C's bridge credit and the join dip; two questions to formal)
 - research/data/signoff/a113/ (a113.patch, at 2f37ab3f5d and HEAD; README; tests/RESULTS.txt;
@@ -23635,3 +23643,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   lfsr / gather / horner. RAM B / C rows have no knob and are not priced.
 - Asked formal (research/ONCALL/formal.md, "Follow-up to A113"): F1 (is the dominator reading admissible for C past
   storage?) and F2 (is the crossing-aware dip sound when the same input is last at both corners?).
+
+### progress 04:33 (kwin r30 landed and kwin_ship_r30 filed: the 32 kwin_ship routes that were not checked)
+- c7d9970b8e is kwin's r30.patch (md5 97600b683441, applied cleanly at d2d4bc59b5):
+  - gs_task.sh takes ship's trims from the spec's TRIMS when a rows-only reference says NONE, checked by rungmd5 ship.
+  - kw_task.sh v3 judges such routes with the forced vvp shadow (gs=ROWS-VVP).
+  - table_kw.py --rerun.
+  - Its local check: 4 runs of task 3 (branchloop s4 p8), the last at 2f37ab3f5d, all status=OK gs=ROWS-VVP, shadow
+    SAME, smax PASS 14/14. NEGs: a wrong TRIMS gives NO-CHECK; a reference row with cycles 992 gives NOT-SAME.
+  - Since 2f37ab3f5d only dynbuf (new) and racefind tools changed; the body reads neither, so that check stands for this
+    checkout.
+- 269c884c2c files research/cluster/requests/kwin_ship_r30.sh:
+  - 32 tasks: the 26 rows-only routes, share_test_2 s1-4, and routes 43 / 48 (kwin_ship FAILED, no output).
+  - npnr_a18 (8eb763d9512916cd), as kwin_ship; time 282, 32G.
+  - PREDICTION (in the file, before results): OK / ROWS-VVP on the 26; SAME on share_test_2; fold64 s4 x4 may SHIP-FAIL
+    at SLOW_MAX, as s2 did.
+- Not shown: the other 25 rows-only routes on this path, and a forced shadow on a long route (collatz64).
+- The farm queue is full, so it waits behind dynsta_a21b and sm_u8s1.
