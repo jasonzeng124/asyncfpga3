@@ -6101,3 +6101,7 @@ PROGRAM 21:40 allowance (4 helpers) ended at 23:00 UTC; from now on at most 1 he
   FAIL with the generator's exact row; cut at a right call (B) or a PASS log cut (C) + stopped=1 -> GENSIM-FAILED exit 2;
   plain abort (D) -> FAIL; full log (E) -> FAIL ran=12. Shadow vvp checks never run on prime (every run > SHADOW_MAX_S:
   shadow=skipped:6), so prime_s2_xpin is the only vvp cross-check on prime at this pin.
+### progress 23:3x (C2 interim)
+- New-pin runs done (23:21-23:22Z): s1 / s3 / s4 EDGE / FF = 6700 / 6675, 6770 / 6745, 5875 / 5850, the old pin's farm values;
+  0 verdict differences on 181 shared keys; negctl / flip as before. REPORT T274 C2 rows C2-1..C2-7 (INTERIM; C2-3 waits
+  for the old-pin s2 completion, /tmp/bot/t274/c2/old_s2, 9 vvp rows at J=9, ETA ~01:30-02:30Z).

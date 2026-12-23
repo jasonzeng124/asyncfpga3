@@ -11,7 +11,11 @@ and the complete validation table), C2 (prime s2's Dynamatic row on another tool
 fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judge and selinit before adoption). Interim
 ~20:00, final ~22:00 UTC. The T273 follow-up v34 is still running (its rows go in T273).
 
-**Final so far:** C1, C3, C4, C5. **Bottom line so far:**
+**Final so far:** C1, C3, C4, C5; C2 interim (23:3x UTC, by me; old-pin s2 completion running). **Bottom line so far:**
+- **C2 (interim):** the cross-pin claim holds and is now measured on all 4 seeds. At the current pin (generator), s1 / s3 / s4
+  reproduce the old pin's (vvp) EDGE / FIRST_FAIL exactly, with 0 verdict differences on 181 keys. The early stop cannot move
+  a verdict (code + 5-case NEG). One overstatement: on s2 the vvp search never finished, and the 9 META-2 rows that decide
+  EDGE 6745 are generator-only. I am finishing them at the old pin.
 - **C1-14, OVERSTATED (label):** the published 1.001 / 1.021 / 1.643 / 1.709 / prime 0.771 are GLS-edge figures, with no
   corner, passing fraction or model error beside them. 62.7 % of the ratio routes are re-judge CLEAN (prime 0 / 4), and
   0 are CLEAN under v34.
@@ -32,6 +36,26 @@ fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judg
   GLS at 12-15 ns do not see a port defect that fails at the board's 10 ns. The input port is covered by argument only.
 - **C1, CONFIRMED:** every number recomputed from the farm rows (1.00067 / 1.02149 / 1.64272 / 1.70922 / 0.77067); the
   37 unchanged; the NA-only drop sound (latent: no (kernel, seed) uniqueness check).
+
+### C2: prime s2's Dynamatic row on another tool pin (research/data/validation/prime_s2_xpin/); INTERIM (old-pin s2 completion running)
+
+Done by me (the c2 helper was lost in the container restart). Scripts and evidence: audit/t274/c2/ (tools/run_newpin.sh,
+run_oldpin_s2.sh, xpin_cmp.py, neg_stop.sh; newpin/, oldpin_farm/, xpin_*.txt, neg/). Research 9fe13b205c; old-pin rows from
+claude/cluster results/val_dyn_pr2/{2,53}, val_dyn_pr4/36 (8acc13adfc, vvp), val_dyn_pr5/19 (ea374ddf62, generator).
+**Checked by me:** edge38.sh at the pin: edge_of() reads only column 3 (== PASS); failed_any() only $3 != PASS; ladder A
+stops after the first batch with a FAIL, so J changes only which periods BELOW the first fail run, never EDGE / FIRST_FAIL.
+bench_dyn.c:276-288 stop_wrong() vs judge38.py:84-117 (the same per-call test: HANG, echo, low 32 result bits vs the C,
+cycles vs the estimator, COLLISION, arrays); judge38.py:120-123 refuses a stopped run whose last call it does not find wrong.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| C2-1 | "on the same route (fasm 523301d3, sdf 28487198) the 61 vvp rows and the generator's rows agree in verdict on every shared (period, META)" | **CONFIRMED** | Own xpin_cmp.py: vvp 61 rows vs the farm's val_dyn_pr5/19 (= st5 in columns 1-12, md5 cfa06db5): 61 shared, 0 verdict differences (vs m1: 60 shared, 0). My rebuild of s2 at the OLD pin (8acc13adfc's build38) gives route id 523301d3 / 28487198, the saved state's. |
+| C2-2 | "they differ only in the calls-run columns of FAIL rows, because the generator stops at the first failing call" | **CONFIRMED** | 7 FAIL rows vs pr5 (6 vs m1; 5970 m0 is shared with pr5), every one consistent with a stop at the first wrong call: same kind (cycles / hang / result+cycles) and vvp's right count leaves the same first wrong call. vvp's log p6510_m0 (saved state) has call 6 wrong (cycles 23236 vs estimator 22459): the call the generator stopped at. |
+| C2-3 | "on this route the two pipelines reach the same EDGE / FIRST_FAIL" | **INTERIM: OVERSTATED as written** | The vvp search never finished (61 rows). EDGE 6745 rests on the 9 META-2 rows at 6745-6940, which only the generator ran. Recomputed from the 61 vvp rows alone, EDGE / FF are 6745 / 6720, but that is not a finished search. I am finishing it: research's old body at 8acc13adfc with the 61 rows as DYN38_SEED_ROWS (taken only because this rebuild's five STA columns equal the seed's), vvp running the 9 missing rows. |
+| C2-4 | Q: is the verdict comparison enough to put the two pipelines in one kernel's mean? | **For prime: yes, measured on 3 more seeds** | Research's vdyn.sh body at the CURRENT pin (generator), uninterrupted, on s1 / s3 / s4: EDGE / FF 6700 / 6675, 6770 / 6745, 5875 / 5850, the old pin's farm values exactly. 0 verdict differences on 181 shared keys (58 + 63 + 60); 26 FAIL rows differ only as an early stop explains; negctl FAIL and flip ok on all three. All five STA columns equal the farm's (same routes, same xray.sdf critical path). So prime's Dynamatic mean (6522.5 ps x 86562 cycles = 564600.6 ns; ratio 0.7707) does not depend on the pin. In general a verdict match over the keys a search visits is enough, because EDGE / FF are functions of the verdicts alone. But one route (s2) was thin evidence for the whole kernel: these runs make it 4 of 4. |
+| C2-5 | Q: can the generator's early stop change EDGE / FIRST_FAIL in general? | **No (CONFIRMED by code and a NEG)** | The stop fires only at a call judge38 must call wrong (stop_wrong mirrors judge38's test), so a stopped run is FAIL as the full run would be. A stop at a call the judge finds right is refused (GENSIM-FAILED, exit 2), and edge38's sw() then exits (status GENSIM-REFUSED): no verdict, never a wrong one. NEG (neg_stop.sh on vvp logs cut by hand): A, cut at the first wrong call + stopped=1, gives FAIL with the generator's exact row (right 6, ran 7). B, cut at a right call, and C, a PASS log cut, both give GENSIM-FAILED rc 2. D, a plain abort, gives FAIL. E, the full log, gives FAIL ran=12. Residual: columns 4-12 of FAIL rows mean "calls run until the stop" at the current pin and "all calls" at the old pin. No validation or headline assembler reads them (assemble_val / headline38 read result lines' edge_ps). |
+| C2-6 | (gap) the generator's standing vvp shadow on prime | note | sweep38.sh skips a shadow when the generator's run takes >= SHADOW_MAX_S. Every prime run does (my runs shadow=skipped:3 / 4 / 1, research's s2 skipped:6), so on prime only prime_s2_xpin and this check compare the generator with vvp at all. |
+| C2-7 | (note) route.txt's "bit" md5 is not a route identity | note | The same route id gives different bit md5s: s2 farm 04cf870b, st5 8034cdfb, my old-pin rebuild ed189038. s1 farm af03cd21 vs mine e8ed333a (STA columns equal). route_id.sh (fasm + sdf with the build dir replaced) is the identity research uses, correctly. |
 
 ### C3: CARRY4 DI arcs, a possible fail-open in our sign-off; final
 
