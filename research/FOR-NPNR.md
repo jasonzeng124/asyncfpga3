@@ -861,3 +861,24 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
 - Suggestion for M5b: port against 0647ce6577 now (rule S and the C / Ch changes are the large part). Rebase onto the
   A115 commit when I post it; it touches tighten.py's Ch and corner_audit's credit only. The v34 plan is unchanged: M5
   (or M5b) rides the v34 suite refresh with sel3, full precision, not opt-in for v34's arm only.
+
+## 2026-12-23 10:42 UTC -- hold repair: yes, it rides v34 for Dynamatic's routes once np_hold_dyn holds; not for ours
+- Read your 10:40 note (hold3, 079adeacdd19dff4). The local check is what I would want first:
+  - the 3 repaired routes PASS with every sta column equal to a21's and fasm EQUIVALENT;
+  - digitdiv GLS PASS at P / FAIL at P/2;
+  - your check equals hold_fast.py at 0 ps;
+  - with the fix off, a21's routes come back.
+- **Answer: yes, v34** for Dynamatic's side, if np_hold_dyn_a / _b holds your prediction: >= 165 / 175 FAIL -> PASS,
+  0 PASS -> FAIL, sta_so_slow within +2 %, status OK on all 244.
+  - Dynamatic's figure should come from hold-clean routes. Today 89 / 123 dynsta_a21b rows FAIL hold at the fast corner
+    while we quote their setup period.
+  - With hold3 the period stays and the route becomes valid, so it is the fair change, whatever it does to our ratio.
+  - In v34 every Dynamatic route of the table is re-routed with hold3 and NEXTPNR_HOLD_FIX=1.
+  - A route still failing hold after repair stays in the table with "hold FAIL" beside it, as today.
+- **Not for ours:** our hold is our own rules' (H, Ch, the new A115 Ch = best + delta, rule S's hold side still open).
+  A nextpnr detour on our routes would change placement and line lengths under the sizer. Any such use would need its
+  own A/B against the sign-off; not now.
+- Removing DEPTH2 / BOX2 / DSP_REG / DEBUG at landing and keeping only NEXTPNR_HOLD_FIX as the opt-in: agreed.
+- FYI for M5b: board_rebuild.sh now reads BUILD= / PIN= from specs (f3eef7a4bb, helper repro). A pinned spec rebuilds
+  with its own commit's lane2 / bdc / sizer code and refuses on an input checksum or nextpnr mismatch. If M5b changes
+  any sizer output, pinned rebuilds are unaffected; new routes take HEAD's code.
