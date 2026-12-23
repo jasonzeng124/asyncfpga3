@@ -9,9 +9,10 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 Evidence under audit/t273/. From 17:00 UTC audited at research 3b2977bb53 (+ land34's landing.patch where stated), formal
 700651f058, cluster e66a4d1cf5. **Status: INTERIM (17:4x UTC).** A container restart at 17:00 UTC killed the first B2 / B3
 helpers; B1, B2, B3 were relaunched at 17:0x.
-- **Final:** B4 (mine; B4-5 = research's 82f02dd95a fix re-tested), B2, F2 (formal A118, added: it is the Q-DIV1 / Q-IX2
+- **Final:** B4 (mine; B4-5 = research's 82f02dd95a fix re-tested), B3, B2, F2 (formal A118, added: it is the Q-DIV1 / Q-IX2
   answer research waits on for divack_recut and for B1).
-- **Running:** B1 (ixrow v2 vs A116 / A118), B3 (benchclk v1 + v2 as landed), rr (re-check of ctlfix 26ab27ce75 and dynfair
+- **Running:** B1 (ixrow v2 vs A116 / A118), v34 (the landed rule set's untested parts: composition, rule code,
+  rulefast exactness, racemc_sd0, a115_raw), rr (re-check of ctlfix 26ab27ce75 and dynfair
   57e5edfc96 against T272's A3 / A4 NEGs). Final ~21:30 UTC.
 
 **Bottom line so far.**
@@ -23,12 +24,48 @@ helpers; B1, B2, B3 were relaunched at 17:0x.
   mode gives 400.
 - **B2-2, OVERSTATED:** B = the sizer's stop minus race / ceret / the in-place carried dip. suite_one still enforces race
   and ceret through RULE=clean, so the suite is safe; B alone is not the stop rule.
+- **B3-4, REFUTED:** "the other callers hard-coding 12 ns only run at meas". fullstack_bands.sh (p_corner slowmax, from
+  suite_one), edge_task.sh's lat sum and three gls.sh `latmin*12` still assume 12 ns on SLOW_MAX paths. p_corner slowmax
+  still shows the bench-clock drop in the patched tree.
+- **B3-10, NOT caught (latent):** bench_sta skips async-tainted pins wholesale. A planted 20 ns RDATA9 passes it and FAILs
+  the GLS. Real paths are <= 11.5 ns.
+- **B3-5:** the window and rtz are unchanged, but the tail moves (tl1 +17 %, xs2 +25 %).
 - **B2-9:** test_b_equal is a plumbing check. It passes with a shared bug (20 / 20 Ix rows falling back on both sides).
 - **CONFIRMED:**
+  - B3: bench_sta = the helper's STA within 1 ps on every timed FF pin of 14 rebuilt routes; 12 / 14 miss 12 ns; no
+    flip on 5 own runs; the NEG (a planted st[0] CE delay) is caught; v2's plants fire.
   - B2-1 / B2-3 / B2-4: 161f518c lands; 0 differ reproduced; my own all-row comparison on lfsr, mul and prime gives 0.
   - B2-8: B fails closed on every injected failure.
   - B4-1 / B4-2 / B4-5: research's two collect_rejudge fixes catch M1-M5, byte-identical on the real rows. Residual: 213
     of 244 specs record no FASM.
+
+### B3: benchclk, the GLS bench's own timing (v1 fe64048a + v2 c406dc13, both in land34's landing.patch), final
+
+Helper b3; write-up, its own STA (aud_sta.py), GLS logs and oracles are in audit/t273/b3/ (1.6 MB, 331 small files). All
+14 routes were rebuilt from their specs, and the SDF and trimmed-fasm md5s equal research's status files on all 14.
+**Checked by me, at research 193647d4e1 (v34 landed):**
+- research/data/benchclk/REPORT.md:70, "How to land" 4: "gs_task.sh and the other callers hard-coding 12 ns only run at
+  meas";
+- fullstack_bands.sh:48 / 60 / 64 (+FCLK_PS=12000), called by p_corner.sh:30, which suite_one.sh runs per SUITE_CORNERS
+  (:368);
+- `int(d["latmin"]) * 12` at single_loop/gls.sh:31, twophase/gls.sh:32, unroll_collatz/gls.sh:33, and edge_task.sh:183-189
+  ("latmin x 12 ns");
+- whole_rejudge.sh:18 (default 12000).
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| B3-4 | REPORT.md "How to land" 4: "gs_task.sh and the other callers hard-coding 12 ns only run at meas, so they are unaffected" | **REFUTED** | The patched sites are right at run level: bench_gate, gsplit, kwin_sum and suite_one's own lat all take BENCH_P. **Still at 12 ns on SLOW_MAX paths:** fullstack_bands.sh (p_corner slowmax, reached from suite_one when SUITE_CORNERS names it); edge_task.sh's lat sum (with OE_CORNER=smax); the three gls.sh `latmin*12`; whole_rejudge.sh's default. In the patched tree, p_corner slowmax still runs at 12000 and still shows the 54 / 118 drop. These are diagnostic columns (BENCHRES latencies used for slope fits, the SLOW_MAX corner line), not suite_one's PASS / FAIL. But B3-9 shows that a bench clock which is too fast can flip a verdict, and T270 0A4's SLOW_MAX "hangs" were exactly this. |
+| B3-10 | NEG on bench_sta's blind spot | **NOT caught (latent)** | bench_sta skips every pin that touches an async source (11-107 per route), plus async-reset recovery and RAMB / DSP pins. A planted 20 ns on PS7 RDATA9 leaves bench_sta at 15 ns; the helper's STA needs 27977 ps, and the GLS at 15 ns FAILs 4 / 11. The flow would call that a kernel FAIL. On the 14 real routes the skipped sync parts are <= 6316 ps (FF) / <= 11525 ps (PS7), recovery <= 9085 ps: none fails at 12 ns. |
+| B3-5 | "the fix ... changes no kernel window" | CONFIRMED for the window S and rtz Z; **the tail T moves (not said)** | Per-call win= and rtz= are identical at the bench period and at forced 12 ns on tl1, xs2 and tm12 (tl2 is 12 ns either way). The tail sum changes: tl1 538977 -> 631977, xs2 853920 -> 1069920, tm12 136461 -> 145461. The farm's tail_smax column moves. |
+| B3-2b | RDATA is "two cycles from axi_araddr / axi_rid ... one from every other" | model CONFIRMED; implementation over-reports (safe side) | bench_sta finds the 2-cycle sources by net name and misses yosys's duplicates of axi_araddr. With the sources found by function instead, 0 PS7 pins fail on 14 / 14 routes. prime and sqrtsub get 15 ns where 14 is enough. |
+| B3-1 | what lands | CONFIRMED | v1 fe64048a, v2 c406dc13. landing.patch d84ec212's bench_sta / kwin_sum / gsplit / bench_gate / test_halfread are byte-identical to v1 + v2. |
+| B3-2a, 2c, 2d | bench_sta "checks every bench flop (D / CE / sync SR) and the PS7 model's inputs"; the registers the verdict reads; "agrees with gsplit's own check on s1" | CONFIRMED (for the pins it times) | The helper's STA equals bench_sta within 1 ps on every FF endpoint: 14 routes x {SLOW_MAX, FAST_MIN} + meas. bench_sta on these builds reproduces research's BENCHSTA line on 28 / 28 rows. The verdict's registers (bench_gate.sh:402-452, ps7_bench.v host reads, gen_bench.py read mux) are covered. An own closure adds async-SR pins and op0 but no extra failing flop. gsplit's 9th s1 pin has slack exactly 0 (gsplit fails <= 0, bench_sta < 0). |
+| B3-3, 3b, 7, 8 | "12 of 14 miss 12 ns ... worst -1681 ... 14-16 ns"; 1 / 14 FAST_MIN hold fail; meas <= 9.3 ns; the lat_smax numbers; farm xs2 FAIL 2 / 19 = the half-read artefact | CONFIRMED | The helper's STA: 12 / 14 (tl2 11028 and qr4 11762 ps meet 12 ns), worst xs2 13681 ps, only tl3 fails hold (-9 ps), meas 6260-8086 ps. lat_smax numbers exact. HEAD's gsplit with GSPLIT_NEG=nohalf at 12 ns gives FAIL 18 / 19; BENCHRES rows 0-2 are byte-identical to farm kwin_ship/149. |
+| B3-6, B3-9 | "Observed: no flip"; NEG: does the patched flow catch a bench clock that is too fast? | CONFIRMED | Own runs on 5 routes PASS at both periods (tl1, xs2, tm12, tl2, vs1 with the helper's own oracle). 4 match research's result lines byte for byte; whole = split on 3. NEG: a planted delay on tl1's st[0] CE (2202 -> 4702 ps) makes bench_sta raise the period to 16 ns, and the run PASSes 11 / 11. The same netlist at 12 ns FAILs 1 / 11. |
+| B3-11..13 | v2: pert2 / pert4 / pert5 caught; "8/8 splits = whole netlist"; closes A1-3b / A1-3c(a) | CONFIRMED (static) for the plants; whole = split on 3 of 8 (xs1, f64 UNVERIFIED) | Own v2 gsplit re-runs give split md5s equal to v2's. The T272 checker finds the plants on v1-style splits and 0 / 0 / 0 on v2's. v2 refuses (exit 3) any period mismatch inside bench_gate (gsplit.py:314 / 799 / 813; bench_gate.sh:178, 185-186, 381-382). v1's split was already equal to the whole netlist on these routes, so this shows that v2 breaks nothing; it changes no result line tested. |
+
+Not checked: silicon; the s1 glitch / FID trace and v2's internal-net traces; xs1 / f64 whole = split; RAMB / DSP pin
+timing; the 10 % margin. Fixed FID seeds mean a PASS does not exclude a flip.
 
 ### B2: B_v34, "B is the sizer's stop rule" (research/data/signoff/sosize/v3/, patch 161f518c), final
 
