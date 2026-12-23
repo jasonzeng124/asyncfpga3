@@ -5864,3 +5864,9 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   hold vs DS187, clock uncertainty source). Mine: table37 recomputed from ours_u8m / dyn_u8ms (37 / 37, geomeans as
   stated); 24 / 37 kernels at one median factor 1.1506; rows ST1-ST11 (Q5-Q10, Q13, Q14, Q16). Q1-Q4b / Q15 (DSP fill)
   to go to the dsp helper when it reports (same prjxray DSP data).
+### progress 01:0x
+- dsp helper reported (00:5x): 0A3 rewritten (two errors partly cancel: slowest bit under-timed, false nextpnr DSP arcs
+  B -> ACOUT 3850 / A -> BCOUT 5400 ps add ~3 ns; with both fixed horner s1 -237 / ipow s1 -357 ps on the rule's A'j;
+  GLS passes, survives 1.0-1.3 x SLOW_MAX DSP; item 75 ran these exact routes (checked sdf / fasm md5) and passed).
+  Evidence audit/t270/dsp/ (small files only). Same helper resumed on sta's Q1-Q4b / Q15 (registered DSP fill),
+  output /tmp/bot/t270/dsp2/.
