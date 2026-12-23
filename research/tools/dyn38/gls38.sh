@@ -2,8 +2,9 @@
 # gls38.sh BUILD_DIR WORK -- research/tools/dynsil/gls_build.sh (a COPY; that file is unchanged) for build38.sh's
 # routes: the same steps and gates, plus the memory backdoor -- research/tools/dyn38/memmap38.py maps each wrapper
 # RAMB18 (mem_M_K) through nextpnr's placement and gen.py's names.map to its cell in the netlist decoded from the bits
-# and writes WORK/dyn38_mem.v, compiled into gate.vvp (-DDYN38_TOP=tb_gate.dut) and run_baked.vvp
-# (-DDYN38_TOP=tb_ps.dut) with host38.py's host. sanitize_names.py is research/tools/dynsil's, run as is.
+# and writes WORK/dyn38_mem.v, built into the run image (step 5, GENSIM_DYN_MEM) with host38.py's host (until
+# 2026-12-22 also compiled into the annotation gate's gate.vvp, -DDYN38_TOP=tb_gate.dut). sanitize_names.py is
+# research/tools/dynsil's, run as is.
 # The original header follows.
 # gls_build.sh BUILD_DIR WORK -- the routed GLS of research/tools/dynsil/build.sh's route, built the way our own routes
 # are simulated at the measured band (research/tools/margin/margin_gate.sh `meas`, via eventgraph/bench_gate.sh and
@@ -13,8 +14,9 @@
 #      cells/gls/fid/fasm_equiv.py: its verdict against the routed JSON (must be EQUIVALENT);
 #   3. cells/gls/gen.py with GLS_MODEL=fid and the measured band (2026-11-29, item 50): LUT / routing 0.2305,
 #      CARRY4 0.365, MUXF7/F8 (SELMUX2_1) 0.32, slice FF 0.40, RAMB18 0.30 -- each arc FAST_MIN + b (SLOW_MAX - FAST_MIN);
-#   4. gate.vvp (cells/gls/tb_gate.v, the SDF through iverilog's annotator): must print ANNOTATE_DONE with no SDF
-#      warning or error -- checked here, the build fails otherwise;
+#   4. the SDF annotation gate (since 2026-12-22 research/data/speed/gen/annot_gate.py, the generator's; it was gate.vvp,
+#      cells/gls/tb_gate.v through iverilog's annotator): must print ANNOTATE_DONE with no SDF warning or error --
+#      checked here, the build fails otherwise;
 #   5. run_baked.vvp (cells/gls/ps/tb_ps.v + netlist_baked.v + prims.v -DGLS_FID -DGLS_TRANSPORT_IC + the host): the
 #      clock period is the host's +FCLK_PS plusarg, so this one image serves every period of the sweep.
 # DYNSIL_SCATTER_SEED=K (opt-in; unset: no scatter, as above): add the within-die scatter the project's `worst` / draw
@@ -65,18 +67,23 @@ python3 "$G/gen.py" > gen.log 2>&1 || { echo "gen.py FAILED"; tail -5 gen.log; e
 python3 "$R/research/tools/dyn38/memmap38.py" "$(cat "$B/memgeo")" dyn38_mem.v "$WORK/san_routed.json" names.map \
     > memmap.log 2>&1 || { echo "memmap38 FAILED: $(tail -1 memmap.log)"; exit 1; }
 [ -s "$B/memgeo" ] && [ -n "$(tr -d '[:space:]' < "$B/memgeo")" ] && { echo "memories:  $(tr '\n' ' ' < memmap.log)" | tee -a provenance.txt; }
-"$R/research/tools/compile_slot.sh" iverilog -gspecify -DDYN38_TOP=tb_gate.dut -I. -o gate.vvp "$G/tb_gate.v" netlist.v \
-    "$G/prims.v" "$B/host/dynsil_ps7.v" dyn38_mem.v > gate_compile.log 2>&1
-vvp gate.vvp > annotate.log 2>&1 || true
+# 4. the SDF annotation gate (CLAUDE.md: ANNOTATE_DONE with no SDF warning or error) is the generator's,
+# research/data/speed/gen/annot_gate.py (helper gen_annot, 2026-12-22; it replaced gate.vvp, iverilog's $sdf_annotate of
+# annot.sdf onto netlist.v): every arc of routed.sdf (the SDF gen.py read) placed in netlist_baked.v -- the netlist the
+# generator simulates -- at annot.sdf's number, or named and refused; annot.sdf checked as iverilog's annotator read it
+# (instance, cell type, specify path). annotate.log keeps vvp's format: one "SDF WARNING:" line per refused arc, the
+# GENANNOT summary, ANNOTATE_DONE when the gate ran to the end. The provenance line is the one vvp's gate wrote (the
+# Dynamatic comparers, dg_task.sh and repin's cmp_farm.sh, read it); the "annotgate:" line below it names the gate.
+python3 "$R/research/data/speed/gen/annot_gate.py" "$WORK" netlist_baked.v > annotate.log 2>&1 || true
 nw=$(grep -ciE 'SDF (WARNING|ERROR)' annotate.log || true)
 grep -q ANNOTATE_DONE annotate.log || { echo "ANNOTATE gate: no ANNOTATE_DONE"; tail -5 annotate.log; exit 1; }
 [ "$nw" = 0 ] || { echo "ANNOTATE gate: $nw SDF warning/error lines"; grep -iE 'SDF (WARNING|ERROR)' annotate.log | head -5; exit 1; }
 echo "annotate:  ANNOTATE_DONE, 0 SDF warning/error lines" | tee -a provenance.txt
-rm -f gate.vvp
+echo "annotgate: research/data/speed/gen/annot_gate.py: $(grep -m1 -E '^GENANNOT (DONE|REFUSED)' annotate.log)" | tee -a provenance.txt
 # 5. the run image is the compiled simulator (research/tools/eventgraph/gensim.sh; owner 2026-12-21 22:37 UTC: "then vvp
 # leaves the path, with no switch"): netlist_baked.v with host38.py's host and this route's dyn38_mem.v, one binary per
 # route structure in BUILD_DIR/gensim_cache, the delay table WORK/delays.bin; the clock period stays a plusarg, so one
-# build serves every period of the sweep. (gate.vvp above is the SDF annotation gate, CLAUDE.md, not a run of the design.)
+# build serves every period of the sweep. (Nothing in this script runs vvp: the annotation gate above is annot_gate.py.)
 # A netlist the generator does not cover fails this build with the line "GENSIM-REFUSED generate: <reason>".
 # DYN38_IVL_DEFS (iverilog defines for a negative control) has no meaning here: refused, never ignored.
 [ -z "${DYN38_IVL_DEFS:-}" ] || { echo "GENSIM-REFUSED generate: DYN38_IVL_DEFS=$DYN38_IVL_DEFS (iverilog defines) is not a generator input"; exit 1; }

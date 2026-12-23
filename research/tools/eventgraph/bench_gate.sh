@@ -92,19 +92,19 @@ if ! GS=$(tph gensim-build "$R/research/tools/eventgraph/gensim.sh" build . netl
 fi
 echo "$GS" >> "$W/$CD.build.log"; cat timing.tsv >> "$W/$CD.timing.tsv" 2>/dev/null; rm -f timing.tsv
 rm -rf gensim
-# GATE_ANNOTATE=1: also run gate.vvp (cells/gls/build.sh: the SDF through iverilog's annotator, which names every arc it
-# cannot place) -- it must print ANNOTATE_DONE with no SDF warning or error (CLAUDE.md); the verdict line says which.
+# GATE_ANNOTATE=1: also run the SDF annotation gate -- research/data/speed/gen/annot_gate.py, the generator's: every arc of
+# the route's SDF (routed.sdf, what gen.py read) placed in the split netlist this run simulates (or, for a cell gsplit put in
+# the cycle model, accounted cycle level), or named and refused; and annot.sdf checked as iverilog's annotator read it. It
+# replaced gate.vvp (cells/gls/tb_gate.v through iverilog + vvp, 2026-12-22 helper gen_annot), which saw only gen.py's
+# rewrite. annotate.log as before: one "SDF WARNING:" line per refused arc (50 per class at most), a GENANNOT summary,
+# ANNOTATE_DONE when the gate ran to the end (CLAUDE.md: ANNOTATE_DONE with no SDF warning or error); the verdict line says
+# which and counts the SDF warning lines as before (the GENANNOT line has the count of refused arcs). No vvp, no knob that
+# brings it back.
 ANN=""
 if [ "${GATE_ANNOTATE:-0}" = 1 ]; then
-  # the split netlist the run simulates (build_ps.sh), as $sdf_annotate fills it in, with annot.sdf cut to its gate-level CELLs
-  GSPLIT_NETLIST=netlist.v python3 "$G/ps/gsplit.py" . "$J" netlist_split_annot.v $(ls runt_mon.v mon_gen.v bundle_mon.v 2>/dev/null) > /dev/null 2>&1 \
-    && python3 "$G/ps/gsplit_sdf.py" annot.sdf netlist_split_annot.v annot_split.sdf > /dev/null && mv annot.sdf annot_full.sdf && cp annot_split.sdf annot.sdf
-  "$R/research/tools/compile_slot.sh" iverilog -gspecify -I. -o gate.vvp "$G/tb_gate.v" netlist_split_annot.v "$G/prims.v" "$G/ps/$PS_HOST" > gate_build.log 2>&1 || true
-  vvp gate.vvp > annotate.log 2>&1 || true
-  [ -f annot_full.sdf ] && mv annot_full.sdf annot.sdf
+  python3 "$R/research/data/speed/gen/annot_gate.py" . netlist_split.v netlist_split.v.class.tsv > annotate.log 2>&1 || true
   ANN=" | annotate $(grep -q ANNOTATE_DONE annotate.log && echo DONE || echo MISSING) sdf-warn/err $(grep -ciE 'SDF (WARNING|ERROR)' annotate.log || true)"
 fi
-rm -f gate.vvp
 # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
 # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
 # run.log is the simulator's stdout, as vvp's (whose stderr is empty on a normal run); the generator's own stderr (its
