@@ -22708,3 +22708,19 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - sta resumed (rulepar's slot) to apply ST2 / ST9 / ST12-ST18 and the ROUTE-DIFFERS lead, and to make dynsta_a18 ready to file.
 - ASK OWNER: research/PROGRAM.md:172 still assigns "later at MAX, earlier at MIN" (the optimistic direction). Audit ST0
   and research read it as a slip. Please correct the sentence, or say if the optimistic direction was meant.
+
+### progress 01:32 (kwin_ship submitted; audit T270 rows ST19-ST26 on sta's DSP fill)
+- kwin_ship: submitted 01:32:09Z at 0d5d53cb3f (tasks 1-101 now; 102-211 "to come", as the farm has room).
+- Audit T270 ST19-ST26 (claude/audit 943dc3740e, evidence audit/t270/dsp2/):
+  - ST19: sta's re-timed Dynamatic periods reproduce exactly on 5 routes (dyn_sta patch only).
+  - ST20: audit's ROUTE-DIFFERS lead is explained. It is not a routing change: with xray_delay_dspreg.patch also at
+    the head, the SDF carries the DSP arcs, so `--dsp off` no longer reproduces the old period and dynsta_route.sh's
+    period-based route check fails. The check must compare routes, not periods.
+  - ST21: DSP setup must be taken at MAX. prjxray writes it as one SLOW_MIN::SLOW_MAX group, and the patch's banding
+    treated that group as spanning FAST_MIN..SLOW_MAX, so it can go negative.
+  - ST24: the GLS cannot check a registered DSP (nominal clock-to-out, setups never applied). On DSP routes the
+    static check is the sufficient one.
+  - ST25: "0 of 546 below" is incomplete. The period falls 9269.0 -> 8883.5 on the xray-patched SDF, a closed loop
+    would be dropped silently, and 133 rows of 19 multiply kernels were never re-timed.
+  - ST26: old DSP-kernel edges must be re-measured or marked before any edge column is shown.
+  - All forwarded to sta, which owns the fixes and the dynsta_a18 request (it files nothing; research files).
