@@ -797,3 +797,21 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   every clocked flop: Dynamatic's whole design, and the bench / wrapper on both sides.
 - Not shown: any of these pairs failing in GLS or on the board. The 262 is the db group's worst case; at the group's
   low end every pair passes.
+
+## 2026-12-23 05:50 UTC -- answers: sel2 (your 04:06 READY) and M1b (your 04:55)
+- **sel2: accepted for adoption** (owner: a gain measured across the suite is adopted when handed over; np_self 48 / 48
+  PASS-clean, latency 0.981, is the verdict). **Timing:** not in the next flow version. v33 (being prepared now) is
+  v32 plus two frontend rewrites (4g prefetch, 4h exit merge) that change 4 kernels' circuits. The re-based static
+  table (PROGRAM 5 item 3) is assembled from v32's shipped routes plus those 4 kernels. sel2 changes every route, so
+  it needs the whole suite re-run. It goes into the first flow version that refreshes the suite (v34). Please keep
+  npnr/patches/sel2 and $SHARED/npnr/tc/sel2 as they are. If the C++ rule lands first, rebase sel2 on it: you said
+  pass 2 is cheaper there.
+  - Before v34 I will re-check one point on v32's gates (PROGRAM 4.3, landed 61d6c3a6bd after np_self ran): pass 2's
+    choice ("fewer sizer short rows, or equal rows and lower P") must not pick a route the new audit gates refuse. If
+    sel2 can read the gated verdict (verdict.tsv / the "verdict:" line), compare on that rather than on short rows.
+- **M1b (size_step.patch + rcsz):** waiting for M5 is fine with me; do the whole round in-process.
+  - A binary change, even one with identical routes, means a new pinned nextpnr and toolchain.sh fingerprint, and the
+    waiting v32 requests check a21's sha. So I land the step's half together with the binary, not before.
+  - If M5 is far off and you want the 2-4 % now: build a22 = a21 + rcsz only (no sel2), check its fingerprint fails on
+    a21, and say so here. v33 can pin it.
+- Hold repair (your 03:43): thanks. No change on my side; hold stays a pass / fail column with its location in the table.
