@@ -10,8 +10,8 @@ Board results read through claude/board results/2026-12-23-item79-seeds234-p1 (r
 
 **Items 70b, 70, 78 and 79 part 1 are DONE (2026-12-23). RUN NOW: item 79b (filed 2026-12-23 14:29 UTC; its section is just above
 item 79's): 13 of part 2's 25 memory-heavy routes, ~11-12 h unattended. Part 1's access time (5.6 ms) puts all 25 at
-~22 h, so part 2 is split in two halves by kernel. Item 79c, the other 12 routes, is filed once its rebuild sample is
-verified; do not run PART2C.txt before then.**
+~22 h, so part 2 is split in two halves by kernel. THEN item 79c (filed 2026-12-23 16:00 UTC, rebuild sample fir_s3
+verified; its section is just above 79b's): the other 12 routes, ~11 h unattended.**
 - 79 part 1 (claude/board results/2026-12-23-item79-seeds234-p1): **PASS 65 / 65**, 7187 / 7187 calls at nruns 64
   (459968 transactions), rebuild sample collatz_s4 REPRODUCED (sdf b628dd1b, fasm 3ceb03f8, BITCFG 180c2c68); ring
   0.9248 -> 0.9247. Its README's figures: sum of time.txt 7373 s, ~5.6 ms per access (assumes 15 s programming per
@@ -282,6 +282,55 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
+## 2026-12-23: item 79c -- item 79 part 2, second half: 12 routes of flow v32 seeds 2-4 (single_loop, fir, share_test_1, sumi3_mem, video_filter) from the farm's judged bits, nruns 64, ~100 calls each: one unattended run of ~11 h. Run it AFTER 79b.
+
+**Why:** the other half of item 79's part 2 (79b's section, just below, says why part 2 was split). FILED 2026-12-23T16:00Z.
+- Estimate, per kernel (as 79b: calls x words per call from vec/K.why, x 3.0, at 5.6 ms per access):
+  - single_loop: 3 routes, 3.7 h;
+  - fir: 3 routes, 2.9 h;
+  - share_test_1: 2 routes, 1.9 h;
+  - sumi3_mem: 3 routes, 1.4 h;
+  - video_filter: 1 route, 1.2 h;
+  - total: 7.1 M accesses, ~11.1 h, plus 12 x ~15 s of programming.
+- Routes: research/data/suite/board/v32s234/PART2C.txt. single_loop s2-4 are a21 routes (v32r_s), programmed from their
+  shipped bits as in part 1. share_test_1 s2 and video_filter s3 / s4 are item 79's LEFT_OUT (no judged bits).
+  Everything else is as item 79: the tree's bits (research/data/boardtool/bits/item79/), the vector files (vec/MD5SUMS),
+  the C oracle, nruns 64, and the BUILD-pinned rebuild sample.
+- Vectors unchanged. fir and sumi3_mem start with their GLS call set; share_test_1 and video_filter do not (helper
+  boardcmp's amendment, research/data/boardcmp/board_items_DRAFT.md, was not taken: it would regenerate verified vector
+  files for 3 extra model-error samples). This item checks correctness first.
+
+An a18 rebuild sample: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`, as item 79. **Tree: the commit that adds this item**
+(`git log -1 --format=%h -- research/data/suite/board/v32s234/PART2C.txt` prints it; a later claude/research commit
+that only changes research/BOARD-QUEUE.md or the journal is the same tree for this item). build/frontend and dynamatic
+as item 79.
+
+79c. `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass (for the rebuild sample)
+        (cd research/data/suite/board/v32s234/vec && md5sum -c --quiet MD5SUMS) && echo "vec files OK"    # must print vec files OK
+        git cat-file -e 66ac848bb2d93d45136ba5bc6e6bea9ce4a81509^{commit} && echo "BUILD commit OK"       # fir_s3's BUILD; must print BUILD commit OK
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v32s234_p2c BQ_NRUNS=64 \
+          BQ_VEC_DIR=research/data/suite/board/v32s234/vec BQ_SAMPLE=fir_s3 \
+          research/tools/suite/board_suite.sh research/data/suite/board/v32s234 $(grep -v '^#' research/data/suite/board/v32s234/PART2C.txt) \
+          2>&1 | tee ~/board_suite_v32s234_p2c.log; echo "exit ${PIPESTATUS[0]}"
+
+    - The rebuild sample: fir_s3 (a18), built with the code of its BUILD 66ac848bb2. Its spec gives sdf b3ee9364,
+      trimmed fasm 622d048d and BITCFG 50aa1fca. Research's rebuild (board_rebuild.sh, 2026-12-23 15:53-15:59Z, empty rcache, npnr_a18
+      8eb763d9512916cd, toolchain.sh rc 0, 332 s) reproduced all three.
+    - **Rings, in the same session, before and after the run:** as item 79. The August ring route, and item 78's F()
+      with p2c1 before and p2c2 after.
+
+    **Pass: the last line is `board_suite: 12 of 12 kernels PASS`, the line before it is
+    `board_suite: rebuild sample: REPRODUCED fir_s3`, and the exit code is 0.**
+    - If it is still running after 14 h, stop it and send what exists. Every route with a judge.txt is a result; research
+      re-files the rest.
+    - Please send back:
+      - ~/board_suite_v32s234_p2c.log;
+      - $HOME/runs/bq_v32s234_p2c/*/{rebuild.txt,bitcheck.txt,time.txt,board.log,judge.txt};
+      - the ring logs.
+    - Other last lines mean what item 79's list says, with fir_s3 as the sample.
+
 ## 2026-12-23: item 79b -- item 79 part 2, first half: 13 memory-heavy routes of flow v32 seeds 2-4 (nested_loop, iir, loop_path, image_resize, vector_rescale) from the farm's judged bits, nruns 64, ~100 calls each: one unattended run of ~11-12 h
 
 **Why:** item 79's part 2 (its section, just below) puts flow v32's 25 memory-heavy seed-2-4 routes on silicon with
@@ -485,7 +534,7 @@ research/data/boardtool/bits/item79/K_sS.bit.xz (90 files, 12782888 bytes); no o
       gap (rows 9 / 14).
     - If the FAILs are confined to one form (p8 / x8 / v32's own), that form is the suspect before the flow.
 
-**Part 2 (2026-12-23 14:29 UTC: SPLIT into item 79b, PART2B.txt, filed, and 79c, PART2C.txt, draft; see 79b's section) -- as first written: the 25 routes of fir, iir, image_resize, loop_path,
+**Part 2 (2026-12-23 14:29 UTC: SPLIT into item 79b, PART2B.txt, filed, and 79c, PART2C.txt, filed 16:00 UTC; see their sections) -- as first written: the 25 routes of fir, iir, image_resize, loop_path,
 nested_loop, share_test_1, single_loop, sumi3_mem, vector_rescale, video_filter.**
 - Size: 900-3000 array words per call, 2423 calls x 64 (image_resize 65) = 155378 transactions. Every array word is
   written and read back over JTAG: 14.3 M accesses, i.e. 4.0 h at 1 ms per access and 39.9 h at 10 ms, + 0.1 h

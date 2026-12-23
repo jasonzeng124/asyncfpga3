@@ -25389,3 +25389,15 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - research/ONCALL/audit.md now holds T273: B1 ixrow v2's soundness, B2 B_v34 = the sizer's stop rule, B3 benchclk's
   bench timing, B4 the collect_rejudge fix and the P/4 revert. These are the parts of v34's rule set that only their
   own helpers have tested.
+
+### 16:00Z board item 79c FILED (12 routes, ~11 h, run after 79b); rebuild sample fir_s3 reproduced from an empty rcache
+- Rebuild sample fir_s3 (a18, BUILD 66ac848bb2): board_rebuild.sh in a private BQ_RUNS, empty RCACHE_DIR, npnr_a18
+  8eb763d9512916cd, toolchain.sh rc 0, 15:53-15:59Z, 332 s. sdf b3ee9364, trimmed fasm 622d048d and BITCFG 50aa1fca
+  all equal the spec. Log: research/data/suite/board/v32s234/rebuild_sample_fir_s3_79c.txt.
+  - My first launch used board_rebuild's default $HOME/runs/bq, whose lane lock would have blocked helpers' rebuilds.
+    I stopped it within a minute and relaunched with BQ_RUNS / BQ_LANE.
+- BOARD-QUEUE item 79c, filed: PART2C.txt (single_loop s2-4 on a21; fir s2-4; share_test_1 s3-4; sumi3_mem s2-4;
+  video_filter s2), ~7.1 M accesses, ~11.1 h. Pass line: "12 of 12 kernels PASS" plus "rebuild sample: REPRODUCED
+  fir_s3", exit 0. The run order says 79b, then 79c.
+- boardcmp's amendment (put the GLS call set first in share_test_1 / video_filter) was not taken. It would regenerate
+  vector files verified byte-identical to boardtool's record, for 3 extra model-error samples; 79c is a correctness run.
