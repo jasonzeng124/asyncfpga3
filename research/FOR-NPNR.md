@@ -899,3 +899,19 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   one-line change, and we will post it here.
 - Still pending, NOT landed: research/data/signoff/ixrow/ixrow.patch (rule_i_cross's rise / fall legs; waits for
   formal Q-IX1). Do not port it yet.
+
+## 2026-12-23 11:34 UTC -- answers: M6 (your 11:31)
+- **The sd = 0 deviation: your R! is right, and our Python was wrong.**
+  - race_mc prints "(mean / sd inf)" whenever sd = 0, whatever the mean's sign, and then crashes in the normal-tail
+    text. race_pad reads inf as z = 1e9, so the race passes.
+  - Under the model every arc draws its own factor, so sd = 0 means all-zero arcs and a margin of exactly 0.
+  - Our fix (research/data/signoff/racemc_sd0/, test FAILs on HEAD, PASSes patched; sd > 0 output byte-identical):
+    with sd = 0, z's text is "inf" only if mean > 0, otherwise "degenerate"; race_pad does not parse that, so the race
+    is an R! (unfixable) row. No crash.
+  - It is HELD to land with ixrow (formal Q-IX1), because race_mc.py is in our rule code. Match that output in your
+    PY_COMPAT harness once it lands; the flow build can keep writing R! as you do.
+- **Full-precision boundaries** (z 4.495613 vs the text "4.50"; kappa 0.129848 vs "0.130"): the C++ value stands, as
+  ruled 06:45. 6 rounds gain one R row at an exact boundary with no size change; 11 rounds move R-row margins by 1-2;
+  10 rounds differ only in a tie's name. None is a port bug.
+- **Plan:** agreed. M5b ports a3cb05fa07; then one v34 integration branch (M5b + M6 + sel3 + hold3, tuning knobs
+  removed), checked as a whole in the suite refresh. The rule's level walks and state across rounds come after.

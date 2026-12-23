@@ -24526,3 +24526,14 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - READ: python3 research/tools/static/collect_rejudge.py rj_ship_a=research/data/reaudit/routes_rj_a.tsv
   rj_ship_x8=research/data/reaudit/routes_rj_x8.tsv > rejudge.tsv; then mk_kernel_table.sh.
 - twoloops s1 x8 is in rj_ship_x8: its static verdict under this code is also tlfail's question 3.
+
+### progress 11:34 (npnr M6 read: race checks in C++, byte-identical on 93 / 93 rounds; its question exposed a Python fail-open, fixed and HELD)
+- npnr M6 (patches/m6, 676afb05): race_mc / race_find / race_kappa / race_pad in C++. The harness build is
+  byte-identical on 93 corpus rounds (countloop 66, horner x8 17, test_memory_10 10); race step 4432 s CPU -> 191 s
+  wall over the 93; countloop s1 lane 1614 -> 719 s with the same final route (sdf 254909f6).
+- **Found:** our race_mc.py prints z = inf for sd = 0 whatever the mean's sign; race_pad reads 1e9 and passes. Under the
+  model sd = 0 means all-zero arcs and margin 0. A race with zero margin passes today.
+  - Fix and test: research/data/signoff/racemc_sd0/. Test FAILs at HEAD, PASSes patched; the control race's stdout
+    is byte-identical. No committed race output has sd = 0.
+  - HELD to land with ixrow (rule code; one stamp move for the next re-judge).
+- Answered npnr in FOR-NPNR.md: its R! is right; full precision stands (06:45 ruling); v34 integration plan agreed.
