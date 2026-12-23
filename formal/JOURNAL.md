@@ -5249,3 +5249,27 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   Optional reruns, not asked for: A110's wide mutants (andp, pol, cpswap) and copy injection, to append to A110;
   A109's main differential (seeds 401-8000, formal/tools-A/prefetch/run.sh). The next session should check
   research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34177081; session cluster-formal-34177081-1, from 02:49 UTC)
+### progress 03:08 -- on call 12-23 02:34: the corner sign-off's constraint set (Q-S1..Q-S6); Lean and the ring check in
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md at research 63b6bca298 (signoff's SIGNOFF_ASK.md), SIGNOFF.md,
+  signoff_audit.py, corner_sdf.py; audit REPORT head (T271 is the same ask, interim). Lock cluster-formal-34158781-1
+  (this wrapper's previous job) taken.
+- cluster: scratch worktrees /tmp/rs (research HEAD; dynamatic -> /home/afpga/dynamatic, untracked symlink, as the
+  main clone has) and /tmp/rsp (HEAD + research/data/signoff/xray_fastmax.patch). Toolchain for routes:
+  TC=$SHARED/research_tc/npnr_a18, cells/verify/toolchain.sh ok, nextpnr 8eb763d9512916cd.
+- **Lean (check.sh OK, 59 declarations audited): Formal/Signoff/Corner.lean.** (a) is sound for any monotone arrival
+  functions (joins included); a common-prefix credit is sound for that one pair; the credit of the CRITICAL pair only
+  is not sound (4-arc example: +50 claimed, -40 reachable); two corners cover every die between them when the later
+  leg is a min of sums and the earlier a max of sums; a join on the later side breaks that (+10 / +10 at the corners,
+  -90 at t = 1/2), which also refutes (c)'s vertex argument for such rows.
+- **Q-S3 data (untrusted, formal/tools-A/signoff/ring_box.py):** the August n=128 rings (research/board/ro_many_aug,
+  the measured route, xray_delay + FAST_MAX patch): all 128 measured periods lie inside ONE die point's unguarded
+  [sum lerp MIN, sum lerp MAX] for t in [0.225, 0.35] (g* = 1.000); read as race legs, every pair keeps >= 13.6 % of
+  the ratio. LUT + wire paths only.
+- Q-S1: a helper read the walks (untrusted until checked); I re-read rule C (tighten 2669-2672: the clock leg is
+  subtracted from the SAME shortest table), I / K / L close terms (direct enable + LUT arcs on the must-be-later side),
+  steer-self and A'j direct arcs, ce_return's two columns: all confirmed.
+- Running: board_rebuild of gather_s4 and horner_s2 (for Q-S6's per-class decomposition).
+- STATE OF PLAY (2026-12-23T03:08:24Z): answering A113 (signoff). Done: Lean, ring check, Q-S1 survey. Next: Q-S6 decomposition on the
+  rebuilt routes, then the FOR-RESEARCH entry.
