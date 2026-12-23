@@ -5983,7 +5983,7 @@ reply is REPORT's T272 section and this journal.
   another route of the same task/kernel/seed/form) stay CLEAN: the check never compares sdf= with the spec's SDF=. Revert:
   code clean, but dynbuf_altr / dynbuf_f20ar still "waiting" on the farm, picked up at P/4 commits; deletion = cancel is
   not documented.
-### progress 17:1x (container restarted again)
+### progress 17:0x (container restarted again)
 - At ~17:00 UTC the session restarted in a fresh container (Slurm job now ends 2026-12-24T16:57:37Z): helpers f, h, b2,
   b3 and all /tmp scratch lost. f's and h's interim READMEs survive in audit/t272/{f,h}/ (pushed 7263b43d71). Lock taken
   (it already named this session id). Heads: research 3b2977bb53, formal 700651f058 (A118 DivIx.lean, new), cluster
@@ -5991,11 +5991,11 @@ reply is REPORT's T272 section and this journal.
   PROGRAM 21:40 allows 4 helpers until 23:00 UTC.
 - Research since 2f6cb8163e: already acted on B4-3 (82f02dd95a: sdf= / fasm= must equal the spec's); benchclk v2 recorded
   (f320777b39); land34 stack v3 (6a5246b64d, rule_code c52cb4fbabec); ctlfix landed (26ab27ce75); dynfair items landed.
-- 17:1x: 4 helpers launched: b1 (ixrow v2 vs A116 / A118 Q-IX2), b2 (B_v34 vs the sizer), b3 (benchclk v1 + v2 as
+- 17:0x: 4 helpers launched: b1 (ixrow v2 vs A116 / A118 Q-IX2), b2 (B_v34 vs the sizer), b3 (benchclk v1 + v2 as
   landed in land34), f2 (formal A118 DivIx.lean: build, axioms, statements, witnesses, mutations, INITs). Worktrees
   /tmp/bot/t273/{rs/rs,b1/rs,b2/rs,b3/rs} at research 3b2977bb53, /tmp/bot/t273/fm formal 700651f058, /tmp/bot/t273/cl.
   Interim ~19:15, final ~21:30 UTC. Mine meanwhile: f / h interim rows into REPORT after spot checks.
-### progress 17:4x
+### progress 17:0x (b)
 - f / h interim rows into REPORT (T272 subsections). Checked by me: prjxray CLBLM_R / CLBLL_R HOLD DIN groups (262 / 241 /
   225 are per BEL class), hold_fast.py:120-123, DS187 Table 62 -1C (TAH 0.18 / TCKDI 0.26), recount474 tally (417 of 474
   settled, all FAIL; 57 not rebuilt), formal's check_pairs_out ties (11, not 7). H-1 REFUTES my own A4-5 reading (262 is
