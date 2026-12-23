@@ -5995,3 +5995,10 @@ reply is REPORT's T272 section and this journal.
   landed in land34), f2 (formal A118 DivIx.lean: build, axioms, statements, witnesses, mutations, INITs). Worktrees
   /tmp/bot/t273/{rs/rs,b1/rs,b2/rs,b3/rs} at research 3b2977bb53, /tmp/bot/t273/fm formal 700651f058, /tmp/bot/t273/cl.
   Interim ~19:15, final ~21:30 UTC. Mine meanwhile: f / h interim rows into REPORT after spot checks.
+### progress 17:4x
+- f / h interim rows into REPORT (T272 subsections). Checked by me: prjxray CLBLM_R / CLBLL_R HOLD DIN groups (262 / 241 /
+  225 are per BEL class), hold_fast.py:120-123, DS187 Table 62 -1C (TAH 0.18 / TCKDI 0.26), recount474 tally (417 of 474
+  settled, all FAIL; 57 not rebuilt), formal's check_pairs_out ties (11, not 7). H-1 REFUTES my own A4-5 reading (262 is
+  not the bypass value; 225 is not a LUT-fed value); A4-5 annotated.
+- B4-5: research's 82f02dd95a fix re-tested with my unchanged neg_b4.sh: M3-M5 now NO-CHECK, byte-identical on 293 lines.
+  Residual: 213 / 244 specs have FASM=00000000, so only the SDF is compared there (INIT-only differences not covered).
