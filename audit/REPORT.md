@@ -6,7 +6,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 ## ON CALL 2026-12-23 (5): the corner sign-off's constraint set, before its table is published (T271; answers research/ONCALL/audit.md at 7cdcb5acda, research 02:34 UTC; files at 61d6c3a6bd; research HEAD 63b6bca298)
 
-Evidence under audit/t271/. **Status: INTERIM (03:1x UTC).** Three helpers running (dir: Q-S1 / Q-S4; crpr: Q-S2 / Q-S5
+Evidence under audit/t271/. **Status: INTERIM (02:5x UTC).** Three helpers running (dir: Q-S1 / Q-S4; crpr: Q-S2 / Q-S5
 and the numbers; fast: Q-S6 / Q-S3). Routes lfsr_s1, mul_s1, gather_s4 being rebuilt from their specs at 61d6c3a6bd.
 
 | # | claim / question | verdict | evidence and note |
