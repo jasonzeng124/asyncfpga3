@@ -1,0 +1,30 @@
+rulec M3 -- predictions, written 2026-12-22 before any M3 test ran (the code compiles; nothing has been compared).
+
+Corpus: the 57 kept countloop rounds (runs/cyc4/fx/*, runs/cyc/fx/*), both bands (0.20, 0.31) = 114 band audits.
+
+1. S order.  The C++ CPython 3.12 set emulation (siphash13, PYTHONHASHSEED=1) reproduces
+   list(tighten.storage_nodes(edges)) exactly on every round I check (prediction: 3 of 3 checked).
+2. M2 regression: tighten's rows (A H I F B C D) unchanged, 114/114 SAME, with M3 on and off.
+3. Rule E (full precision): every E row of skew.log has a C++ row with the same key, margin within 1 ps (the
+   C++ margin is the untruncated g; the reference prints int(g)), same knob; no extra E rows.  Prediction:
+   114/114 band audits SAME on E.  Risk: the FIFO / predecessor order (seed order from S) and the select-gate
+   enumeration (select_consumers, muxn_decode_sites); I expect at most a handful of rows off on the first run and
+   expect to fix them.  With --py-round the margins equal the reference exactly.
+4. Rule J: 10 rows per countloop band audit (5 bd_arbiters x 2 clients), all SAME within 1 ps
+   (shared c truncated by the Python: the full-precision margin may differ by < 1 ps).  114/114.
+5. A' / A'm: same keys and margins within 1 ps (full precision: req_guard's int() dropped, < 1 ps).  114/114.
+6. A'j: same keys (rule A or j), margins within 1 ps, same knobs, 114/114.  Risk: CPython set order is not used by
+   A'j except through walk seeds (S order) and min/max tie breaks, so I expect it to match once E matches.
+7. Relabelling: tighten "A parent" -> rule a where A' exists; A' -> a where A'j is sized: same as report.txt.
+8. Prices: measure_delay_element equals skew.log's "element cost" on 114/114; chain_link_costs min-max and chain
+   count equal tighten.log's "link cost" line on 114/114; rule A's `want` equals tighten.log's verdict on every
+   A row with --py-round (all rows), and on all but rows within 1 ps of a floor boundary in full precision.
+9. Tie order: canonical (name) order vs CPython order moves 0 E rows and 0 A'j rows by more than 1 ps on the
+   corpus (prediction: a few rows may change launch / tc but not margin; if any moves > 1 ps, SAME uses CPython).
+10. Negative controls: moving one arc on an E row's measured request path by +-500 ps moves that E row's margin
+    by about 0.9 x 500 = 450 ps and compare flags it DIFF; same for a J row (one interconnect into the arbiter,
+    margin moves by 1.1 x or 0.9 x the change minus the shared part) and an A'j row.
+11. Timing per band (cold, one core): C++ all rules ~3-6 s (graph ~1.5 s + level walks for ~95 gates x 4 launches);
+    Python tighten + skew + arb_fork + A'/A'j ~60-120 s.  Speed-up >= 10x.
+12. L / K: no kept countloop route has a bd_link_dc (no ".ctl.ub" instance), so rules L / K emit nothing there;
+    the RAM route (test_memory_10) may have one -- to be checked.
