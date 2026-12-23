@@ -24134,3 +24134,15 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - v32's ship specs of the four kernels no longer rebuild here;
   - dynbuf_omb's 4 rows route staged, sha256-checked Dynamatic fronts and call no v32_check: unaffected.
 - Next: file v33b (16 tasks) with a PREDICTION; refresh build/frontend/binary_search here.
+
+### progress 09:00 (FILED v33b: v33's 16 builds of the 4 changed kernels, seeds 1-4, npnr_a21)
+- research/cluster/requests/v33b.sh (land4gh's draft): binary_search (h), ns_search, prime and expint (v), seeds 1-4,
+  cores 2, 16G, time 720 (the cap: 3x history exceeds it for ns_search and prime). The body refuses a non-v33 checkout,
+  other netlists and any nextpnr but a21 e5015ac1c00ecc25.
+- PREDICTION (in the file):
+  - draws 4/4 and EQUIVALENT everywhere;
+  - binary_search and ns_search NOT-CLEAN on G I-capture only;
+  - prime CLEAN on 2-4 of 4;
+  - expint BUILD-FAILED / PNR-TIMEOUT on 3-4;
+  - v33 / v32 lat_call_sum: binary_search 0.78-0.88, ns_search 0.80-0.92, prime 0.86-0.96.
+- build/frontend/binary_search here refreshed to v33's fixture (8bd857b7).
