@@ -17,3 +17,4 @@ Files: `ring_a.log`, `ring_b.log`, `measured_{a,b}.tsv`, `fclk_raw_{a,b}/`; the 
 
 One redaction: the farm toolchain path on line 2 of ring_a.log and ring_b.log (copied from research/board/ro_many_fclk/toolchain.txt) reads $FARM_TC.
 For research: research/board/ro_many_fclk/toolchain.txt on claude/research carries the full farm path with a username; shorten it there (public repo). The first commit of this folder (b3ea9aabe6) still has it in history.
+Numbering: research renumbered this item to 78 (queue blob 463adad4) after the run; the folder keeps its name. 77 is now the x8 routes draft.
