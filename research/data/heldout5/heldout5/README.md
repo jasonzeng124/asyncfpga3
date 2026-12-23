@@ -38,3 +38,36 @@ bank); only the 3-accessor tree never uses it.
 ## Files
 t2p.patch (applies at c100d8aad5), t2p_ab.sh (the A/B body, sel_ab.sh's frame), tasks.txt (16), census.tsv,
 PREDICTION.md (stamped before any routed result), memtree2p_ab_request.DRAFT.sh (not filed), starttest/ (task 1 local).
+
+## memtree2p (helper memtree2p, 2026-12-23 19:40-22:30Z): rebased, census re-run, routed start-test, A/B re-cut
+- **t2p.patch** is unchanged (md5 8bfa16df): bdc/ did not move from c100d8aad5 to 8cca605118d or 9859dca1bb5, so the
+  regenerated diff is byte-identical and `git apply --check` passes at both. ONE knob name: **BDC_MEM_TREE2P** (the A/B
+  arm's define; it acts only under the flow's BDC_MEM_2PORT=1). Arm rule code at 8cca605118d 9f881ef517ee (ctl 38b998c0e8d1).
+- **Census at 8cca605118d** (census_8cca605118d/; v32_emit's environment, cloud/fixtures frontend / _u4 / _p8
+  / _u8, 166 fixture files, 123 emit, the same 43 refused in every arm): knob unset 123 / 123 byte-identical to HEAD;
+  knob set 121 / 123, exactly test_memory_10 (9056abb5 -> 5dcf5804) and test_memory_18 (04285b92 -> 22faf77c) change.
+- **Start-test 1** (starttest/, heldout5's approved task 1 through t2p_ab.sh at 8cca605118d, npnr_a21 e5015ac1c00ecc25,
+  toolchain.sh rc 0, CPUs 53,117, 41:20 wall, maxrss 1.8 GB): test_memory_18 s1 x2 t2p **status=PASS** draws=2/2 (both
+  SLOW vertices PASS 4/4 against the C, arrays read back), rule=clean it=0, bits EQUIVALENT ffmux-clean, **so_slow=CLEAN(a4/-751,
+  b0,c0,g0,dip0) so_fast=CLEAN(a7/-586,b0,c0,g0,dip0)**, ctl_fail=ok ctl_flip=ok, kwin=1149029 ps (SLOW vertices),
+  collision_files=0, one bdc_memport_2parb + 2 bd_mem2p in the routed netlist, compiled kernel.v 22faf77c = census.
+  No HEAD route of test_memory_18 s1 is in $SHARED/rcache (its 128 entries are a18 routes of other kernels): there is no
+  same-seed control window; the A/B's control is the refresh's row.
+- **Port B's rows** (signoff_audit, gating variant (b), ps): rule B port-B setup umem0 +1247 SLOW / +94 FAST, umem1
+  +1246 / +120 (DSETUP_B 8 / 6 elements); rule F (fast-fall flush) on usetup_b +2784 / +1209 and +2423 / +1067.
+  **DCO_B (uco_b) has no row at either corner**: tighten.py's rule A says "not an outgoing request -- see rule B or C",
+  rule C and Ch read only lines ending ".uco", and the gap triage did not list it (B gate rows 0); the sizer floored it
+  12 -> 1 element on both RAMs. Its job (bd_mem2p.v: port B's payload hold after the write edge, and the clock-high
+  width) is checked only by the GLS (prims.v / rt_ext.c port-B hold windows; no RAMB18 minimum-pulse-width model).
+  This is the same code path for every landed BDC_MEM_2PORT route (the LS pair, pstore, bank): inherited, not new here.
+- **FAST_MIN GLS** of the same route (starttest/fast_min/: every arc at FAST_MIN, with a private trace of every RAM clock
+  edge; the control run from the unmodified tree gives the identical run.log): PASS 4/4, 0 RAMB18 lines (no collision,
+  no setup / hold violation on either port). Same-word port-A access -> port-B write: min 26536 / 27160 ps on the two
+  RAMs (36 writes each; UG473's window 3000 ps: 0 pairs under it); any port-A rise -> next port-B rise min 16366 ps;
+  port-B clock high min 2048 ps. One route, one corner, the model: a number for formal Q2, not a bound.
+- **The A/B re-cut** (control = the v34 refresh's rows, same rule code): t2p_v34.sh (the arm task: the refresh's own
+  body on the refresh's row, in a private tree with t2p.patch committed, v34_code.sh re-pinned to the arm's rule code,
+  BDC_MEM_TREE2P=1; refusals for each way the arm would not pair), tasks_t2p_v34.txt (8 arm tasks), pair_v34.py (the
+  reader; test_pair_v34.sh 10 / 10 incl. NEGs), memtree2p_ab_request.DRAFT.sh (NOT filed; @V34_RULE_CODE@ / @TIME@ to
+  fill at filing). Plumbing tested on a stub refresh body (stubtest/: 7 / 7, 5 NEGs refuse). PREDICTION addenda
+  1-3 appended, stamped. t2p_ab.sh (heldout5's 16-task body) stays as the body start-test 1 ran; it is not the A/B's.
