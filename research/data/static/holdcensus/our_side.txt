@@ -1,0 +1,22 @@
+ASK 3: does OUR sign-off check hold on our bench / wrapper registers at the same boundary? (from the code at HEAD
+2a133a7726, read only, no runs: research/tools/signoff_audit.py, research/tools/corner_audit.py, cells/verify/tighten.py,
+skew.py, arb_fork.py, research/data/signoff/README.md)
+
+No. signoff_audit.py re-runs corner_audit's constraints at each corner. Its corner SDF writer keeps "SETUPHOLD and
+anything else ... as written" (write_corner), and none of tighten / skew / arb_fork / signoff_audit reads a flip-flop's
+SETUPHOLD or names a BUFG-clocked flop (grep: no BUFG / clocked / result_hold in them). Our hold checks are all on our
+own async storage. Rule H (tighten: no new data before a bd_latch `lat` / `ucap` closes), plus I / K / L. Rule Ch (row
+Ch, gated: rule C's RAM hold bound = 2 x the clock-to-out line, checked against max(T_HOLD) = 667 ps, from tighten.T_HOLD =
+{ADDRARDADDR 360, DIADI 667, WEA 197}, prjxray's numbers, no CRPR). caphold.py (RAM DOADO vs the load capture latch).
+At the kernel -> bench boundary, the place Dynamatic's wrapper res[] capture sits, the only check is CA_BENCHCAP=1 (set in
+the shipped flow's environment, research/data/signoff/README.md:10-11). In A'j, a D/CE pin of a BUFG-clocked flop is a "clocked capture": the data
+must arrive before the request's entry into that clock domain + CA_BENCHCAP_PS = 19000 ps (corner_audit.py:157-170,
+1139, 1221). That is a SETUP-direction bound. Hold at the bench flops (gen_bench.py result_hold / o_data_capture, and the
+bench -> kernel operand regs) is argued from the protocol, not measured. README's gap triage marks those sinks COVERED
+because "the bench, whose data changes only after the handshake, through 2-flop synchronisers" and "bench registers
+operands >= 1 bench cycle before S_ISSUE". The argument rests on the bench reading out0's data while the kernel holds it
+(four-phase: the data cannot change before the bench's own ack, issued one or more aclk edges after it sampled).
+Dynamatic's wrapper is different: the kernel's dataReg and the wrapper's res[] / mem_output DI are launched and captured
+by the SAME clock edge, the textbook single-cycle hold path. So our sign-off would not flag the Dynamatic-side
+pattern, and on our side the corresponding path is not a same-edge path. NOT SHOWN: no measured hold margin
+exists for our bench flops. Our RAM DI hold (Ch) is a bound (2 x line), not a walked path.

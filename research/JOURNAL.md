@@ -23309,3 +23309,30 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - A112: rules K / L change sign route to route; LDN=1 fixes L, no line fixes K; LTA has no static rule.
   - The helper leans REJECT, which is not a decision: one seed, no board. The farm A/B draft (18 tasks) is NOT filed.
   - Two unattended s1002 routes land in $SHARED/helpers/dctl/routes/ (ETA ~04:50).
+
+### progress 03:32 (hold census, helper sta: Dynamatic's hold FAILs are the fabric's shortest flop-LUT-flop hop against prjxray's worst-case hold; our sign-off has no flop hold check)
+- Sample fixed in advance: the 16 GLS-sample rows of dynsta_a21a that FAIL hold (15 independent routes; rows 52 / 56
+  are one route). Each was rebuilt with KEEP_BUILD=1 and matches the farm exactly (fasm md5, hold_exact,
+  nfail_exact). research/data/static/holdcensus/.
+- **61 failing pairs:**
+  - kernel -> wrapper: 28 pairs on 10 rows (-150 to -1 ps). 10 land on the wrapper's res[] flop (-41 to -7). 18 land
+    on the wrapper BRAM's data-in (hold 667 = DS187 TRCKD_DI_WF_NC, WRITE_FIRST; edn_fir 14, countnegative 4); these
+    are the only pairs worse than -41.
+  - kernel-internal: 32 pairs on 13 rows (-41 to -3).
+  - wrapper -> kernel: 1 pair (-21).
+  - Only 3 rows fail at the wrapper boundary alone, so fixing the wrapper does not clear the column.
+- **The common -30..-41 ps case** (29 of 43 flop pairs): a SLICEL flop -> one LUT -> AFF..DFF in the same tile's
+  SLICEM, 163-186 ps at FAST_MIN, against a hold of 262 ps.
+  - 262 is the top of prjxray's HOLD DIN group (CLBLM_L.sdf:855, 0.211::0.262). It matches DS187 -1 TCKDI 0.26, so
+    it is plausible.
+  - At the group's low end every flop pair passes. That is a sensitivity, not a corner.
+  - nextpnr does no hold repair, so any clocked nextpnr route can carry this hop.
+- **Our side: our sign-off has NO flop hold check.** At the kernel -> bench boundary only CA_BENCHCAP runs, and it bounds
+  setup. RAM data-in hold is rule Ch's bound, not a walked path.
+  - The two hold columns are therefore not yet comparable. Dynamatic's is measured; ours is unmeasured.
+  - sta is running hold_fast.py on 3-4 of our shipped routes, due 04:50.
+- **A possible hole on Dynamatic's side:** edn_fir's GLS at P = sta_meas logged 2 RAMB18 SETUP violations on ADDR and
+  still PASSed. Either dyn_sta misses a RAMB18 ADDR setup (its period would be too short, which favours Dynamatic), or
+  the GLS checks it at another delay point. sta is checking this, due 04:50.
+- Not shown: the 70 hold-FAIL rows outside the sample, and an independent re-derivation (the census reuses
+  hold_fast's functions).
