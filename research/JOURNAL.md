@@ -23546,3 +23546,67 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - ffm2 is not on PROGRAM 5 item 4's list.
   - File it after the I-capture row lands, with the same draft (research/data/ffmem/v2/ffm2_ab_request.DRAFT.sh) and a
     fresh CHECK AT FILING.
+
+### progress 04:24 -- STATE OF PLAY at the job's end (job 33829571 ends 05:31:31Z; /tmp is lost). Read this first.
+**The measure (PROGRAM 4.1 / 4.2): the ONE re-based static, kernel-only table. Where its inputs stand:**
+- **Dynamatic side, npnr_a21 with the fixed STA:**
+  - dynsta_a21a: done, 124 / 124 OK, GLS P PASS / P/2 FAIL on 22 / 22.
+  - dynsta_a21b: rows 125-247, waiting at the farm. dynsta_v32: 8 rows on v32's ifconv input, filed.
+  - Collect with research/tools/static/collect_cols.py.
+  - **Dynamatic's best clock (dynbuf, PROGRAM 4.2) is not in yet.** On 5 sample kernels its timing-driven buffering
+    is 0.20-0.83x the on-merges figure; memsum and fir go from ours 0.42-0.56 to ~2.5x slower.
+  - Extend to every kernel with research/data/dynbuf/requests_NOT_FILED/dynbuf_all.sh. Its local MILP part needs a
+    cluster node and the CBC dynamatic-opt, saved at $SHARED/dynbuf_tc/.
+  - xbingcd on v32's input: the period doubles and cycles fall 9.6x, a net ~4.9x faster for Dynamatic.
+- **Our side, kernel window at ship (kwin):**
+  - kwin_ship: 149 OK, all SLOW_MAX PASS.
+  - Still owed:
+    - 26 rows-only refs + share_test_2 + kwin_ship's 2 farm-FAILED tasks: kwin's r30 request;
+    - the v32-changed kernels: v32r_l / s / v (filed), then a re-time;
+    - **x8 rows (none in kwin_ship): kwin_ship_x8**, drafted by kwin in $SHARED/helpers/kwin/keep.
+  - Two shipped-form routes FAIL at SLOW_MAX (fold64 s2 x4 8 / 10, xorshift s2 x4 2 / 19; vvp-confirmed on xorshift).
+    fold64 s2 x4 is v32's shipped form, so it is NOT CLEAN.
+- **Sign-off (PROGRAM 5 item 2), the gating work:**
+  - (1) **No memory kernel can be CLEAN under gates.** The station-aware I-capture row is designed
+    (research/data/signoff/README.md "Designs, not implemented") and not built. Until it is, every memory kernel is
+    out of our geomean.
+  - (2) Formal A113 found optimistic rows: C / I / L / K / steer-self / A'j / F-tap, CRPR (b) sound only on bridges,
+    the join |q1-q2| / 4 term, and ce_return needing 4 columns. Helper signoff's patches (due 05:05) go to
+    $SHARED/helpers/signoff/keep2 -> research/data/signoff/a113/. They touch memo keys (tighten.py, skew.py,
+    corner_audit.py), so land them when no AUTO_CKPT flow is in flight.
+  - (3) **Flop hold FAILs at the fast corner on both sides**: Dynamatic 86 / 124 (32 of 61 sample pairs in its
+    kernel), ours 4 / 6 (bench only). The shortest flop-LUT-flop hop against prjxray's 262 ps hold; nextpnr has no hold
+    repair (FOR-NPNR ask). Hold is a pass / fail column with its location.
+  - (4) xray_fastmax.patch is still unlanded. It is needed to run signoff_audit (the corner sign-off) on new routes.
+- **Speed-ups landed this session:**
+  - genfast A + B + C: gen.py per draw 94 -> 6 s; model compiled once; xray SDF reused across rungs.
+  - rcache: the routed-file cache. A hit is -73 % CPU on ours; there is no off knob, and --fresh forces a rebuild.
+  - racefind: race_find 160 / 160 SAME; 144 -> 59 CPU s on the dev input.
+  - Earlier: kwin, gendport, divack3 fixes, signoff gates, boardtool.
+- **Ready, not landed:** rulefast_v3_8c_on_gates.patch (SAME on 2 / 2 local routes; before landing, signoff_audit's
+  twin tests on it, varshift x8 at 32G (ruleval_v8s 168 was OOM), and resolving it against A113's patches), rule_dict
+  (re-cut needed), dynsta's tool patches (land after dynsta_a21b reads; xray_delay.py is a memo key),
+  dynamatic_est_fifo.patch, selinit.patch (A/B needs the v32 re-cut), the ffm2_ab draft (after the I-capture row).
+- **Filed and in flight** (farm queue full, 250-task limit):
+  - fofall_a1 / a2 / a8 / a8l (280);
+  - divack3_ab / abp (66);
+  - pm_ab (24);
+  - v32r_l / s / v (32);
+  - dynsta_v32 (8);
+  - dynsta_a21b (123);
+  - sm / bp / sc_u8s1;
+  - ship_v32s234x8;
+  - val_dyn_pr3;
+  - gensuite_x2c;
+  - loopexit2_ab (11 / 12).
+- **Results read and not yet acted on:**
+  - pf_ab: bench-inclusive geomean 0.934, decision rule met. It needs the kwin re-time (kwin's A/B draft) before
+    adopting step 4g.
+  - dctl leans reject on one seed.
+  - selfork: GLS PASS, no A/B.
+  - ship_v32s234: 66 / 84 shipped, 18 rebuild to another SDF.
+- **Board:** BOARD-QUEUE unchanged (70b, 70, 78). Item 79 (seed-2-4 shipped bits) needs ship_v32s234x8, v32r's 12,
+  random vectors and the bits branch; leave fold64 s2 out (it fails SLOW_MAX).
+- **Helpers at the end:** kwin (r30 / x8 / A/B drafts) and signoff (A113) deliver to $SHARED/helpers/NAME/keep*; heldab
+  is wrapping up. All of sta, genfast, gendport, rcache, dynbuf, selfork and dctl are finished, their keep/ committed.
+- Usage: 30 % at 03:07, PROGRAM steer about 4 helpers.
