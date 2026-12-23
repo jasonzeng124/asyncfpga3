@@ -25758,3 +25758,21 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Next: dynfair rebases item1 / item5 onto this commit (both touch mkreq.py / README_all.md / header_common.txt). A
   helper takes the three Dynamatic-side tool faults: the fasm2net fix on our routes, the RAMB18 address-setup gap in
   dyn_sta, and the port-B write mode.
+
+### 17:16Z helpers dyntool and v34flow spawned; FOR-NPNR v34 pin posted
+- FOR-NPNR.md: v34 pinned at 5b6a08845e (rule code 8775aff33888). It lands without divack_recut (Q-DIV1) and without
+  racehole's patches, which will be a later rule-code move if real.
+- dyntool (CPUs 22-24, due 22:00Z, interim 19:30Z) takes the three Dynamatic-side faults of our tools, in order:
+  1. the fasm2net const-LUT fix, checked on 8+ of our shipped routes before it lands, plus a rerun draft for the lost-arc
+     rows;
+  2. video_filter's port-B write mode (READ_FIRST without touching cells/rtl, if the wrapper allows it); which mode our
+     own memory wrapper uses, and whether rule Ch charges ours the same 667 ps;
+  3. the 4-29 ps RAMB18 address-setup gap in dyn_sta, with a re-cut dynsta patch and its patch-loop check.
+- v34flow (CPUs 19-21 / 25, due 22:30Z, interim 20:00Z) drafts the v34 refresh, not filed:
+  - v34_code.sh / v34_check, the kernel and form list (5 seeds on multi-form kernels, seed-1 pick), npnr_a21 for every
+    route;
+  - each task sizes under the corner rule and reports its sign-off verdict at 8775aff33888 with NOT-CLEAN classes;
+  - kwin at SLOW_MAX at bench_sta's period;
+  - start-tests per form through the request body, cost and PREDICTION.
+- Helpers now: racehole (20:00Z), dynfair (start-tests 19:30Z, then rebasing onto b8bd113d8f), dyntool, v34flow. Four,
+  under the 10-12 limit until 23:00Z.
