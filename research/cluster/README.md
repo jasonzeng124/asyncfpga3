@@ -1,6 +1,6 @@
 # The farm
 
-A machine with thousands of cores runs jobs for this branch, up to 200 cores at a time. You cannot log in to it. You ask by
+A machine with thousands of cores runs jobs for this branch, up to 300 cores at a time (and at most 250 tasks). You cannot log in to it. You ask by
 committing a request here. A runner there sees the request within a few minutes, runs it as an
 array of independent tasks, and pushes what the tasks left behind to the branch `claude/cluster`.
 
@@ -89,12 +89,13 @@ replaced by placeholders.
 
 ## Limits
 
-**The farm holds at most 200 cores at a time (owner, 2026-11-17).** It ran at about 900, most
-of the account's whole allowance, and the owner asked for a ceiling. What that means for a
+**The farm holds at most 300 cores at a time (owner, 2026-12-21 21:20; it was 200 from 2026-11-17).** It ran at about
+900, most of the account's whole allowance, and the owner asked for a ceiling. **The account's 250-task limit in the
+partition also binds** (PROGRAM 3, from 2026-11-29 20:30 item 6): with 1-core tasks it is the tighter of the two. What that means for a
 request:
 
-- its tasks run `floor(200 / cores)` at a time: 25 tasks of 8 cores, 50 of 4, 12 of 16. A
-  64-task request of 8 cores takes three rounds, not one;
+- its tasks run `floor(300 / cores)` at a time (and at most 250): 37 tasks of 8 cores, 75 of 4, 150 of 2, 18 of 16. A
+  64-task request of 8 cores takes two rounds, not one;
 - it is submitted only when the requests before it leave that many cores free, and until then
   its `status.txt` says `waiting`. Requests filed before the ceiling existed run out first,
   with no throttle, so on 2026-11-17 new requests wait for several hours;
