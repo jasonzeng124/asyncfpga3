@@ -24,6 +24,16 @@ R = os.path.abspath(os.path.join(HERE, "../../.."))
 sys.path.insert(0, os.path.join(R, "research/tools/suite"))
 
 
+def canary(j, name, s, i):
+    """The read-back canary of a word PAST the array (index i >= size) of call j's array `name`, slice s: parity bits
+    17:16 in {1, 2, 3}, data bits 0. The kernel never sees it (wrap38.py leaves DOPADOP unconnected and writes DIPADIP 0;
+    the data bits past the array stay 0, as before), so no circuit behaves differently; judge38.py compares every dumped
+    word past the array with what fill loaded, so a dead, stale (another call's) or aliased (another slice's / array's)
+    read-back slice FAILs the run instead of passing on all-zero data (audit T272 A3 (e))."""
+    h = sum(ord(c) for c in name)
+    return (1 + (i + s + j + h) % 3) << 16
+
+
 def main():
     w, k, out = sys.argv[1], sys.argv[2], sys.argv[3]
     os.makedirs(os.path.join(out, "mem"), exist_ok=True)
@@ -55,13 +65,21 @@ def main():
             for name, (size, ew) in geo:
                 ns = (ew + 15) // 16
                 for s in range(ns):
-                    words = [(x >> (16 * s)) & 0xFFFF for x in mm[name]] + [0] * (1024 - size)
+                    words = [(x >> (16 * s)) & 0xFFFF for x in mm[name]] + [canary(j, name, s, i) for i in range(size, 1024)]
                     open(os.path.join(out, "mem", "in_%d_%s_%d.hex" % (j, name, s)), "w").write(
                         "".join("%05x\n" % x for x in words))
                 e = fin.get(name)
+                for stale in ("exp_%d_%s.hex", "none_%d_%s.txt"):
+                    if os.path.exists(os.path.join(out, "mem", stale % (j, name))):
+                        os.remove(os.path.join(out, "mem", stale % (j, name)))
                 if e is not None:
                     open(os.path.join(out, "mem", "exp_%d_%s.hex" % (j, name)), "w").write(
                         "".join("%08x\n" % (x & ((1 << ew) - 1)) for x in e))
+                else:   # judge38.py refuses a (call, array) with neither file
+                    open(os.path.join(out, "mem", "none_%d_%s.txt" % (j, name)), "w").write(
+                        "none expected: dynamatic_est.oracle_mem returned no final contents for array %s on call %d "
+                        "(research/tools/suite/oracle_mem.sh wrote no 'call=%d mem=%d' line)\n"
+                        % (name, j, j, [n for n, _ in geo].index(name)))
     else:
         args = []
         for ln in vtxt.splitlines():

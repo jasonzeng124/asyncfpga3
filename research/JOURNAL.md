@@ -25561,3 +25561,25 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   f22b, 8 / 240 f22c, 3 / 168 f22d).
 - ctlfix finished at 16:32Z (keep/ctlfix.patch 1839f785). I record and land it next, with annot_gate_fastmax.patch as one
   DYN_TOOLS change.
+
+### 16:40Z ctlfix LANDED: judge38 / dyn_ctl fail closed (audit T272 A3 (a)-(f), A3-2, the X regex); P/2 stays the only must-FAIL point
+- ctlfix.patch 1839f785 (research/tools/ctl/dyn_ctl.sh, research/tools/dyn38/judge38.py, exp38.py, new
+  test_judge38_fc.sh). Record: research/data/dynbuf/ctlfix/README.md.
+- What it does:
+  - A missing expected file gives ERROR, unless exp38 wrote a none marker.
+  - A canary past each array catches a dead read-back.
+  - The flip goes only on elements the call changes.
+  - Re-judges of the passing P run (last result, cycles + 1, the last element of each array) prove the comparisons.
+  - cycles=X and upper-case X give FAIL, no longer "0 calls run" ERROR.
+- Helper evidence: on real GLS, HEAD's dyn_ctl gives ok/ok on audit's (a)(b)(c)(d)(f) and the patched one catches all.
+  7 farm rows re-run are OK with identical fasm / sta_meas. The 6 X rows go from ERROR to FAIL.
+- My checks on 82f02dd95a + the patch:
+  - test_judge38_fc 15/15 PASS; against HEAD's judge 12/15 FAIL (the helper said 13).
+  - test_ctl_widen 10/10.
+  - py_compile and bash -n OK.
+- CORRECTION to 16:06Z: selab's "annot_gate FAST_MAX fault" was already fixed at HEAD, since 7b3066d2a5 (11:50Z,
+  helper tlfail). selab's worktree was at 1bc7e86ca7, which predates that fix. annot_gate_fastmax.patch is not needed and
+  no longer applies. selab_ab / ab8 run at 2f6cb8163e, which has the fix.
+- DYN_TOOLS key change: Dynamatic routes cached before this commit miss. Running farm requests keep their checkout.
+  Waves filed from here on judge with the new code.
+- benchclk v2 and sofast v2 are done (16:38Z / 16:39Z); I record them next.

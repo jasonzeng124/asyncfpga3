@@ -1,0 +1,436 @@
+diff --git a/research/tools/ctl/dyn_ctl.sh b/research/tools/ctl/dyn_ctl.sh
+index e872f7296b..b64bea7a78 100755
+--- a/research/tools/ctl/dyn_ctl.sh
++++ b/research/tools/ctl/dyn_ctl.sh
+@@ -20,10 +20,25 @@
+ # of BUILD's expected data with that one element XORed 0x5a5a5a5a (OUT/flipvec; judge38.py's --flip reaches only element 0
+ # of a void call's first array, and judge38.py is in rcache's DYN_TOOLS key); ok only if exactly call j is wrong, through
+ # that array alone, in exactly that element. No such value anywhere: NONE, ctl_flip BAD, as before.
++# Audit T272 A3 (2026-12-23), fail closed, nothing keyed on a kernel:
++#   * every array element above (main choice and fallback (2)) must be one the call CHANGES: its expected value differs
++#     from what dyn38_mem.fill loaded (BUILD/mem/in_J_M_K.hex; missing reads as 0, as in a synthetic test build; a real
++#     run without them is refused by judge38.py, which reads the bench's "Unable to open" message). A flip of an
++#     element the call never writes shows only that the judge reads that array (A3-2: 68 of 152 farm array flips).
++#   * coverage (A3 (a) (c) (d) (f)): after the flip above, the same passing P run is re-judged once per compared class,
++#     each against a copy of BUILD's expected data with one class corrupted, and each must FAIL exactly its call for
++#     exactly that one reason: the result word of the last call that has one (XOR 0x5a5a5a5a), the last call's
++#     estimator cycle count (+1), and per array the last element(s) on the last call that has its expected file (one
++#     element per 16-bit slice, from the end: [S-1] in bits 15:0, [S-2] in bits 31:16; XOR 0x5a5a masked to the
++#     width). So a judge that skips an array, compares a prefix, a slice, call 0 only, or no cycle counts makes ctl_flip
++#     BAD(cover_<class>_call_J:...), with or without the host's stop rule (DYN38_STOP). No GLS run is added.
++#   * judge38.py itself refuses a (call, array) with neither an expected file nor exp38.py's none-expected marker (A3
++#     (b)), and FAILs a read-back that does not return exp38.py's canary past the array (A3 (e)).
+ #   ctl_neg   ok when the PERIOD/2 run FAILS (any call, any reason judge38.py names); BAD(passed_at_P/2_...) when it passes
+-#   ctl_flip  ok when the PERIOD run PASSES and its --flip J judgment FAILS with right = calls - 1 and exactly call J
+-#             listed wrong. A FAIL at PERIOD itself is BAD(at_P_FAIL...): the static figure is below a failing period (a
+-#             missed path, PROGRAM 4.2 "no static figure may be below the route's own GLS edge"), so no flip is judged.
++#   ctl_flip  ok when the PERIOD run PASSES, its --flip J judgment FAILS with right = calls - 1 and exactly call J
++#             listed wrong, and every coverage re-judge (above) FAILS exactly its own call and class. A FAIL at PERIOD
++#             itself is BAD(at_P_FAIL...): the static figure is below a failing period (a missed path, PROGRAM 4.2
++#             "no static figure may be below the route's own GLS edge"), so no flip is judged.
+ #   A run that did not judge (GENSIM-REFUSED / GENSIM-FAILED / ERROR rows, no row) is BAD(tool:...), never ok.
+ # Writes OUT/ctl.txt (evidence, wall seconds), OUT/ctl_stamps.tsv (each run's sim / shadow, simagg.sh input) and prints ONE
+ # line: ctl_neg=ok|BAD(<why>) ctl_flip=ok|BAD(<why>)
+@@ -45,6 +60,18 @@ if not n:
+     print("NONE no-calls"); sys.exit()
+ geo = [t.split(":")[0] for t in open(os.path.join(b, "memgeo")).read().strip().split(",") if t] if os.path.exists(os.path.join(b, "memgeo")) else []
+ ok = lambda v: v not in (0, 0xFFFFFFFF) and (v ^ 0x5A5A5A5A) not in (0, 0xFFFFFFFF)
++wd = {t.split(":")[0]: int(t.split(":")[2]) for t in open(os.path.join(b, "memgeo")).read().strip().split(",")
++      if len(t.split(":")) == 3} if os.path.exists(os.path.join(b, "memgeo")) else {}
++def loaded(j, g):   # what dyn38_mem.fill(j) loads into array g (exp38.py's in_J_G_K.hex; none: 0, as a synthetic build's)
++    v = [0] * 1024
++    for s in range((wd.get(g, 32) + 15) // 16):
++        f = os.path.join(b, "mem", "in_%d_%s_%d.hex" % (j, g, s))
++        for q, y in enumerate(open(f).read().split()[:1024] if os.path.exists(f) else []):
++            v[q] |= (int(y, 16) & 0xFFFF) << (16 * s)
++    return v
++def changed(j, g, i, x):   # audit T272 A3-2: only an element the call CHANGES (expected value != what fill loaded)
++    m = (1 << wd.get(g, 32)) - 1
++    return int(x, 16) & m != loaded(j, g)[i] & m
+ j0 = int(hashlib.md5(open(os.path.join(b, "route", "route.txt"), "rb").read()).hexdigest()[:8], 16) % n
+ for k in range(n):
+     j = (j0 + k) % n
+@@ -58,23 +85,22 @@ for k in range(n):
+         f = os.path.join(b, "mem", "exp_%d_%s.hex" % (j, g))
+         if os.path.exists(f):
+             w = open(f).read().split()
+-            if w and ok(int(w[0], 16) & 0xFFFFFFFF):
++            if w and ok(int(w[0], 16) & 0xFFFFFFFF) and changed(j, g, 0, w[0]):
+                 print("J %d mem:%s:0 %s" % (j, g, w[0])); sys.exit()
+             break
+ # fallback, only when the choice above found nothing: one fixed order, nothing keyed on a kernel
+ for j in range(n):   # (1) the first call (0 included) whose result is a flippable word
+     if exp[j] != "-" and ok(int(exp[j], 16) & 0xFFFFFFFF):
+         print("J %d result %s fallback" % (j, exp[j])); sys.exit()
+-wd = {t.split(":")[0]: int(t.split(":")[2]) for t in open(os.path.join(b, "memgeo")).read().strip().split(",")
+-      if len(t.split(":")) == 3} if os.path.exists(os.path.join(b, "memgeo")) else {}
+ for j in range(n):   # (2) else the first flippable element: calls, then arrays (memgeo order), then elements
+     for g in geo:
+         f = os.path.join(b, "mem", "exp_%d_%s.hex" % (j, g))
+         if g not in wd or not os.path.exists(f):
+             continue
+         m = (1 << wd[g]) - 1
++        ini = loaded(j, g)
+         for i, x in enumerate(open(f).read().split()):
+-            if int(x, 16) & m not in (0, m, 0x5A5A5A5A & m, 0xA5A5A5A5 & m):
++            if int(x, 16) & m not in (0, m, 0x5A5A5A5A & m, 0xA5A5A5A5 & m) and int(x, 16) & m != ini[i] & m:
+                 print("E %d mem:%s:%d %s fallback" % (j, g, i, x)); sys.exit()
+ print("NONE no-flippable-call(%d)" % n)
+ PY
+@@ -114,7 +140,75 @@ case "$vp" in
+                 else CP="BAD(flip_at_call_${j}_${g}_${i}:_right_${fr:-NA}_of_${N},_${nb}_wrong)"; fi
+                 rm -rf "$FV";;
+           *) CP="BAD($(blank "${J:-tool:no_flip_choice}"))";;
+-        esac;;
++        esac
++        # coverage: one re-judge of the same passing P run per compared class (audit T272 A3 (a) (c) (d) (f)), no re-run
++        CV=$(python3 - "$D/judge38.py" "$O/sweep/p${P}_m0.log" "$B" "$O/sweep/mem_p${P}_m0" "$O/cover" "$O/ctl.txt" <<'PY'
++import os, re, shutil, subprocess, sys
++judge, log, b, mo, cv, note = sys.argv[1:]
++exp = open(os.path.join(b, "vec.exp")).read().split()
++n = len(exp)
++geo = [t.split(":") for t in open(os.path.join(b, "memgeo")).read().strip().split(",") if t] \
++    if os.path.exists(os.path.join(b, "memgeo")) else []
++def nt(s):
++    open(note, "a").write(s + "\n")
++def fv(name, files):   # a copy of BUILD's expected data (vec.exp, memgeo, mem/* linked) with `files` replaced
++    d = os.path.join(cv, name)
++    shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(d, "mem"))
++    for f in ("vec.exp", "memgeo", "est.txt"):
++        if os.path.exists(os.path.join(b, f)):
++            shutil.copy(os.path.join(b, f), d)
++    if os.path.isdir(os.path.join(b, "mem")):
++        for f in os.listdir(os.path.join(b, "mem")):
++            os.symlink(os.path.join(b, "mem", f), os.path.join(d, "mem", f))
++    for rel, txt in files.items():
++        if os.path.lexists(os.path.join(d, rel)):
++            os.remove(os.path.join(d, rel))
++        open(os.path.join(d, rel), "w").write(txt)
++    return d
++def check(cls, d, j, want):   # ok iff exactly call j is wrong, for exactly one reason, matching `want`
++    r = subprocess.run([sys.executable, judge, log, d, os.path.join(d, "est.txt"), "--memout", mo],
++                       capture_output=True, text=True)
++    out = (r.stdout + r.stderr).splitlines()
++    h = out[0] if out else ""
++    calls = [l for l in out if l.startswith("  call ")]
++    m = re.search(r"right=(\d+)", h)
++    rs = calls[0].split(": ", 1)[1].split("; ") if len(calls) == 1 and ": " in calls[0] else []
++    good = ("VERDICT FAIL" in h and m is not None and int(m.group(1)) == n - 1 and len(calls) == 1
++            and calls[0].startswith("  call %d " % j) and len(rs) == 1 and re.match(want, rs[0]) is not None)
++    nt("cover %s call %d: %s; %s -> %s" % (cls, j, h[:150], " ".join(calls)[:250], "ok" if good else "BAD"))
++    return [] if good else ["cover_%s_call_%d:right_%s_of_%d,%d_wrong" % (cls, j, m.group(1) if m else "NA", n, len(calls))]
++bad = []
++rj = [j for j in range(n) if exp[j] != "-"]
++if rj:   # the result word of the last call that has one
++    j = rj[-1]; e2 = list(exp); e2[j] = "%08x" % (int(exp[j], 16) ^ 0x5A5A5A5A)
++    bad += check("result", fv("result", {"vec.exp": "\n".join(e2) + "\n"}), j, r"result ")
++est = open(os.path.join(b, "est.txt")).read()
++ms = list(re.finditer(r"^(\s*call\s+.*?\s+cycles\s+)(\d+)(\s+result\s+\S+\s+C\s+\S+\s+ok\s*)$", est, re.M))
++if n and len(ms) == n:   # the last call's estimator cycle count, + 1
++    m = ms[-1]
++    bad += check("cycles", fv("cycles", {"est.txt": est[:m.start(2)] + str(int(m.group(2)) + 1) + est[m.end(2):]}), n - 1, r"cycles ")
++else:
++    bad.append("cover_cycles:tool:%d_estimator_lines,%d_calls" % (len(ms), n))
++for name, size, ew in geo:   # per array: its last element(s), one per 16-bit slice, on the last call it is expected on
++    js = [j for j in range(n) if os.path.exists(os.path.join(b, "mem", "exp_%d_%s.hex" % (j, name)))]
++    if not js:
++        nt("cover array_%s: none expected on any call (exp38.py's markers): not compared, no flip" % name); continue
++    j = js[-1]; w = open(os.path.join(b, "mem", "exp_%d_%s.hex" % (j, name))).read().split()
++    mask = (1 << int(ew)) - 1; fl = {}
++    for k in range((int(ew) + 15) // 16):
++        i = max(len(w) - 1 - k, 0)
++        fl[i] = fl.get(i, 0) ^ ((0x5A5A << (16 * k)) & mask or (0xFFFF << (16 * k)) & mask)
++    if not w:
++        bad.append("cover_array_%s_call_%d:tool:empty_expected_file" % (name, j)); continue
++    w2 = ["%08x" % (int(x, 16) ^ fl[i]) if i in fl else x for i, x in enumerate(w)]
++    bad += check("array_%s" % name, fv("array_" + name, {"mem/exp_%d_%s.hex" % (j, name): "\n".join(w2) + "\n"}), j,
++                 r"array %s: %d of %d elements differ \(first \[%d\] " % (re.escape(name), len(fl), len(w), min(fl)))
++shutil.rmtree(cv, ignore_errors=True)
++print("ok" if not bad else "BAD(%s%s)" % (bad[0], ",+%d_more" % (len(bad) - 1) if len(bad) > 1 else ""))
++PY
++)
++        note "coverage re-judges: ${CV:-nothing printed}"
++        [ "$CP" = ok ] && CP=${CV:-BAD(tool:coverage_printed_nothing)};;
+   FAIL) CP="BAD(at_P_FAIL_${P}ps:$(blank "$(head -1 "$O/sweep/p${P}_m0.judge" 2>/dev/null | grep -oP 'right=\d+|wrong_\w+=[1-9]\d*|hang=[1-9]\d*' | tr '\n' ',')"))";;
+   "") CP="BAD(tool:no_row_at_P)";;
+   *) CP="BAD(tool:$(blank "$vp $(head -1 "$O/sweep/p${P}_m0.judge" 2>/dev/null | cut -c1-80)"))";;
+diff --git a/research/tools/ctl/test_judge38_fc.sh b/research/tools/ctl/test_judge38_fc.sh
+new file mode 100755
+index 0000000000..c0c8907240
+--- /dev/null
++++ b/research/tools/ctl/test_judge38_fc.sh
+@@ -0,0 +1,89 @@
++#!/usr/bin/env bash
++# test_judge38_fc.sh OUT [JUDGE] -- research/tools/dyn38/judge38.py's fail-closed rules (helper ctlfix 2026-12-23, audit
++# T272 A3 (b) (e), dynfair's X report), on synthetic vector dirs, logs and dumps; JUDGE defaults to this tree's judge38.py.
++# Words past an array come from this tree's exp38.py canary(). Each check names the exit code and verdict it wants:
++#   x1 scalar, a correct run                                           PASS (0)
++#   x2 call 1 printed cycles=X (a broken circuit at P/2, f22a/2)        FAIL (1), wrong_cycles=1
++#   x3 call 0 printed result=0000000X (uppercase, f22b/250)             FAIL (1), wrong_result=1
++#   x4 call 0 printed result=0000000x (lowercase, read before too)      FAIL (1), wrong_result=1
++#   x5 a DYNRES line without its status field                           ERROR (2)
++#   x6 memories: call 1 status=0000000X                                 FAIL (1), collision=1
++#   m1 memories, a correct run (dumps 1024 words, canary past the array) PASS (0)
++#   m2 call 1's mem/exp_1_a.hex missing, no marker                      ERROR (2)          (A3 (b))
++#   m3 the same with exp38.py's mem/none_1_a.txt                        PASS (0), "none expected: call 1 array a" listed
++#   m4 every slice-1 dump word 0 (dead bits 31:16; data < 2^16)          FAIL (1)           (A3 (e))
++#   m5 call 1's dumps are call 0's (a stale dump; same data each call)  FAIL (1)
++#   m6 in_1_a_1.hex missing (in_ files present, this one not)           ERROR (2)
++#   m7 in_ files with zeros past the array (an exp38.py before the canary) ERROR (2)
++#   m8 the log has the bench's "$readmemh: Unable to open" for an in_ file ERROR (2)
++#   m9 one dumped word past the array changed (a store past the array)  FAIL (1)
++# At c29edb7bd8's judge38.py, x2 x3 x6 give ERROR and m2 m4 m5 m6 m7 m8 m9 PASS (the checks FAIL there).
++# Prints PASS / FAIL per check; exit 1 on any FAIL.
++set -uo pipefail
++mkdir -p "$1"; OUT=$(cd "$1" && pwd)
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++J=$(readlink -f "${2:-$R/research/tools/dyn38/judge38.py}")
++bad=0
++python3 - "$OUT" "$R/research/tools/dyn38" <<'PY'
++import os, shutil, sys
++out, d38 = sys.argv[1:]
++sys.path.insert(0, d38)
++from exp38 import canary
++def w(p, s):
++    os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w").write(s)
++# scalar: 2 calls with results
++v = os.path.join(out, "vs"); shutil.rmtree(v, ignore_errors=True)
++w(v + "/vec.exp", "00000005\n00001234\n"); w(v + "/memgeo", "\n")
++w(v + "/est.txt", "  call x=1 cycles 100 result 00000005 C 00000005 ok\n  call x=2 cycles 101 result 00001234 C 00001234 ok\n")
++row = "DYNRES call=%d fclk_ps=5000 args=%08x result=%s cycles=%s status=%s echo=ok DONE\n"
++summ = "DYNSUMMARY calls=2 hang=0 echo_bad=0 fclk_ps=5000 t_end=1 aborted=0 ran=2\n"
++logs = {"x1": [("00000005", "100", "00000000"), ("00001234", "101", "00000000")],
++        "x2": [("00000005", "100", "00000000"), ("00001234", "X", "00000000")],
++        "x3": [("0000000X", "100", "00000000"), ("00001234", "101", "00000000")],
++        "x4": [("0000000x", "100", "00000000"), ("00001234", "101", "00000000")]}
++for k, rs in logs.items():
++    w(os.path.join(out, k + ".log"), "".join(row % (j, j, a, b, c) for j, (a, b, c) in enumerate(rs)) + summ)
++w(os.path.join(out, "x5.log"), row % (0, 0, "00000005", "100", "00000000") +
++  "DYNRES call=1 fclk_ps=5000 args=00000001 result=00001234 cycles=101 echo=ok DONE\n" + summ)
++# memories: void, 2 calls, a:4:32, the C leaves 3,1,4,1 after each call (data < 2^16), loaded 9,9,9,9
++v = os.path.join(out, "vm"); shutil.rmtree(v, ignore_errors=True)
++w(v + "/vec.exp", "-\n-\n"); w(v + "/memgeo", "a:4:32\n")
++w(v + "/est.txt", "  call n=0 cycles 200 result - C - ok\n  call n=1 cycles 201 result - C - ok\n")
++fin = [3, 1, 4, 1]
++for j in range(2):
++    w(v + "/mem/exp_%d_a.hex" % j, "".join("%08x\n" % x for x in fin))
++    for s in range(2):
++        ld = [((9 >> (16 * s)) & 0xFFFF) for _ in range(4)] + [canary(j, "a", s, i) for i in range(4, 1024)]
++        w(v + "/mem/in_%d_a_%d.hex" % (j, s), "".join("%05x\n" % x for x in ld))
++        dm = [((x >> (16 * s)) & 0xFFFF) for x in fin] + [canary(j, "a", s, i) for i in range(4, 1024)]
++        w(out + "/dm/out_%d_a_%d.hex" % (j, s), "".join(("// 0x%08x\n" % i if i % 16 == 0 else "") + "%05x\n" % x
++                                                        for i, x in enumerate(dm)))
++w(os.path.join(out, "m.log"), "".join(row % (j, j, "d5d5d5d5", 200 + j, "00000079") for j in range(2)) + summ)
++w(os.path.join(out, "x6.log"), row % (0, 0, "d5d5d5d5", 200, "00000079") + row % (1, 1, "d5d5d5d5", 201, "0000000X") + summ)
++PY
++chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
++# jr NAME LOG VECDIR [MEMOUT] -> $OUT/NAME.judge, its exit code in rc_NAME
++jr() { python3 "$J" "$OUT/$2" "$OUT/$3" "$OUT/$3/est.txt" --memout "$OUT/${4:-dm}" > "$OUT/$1.judge" 2>&1; eval "rc_$1=$?"; }
++want() {   # want NAME RC VERDICT [EXTRA_GREP]
++  local rc; eval "rc=\$rc_$1"; local h; h=$(head -1 "$OUT/$1.judge")
++  chk "$1: exit $rc, '$(echo "$h" | grep -oP 'VERDICT .{0,90}')'" \
++    "[ $rc = $2 ] && grep -q 'VERDICT $3' <<< \"\$h\" && { [ -z '${4:-}' ] || grep -q -- '${4:-}' '$OUT/$1.judge'; }" "wanted exit $2, VERDICT $3 ${4:-}"; }
++jr x1 x1.log vs; want x1 0 PASS
++jr x2 x2.log vs; want x2 1 FAIL "wrong_cycles=1"
++jr x3 x3.log vs; want x3 1 FAIL "wrong_result=1"
++jr x4 x4.log vs; want x4 1 FAIL "wrong_result=1"
++jr x5 x5.log vs; want x5 2 ERROR "1 of them readable"
++jr x6 x6.log vm; want x6 1 FAIL "collision=1"
++jr m1 m.log vm; want m1 0 PASS
++mkv() { rm -rf "$OUT/$1"; cp -r "$OUT/vm" "$OUT/$1"; }
++mkd() { rm -rf "$OUT/$1"; cp -r "$OUT/dm" "$OUT/$1"; }
++mkv vm2; rm "$OUT/vm2/mem/exp_1_a.hex"; jr m2 m.log vm2; want m2 2 ERROR "neither an expected file nor a none-expected marker"
++mkv vm3; rm "$OUT/vm3/mem/exp_1_a.hex"; echo "none expected: test marker" > "$OUT/vm3/mem/none_1_a.txt"; jr m3 m.log vm3; want m3 0 PASS "none expected: call 1 array a"
++mkd dm4; for f in "$OUT"/dm4/out_*_a_1.hex; do sed -i -E 's/^[0-9a-f]{5}$/00000/' "$f"; done; jr m4 m.log vm dm4; want m4 1 FAIL
++mkd dm5; cp "$OUT/dm/out_0_a_0.hex" "$OUT/dm5/out_1_a_0.hex"; cp "$OUT/dm/out_0_a_1.hex" "$OUT/dm5/out_1_a_1.hex"; jr m5 m.log vm dm5; want m5 1 FAIL
++mkv vm6; rm "$OUT/vm6/mem/in_1_a_1.hex"; jr m6 m.log vm6; want m6 2 ERROR "has in_ files but not"
++mkv vm7; for f in "$OUT"/vm7/mem/in_*; do python3 -c "import sys; w = open(sys.argv[1]).read().split(); open(sys.argv[1], 'w').write(''.join('%05x\n' % (int(x, 16) if i < 4 else 0) for i, x in enumerate(w)))" "$f"; done
++jr m7 m.log vm7; want m7 2 ERROR "no read-back canary"
++{ echo "ERROR: /x/dyn38_mem.v:7: \$readmemh: Unable to open /x/mem/in_0_a_0.hex for reading."; cat "$OUT/m.log"; } > "$OUT/m8.log"; jr m8 m8.log vm; want m8 2 ERROR "memory backdoor"
++mkd dm9; awk 'BEGIN{n=0} /^\/\//{print; next} {if (n == 5) print "00000"; else print; n++}' "$OUT/dm/out_1_a_0.hex" > "$OUT/dm9/out_1_a_0.hex"; jr m9 m.log vm dm9; want m9 1 FAIL
++exit $bad
+diff --git a/research/tools/dyn38/exp38.py b/research/tools/dyn38/exp38.py
+index e8c8c9ddcc..f4bc83fff3 100755
+--- a/research/tools/dyn38/exp38.py
++++ b/research/tools/dyn38/exp38.py
+@@ -24,6 +24,16 @@ R = os.path.abspath(os.path.join(HERE, "../../.."))
+ sys.path.insert(0, os.path.join(R, "research/tools/suite"))
+ 
+ 
++def canary(j, name, s, i):
++    """The read-back canary of a word PAST the array (index i >= size) of call j's array `name`, slice s: parity bits
++    17:16 in {1, 2, 3}, data bits 0. The kernel never sees it (wrap38.py leaves DOPADOP unconnected and writes DIPADIP 0;
++    the data bits past the array stay 0, as before), so no circuit behaves differently; judge38.py compares every dumped
++    word past the array with what fill loaded, so a dead, stale (another call's) or aliased (another slice's / array's)
++    read-back slice FAILs the run instead of passing on all-zero data (audit T272 A3 (e))."""
++    h = sum(ord(c) for c in name)
++    return (1 + (i + s + j + h) % 3) << 16
++
++
+ def main():
+     w, k, out = sys.argv[1], sys.argv[2], sys.argv[3]
+     os.makedirs(os.path.join(out, "mem"), exist_ok=True)
+@@ -55,13 +65,21 @@ def main():
+             for name, (size, ew) in geo:
+                 ns = (ew + 15) // 16
+                 for s in range(ns):
+-                    words = [(x >> (16 * s)) & 0xFFFF for x in mm[name]] + [0] * (1024 - size)
++                    words = [(x >> (16 * s)) & 0xFFFF for x in mm[name]] + [canary(j, name, s, i) for i in range(size, 1024)]
+                     open(os.path.join(out, "mem", "in_%d_%s_%d.hex" % (j, name, s)), "w").write(
+                         "".join("%05x\n" % x for x in words))
+                 e = fin.get(name)
++                for stale in ("exp_%d_%s.hex", "none_%d_%s.txt"):
++                    if os.path.exists(os.path.join(out, "mem", stale % (j, name))):
++                        os.remove(os.path.join(out, "mem", stale % (j, name)))
+                 if e is not None:
+                     open(os.path.join(out, "mem", "exp_%d_%s.hex" % (j, name)), "w").write(
+                         "".join("%08x\n" % (x & ((1 << ew) - 1)) for x in e))
++                else:   # judge38.py refuses a (call, array) with neither file
++                    open(os.path.join(out, "mem", "none_%d_%s.txt" % (j, name)), "w").write(
++                        "none expected: dynamatic_est.oracle_mem returned no final contents for array %s on call %d "
++                        "(research/tools/suite/oracle_mem.sh wrote no 'call=%d mem=%d' line)\n"
++                        % (name, j, j, [n for n, _ in geo].index(name)))
+     else:
+         args = []
+         for ln in vtxt.splitlines():
+diff --git a/research/tools/dyn38/judge38.py b/research/tools/dyn38/judge38.py
+index c039457e14..1b651b5187 100755
+--- a/research/tools/dyn38/judge38.py
++++ b/research/tools/dyn38/judge38.py
+@@ -4,7 +4,18 @@ unchanged) for any kernel of the v16 38: a call is right iff it is DONE, its ech
+ (VECDIR/vec.exp, exp38.py; "-" = a void kernel, no result to compare), its cycle count equals the estimator's (EST =
+ est.txt), no load / store COLLISION was flagged (wrap38.py's STATUS bit 8), and every array the C leaves
+ (VECDIR/mem/exp_J_M.hex) equals what dyn38_mem.dump(J) read back from the RAMB18 cells (--memout DIR/out_J_M_K.hex,
+-16-bit slices; an x bit never matches). PASS iff every call of vec.exp ran and is right. A run the host ended at its
++16-bit slices; an x bit never matches), and every dumped word PAST the array (index >= size, to 1023) equals, all 18
++bits, what dyn38_mem.fill(J) loaded there (VECDIR/mem/in_J_M_K.hex; exp38.py puts a parity-bit canary there, which the
++kernel cannot see, so a dead, stale or aliased read-back slice, or a store past the array, FAILs; audit T272 A3 (e)).
++PASS iff every call of vec.exp ran and is right.
++Refused (VERDICT ERROR, exit 2; audit T272 A3 (b), fail closed): a (call, array) of vec.exp x memgeo with neither an
++expected file (mem/exp_J_M.hex) nor exp38.py's "none expected" marker (mem/none_J_M.txt, the oracle's reason: that
++array is then not compared, and the JUDGE output lists it); a vector dir that has in_ files but not this (call, array,
++slice)'s, or whose in_ file carries no canary past the array; a log in which the memory backdoor could not read or
++write a file ($readmemh / $writememh "Unable to open", or dyn38_mem.v's $readmemh word-count warnings). A vector dir
++with no in_ file at all (synthetic test builds) is judged without the check past the array. An x / X / z / Z (the GLS's
++unknown) in a call's result, cycle count or status makes that call wrong (result, cycles, COLLISION); a DYNRES line
++this judge still cannot read is refused (ERROR), never skipped. A run the host ended at its
+ first HANG (aborted=1) is a FAIL with the calls it ran. --flip J: call J's expected result (or, for a void kernel,
+ element 0 of its first expected array) is XORed with 0x5a5a5a5a -- the negative control on the judge: a working judge
+ FAILs exactly that call on a run that otherwise passes.
+@@ -36,6 +47,16 @@ def main():
+     estc = [int(m.group(1)) for m in re.finditer(
+         r"^\s*call\s+.*?\s+cycles\s+(\d+)\s+result\s+\S+\s+C\s+\S+\s+ok\s*$", open(estf).read(), re.M)]
+     geo = [t.split(":") for t in open(os.path.join(vd, "memgeo")).read().strip().split(",") if t]
++    md = os.path.join(vd, "mem")
++    noexp = [(j, g[0]) for j in range(len(exp)) for g in geo
++             if not os.path.exists(os.path.join(md, "exp_%d_%s.hex" % (j, g[0])))]
++    lost = [(j, n) for j, n in noexp if not os.path.exists(os.path.join(md, "none_%d_%s.txt" % (j, n)))]
++    if lost:
++        print("JUDGE fclk_ps=? VERDICT ERROR: %d (call, array) pairs have neither an expected file nor a none-expected "
++              "marker (first: call %d array %s: no %s/exp_%d_%s.hex, no none_%d_%s.txt)" % (
++                  len(lost), lost[0][0], lost[0][1], md, lost[0][0], lost[0][1], lost[0][0], lost[0][1]))
++        return 2
++    hasin = os.path.isdir(md) and any(f.startswith("in_") for f in os.listdir(md))
+     if stoptab is not None:   # bench_dyn.c's stop table: what a call is checked against, from the lines above
+         with open(stoptab, "w") as f:
+             if len(estc) != len(exp) or any(len(g) != 3 for g in geo):
+@@ -51,14 +72,27 @@ def main():
+     summ = re.search(r"DYNSUMMARY calls=(\d+) hang=(\d+) echo_bad=(\d+) fclk_ps=(\d+) t_end=\d+ aborted=(\d) ran=(\d+)", txt)
+     period = re.search(r"fclk_ps=(\d+)", txt)
+     period = period.group(1) if period else "?"
++    bd = [m.group(0) for m in re.finditer(
++        r"^(?:ERROR|WARNING): .*\$(?:readmemh|writememh)(?:: Unable to open|\(.*\): (?:Not enough|Too many) words).*$",
++        txt, re.M) if "Unable to open" in m.group(0) or "dyn38_mem.v" in m.group(0)]
++    if bd:
++        print("JUDGE fclk_ps=%s VERDICT ERROR: memory backdoor (%d messages): %s" % (period, len(bd), bd[0][:300]))
++        return 2
+     if "PLUMBING FAILED" in txt or not summ:
+         why = "PLUMBING FAILED" if "PLUMBING FAILED" in txt else "no DYNSUMMARY (the run did not finish)"
+         print("JUDGE fclk_ps=%s VERDICT ERROR: %s" % (period, why))
+         return 2
+     aborted = summ.group(5) == "1"
+     stopped = re.search(r"^DYNSUMMARY .* stopped=1", txt, re.M) is not None
+-    rows = re.findall(r"DYNRES call=(\d+) fclk_ps=(\d+) args=(\S+) result=([0-9a-fx]+) cycles=(\d+) status=([0-9a-fx]+) "
+-                      r"echo=(\S+) (DONE|HANG)", txt)
++    # an x / X / z / Z value (the GLS's unknown) in result, cycles or status is read, and makes that call wrong (below); a
++    # DYNRES line that still does not parse is refused, never skipped (fail closed; dynfair 12-23: cycles=X / result X at
++    # P/2 gave "0 calls run" ERROR on f22a/2, f22b/112, 250, 274, 294, f22c/437)
++    rows = re.findall(r"DYNRES call=(\d+) fclk_ps=(\d+) args=(\S+) result=([0-9a-fA-FxXzZ]+) cycles=(\d+|[xXzZ]+) "
++                      r"status=([0-9a-fA-FxXzZ]+) echo=(\S+) (DONE|HANG)", txt)
++    if len(rows) != len(re.findall(r"DYNRES call=", txt)):
++        print("JUDGE fclk_ps=%s VERDICT ERROR: %d DYNRES lines, %d of them readable" % (
++            period, len(re.findall(r"DYNRES call=", txt)), len(rows)))
++        return 2
+     if len(estc) != len(exp) or (len(rows) != len(exp) and not aborted):
+         print("JUDGE fclk_ps=%s VERDICT ERROR: %d calls run, %d expected results, %d estimator cycle counts" % (
+             period, len(rows), len(exp), len(estc)))
+@@ -69,7 +103,8 @@ def main():
+         e = exp[j]
+         if flip == j and e is not None:
+             e ^= 0x5A5A5A5A
+-        r = int(res[-8:], 16) if "x" not in res[-8:] else None
++        r = None if re.search(r"[xXzZ]", res[-8:]) else int(res[-8:], 16)
++        cx, cyc = cyc, cyc if cyc.isdigit() else "-1"   # an unknown cycle count (X) never equals the estimator's
+         why = []
+         if dn != "DONE":
+             nhang += 1; why.append("HANG")
+@@ -78,8 +113,8 @@ def main():
+         if dn == "DONE" and e is not None and r != e:
+             nres += 1; why.append("result %s, C %08x" % (res[-8:], e))
+         if dn == "DONE" and int(cyc) != estc[j]:
+-            ncyc += 1; why.append("cycles %s, estimator %d" % (cyc, estc[j]))
+-        if geo and ("x" in st or (int(st, 16) >> 8) & 1):
++            ncyc += 1; why.append("cycles %s, estimator %d" % (cx, estc[j]))
++        if geo and (re.search(r"[xXzZ]", st) or (int(st, 16) >> 8) & 1):
+             ncoll += 1; why.append("COLLISION (status %s)" % st)
+         if dn == "DONE" and geo:
+             first = True
+@@ -93,11 +128,27 @@ def main():
+                 first = False
+                 got = [0] * len(want)
+                 ok = True
++                past = []
+                 for k in range((int(ew) + 15) // 16):
+                     of = os.path.join(memout or ".", "out_%d_%s_%d.hex" % (j, name, k))
+                     if not os.path.exists(of):
+                         ok = False; break
+-                    ws = [l.strip() for l in open(of) if l.strip() and not l.startswith("//")][:len(want)]
++                    wall = [l.strip() for l in open(of) if l.strip() and not l.startswith("//")]
++                    ws = wall[:len(want)]
++                    if hasin:   # the words past the array: what fill loaded (exp38.py's canary), all 18 bits
++                        inf = os.path.join(md, "in_%d_%s_%d.hex" % (j, name, k))
++                        if not os.path.exists(inf):
++                            print("JUDGE fclk_ps=%s VERDICT ERROR: %s has in_ files but not %s" % (period, md, inf))
++                            return 2
++                        lw = [int(x, 16) & 0x3FFFF for x in open(inf).read().split()]
++                        if int(size) < len(lw) and not any(lw[int(size):]):
++                            print("JUDGE fclk_ps=%s VERDICT ERROR: %s carries no read-back canary past the array "
++                                  "(an exp38.py before audit T272 A3)" % (period, inf))
++                            return 2
++                        for i in range(int(size), len(lw)):
++                            x = wall[i].lower() if i < len(wall) else "x"
++                            if "x" in x or "z" in x or int(x, 16) & 0x3FFFF != lw[i]:
++                                past.append((k, i, x, lw[i]))
+                     for i, x in enumerate(ws):
+                         if got[i] is None or "x" in x.lower() or "z" in x.lower():
+                             got[i] = None
+@@ -112,6 +163,10 @@ def main():
+                     i0 = nd[0]
+                     why.append("array %s: %d of %d elements differ (first [%d] %s, C %08x)" % (
+                         name, len(nd), len(want), i0, "x" if not ok or got[i0] is None else "%08x" % got[i0], want[i0] & mask))
++                if past and ok:
++                    narr += 0 if nd else 1
++                    why.append("array %s: %d words past the array differ from what fill loaded (first slice %d [%d] %s, "
++                               "loaded %05x)" % (name, len(past), past[0][0], past[0][1], past[0][2], past[0][3]))
+         if why:
+             bad.append("  call %d args=%s: %s" % (j, args, "; ".join(why)))
+     nrun = len(rows)
+@@ -128,6 +183,8 @@ def main():
+               " | stopped at call %d, its first wrong call (DYN38_STOP)" % (nrun - 1) if stopped else ""))
+     for b in bad:
+         print(b)
++    for j, n in noexp:   # exp38.py's none-expected markers: not compared, said so
++        print("  none expected: call %d array %s: %s" % (j, n, open(os.path.join(md, "none_%d_%s.txt" % (j, n))).read().strip()[:200]))
+     return 0 if v == "PASS" else 1
+ 
+ 
