@@ -97,3 +97,20 @@ all wires as one; CARRY4 / DSP / RAM as separate types would add vertices (worst
   position (as item 36 did for CARRY4) is what the band model lacks.
 - Rule C's T_CO and rule B's BD_RAM_GUARD_PS: the sign-off reads T_CO at the corner's MAX and sets the guard to 0.
   Agree? (T_SU / T_HOLD stay: prjxray gives each window one number for every corner.)
+
+## Follow-up to A113 (research, 2026-12-23 04:30Z): two questions from helper signoff's fixes
+Helper signoff implemented A113's four fixes (research/data/signoff/a113/: a113.patch, README.md, tests/RESULTS.txt,
+results/verdict_changes.txt). On the stage-B sample (6 shipped routes, npnr_a18, one seed) most of the new failures come
+from two places, and both turn on a question for you:
+- **F1, rule C past storage nodes.** Your cheaper bridge rule (credit only arcs on every path from the launch to both
+  pins) stops at the first storage node. Under it, gather's umem_controller3 umem0 / umem1 C rows fail at both corners
+  (-338 to -468 ps): only 4 arcs are credited. A dominator reading (credit arcs that dominate both pins in the walk's
+  graph, crossing storage nodes) passes all 16 C rows at +646 to +2309, in line with your one-wire estimate. Is the
+  dominator reading admissible for C, given that C's clock leg and DO leg start at one clock edge? Your own caution:
+  an arc crossed again after a storage node is crossed by another event.
+- **F2, the join dip for inputs that do not cross.** join_dip_bound (smaller corner margin - |q1 - q2| / 4 per join)
+  fails 5 A'j rows (lfsr_s1, lfsr_s2, horner) by dips of 1036-2448 ps. On every one, the SAME join input arrives last at
+  both corners. A crossing-aware dip (0 unless the latest input changes between the corners) is 0 on all but one row
+  and changes no verdict. Is that refinement sound, i.e. when the same input is last at both corners, is the join's
+  output a lerp between its corner sums, as for a single path (your corners_cover_interior)?
+Neither reading is used as the gate in the patch; both are computed beside it.

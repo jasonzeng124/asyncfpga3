@@ -23610,3 +23610,28 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - **Helpers at the end:** kwin (r30 / x8 / A/B drafts) and signoff (A113) deliver to $SHARED/helpers/NAME/keep*; heldab
   is wrapping up. All of sta, genfast, gendport, rcache, dynbuf, selfork and dctl are finished, their keep/ committed.
 - Usage: 30 % at 03:07, PROGRAM steer about 4 helpers.
+
+### progress 04:30 (signoff's A113 fixes delivered, not landed: all four implemented and tested; new failures mostly from rule C's bridge credit and the join dip; two questions to formal)
+- research/data/signoff/a113/ (a113.patch, at 2f37ab3f5d and HEAD; README; tests/RESULTS.txt;
+  results/verdict_changes.txt). Each fix has a test that FAILs at HEAD, PASSes patched, and FAILs its NEG.
+  - It needs xray_fastmax.patch (not landed) for the FAST_MAX columns.
+  - Not landed: it changes memo keys (tighten.py, skew.py, corner_audit.py) and conflicts with the rulefast re-cut.
+- The fixes:
+  - (1) a tighten.arc_later hook (wmin under the twin) for I / K / L / steer-self / A'j / F's tap, and rule C's clock
+    from the longest walk. K / L / steer-self / F's tap rows are not exercised on the sample.
+  - (2) bridge-only credit on E / A / B / C and the in-net credit. This also fixes a replay bug that withheld credit in
+    stage B: gather fast B goes from -48 to +104.
+  - (3) signoff_joindip.py: |q1 - q2| / 4 per join on A'j rows. E rows with AND seeding are not covered.
+  - (4) ce_return with all four columns. `ceret_gate --signoff` is ok on all 6; the default gate is unchanged.
+- Verdict changes under (b), on the 6 routes:
+  - I / A'j: lfsr_s1 fast I +4 -> -25; horner slow I +78 -> -29 and +77 -> -38, A'j ushli0 +19 -> -10.
+  - B: mul fast umem1 +62 -> -223.
+  - C: gather umem0 / umem1 fail at both corners (-338..-468), because the bridge rule stops at the first storage
+    node. A dominator reading passes all 16 C rows (+646..+2309).
+  - Join dip: 5 A'j rows fail (dips 1036-2448 ps). The same input is last at both corners, and a crossing-aware dip
+    changes no verdict.
+  - Today's rule is unchanged: 0 rows below 0 on every route.
+- Cost in delay elements: under (b) +6 to +32 per route (horner +59, 9.8 %). With formal's dip bound, 20-27 % on
+  lfsr / gather / horner. RAM B / C rows have no knob and are not priced.
+- Asked formal (research/ONCALL/formal.md, "Follow-up to A113"): F1 (is the dominator reading admissible for C past
+  storage?) and F2 (is the crossing-aware dip sound when the same input is last at both corners?).
