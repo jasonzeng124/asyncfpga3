@@ -24786,3 +24786,13 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   git apply + bash -n only.
 - TODO after rj_ship_ar finishes (it runs 4117be6343's code and keeps adding such entries): research/data/speed/speed2/
   tools/xray_restamp.sh from a checkout at this head (list, then --fix: re-stamps; the next hit remakes xray.sdf once).
+
+### 13:38Z pm_ab done -> ADOPT; pmarker.patch LANDED (no measured effect: a fix that compares like with like)
+- pm_judge.py pm_ab: 12 pairs (branchloop, fold64, twoloops x 4 seeds, flow v32 on npnr_a21 e5015ac1c00ecc25), every arm
+  identical to its control (sdf, x4_sdf, form, lat, kwin, kwtail), 0 changed comparisons, kwin geomean 1.000 on all three
+  kernels. Decision rule (README, fixed before the run): (1) none lost, (2) none > 1.03, (3) PASS -> ADOPT.
+- So on this sample the P-marker fix changed no decision. It lands because it is a correctness fix: auto_size.sh compared
+  periods of different loops (firffm). The A/B shows only that it costs nothing here.
+- research/data/pmarker/pmarker.patch (5dced10f): auto_size.sh (search/trim compare, outside rule()) + pmark.py. Rule code
+  unchanged (6ad3ba5224b9 with the patch applied); sosize.patch and the R1 parts still apply on top. Memory kernels were
+  dropped from the A/B before any result (gates), so the patch is untested on them.

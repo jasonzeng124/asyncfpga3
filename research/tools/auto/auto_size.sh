@@ -431,6 +431,25 @@ cycd() {  # cycd I: cycdecomp.py on route N_I's event graph (its own output); AU
   fi
   python3 "$R/research/tools/eventgraph/cycdecomp.py" "$R/research/data/eventgraph/graphs/${N}_$1"
 }
+# P is the period of the net eventgraph.py's auto marker picks, and in a loop nest that net can sit on either loop: a
+# structure that makes the inner trips alternate leaves no inner net with a run of equal intervals, and P becomes one
+# OUTER trip (edn_fir u4: 886707 ps against the base route's inner trip 26796; the refused route was faster per call,
+# research/data/ffmem/firffm/REPORT.md). So each P the search phase or a trim round compares gets a record of the net it
+# was read on and of the same stack's latency per call (pm_TAG.txt, research/tools/auto/pmark.py rec, taken right after
+# the stack, from the graph files it -- or its memo -- left), and pm_lower compares two routes on ONE quantity: the P's
+# when both were read on one loop (the same net, or each graph's marker rising as often per period as the other's:
+# exactly the comparison made before), else the latency per call (BENCHRES, sum over the stack's batches of latmin).
+# log.txt gets the marker, stride and level of both P's (research/data/pmarker).
+pm_rec() {  # pm_rec TAG I LINEFILE: the record of route N_I's stack whose line is LINEFILE -> $O/pm_TAG.txt
+  python3 "$T/pmark.py" rec "$R/research/data/eventgraph/graphs/${N}_$2" "$3" > "$O/pm_$1.txt" 2>&1 || :
+}
+pm_lower() {  # pm_lower NEWTAG BASETAG PNEW PBASE WHAT: 0 if the new route is lower on one quantity (pmark.py cmp); logged
+  local l rc
+  l=$(python3 "$T/pmark.py" cmp "$O/pm_$1.txt" "$O/pm_$2.txt" "$3" "$4" "$5"); rc=$?
+  [ -n "$l" ] && echo "$l" >> "$O/log.txt"
+  case $rc in 10) return 0;; 11) return 1;; esac   # 10 lower, 11 not lower; anything else: the tool failed
+  echo "$5 pmark.py failed (rc $rc): P compared as before" >> "$O/log.txt"; [ "$3" -lt "$4" ]
+}
 rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N_I with SIZES
   local H=$RUNS/hw/${N}_$1
   { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
@@ -737,6 +756,7 @@ final() {  # final I: the full stack (bits-decoded netlist, equivalence, fid run
     if [ ! -f "$O/it_${i}_untrimmed.txt" ] && [ "${AUTO_TRIM_P0:-1}" = 1 ]; then
       l2run "$i" > "$O/final_${i}_untrimmed.log" 2>&1
       tail -1 "$O/final_${i}_untrimmed.log" > "$O/it_${i}_untrimmed.txt"
+      pm_rec "${i}_untrimmed" "$i" "$O/it_${i}_untrimmed.txt"
       echo "final it $i untrimmed $(cat "$O/it_${i}_untrimmed.txt")" >> "$O/log.txt"
       # where the untrimmed route's critical cycle goes (chain / wire between cells / cell logic, per instance)
       cycd "$i" > "$O/cyc_${i}_untrimmed.txt" 2>&1
@@ -776,6 +796,7 @@ PY
           TB=1
           l2run "$i" > "$O/final_${i}_tb.log" 2>&1
           tail -1 "$O/final_${i}_tb.log" > "$O/it_${i}_tb.txt"
+          pm_rec "${i}_tb" "$i" "$O/it_${i}_tb.txt"
           cycd "$i" > "$O/cyc_${i}_tb.txt" 2>&1
           echo "final it $i after the trim-back $(cat "$O/it_${i}_tb.txt")" >> "$O/log.txt"
         fi
@@ -790,6 +811,7 @@ PY
       if [ ! -s "$O/cyc_${i}_untrimmed.txt" ]; then   # AUTO_TRIM_ONLY copies the loop's line: time the untrimmed route here
         l2run "$i" > "$O/final_${i}_untrimmed.log" 2>&1
         tail -1 "$O/final_${i}_untrimmed.log" > "$O/it_${i}_untrimmed.txt"
+        pm_rec "${i}_untrimmed" "$i" "$O/it_${i}_untrimmed.txt"
         echo "final it $i untrimmed $(cat "$O/it_${i}_untrimmed.txt")" >> "$O/log.txt"
         cycd "$i" > "$O/cyc_${i}_untrimmed.txt" 2>&1
       fi
@@ -806,9 +828,9 @@ PY
       # Each round is kept only if the period it leaves is lower than the one before it (re-timed by the next round's
       # full stack); a round that buys nothing is reverted, its trims undone (xorshift s1: round 2 moved 3 lines of its
       # new cycle and P stayed 17588 ps).  snap / unsnap hold the bits, the routed JSON and the record before a round.
-      local H=$RUNS/hw/${N}_$i pprev pnow
+      local H=$RUNS/hw/${N}_$i pprev pnow ptag=${i}_untrimmed
       pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_untrimmed.txt" | head -1 | cut -d= -f2)
-      [ -n "$TB" ] && pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_tb.txt" | head -1 | cut -d= -f2)
+      [ -n "$TB" ] && { pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_tb.txt" | head -1 | cut -d= -f2); ptag=${i}_tb; }
       snap() { cp "$H/${D}_routed.json" "$O/snap_$i.json"; cp "$H/$D.fasm" "$O/snap_$i.fasm"; cp "$H/$D.bit" "$O/snap_$i.bit"
         cp "$O/trim_$i.txt" "$O/snap_${i}_trim.txt" 2>/dev/null || : > "$O/snap_${i}_trim.txt"
         cp "$O/sizes_${i}_trim.vh" "$O/snap_${i}_sizes.vh" 2>/dev/null || cp "$O/sizes_$i.vh" "$O/snap_${i}_sizes.vh"; }
@@ -822,10 +844,12 @@ PY
         cycd "$i" > "$O/cyc_${i}_r$r.txt" 2>&1
         pnow=$(tail -1 "$O/final_${i}_r$r.log" | grep -o 'P=[0-9]*' | cut -d= -f2)
         echo "trim: it $i round $r: P=${pnow:-?} (before the round: ${pprev:-?})" >> "$O/log.txt"
-        if [ -n "$pnow" ] && [ -n "$pprev" ] && [ "$pnow" -ge "$pprev" ]; then
+        pm_rec "${i}_r$r" "$i" "$O/final_${i}_r$r.log"
+        # the round is kept only if it is lower on one quantity (pm_lower: P on one loop, else latency per call)
+        if [ -n "$pnow" ] && [ -n "$pprev" ] && ! pm_lower "${i}_r$r" "$ptag" "$pnow" "$pprev" "trim: it $i round $r:"; then
           unsnap; echo "trim: it $i round $((r - 1)) bought nothing: its trims reverted" >> "$O/log.txt"; break
         fi
-        pprev=$pnow
+        pprev=$pnow; ptag=${i}_r$r
         [ "$r" -le "${AUTO_TRIM_ROUNDS:-3}" ] || break
         rr=$(python3 "$T/cycle_macros.py" "$O/cyc_${i}_r$r.txt" "$O/sizes_$i.vh" $PT | grep -vxF -f "$O/trim_allow_$i.txt")
         [ -n "$rr" ] || { echo "trim: it $i round $r: the cycle brings no new line" >> "$O/log.txt"; break; }
@@ -841,6 +865,7 @@ PY
   l2run "$i" > "$O/final_$i.log" 2>&1
   [ "${AUTO_TRIM:-0}" = 1 ] && cycd "$i" > "$O/cyc_$i.txt" 2>&1
   tail -1 "$O/final_$i.log" > "$O/it_$i.txt"
+  pm_rec "$i" "$i" "$O/it_$i.txt"
   echo "final it $i $(cat "$O/it_$i.txt")" >> "$O/log.txt"
 }
 nneg() {  # nneg DIR: the rule's negative rows on a route (auto_size's clean test: none)
@@ -952,6 +977,7 @@ if [ "${AUTO_TRIM_ONLY:-0}" = 1 ]; then
   fi
   echo "auto_size $N TRIM-ONLY it $X from $RES ${XENV:+($XENV) }$(date -u +%FT%TZ) head $(git -C "$R" rev-parse --short HEAD)" >> "$O/log.txt"
   cp "$O/it_$X.txt" "$O/it_${X}_untrimmed.txt"
+  cp "$O/pm_$X.txt" "$O/pm_${X}_untrimmed.txt" 2>/dev/null || rm -f "$O/pm_${X}_untrimmed.txt"
   want=$(awk '{print $2}' "$O/it_${X}_untrimmed.txt")
   build "$X" "$O/sizes_$X.vh" || { echo "TRIM-ONLY FAILED (rebuild of it $X)" | tee -a "$O/result.txt"; exit 1; }
   got=$(awk '{print $2}' "$O/it_$X.txt")
@@ -1144,7 +1170,9 @@ done
 # lowered UCMPI1 14 -> 8 on seed 3 but did not settle (seed 1: 1, 9, 23 rows short on its first three routes; seed 4:
 # 3, 9, 47), the oscillation research/tools/auto's loop already has.  The last clean route gets the full stack; the
 # flow ships it if its measured P is below the first route's (or the first was not clean); else the first route, as
-# without the search.  log.txt has both.
+# without the search.  log.txt has both.  "Below" on one quantity (pm_lower, 2026-12-22): P when both P's were read on
+# one loop (the same marker net, or nets of one loop), else the latency per call (they can be periods of different
+# loops of a nest).
 search_phase() {
   local G=$R/research/data/eventgraph/graphs/${N}_$X EM3=$O/emit3 k=0 j LC3="" ro st nr3 neg3 nl3 P0 P3
   local RS=${AUTO_SEARCH_RESIZE:-0}; local M3=${AUTO_SEARCH_MAXIT:-$([ "$RS" = 1 ] && echo 6 || echo 4)} SC3=${AUTO_START_SCALE:-0.3} ONLY3=${AUTO_START_ONLY:-'^(?!.*_UMEM[0-9]+_(USETUP|UCO)$)'}
@@ -1286,7 +1314,9 @@ PY
   final "$LC3"   # final()'s trim-back reads ${AUTO_OVERBUILD:-$LATE_OB}, so an AUTO_SEARCH_OVERBUILD route gives its length back
   P0=$(grep -o 'P=[0-9]*' "$O/it_$X.txt" | head -1 | cut -d= -f2); P3=$(grep -o 'P=[0-9]*' "$O/it_$LC3.txt" | head -1 | cut -d= -f2)
   echo "search: ${N}_$LC3 ($XENV) P=${P3:-NA} vs ${N}_$X P=${P0:-NA}" >> "$O/log.txt"
-  if [ -n "$P3" ] && { [ "$RC" != 0 ] || [ -z "$P0" ] || [ "$P3" -lt "$P0" ]; }; then
+  # lower on one quantity (pm_lower: P on one loop, else latency per call); logged whenever both have a P
+  local lw=1; [ -n "$P3" ] && [ -n "$P0" ] && { pm_lower "$LC3" "$X" "$P3" "$P0" "search:"; lw=$?; }
+  if [ -n "$P3" ] && { [ "$RC" != 0 ] || [ -z "$P0" ] || [ "$lw" = 0 ]; }; then
     cp "$O/sizes_$LC3.vh" "$O/sizes_final.vh"; echo "$XENV" > "$O/structure.env"
     RES3="CLEAN it=$LC3 route=${N}_$LC3 (last it $j; search $XENV) $(cat "$O/it_$LC3.txt")"; RC=0
   else
