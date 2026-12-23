@@ -45,9 +45,10 @@ def classify(kind, ct, inst, dst):
         return "wire_chain" if CHAIN.search(pin_inst(dst)) else "wire"
     if CHAIN.search(inst):
         return "io_chain"
-    if ct.startswith("LUT"):
+    if ct.startswith("LUT") or ct == "SLICE_LUTX":
         return "io_lut"
-    c = "io_" + ct
+    # prjxray's SDF names the hard blocks SITE_BEL (DSP48E1_DSP48E1, RAMB18E1_RAMB18E1)
+    c = "io_" + ct.split("_")[0] if ct.startswith(("DSP48E1", "RAMB18E1")) else "io_" + ct
     return c if c in CLASSES else "io_other"
 
 

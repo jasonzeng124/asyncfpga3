@@ -5349,3 +5349,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   classpath.py per route.
 - STATE OF PLAY (2026-12-23T06:42:15Z): only Q-S6's per-class decomposition is owed (A113). Running as above; then append to A113, push,
   end the session.
+### progress 06:50 -- Q-S6 gather_s4 done: the "non-DSP" row has DSPs (fused $mul); delay line -1021, DSP -380
+- gather_s4 rebuilt in 6 min (sdf ad7b05d2 matches; the refusal is the spec's FASM placeholder). Route dir: trimmed
+  json, prjxray SDF with 74742 FAST_MAX comments.
+- classpath.py bug, fixed: prjxray's SDF names LUTs SLICE_LUTX and the hard blocks DSP48E1_DSP48E1 /
+  RAMB18E1_RAMB18E1, so io_lut / io_DSP48E1 / io_RAMB18E1 were empty and all three fell into io_other. S0 and VMAX were
+  unaffected (all three use band 0.20); the first run is kept in $SHARED/formal_a/qs6/cp_gather_s4.v0.
+- A'j uaddi1 (raw, guards 1 / 0): S0 +911 (today's guards +596), VMAX -292. Singles add exactly to the total -1203:
+  chain wires -871, chain cells -150, DSP48E1 -380, LUT -10, CARRY4 +146, wires +62.
+- uaddi1's two DSP48E1 are its own: $mul ... sliceA[0].mul / sliceA.last inside bridge_i.udut.uaddi1 (compute
+  fusion). So research's "non-DSP row" is a DSP row by name only.
+- STATE OF PLAY (2026-12-23T06:50:08Z): Q-S6: gather_s4 done (formal/tools-A/signoff/classpath_gather_s4.txt). horner_s2's rebuild
+  running ($SHARED/formal_a/qs6/run.sh, resumable); then its classpath, then append Q-S6 to A113 and end.
