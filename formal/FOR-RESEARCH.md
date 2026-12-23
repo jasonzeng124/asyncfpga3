@@ -391,7 +391,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - Expected values come only from the C build.
 - **Pilot (seeds 1-400, 200 calls each, both placements):** 400 OK. 71 kernels and 74 loops rewritten: 51 with
   N = dk, 18 with C0 > 0, and 40 with E1's reload reused.
-- **Main (seeds 401-8000, 500 calls each):** RUNNING.
+- **Main (seeds 401-8000, 500 calls each):** no result. The run was lost with /tmp when its cluster job ended, and it
+  has not been rerun (status corrected 2026-12-23 by session cluster-formal-34158781-1). Only the pilot above was run.
 - **NEG=1 (seeds 1-400):** MISMATCH on 66 of the 71 rewritten kernels, all in the rewritten builds.
   - The other 5 MISMATCH at 5000 calls; the first mismatch comes at calls 203-1089.
   - They escape at 200 calls because their exit's result depends only on the word. The mutant finds the same word one

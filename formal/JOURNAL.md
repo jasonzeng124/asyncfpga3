@@ -5242,3 +5242,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   K and L together = the complete capture inequality; L is in tighten.py and should be run with K.
 - STATE OF PLAY (2026-12-23T02:19:31Z): all three open asks are answered (A110 with 20:58 / 21:48, A112).
   Left: rerun A110's lost wide mutants and copy injection (to append), and A109's lost 8000-seed differential.
+- 2026-12-23T02:21:13Z: A109's entry in FOR-RESEARCH still said its main differential (seeds 401-8000) was RUNNING. It was lost with
+  /tmp when job 34094729 ended, and nobody reran it. The text now says that, and that only the 1-400 pilot exists.
+  Per PROGRAM's on-call rule, the session ends here with no new work.
+- STATE OF PLAY (2026-12-23T02:21:13Z): all open asks are answered (A110 with 20:58 / 21:48, and A112). Nothing is running.
+  Optional reruns, not asked for: A110's wide mutants (andp, pol, cpswap) and copy injection, to append to A110;
+  A109's main differential (seeds 401-8000, formal/tools-A/prefetch/run.sh). The next session should check
+  research/ONCALL/formal.md first.
