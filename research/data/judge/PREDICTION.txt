@@ -1,0 +1,33 @@
+PREDICTION for (B) -- written 2026-12-23T07:47:27Z, before any (B) number was computed (no sign-off audit, no vertex simulation run by me yet)
+
+(B): the suite verdict = the static sign-off at both corners (research/tools/signoff_audit.py, SLOW and FAST, gating on
+variant (a) no-CRPR until audit answers SIGNOFF_ASK Q-S2) with auto_size's rule still a precondition; the m50 draws are
+replaced by two vertex simulations at the SLOW corner (v1 chains SLOW_MIN / rest SLOW_MAX, v2 the reverse), diagnostics
+that block when they FAIL (a failing simulation always blocks); the controls of (A) run at v1.
+
+SAMPLE (chosen by kind before results; the same routes as (A), shipped in the current table, set h of
+research/data/kwin/routes_kw.tsv; rebuilt byte for byte with board_rebuild.sh, nextpnr npnr_a18 8eb763d9512916cd):
+  lfsrfind s1  x2 loop          (research/data/tripfuse/board_cutall/lfsrfind_s1.spec)
+  countloop s1 x4               (research/data/tripfuse/board_comp/countloop_s1.spec)
+  gather s4    memory kernel x2 (research/data/tripfuse/board_cutall/gather_s4.spec)
+  mul_example s1 DSP + RAM x2   (research/data/tripfuse/board_cutall/mul_example_s1.spec)
+  collatz s1   p8               (research/data/pred8v29/specs/collatz_s1.spec)
+Old verdict: all 5 are shipped routes (status PASS at their flow's 4 draws, rule CLEAN).
+
+PREDICTION
+1. At HEAD's xray.sdf (no FAST_MAX comments: research/data/signoff/xray_fastmax.patch is not landed) the FAST corner
+   cannot run on any route: so_fast=NO-CHECK on 5/5, so 5/5 verdicts change PASS -> NOT-CLEAN on that alone.
+2. With the FAST_MAX patch applied locally (a copy of xray_delay.py, outside the flow), variant (a) has rows below 0
+   at SLOW on 5/5 and at FAST on 5/5 -> 5/5 NOT-CLEAN. On the 3 routes SIGNOFF.md measured (same specs; same routes
+   if the sdf md5 match) the (a) counts are SIGNOFF.md's +-2 (SLOW / FAST: lfsr_s1 5 / 4, mul_s1 3 / 10,
+   gather_s4 6 / 7); the gates landed since (rule J gating, gap triage rows) can only add rows. collatz p8 and
+   countloop x4 were never measured: >= 1 row below 0 at each corner, as on 6 / 6 measured routes.
+   Under (b) the same 5/5 NOT-CLEAN; under (c) the DSP routes (mul_example s1, gather s4) NOT-CLEAN at FAST and the
+   three LUT-only routes CLEAN.
+   Why: the sizer still sizes to today's two-band rule (guards 3 % + 50 ps, 0.90 / 1.10), which is narrower than the
+   within-corner MIN / MAX spread (1.24 cells, 1.16-1.18 wires) the sign-off applies leg by leg.
+3. Vertex simulations: 10 / 10 PASS (v1 and v2 on 5 routes); moderate confidence -- v1 (chains at SLOW_MIN, data at
+   SLOW_MAX) is harsher on bundling than any m50 draw (chains within +-0.02 band of the rest), so one v1 FAIL in 5
+   would not surprise me. A v2 FAIL would.
+4. Cost per route: the sign-off audit 5-20 min CPU on x2 / x4 / p8 (10 audit runs + net split; SIGNOFF.md: an x8
+   route took 34 min), the two vertex runs about half of today's four draws, the corner SDF ~10 s.

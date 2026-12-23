@@ -1,0 +1,739 @@
+diff --git a/research/data/kwin/kw_task.sh b/research/data/kwin/kw_task.sh
+index 8a9efc9..f5a5035 100755
+--- a/research/data/kwin/kw_task.sh
++++ b/research/data/kwin/kw_task.sh
+@@ -23,7 +23,7 @@
+ #      in this task, compared byte for byte (log, verdict, benchres, [0, 3 us] trace).  gs=ROWS-VVP when the shadow is SAME
+ #      and the verdict line (cycles included) and lat = the reference's ship row; else gs=ROWS-VVP-DIFFERS(<what>)
+ #      (status NOT-SAME).  A row with gs=ROWS-VVP is checked against today's vvp of the same bits, not a recorded run.
+-# result.txt (one line): status=OK|NO-KWIN|NOT-SAME|SHIP-FAILED|NO-CHECK kernel= seed= form= set= then per corner
++# result.txt (one line): status=OK|NO-KWIN|NOT-SAME|SHIP-FAILED|NO-CHECK|CONTROL-FAILED kernel= seed= form= set= then per corner
+ #   kwin_meas_ps (the call set's kernel window, ps: RUN 1's window per vector, owner 23:16 item 4) lat_meas_ns
+ #   (bench-inclusive, latmin x 12) verdict_meas tail_meas_ps / rtz_meas_ps / tail_status_meas (run 1's tail per vector,
+ #   done rise -> done fall, and its rtz, the bench's ack rise -> done fall: cells/gls/ps/kwin_sum.py) runs_differ_meas
+@@ -32,7 +32,9 @@
+ #   kwin= kwtail= (the meas run's tokens, cells/gls/ps/kwin_sum.py), the simulator stamp (sim=gensim gen= gen_mode= gen_md5=,
+ #   from gs_task.sh; for a FALLBACK meas run bench_gate.sh's
+ #   sim= shadow= instead of sim=gensim) and nextpnr=, then the smax run's bench_gate.sh stamp sim_smax= shadow_smax= (NA
+-#   without one). OK = SAME + both kernel windows whole (kwin_status ok) + both verdicts PASS.
++#   without one). OK = SAME + both kernel windows whole (kwin_status ok) + both verdicts PASS + both controls ok: ctl_fail= ctl_flip=
++#   (research/tools/ctl/route_ctl.sh at meas, before the stamps; sim_ctl= shadow_ctl= their runs' stamp; CONTROL-FAILED
++#   when either is BAD; '-' on a route that is not OK).
+ set -uo pipefail
+ SPEC=$(readlink -f "$1"); REF=$(readlink -f "$2"); O=$3
+ R=$(cd "$(dirname "$0")/../../.." && pwd); PS=$R/cells/gls/ps
+@@ -135,7 +137,21 @@ if [ "$st" = OK ]; then
+   [ "$KSM" = ok ] || st=NO-KWIN
+   [ "${KW_SMAX:-1}" = 1 ] && [ "$KSS" != ok ] && st=NO-KWIN
+ fi
+-echo "status=$st kernel=$K seed=$S kwin_meas_ps=${KM:-NA} lat_meas_ns=${LM:-NA} verdict_meas=${VM// /_} kwin_status_meas=${KSM:-NA} kwin_smax_ps=${KS:-NA} lat_smax_ns=${LS:-NA} verdict_smax=${VS// /_} kwin_status_smax=${KSS:-NA} $TM $TS lat_rec_ns=${LR:-NA} lat_repro=$LRP gs=$GST kw_task=v3 $KWT $STAMP" > "$O/result.txt"
++# the controls (PROGRAM 4.3, owner 2026-12-22 23:16 item 4: "every judged route proves its judge can fail"): on a route this
++# task judged OK, research/tools/ctl/route_ctl.sh at meas on ship's bits -- every delay line at 1 element must FAIL, one
++# flipped expected word (from the C) must fail exactly its call -- with the meas run's settings (TBATCH 1.2 ms, arrays,
++# the task's compiled simulators). Either BAD: status CONTROL-FAILED (the route is not judged). Not OK: ctl_fail=- ctl_flip=-.
++CTL="ctl_fail=- ctl_flip=-"
++if [ "$st" = OK ]; then
++  CTL=$( ( [ -s "$G/memexp.txt" ] && export GATE_MEMEXP=$G/memexp.txt
++           GENSIM_CACHE=$G/bin GATE_TBATCH=1200000 "$R/research/tools/ctl/route_ctl.sh" "$G/h/ship" "${K}_bench_gen" "$O/ctl" "$R/$V" \
++             "$G/exp.txt" meas < /dev/null 2> "$O/ctl.err" | tail -1 ) )
++  case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
++  [ "$CTL" = "ctl_fail=ok ctl_flip=ok" ] || st=CONTROL-FAILED
++  STAMP="$STAMP $("$R/research/tools/eventgraph/simagg.sh" "$O/ctl/ctl_stamps.tsv" 2>/dev/null | sed 's/^sim=/sim_ctl=/; s/ shadow=/ shadow_ctl=/')"
++  log "controls: $CTL ($(tail -1 "$O/ctl/ctl.txt" 2>/dev/null))"
++fi
++echo "status=$st kernel=$K seed=$S kwin_meas_ps=${KM:-NA} lat_meas_ns=${LM:-NA} verdict_meas=${VM// /_} kwin_status_meas=${KSM:-NA} kwin_smax_ps=${KS:-NA} lat_smax_ns=${LS:-NA} verdict_smax=${VS// /_} kwin_status_smax=${KSS:-NA} $TM $TS lat_rec_ns=${LR:-NA} lat_repro=$LRP gs=$GST kw_task=v3 $KWT $CTL $STAMP" > "$O/result.txt"
+ log "RESULT $(cat "$O/result.txt")"
+ if [ "${KW_KEEP:-0}" != 1 ]; then
+   find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name '*.bit' \
+diff --git a/research/tools/ctl/dyn_ctl.sh b/research/tools/ctl/dyn_ctl.sh
+new file mode 100755
+index 0000000..0fadd51
+--- /dev/null
++++ b/research/tools/ctl/dyn_ctl.sh
+@@ -0,0 +1,88 @@
++#!/usr/bin/env bash
++# dyn_ctl.sh BUILD OUT PERIOD_PS -- Dynamatic's side of "every judged route proves its judge can fail" (owner 2026-12-22
++# 23:16 item 4: "one must-FAIL point (... Dynamatic: 0.5x STA) and one flipped expected word that must fail exactly that
++# call"; PROGRAM 4.3; research/data/speed/held/switch_land/MUSTFAIL.md). EXACTLY the two GLS runs research/tools/dyn38/
++# edge38.sh made as its negative controls, now at the period of the route's STATIC figure instead of its edge:
++#   BUILD      a build38.sh dir whose gls38.sh image is complete (BUILD/gls/gensim.bin + delays.bin, or run_baked.vvp on
++#              the generator's refusal: sweep38.sh's vvp fallback)
++#   PERIOD_PS  the static period at the image's own band (research/tools/static/dynsta_cols.sh's sta_meas for gls38.sh's
++#              default band), rounded UP to 10 ps by the caller
++# Runs research/tools/dyn38/sweep38.sh (META_SEED 0, its default stop at the first wrong call) at PERIOD and at PERIOD/2
++# (rounded down to 10 ps) into OUT/sweep, then research/tools/dyn38/judge38.py --flip J on the PERIOD run's own log (no
++# third run: edge38.sh's flip). J = the md5 of BUILD/route/route.txt mod the calls, then the next calls (wrapping; call 0
++# only with one call) until one is flippable: a result neither it nor its flip (XOR 0x5a5a5a5a, judge38.py's) is 00000000
++# / ffffffff, or a void call whose first expected array's element 0 is such a word (judge38.py flips that element).
++#   ctl_neg   ok when the PERIOD/2 run FAILS (any call, any reason judge38.py names); BAD(passed_at_P/2_...) when it passes
++#   ctl_flip  ok when the PERIOD run PASSES and its --flip J judgment FAILS with right = calls - 1 and exactly call J
++#             listed wrong. A FAIL at PERIOD itself is BAD(at_P_FAIL...): the static figure is below a failing period (a
++#             missed path, PROGRAM 4.2 "no static figure may be below the route's own GLS edge"), so no flip is judged.
++#   A run that did not judge (GENSIM-REFUSED / GENSIM-FAILED / ERROR rows, no row) is BAD(tool:...), never ok.
++# Writes OUT/ctl.txt (evidence, wall seconds), OUT/ctl_stamps.tsv (each run's sim / shadow, simagg.sh input) and prints ONE
++# line: ctl_neg=ok|BAD(<why>) ctl_flip=ok|BAD(<why>)
++set -uo pipefail
++B=$(cd "$1" && pwd); mkdir -p "$2"; O=$(cd "$2" && pwd); P=$3
++D=$(cd "$(dirname "$0")/../dyn38" && pwd)
++blank() { echo "$*" | tr -s ' \t' '__' | tr -d '()' | cut -c1-120; }
++note() { echo "$*" >> "$O/ctl.txt"; }
++: > "$O/ctl.txt"; : > "$O/ctl_stamps.tsv"
++[[ $P =~ ^[0-9]+$ ]] && [ "$P" -ge 20 ] || { echo "ctl_neg=BAD(tool:period_$(blank "$P")) ctl_flip=BAD(tool:period_$(blank "$P"))"; exit 0; }
++PN=$(( P / 2 / 10 * 10 ))
++N=$(grep -c . "$B/vec.exp" 2>/dev/null); N=${N:-0}
++J=$(python3 - "$B" <<'PY'
++import hashlib, os, sys
++b = sys.argv[1]
++exp = open(os.path.join(b, "vec.exp")).read().split()
++n = len(exp)
++if not n:
++    print("NONE no-calls"); sys.exit()
++geo = [t.split(":")[0] for t in open(os.path.join(b, "memgeo")).read().strip().split(",") if t] if os.path.exists(os.path.join(b, "memgeo")) else []
++ok = lambda v: v not in (0, 0xFFFFFFFF) and (v ^ 0x5A5A5A5A) not in (0, 0xFFFFFFFF)
++j0 = int(hashlib.md5(open(os.path.join(b, "route", "route.txt"), "rb").read()).hexdigest()[:8], 16) % n
++for k in range(n):
++    j = (j0 + k) % n
++    if j == 0 and n > 1:
++        continue
++    if exp[j] != "-":
++        if ok(int(exp[j], 16) & 0xFFFFFFFF):
++            print("J %d result %s" % (j, exp[j])); sys.exit()
++        continue
++    for g in geo:   # judge38.py --flip on a void call: element 0 of its first expected array
++        f = os.path.join(b, "mem", "exp_%d_%s.hex" % (j, g))
++        if os.path.exists(f):
++            w = open(f).read().split()
++            if w and ok(int(w[0], 16) & 0xFFFFFFFF):
++                print("J %d mem:%s:0 %s" % (j, g, w[0])); sys.exit()
++            break
++print("NONE no-flippable-call(%d)" % n)
++PY
++)
++note "dyn_ctl $(date -u +%FT%TZ) build $B route $(head -1 "$B/route/route.txt" 2>/dev/null) P $P P/2 $PN calls $N flip: $J"
++T0=$SECONDS
++DYN38_J=2 DYN38_META_SEED=0 "$D/sweep38.sh" "$B" "$O/sweep" "$P" "$PN" > "$O/sweep.log" 2>&1 || note "sweep38.sh rc $?"
++row() { awk -F'\t' -v p="$1" '$1 == p && $2 == 0' "$O/sweep/sweep.tsv" 2>/dev/null | tail -1; }
++for p in "$P" "$PN"; do r=$(row "$p"); printf 'p%s_m0\t%s\n' "$p" "$(echo "$r" | awk -F'\t' '{print "sim=" $14 " shadow=" $15}')" >> "$O/ctl_stamps.tsv"
++  note "run P=$p: $(head -1 "$O/sweep/p${p}_m0.judge" 2>/dev/null) (row: $(echo "$r" | cut -f1-13 | tr '\t' ' '))"; done
++vn=$(row "$PN" | cut -f3); vp=$(row "$P" | cut -f3)
++case "$vn" in
++  FAIL) CN=ok;;
++  PASS) CN="BAD(passed_at_P/2_${PN}ps)";;
++  "") CN="BAD(tool:no_row_at_P/2)";;
++  *) CN="BAD(tool:$(blank "$vn $(head -1 "$O/sweep/p${PN}_m0.judge" 2>/dev/null | cut -c1-80)"))";;
++esac
++case "$vp" in
++  PASS) case "$J" in
++          J\ *) j=$(echo "$J" | cut -d' ' -f2)
++                python3 "$D/judge38.py" "$O/sweep/p${P}_m0.log" "$B" "$B/est.txt" --memout "$O/sweep/mem_p${P}_m0" --flip "$j" > "$O/flip.judge" 2>&1
++                fr=$(grep -oP 'right=\K\d+' "$O/flip.judge" | head -1); nb=$(grep -c '^  call ' "$O/flip.judge")
++                note "flip $j on P=$P: $(head -1 "$O/flip.judge"); $(grep '^  call ' "$O/flip.judge" | head -3 | tr '\n' ' ')"
++                if grep -q "VERDICT FAIL" "$O/flip.judge" && [ "$fr" = $((N - 1)) ] && [ "$nb" = 1 ] && grep -q "^  call $j " "$O/flip.judge"; then CP=ok
++                else CP="BAD(flip_at_call_${j}:_right_${fr:-NA}_of_${N},_${nb}_wrong)"; fi;;
++          *) CP="BAD($(blank "${J:-tool:no_flip_choice}"))";;
++        esac;;
++  FAIL) CP="BAD(at_P_FAIL_${P}ps:$(blank "$(head -1 "$O/sweep/p${P}_m0.judge" 2>/dev/null | grep -oP 'right=\d+|wrong_\w+=[1-9]\d*|hang=[1-9]\d*' | tr '\n' ',')"))";;
++  "") CP="BAD(tool:no_row_at_P)";;
++  *) CP="BAD(tool:$(blank "$vp $(head -1 "$O/sweep/p${P}_m0.judge" 2>/dev/null | cut -c1-80)"))";;
++esac
++note "ctl: ctl_neg=$CN ctl_flip=$CP wall $((SECONDS - T0)) s"
++rm -rf "$O/sweep"/mem_p* 2>/dev/null
++echo "ctl_neg=$CN ctl_flip=$CP"
+diff --git a/research/tools/ctl/flip.py b/research/tools/ctl/flip.py
+new file mode 100755
+index 0000000..484a434
+--- /dev/null
++++ b/research/tools/ctl/flip.py
+@@ -0,0 +1,83 @@
++#!/usr/bin/env python3
++"""flip.py EXPFILE MEMEXP|- IDENT OUT_EXP OUT_MEMEXP -- the flipped expected word of research/tools/ctl/route_ctl.sh's
++second control (owner 2026-12-22 23:16 item 4: "one flipped expected word that must fail exactly that call";
++research/data/speed/held/switch_land/MUSTFAIL.md).
++
++EXPFILE is the route's expected values as the caller made them FROM THE C (suite_one.sh's / kw_task.sh's exp.txt: one
++8-hex-digit result or `void` per call, oracle.sh / kernel_oracle.sh / oracle_mem.sh); MEMEXP the C's final arrays per
++call (oracle_mem.sh ORACLE_MEMOUT: "call=J mem=M data=w0,w1,..."), or - . Nothing here reads a run.
++
++The call J: int(IDENT[:8], 16) mod N (IDENT: an md5 naming the route, e.g. of its SDF and fasm), then the next calls in
++order (wrapping) until one is FLIPPABLE; call 0 is taken only when the file has one call (so that "batches 0 .. J-1
++pass" says something). The flip is XOR 0x5a5a5a5a (every byte changes, the low one included, so a result narrower than
++32 bits changes too). Flippable:
++  - a result word e: not `void`, and neither e nor e ^ 0x5a5a5a5a is 00000000 or ffffffff (a value a broken circuit or
++    an unwritten register returns: a flip onto it could agree with a failure);
++  - for a `void` call (its answer is its arrays) with MEMEXP: the first word of its first array whose value and flip are
++    not 00000000 / ffffffff -- that word is flipped in OUT_MEMEXP instead.
++Writes OUT_EXP (EXPFILE with call J's word flipped, or unchanged for a memory flip) and OUT_MEMEXP (MEMEXP with the word
++flipped, or a copy; '-' when MEMEXP is -). Prints one line: "J <j> <kind> <old> <new> N <n>" (kind result | mem:<M>:<i>),
++or "NONE <reason>" (exit 1): no flippable call."""
++import hashlib
++import sys
++
++X = 0x5A5A5A5A
++BAD = (0, 0xFFFFFFFF)
++
++
++def ok(v):
++    return v not in BAD and (v ^ X) not in BAD
++
++
++def main():
++    ef, mf, ident, oe, om = sys.argv[1:6]
++    exp = open(ef).read().split()
++    n = len(exp)
++    if n == 0:
++        print("NONE no-expected-values"); return 1
++    mem = {}
++    mlines = open(mf).read().splitlines() if mf != "-" else []
++    for i, l in enumerate(mlines):
++        d = dict(t.split("=", 1) for t in l.split() if "=" in t)
++        if "call" in d and "mem" in d and "data" in d:
++            mem.setdefault(int(d["call"]), []).append((i, d["mem"], d["data"].split(",")))
++    try:
++        j0 = int(ident[:8], 16) % n
++    except ValueError:
++        j0 = int(hashlib.md5(ident.encode()).hexdigest()[:8], 16) % n
++    for k in range(n):
++        j = (j0 + k) % n
++        if j == 0 and n > 1:
++            continue
++        e = exp[j]
++        if e != "void":
++            try:
++                v = int(e, 16)
++            except ValueError:
++                continue
++            if not ok(v):
++                continue
++            exp[j] = "%08x" % (v ^ X)
++            open(oe, "w").write("\n".join(exp) + "\n")
++            if om != "-":
++                open(om, "w").write("\n".join(mlines) + ("\n" if mlines else ""))
++            print("J %d result %s %s N %d" % (j, e, exp[j], n)); return 0
++        for li, m, words in mem.get(j, []):
++            for wi, w in enumerate(words):
++                try:
++                    v = int(w, 16)
++                except ValueError:
++                    continue
++                if not ok(v):
++                    continue
++                words2 = list(words); words2[wi] = "%08x" % (v ^ X)
++                ml = list(mlines); ml[li] = ml[li].replace("data=" + ",".join(words), "data=" + ",".join(words2))
++                open(oe, "w").write("\n".join(exp) + "\n")
++                open(om, "w").write("\n".join(ml) + "\n")
++                print("J %d mem:%s:%d %s %s N %d" % (j, m, wi, w, words2[wi], n)); return 0
++    print("NONE no-flippable-call(%d calls: void without arrays, or every result/word is 0, ffffffff, 5a5a5a5a or a5a5a5a5)" % n)
++    return 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/tools/ctl/route_ctl.sh b/research/tools/ctl/route_ctl.sh
+new file mode 100755
+index 0000000..90f8874
+--- /dev/null
++++ b/research/tools/ctl/route_ctl.sh
+@@ -0,0 +1,143 @@
++#!/usr/bin/env bash
++# route_ctl.sh HWDIR DESIGN WORK VECFILE EXPFILE POINT [XRAY_SDF] -- the two controls that show a judged route's judge can
++# FAIL on that route (owner 2026-12-22 23:16 item 4: "every judged route gets one must-FAIL point (ours: every line at 1
++# element ...) and one flipped expected word that must fail exactly that call. Seconds on the generator."; PROGRAM 4.3;
++# design research/data/speed/held/switch_land/MUSTFAIL.md). Called ONCE per judged route, after its verdict, by the
++# script that makes the verdict (research/tools/suite/suite_one.sh; research/data/kwin/kw_task.sh), never inside
++# bench_gate.sh, draw() or rule() (their texts and git ids are memo keys: this is a new file).
++#   HWDIR / DESIGN   the judged route (DESIGN_routed.json, DESIGN.fasm, DESIGN.bit, DESIGN.sdf; the untrimmed json / fasm
++#                    when the route was trimmed by LUT INIT)
++#   VECFILE EXPFILE  the route's vectors and the expected values the caller made FROM THE C (never from a run); with
++#                    GATE_MEMEXP set (the C's arrays per call), the arrays too. The judge's other settings (GATE_NRUNS,
++#                    GATE_TBATCH, GATE_PLUSARGS, GATE_RUNTS) are the caller's environment, as its verdict runs had them.
++#   POINT            the delay-model point of one of the verdict's own runs, run through the same judge:
++#                    max | min | worst | draw:K | env  -> research/tools/eventgraph/bench_gate.sh COL
++#                    m50:K | m36:K | m36s:K            -> research/tools/corner/bench_gate_mNN.sh K (suite_one.sh DRAW_MODEL)
++#                    meas | smax                       -> research/tools/margin/margin_gate.sh CORNER (kw_task.sh)
++#   XRAY_SDF         the route's prjxray SDF (copied into each run's work dir; else bench_gate.sh makes it)
++# The controls (both with GATE_STOP_FIRST=1: the generator ends a run after its first failing batch):
++#   ctl_fail  the MUST-FAIL point: the route with EVERY delay line its bits can shorten at 1 element (research/tools/auto/
++#             trim_lines.py --list / --partial on the untrimmed route: LUT INIT only, no re-place / re-route; then the
++#             bitstream, as research/tools/ouredge/mkrung.sh makes a rung's), judged with the route's vectors and expected
++#             values. It must FAIL (any batch, any reason the verdict names). A PASS means this judge cannot fail on this
++#             route: BAD(PASS_at_all1...). Symmetric lines (LUT1 elements: no bits can shorten them) stay at their length
++#             and are counted in ctl.txt; a route with no line to shorten is BAD(no_line_to_shorten).
++#   ctl_flip  the ship route judged with ONE expected word flipped (research/tools/ctl/flip.py: call J = the route's md5
++#             mod the calls, skipping calls whose word or flip is 00000000 / ffffffff; a void call flips a word of its
++#             arrays). It must FAIL EXACTLY call J: the verdict "FAIL J/N ... | stopped at batch J," (batches 0 .. J-1 pass,
++#             J fails); for a run the generator did not stop (the vvp fallback has no +STOPEXP) "FAIL (N-1)/N" and the same
++#             run.log judged by bench_gate.sh's own verdict code against the UNFLIPPED values must PASS N/N. Anything else
++#             is BAD(...).
++#   A control that did not run (a tool failure, an empty or GENSIM- verdict) is BAD(tool:...), never ok: a route is
++#   judged only when both say ok (the caller's status CONTROL-FAILED otherwise; never quietly SAME).
++# Routes the generator refuses (DPORT / MREG ...): bench_gate.sh's vvp fallback runs both controls (stamped vvp/fallback;
++# no stop, so the whole run: minutes to hours on vvp). They are not skipped: every judged route gets both controls.
++# Each control's bench_gate.sh stamp (sim= shadow=) is one line of WORK/ctl_stamps.tsv (LABEL<TAB>sim=.. shadow=..) for the
++# caller's simagg.sh; the 1-in-20 shadow check applies to them as to any run.
++# Writes WORK/ctl.txt (the evidence: J, the words, the lines shortened, each verdict, wall seconds) and prints ONE line:
++#   ctl_fail=ok|BAD(<why>) ctl_flip=ok|BAD(<why>)     (blank-free, for the caller's result line beside sim= / kwin=)
++set -uo pipefail
++HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; C=$(cd "$3" && pwd); VEC=$(readlink -f "$4"); EXP=$(readlink -f "$5"); PT=$6
++XS=${7:-}; [ -n "$XS" ] && XS=$(readlink -f "$XS")
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
++ME=${GATE_MEMEXP:-}; [ -n "$ME" ] && ME=$(readlink -f "$ME")
++: > "$C/ctl.txt"; : > "$C/ctl_stamps.tsv"
++note() { echo "$*" >> "$C/ctl.txt"; }
++blank() { echo "$*" | tr -s ' \t' '__' | tr -d '()' | cut -c1-120; }
++case $PT in max|min|worst|draw:*|env) CD=${PT/:/_};; m50:*|m36:*|m36s:*|meas|smax) CD=env;;
++  *) echo "ctl_fail=BAD(tool:POINT_${PT}_unknown) ctl_flip=BAD(tool:POINT_${PT}_unknown)"; exit 0;; esac
++gate() {   # gate HW WORK EXPFILE [MEMEXP]: the route's judge at POINT, GATE_STOP_FIRST=1; prints its verdict line
++  local h=$1 w=$2 e=$3 m=${4:-$ME}
++  rm -rf "$w"; mkdir -p "$w"; [ -n "$XS" ] && [ -s "$XS" ] && cp "$XS" "$w/xray.sdf"
++  ( if [ -n "$m" ]; then export GATE_MEMEXP=$m; else unset GATE_MEMEXP; fi
++    export GATE_STOP_FIRST=1 GENSIM_CACHE=${GENSIM_CACHE:-$HW/gls_cache/gensim}
++    case $PT in
++      m50:*|m36:*|m36s:*) "$R/research/tools/corner/bench_gate_${PT%%:*}.sh" "$h" "$D" "$w" "$VEC" "$e" "${PT#*:}";;
++      meas|smax) "$R/research/tools/margin/margin_gate.sh" "$h" "${D%_bench_gen}" "$VEC" "$e" "$w" "$PT";;
++      *) "$R/research/tools/eventgraph/bench_gate.sh" "$h" "$D" "$w" "$VEC" "$e" "$PT";;
++    esac < /dev/null 2>&1 | tail -1 )
++}
++stamp() { local s; s=$(head -1 "$2/$CD.simstamp.txt" 2>/dev/null); printf '%s\t%s\n' "$1" "${s:-sim=none shadow=-}" >> "$C/ctl_stamps.tsv"; }
++NE=$(grep -c . "$EXP")
++IDENT=$(cat "$HW/$D.sdf" "$HW/$D.fasm" 2>/dev/null | md5sum | cut -c1-32)
++note "route_ctl $(date -u +%FT%TZ) HW $HW design $D point $PT calls $NE ident $IDENT memexp ${ME:--} nextpnr $(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)"
++
++# ---- ctl_fail: every line at 1 element ----
++ctl_fail() {
++  local t0=$SECONDS A=$C/all1 J0 F0 L n1 ns nr v P DB PX
++  J0=$HW/${D}_routed.untrimmed.json; F0=$HW/$D.untrimmed.fasm
++  [ -s "$J0" ] && [ -s "$F0" ] || { J0=$HW/${D}_routed.json; F0=$HW/$D.fasm; }
++  rm -rf "$A"; mkdir -p "$A"
++  python3 "$R/research/tools/auto/trim_lines.py" --list "$J0" > "$C/lines.tsv" 2> "$C/lines.err" \
++    || { echo "BAD(tool:trim_lines_--list_failed_$(blank "$(tail -1 "$C/lines.err")"))"; return; }
++  L=$(awk -F'\t' '$2 == "trimmable" && $3 >= 2 {printf "%s=1 ", $1}' "$C/lines.tsv")
++  n1=$(awk -F'\t' '$2 == "trimmable" && $3 >= 2' "$C/lines.tsv" | wc -l)
++  ns=$(awk -F'\t' '$2 == "symmetric"' "$C/lines.tsv" | wc -l)
++  note "ctl_fail: $n1 line(s) to 1 element ($(awk -F'\t' '$2 == "trimmable" && $3 >= 2 {s += $3 - 1} END {print s + 0}' "$C/lines.tsv") elements removed), $ns symmetric line(s) kept, $(awk -F'\t' '$3 < 2' "$C/lines.tsv" | wc -l) line(s) already at 1"
++  [ "$n1" -gt 0 ] || { echo "BAD(no_line_to_shorten:${ns}_symmetric)"; return; }
++  # shellcheck disable=SC2086
++  python3 "$R/research/tools/auto/trim_lines.py" --partial "$J0" "$F0" "$A/${D}_routed.json" "$A/$D.fasm" $L > "$C/all1_trim.log" 2>&1 \
++    || { echo "BAD(tool:trim_failed_$(blank "$(tail -1 "$C/all1_trim.log")"))"; return; }
++  nr=$(grep -c '^REFUSED' "$C/all1_trim.log"); [ "$nr" = 0 ] || note "ctl_fail: $nr trim(s) refused (all1_trim.log)"
++  P=xc7z010clg400-1; DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7; PX=$TC/openxc7-src/prjxray
++  PYTHONPATH="$PX:$TC/openxc7/lib/python" python3 "$PX/utils/fasm2frames.py" --db-root "$DB" --part "$P" "$A/$D.fasm" \
++    > "$A/$D.frames" 2> "$C/all1_frames.log" &&
++  "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$A/$D.frames" \
++    --output_file "$A/$D.bit" > "$C/all1_bit.log" 2>&1 || { echo "BAD(tool:all1_bitstream_failed)"; return; }
++  rm -f "$A/$D.frames"; cp "$HW/$D.sdf" "$A/"; cp "$HW/toolchain.txt" "$A/" 2>/dev/null
++  # the kernel's Verilog beside the routed JSON: the judge's runt and memory-port monitors read it (gen_runt_mon.py,
++  # gen_memport_mon.py: "want exactly one *_kernel_bench.v beside" the JSON)
++  cp "$HW"/*_kernel_bench.v "$A/" 2>/dev/null
++  note "ctl_fail: all1 fasm $(md5sum < "$A/$D.fasm" | cut -c1-8) (ship $(md5sum < "$HW/$D.fasm" | cut -c1-8)), built in $((SECONDS - t0)) s"
++  v=$(gate "$A" "$C/g_all1" "$EXP"); stamp ctl_fail "$C/g_all1"
++  note "ctl_fail: verdict at all1: $v ($((SECONDS - t0)) s)"
++  case "$v" in
++    FAIL\ *) echo ok;;
++    PASS\ *) echo "BAD(PASS_at_all1:$(blank "${v%% cycles*}"))";;
++    "") echo "BAD(tool:empty_verdict)";;
++    *) echo "BAD(tool:$(blank "$v"))";;
++  esac
++  rm -f "$A/$D.bit" "$A/${D}_routed.json"; find "$C/g_all1" -type f \( -name 'netlist*.v' -o -name '*.sdf' -o -name 'delays.bin' -o -name '*.vvp' \) -delete 2>/dev/null
++}
++# ---- ctl_flip: one expected word flipped ----
++rejudge() {   # rejudge RUNDIR EXPFILE MEMEXP: bench_gate.sh's own verdict code (cut as its shadow() cuts it) on RUNDIR/run.log
++  local d=$1 t; t=$(mktemp -d "$C/.rj.XXXXXX")
++  awk 'f && /^PY$/ {exit} f {print} /<<.PY.$/ {f = 1}' "$R/research/tools/eventgraph/bench_gate.sh" > "$t/verdict.py"
++  grep -q 'print("%s %d/%d cycles %d %s%s%s"' "$t/verdict.py" || { echo "TOOL verdict_code_not_found"; rm -rf "$t"; return; }
++  grep -v '^BENCHSTOP ' "$d/run.log" > "$t/run.log"
++  ( cd "$t" && python3 verdict.py "$2" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' "$d/fid/equiv.txt" | head -1)" "$3" "" 2>&1 | tail -1 )
++  rm -rf "$t"
++}
++ctl_flip() {
++  local t0=$SECONDS FE=$C/exp_flip.txt FM=- f J K OV NV v k s r m=$ME
++  [ -n "$ME" ] && FM=$C/memexp_flip.txt
++  f=$(python3 "$R/research/tools/ctl/flip.py" "$EXP" "${ME:--}" "$IDENT" "$FE" "$FM" 2>&1 | tail -1)
++  note "ctl_flip: $f"
++  case "$f" in J\ *) ;; *) echo "BAD($(blank "${f:-tool:flip.py_printed_nothing}"))"; return;; esac
++  read -r _ J K OV NV _ _ <<< "$f"
++  case $K in mem:*) m=$FM;; esac
++  v=$(gate "$HW" "$C/g_flip" "$FE" "$m"); stamp ctl_flip "$C/g_flip"
++  note "ctl_flip: verdict with call $J's word $OV -> $NV ($K): $v ($((SECONDS - t0)) s)"
++  case "$v" in
++    PASS\ *) echo "BAD(flip_at_call_${J}_passed)"; return;;
++    FAIL\ *) ;;
++    "") echo "BAD(tool:empty_verdict)"; return;;
++    *) echo "BAD(tool:$(blank "$v"))"; return;;
++  esac
++  k=$(echo "$v" | sed -n 's/^FAIL \([0-9]*\)\/\([0-9]*\) .*/\1/p')
++  s=$(echo "$v" | sed -n 's/.*| stopped at batch \([0-9]*\),.*/\1/p')
++  if [ -n "$s" ]; then
++    [ "$s" = "$J" ] && [ "$k" = "$J" ] && { echo ok; return; }
++    echo "BAD(flip_at_call_${J}_failed_at_batch_${s}_with_${k}_passing)"; return
++  fi
++  # not stopped (vvp fallback): exactly one call failed, and with the C's own values the same run passes every call
++  r=$(rejudge "$C/g_flip/$CD" "$EXP" "$ME"); note "ctl_flip: not stopped; the same run.log against the unflipped values: $r"
++  [ "$k" = $((NE - 1)) ] && [[ $r == "PASS $NE/$NE "* ]] && { echo ok; return; }
++  echo "BAD(flip_at_call_${J}:_${k}/${NE}_passing,_unflipped_$(blank "${r%% cycles*}"))"
++}
++T0=$SECONDS
++ctl_fail > "$C/.fail" & ctl_flip > "$C/.flip" & wait
++CF=$(tail -1 "$C/.fail"); CP=$(tail -1 "$C/.flip"); rm -f "$C/.fail" "$C/.flip"
++note "ctl: ctl_fail=${CF:-BAD(tool:no_output)} ctl_flip=${CP:-BAD(tool:no_output)} wall $((SECONDS - T0)) s"
++echo "ctl_fail=${CF:-BAD(tool:no_output)} ctl_flip=${CP:-BAD(tool:no_output)}"
+diff --git a/research/tools/ctl/test_dyn_ctl.sh b/research/tools/ctl/test_dyn_ctl.sh
+new file mode 100755
+index 0000000..b2fbeac
+--- /dev/null
++++ b/research/tools/ctl/test_dyn_ctl.sh
+@@ -0,0 +1,32 @@
++#!/usr/bin/env bash
++# test_dyn_ctl.sh BUILD PERIOD_PS OUT -- research/tools/ctl/dyn_ctl.sh on one REAL Dynamatic route (a build38.sh dir with
++# its complete gls38.sh image, e.g. research/tools/static/dynsta_task.sh's OUT/dyn38/K_sS with KEEP_BUILD=1; PERIOD_PS its
++# static period rounded up to 10 ps, as dynsta_task.sh passes it), and the controls' own negative control
++# (research/data/speed/held/switch_land/MUSTFAIL.md: a judge that ignores the expected values must make both report BAD):
++#   case 1  dyn_ctl.sh in this tree: "ctl_neg=ok ctl_flip=ok"
++#   case 2  NEG: the same dyn_ctl.sh in a copy of the tree (symlinks; OUT/negtree) whose research/tools/dyn38/judge38.py
++#           says VERDICT PASS whatever it found: ctl_neg=BAD(passed_at_P/2_..) and ctl_flip=BAD(flip_at_call_..), for
++#           that reason (not BAD(tool:..))
++# Prints PASS / FAIL per case (with wall and CPU); exit 1 on any FAIL. At a tree without dyn_ctl.sh case 1 FAILs.
++set -uo pipefail
++B=$(cd "$1" && pwd); P=$2; mkdir -p "$3"; OUT=$(cd "$3" && pwd)
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++bad=0
++chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
++L1=$( [ -x "$R/research/tools/ctl/dyn_ctl.sh" ] && /usr/bin/time -o "$OUT/c1.time" -f "%e s wall, %U s user + %S s sys" \
++  "$R/research/tools/ctl/dyn_ctl.sh" "$B" "$OUT/c1" "$P" 2> "$OUT/c1.err" | tail -1)
++chk "case 1 (P=$P): both controls ok ($(tail -1 "$OUT/c1.time" 2>/dev/null))" '[ "$L1" = "ctl_neg=ok ctl_flip=ok" ]' "got '${L1:-nothing (no dyn_ctl.sh?)}'"
++NT=$OUT/negtree; rm -rf "$NT"; mkdir -p "$NT/research/tools/dyn38"
++for f in "$R"/* "$R"/.git; do b=$(basename "$f"); [ "$b" = research ] || ln -s "$f" "$NT/$b"; done
++for f in "$R"/research/*; do b=$(basename "$f"); [ "$b" = tools ] || ln -s "$f" "$NT/research/$b"; done
++for f in "$R"/research/tools/*; do b=$(basename "$f"); [ "$b" = dyn38 ] || ln -s "$f" "$NT/research/tools/$b"; done
++for f in "$R"/research/tools/dyn38/*; do b=$(basename "$f"); [ "$b" = judge38.py ] || ln -s "$f" "$NT/research/tools/dyn38/$b"; done
++sed 's/^    v = "PASS" if not bad and nrun == len(exp) else "FAIL"$/    v = "PASS"  # NEG: always PASS (test_dyn_ctl.sh case 2)/' \
++  "$R/research/tools/dyn38/judge38.py" > "$NT/research/tools/dyn38/judge38.py"
++grep -q '# NEG: always PASS' "$NT/research/tools/dyn38/judge38.py" || { echo "FAIL case 2: the NEG patch did not apply"; exit 1; }
++L2=$( [ -x "$NT/research/tools/ctl/dyn_ctl.sh" ] && /usr/bin/time -o "$OUT/c2.time" -f "%e s wall, %U s user + %S s sys" \
++  "$NT/research/tools/ctl/dyn_ctl.sh" "$B" "$OUT/c2" "$P" 2> "$OUT/c2.err" | tail -1)
++chk "case 2 NEG (judge38 always PASS): both controls BAD for that reason ($(tail -1 "$OUT/c2.time" 2>/dev/null))" \
++  '[[ $L2 == "ctl_neg=BAD(passed_at_P/2_"*") ctl_flip=BAD(flip_at_call_"*")" ]]' "got '${L2:-nothing}'"
++rm -rf "$NT"
++exit $bad
+diff --git a/research/tools/ctl/test_flip.py b/research/tools/ctl/test_flip.py
+new file mode 100644
+index 0000000..1ac6cc1
+--- /dev/null
++++ b/research/tools/ctl/test_flip.py
+@@ -0,0 +1,77 @@
++#!/usr/bin/env python3
++"""test_flip.py -- research/tools/ctl/flip.py on hand-made expected files (no route): the call it picks is the route
++identity's, never call 0 when there are others, never a degenerate word (00000000 / ffffffff, or one whose flip is), a void
++call flips a word of its arrays, and a file with nothing flippable is refused. Prints PASS / FAIL per case; exit 1 on any
++FAIL. NEG: the same cases against a flip.py that always flips call 0's word (made here) must FAIL some case."""
++import os
++import subprocess
++import sys
++import tempfile
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++FLIP = os.environ.get("FLIP", os.path.join(HERE, "flip.py"))
++
++
++def run(exp, mem, ident, flip=FLIP):
++    d = tempfile.mkdtemp()
++    e = os.path.join(d, "exp.txt"); open(e, "w").write("\n".join(exp) + "\n")
++    m = "-"
++    if mem is not None:
++        m = os.path.join(d, "mem.txt"); open(m, "w").write("\n".join(mem) + "\n")
++    oe, om = os.path.join(d, "oe.txt"), (os.path.join(d, "om.txt") if mem is not None else "-")
++    p = subprocess.run([sys.executable, flip, e, m, ident, oe, om], capture_output=True, text=True)
++    out = p.stdout.strip().splitlines()[-1] if p.stdout.strip() else ""
++    fe = open(oe).read().split() if os.path.exists(oe) else None
++    fm = open(om).read().splitlines() if om != "-" and os.path.exists(om) else None
++    return p.returncode, out, fe, fm
++
++
++def cases(flip=FLIP):
++    bad = []
++    def chk(name, cond, info):
++        print(("PASS " if cond else "FAIL ") + name + ("" if cond else ": " + info))
++        if not cond:
++            bad.append(name)
++    # identity 00000005 -> 5 mod 7 = call 5
++    exp = ["0000006f", "00000000", "00000076", "000000b2", "00000011", "12345678", "00000003"]
++    rc, out, fe, _ = run(exp, None, "00000005" + "0" * 24, flip)
++    chk("ident picks call 5", rc == 0 and out.startswith("J 5 result 12345678 ") and fe[5] == "%08x" % (0x12345678 ^ 0x5A5A5A5A)
++        and [x for i, x in enumerate(fe) if i != 5] == [x for i, x in enumerate(exp) if i != 5], out)
++    # identity -> call 0 (7 mod 7): call 0 skipped, the next flippable one (call 1 is 0: degenerate) -> call 2
++    rc, out, fe, _ = run(exp, None, "00000007" + "0" * 24, flip)
++    chk("call 0 and a 0 word skipped", rc == 0 and out.startswith("J 2 result 00000076 "), out)
++    # words whose flip is degenerate (5a5a5a5a -> 0, a5a5a5a5 -> ffffffff) and ffffffff itself are skipped
++    exp2 = ["00000001", "5a5a5a5a", "a5a5a5a5", "ffffffff", "0000beef"]
++    rc, out, fe, _ = run(exp2, None, "00000001" + "0" * 24, flip)
++    chk("degenerate flips skipped", rc == 0 and out.startswith("J 4 result 0000beef "), out)
++    # a void call flips a word of its arrays (the first non-degenerate one), EXPFILE unchanged
++    expv = ["void", "void", "void"]
++    mem = ["call=0 mem=0 data=00000001,00000002", "call=1 mem=0 data=00000000,0000abcd,00000007",
++           "call=2 mem=0 data=00000003"]
++    rc, out, fe, fm = run(expv, mem, "00000001" + "0" * 24, flip)
++    chk("void call flips its array word", rc == 0 and out.startswith("J 1 mem:0:1 0000abcd ") and fe == expv
++        and fm[1] == "call=1 mem=0 data=00000000,%08x,00000007" % (0xABCD ^ 0x5A5A5A5A) and fm[0] == mem[0] and fm[2] == mem[2], out)
++    # nothing flippable: refused (exit 1, NONE)
++    rc, out, fe, _ = run(["00000000", "ffffffff", "void"], None, "00000001" + "0" * 24, flip)
++    chk("nothing flippable is refused", rc == 1 and out.startswith("NONE "), out)
++    # one call only: call 0 is allowed
++    rc, out, fe, _ = run(["00000042"], None, "0000000f" + "0" * 24, flip)
++    chk("a one-call file flips call 0", rc == 0 and out.startswith("J 0 result 00000042 "), out)
++    return bad
++
++
++def main():
++    bad = cases()
++    # NEG: a flip.py that always flips call 0 must fail some case
++    d = tempfile.mkdtemp(); neg = os.path.join(d, "flip_neg.py")
++    src = open(FLIP).read().replace("j = (j0 + k) % n", "j = 0  # NEG").replace("        if j == 0 and n > 1:\n            continue\n", "")
++    assert "# NEG" in src and "if j == 0 and n > 1" not in src
++    open(neg, "w").write(src)
++    print("NEG (flip.py that always flips call 0):")
++    nb = cases(neg)
++    print("NEG %s: %d case(s) failed" % ("PASS" if nb else "FAIL", len(nb)))
++    sys.exit(1 if bad or not nb else 0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/research/tools/ctl/test_route_ctl.sh b/research/tools/ctl/test_route_ctl.sh
+new file mode 100755
+index 0000000..e7c2700
+--- /dev/null
++++ b/research/tools/ctl/test_route_ctl.sh
+@@ -0,0 +1,50 @@
++#!/usr/bin/env bash
++# test_route_ctl.sh HWDIR DESIGN VECFILE EXPFILE POINT XRAY_SDF OUT -- research/tools/ctl/route_ctl.sh on one REAL judged
++# route (rebuilt byte for byte; its verdict at POINT a PASS, with EXPFILE from the C and GATE_MEMEXP as its judge had them),
++# and the controls' own negative control (research/data/speed/held/switch_land/MUSTFAIL.md: "a judge that ignores the
++# expected values (verdict code patched to always PASS, in a copy) must make both report BAD"):
++#   case 1  route_ctl.sh in this tree: "ctl_fail=ok ctl_flip=ok"; ctl.txt names the flipped call J and the all-1 verdict
++#           is a FAIL, the flip verdict "FAIL J/N ... stopped at batch J," (or, unstopped, the re-judge PASS)
++#   case 2  NEG: the same route_ctl.sh in a copy of the tree (symlinks; OUT/negtree) whose research/tools/eventgraph/
++#           bench_gate.sh prints PASS whatever its verdict code decided: BOTH fields must be BAD, for that reason
++#           (ctl_fail=BAD(PASS_at_all1:..), ctl_flip=BAD(flip_at_call_J_passed)), not BAD(tool:..)
++# Prints PASS / FAIL per case; exit 1 on any FAIL. At a tree without route_ctl.sh case 1 FAILs.
++set -uo pipefail
++HW=$1; D=$2; V=$3; E=$4; PT=$5; XS=$6; OUT=$7
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
++bad=0
++chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
++# case 1
++t0=$SECONDS
++L1=$( [ -x "$R/research/tools/ctl/route_ctl.sh" ] && /usr/bin/time -o "$OUT/c1.time" -f "%e s wall, %U s user + %S s sys" \
++  "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c1" "$V" "$E" "$PT" "$XS" 2> "$OUT/c1.err" | tail -1)
++w1=$(tail -1 "$OUT/c1.time" 2>/dev/null || echo "$((SECONDS - t0)) s")
++chk "case 1 ($PT): both controls ok ($w1)" '[ "$L1" = "ctl_fail=ok ctl_flip=ok" ]' "got '${L1:-nothing (no route_ctl.sh?)}'"
++if [ -s "$OUT/c1/ctl.txt" ]; then
++  J=$(sed -n 's/^ctl_flip: J \([0-9]*\) .*/\1/p' "$OUT/c1/ctl.txt" | head -1)
++  chk "case 1: all-1 verdict is a FAIL" 'grep -q "^ctl_fail: verdict at all1: FAIL " "$OUT/c1/ctl.txt"' "$(grep 'verdict at all1' "$OUT/c1/ctl.txt")"
++  chk "case 1: flip fails exactly call J=$J" 'grep -qE "^ctl_flip: verdict .*: FAIL $J/[0-9]+ .*\| stopped at batch $J," "$OUT/c1/ctl.txt" || grep -q "against the unflipped values: PASS" "$OUT/c1/ctl.txt"' \
++    "$(grep 'ctl_flip: verdict' "$OUT/c1/ctl.txt")"
++fi
++# case 2: NEG tree -- every directory on the way to bench_gate.sh is a real directory of symlinks; bench_gate.sh a patched copy
++NT=$OUT/negtree; rm -rf "$NT"; mkdir -p "$NT/research/tools/eventgraph"
++for f in "$R"/* "$R"/.git; do b=$(basename "$f"); [ "$b" = research ] || ln -s "$f" "$NT/$b"; done
++for f in "$R"/research/*; do b=$(basename "$f"); [ "$b" = tools ] || ln -s "$f" "$NT/research/$b"; done
++for f in "$R"/research/tools/*; do b=$(basename "$f"); [ "$b" = eventgraph ] || ln -s "$f" "$NT/research/tools/$b"; done
++for f in "$R"/research/tools/eventgraph/*; do b=$(basename "$f"); [ "$b" = bench_gate.sh ] || ln -s "$f" "$NT/research/tools/eventgraph/$b"; done
++# the verdict word only: the rest of the line (the counts, the stop note) is the judge's own, so a NEG verdict still parses
++sed -e 's/^print("%s %d\/%d cycles %d %s%s%s" % ("PASS" if passed else "FAIL",/print("%s %d\/%d cycles %d %s%s%s" % ("PASS" if True else "FAIL",/' \
++  -e '/^print("%s %d\/%d cycles %d %s%s%s" % ("PASS" if True else "FAIL",/i # NEG: always PASS (test_route_ctl.sh case 2)' \
++  "$R/research/tools/eventgraph/bench_gate.sh" > "$NT/research/tools/eventgraph/bench_gate.sh"
++chmod +x "$NT/research/tools/eventgraph/bench_gate.sh"
++[ "$(diff "$R/research/tools/eventgraph/bench_gate.sh" "$NT/research/tools/eventgraph/bench_gate.sh" | grep -c '^>')" = 2 ] \
++  && grep -q '^# NEG: always PASS' "$NT/research/tools/eventgraph/bench_gate.sh" || { echo "FAIL case 2: the NEG patch did not apply"; exit 1; }
++t0=$SECONDS
++L2=$( [ -x "$NT/research/tools/ctl/route_ctl.sh" ] && "$NT/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c2" "$V" "$E" "$PT" "$XS" 2> "$OUT/c2.err" | tail -1)
++w2=$((SECONDS - t0))
++# BAD for the reason the NEG plants (a pass at all-1; the flipped call passing), not a tool failure
++chk "case 2 NEG (judge always PASS): both controls BAD for that reason ($w2 s)" \
++  '[[ $L2 == "ctl_fail=BAD(PASS_at_all1:"*") ctl_flip=BAD(flip_at_call_"*"_passed)" ]]' "got '${L2:-nothing}'"
++rm -rf "$NT"
++exit $bad
+diff --git a/research/tools/static/dynsta_task.sh b/research/tools/static/dynsta_task.sh
+index 65025d6..dc6cfbf 100755
+--- a/research/tools/static/dynsta_task.sh
++++ b/research/tools/static/dynsta_task.sh
+@@ -1,6 +1,12 @@
+ #!/bin/bash
+ # dynsta_task.sh N OUT -- route N of research/data/static/dyn_routes.tsv (mk_dyn_routes.py) through dynsta_route.sh: the
+ # Dynamatic static columns (research/tools/static/dynsta_cols.sh) for the static table, with the route check.
++# Then the controls (PROGRAM 4.3, owner 2026-12-22 23:16 item 4: "every judged route proves its judge can fail ...
++# Dynamatic: 0.5x STA"): research/tools/ctl/dyn_ctl.sh on the route's full GLS image (dynsta_route.sh with DYNSTA_FULL_GLS=1,
++# the build kept until the controls ran) at P = sta_meas (the static period at the image's band) rounded up to 10 ps:
++# the run at P must PASS and judge38.py --flip on it must fail exactly the flipped call; the run at P/2 must FAIL.
++# result.txt gains ctl_neg= ctl_flip= (ok | BAD(...)); either BAD turns status=OK into CONTROL-FAILED (ROUTE-DIFFERS stays: its columns are not used).
++# A route dynsta_route.sh did not finish (NO-CHECK) gets ctl_neg=- ctl_flip=-. KEEP_BUILD=1 keeps the build, as before.
+ set -uo pipefail
+ N=$1; O=$2; R=$(cd "$(dirname "$0")/../../.." && pwd)
+ # DYNSTA_ROUTES: another routes file of the same columns (default dyn_routes.tsv; dyn_routes_v32.tsv = v32's changed input)
+@@ -10,4 +16,24 @@ mkdir -p "$O"
+ [ -n "${K:-}" ] || { echo "status=NO-CHECK reason=no-route-$N" > "$O/result.txt"; exit 0; }
+ # NP_WANT other than the image's nextpnr (e.g. npnr_a18, 23:16 item 3c): a new route, no recorded period to check against
+ [ "${NP_WANT:-6e5d224472232d5d}" = 6e5d224472232d5d ] || REF=
+-"$R/research/tools/static/dynsta_route.sh" "$K" "$S" "$F" "$FR" "$MF" "$ENV" "$O" "$REF"
++KB=${KEEP_BUILD:-0}
++KEEP_BUILD=1 DYNSTA_FULL_GLS=1 "$R/research/tools/static/dynsta_route.sh" "$K" "$S" "$F" "$FR" "$MF" "$ENV" "$O" "$REF"
++CTL="ctl_neg=- ctl_flip=-"
++if grep -qE '^status=(OK|ROUTE-DIFFERS) ' "$O/result.txt" 2>/dev/null; then
++  P=$(python3 - "$O/cols.tsv" <<'PY' 2>/dev/null
++import math, sys
++h, r = [l.rstrip("\n").split("\t") for l in open(sys.argv[1])][:2]
++print(int(math.ceil(float(r[h.index("sta_meas")]) / 10.0) * 10))
++PY
++)
++  CTL=$("$R/research/tools/ctl/dyn_ctl.sh" "$O/dyn38/${K}_s$S" "$O/ctl" "${P:-NA}" < /dev/null 2> "$O/ctl.err" | tail -1)
++  case $CTL in "ctl_neg="*" ctl_flip="*) ;; *) CTL="ctl_neg=BAD(tool:dyn_ctl.sh_printed_no_line) ctl_flip=BAD(tool:dyn_ctl.sh_printed_no_line)";; esac
++fi
++L=$(head -1 "$O/result.txt"); [ "$CTL" = "ctl_neg=ok ctl_flip=ok" ] || [ "$CTL" = "ctl_neg=- ctl_flip=-" ] || L=$(echo "$L" | sed -E 's/^status=OK /status=CONTROL-FAILED /')
++echo "$L $CTL" > "$O/result.txt"
++if [ "$KB" != 1 ]; then   # dynsta_route.sh's own clean-up, which KEEP_BUILD=1 held back for the controls
++  find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name '*.bit' \
++    -o -name '*.frames' -o -name '*.vcd' -o -name '*.trace' -o -name '*.bin' -o -name 'gensim' -o -name 'net_gen.c' \) -delete 2>/dev/null
++  find "$O" -type d \( -name fid -o -name rtl -o -name v -o -name gensim_cache -o -name 'mem_p*' \) -prune -exec rm -rf {} + 2>/dev/null
++fi
++exit 0
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index d6731ff..976f8f4 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -8,6 +8,8 @@
+ #   2. the bits: fasm_equiv EQUIVALENT and ffmux_scan clean, else the route is not a board route (reported, not judged).
+ #   3. NDRAWS draws of the delay model (bench_gate.sh draw:K, K = 10000 + 100 * SEED + j: a different model point on
+ #      every route), the kernel's vectors, expected values compiled from the C at run time (never recorded from a run).
++#   3b. on a PASS, the two controls of research/tools/ctl/route_ctl.sh (every line at 1 element must FAIL; one flipped
++#      expected word must fail exactly its call): either BAD = status CONTROL-FAILED (PROGRAM 4.3, 23:16 item 4).
+ #   4. metrics: P (timed event graph on the period vector), latency per call (BENCHRES, host cycles of 12 ns), kernel
+ #      LUTs (SLICE_LUTX cells under the DUT in the routed JSON).
+ # Writes $RUNS/suite/KERNEL_SEED/{result.txt, draws.txt, exp.txt}; prints the result line.
+@@ -18,7 +20,7 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); RUNS=${RUNS:-/home/user/runs}; export
+ # SUITE_TAG=T (opt-in; unset, the names below are the ones they were): the loop's routes are T_K_S_<it> instead of
+ # su_K_S_<it> and the results go to $RUNS/suite/K_S_T, so a variant of the flow (e.g. BDC_MEM_FASTFALL=1 in the
+ # environment, which every bdc call here and in the builds reads) is judged beside the default on the same draws.
+-O=$RUNS/suite/${K}_$S${SUITE_TAG:+_$SUITE_TAG}; mkdir -p "$O"; : > "$O/draws.txt"
++O=$RUNS/suite/${K}_$S${SUITE_TAG:+_$SUITE_TAG}; mkdir -p "$O"; : > "$O/draws.txt"; rm -f "$O/ctl.txt" "$O/ctl_stamps.tsv"; CTL=""
+ D=${K}_bench_gen
+ # verification data: the six original kernels use their gate vectors and oracles (with the bench's input masks);
+ # every other kernel reads kernels/K/vec.hex (Dynamatic's tests, which have no kernels/ directory -- one would shadow
+@@ -43,9 +45,10 @@ MEMV=0; head -1 "$R/$V" 2>/dev/null | grep -q '^// benchvec' && MEMV=1
+ # any draw ran). Each draw line in draws.txt / draw_K.txt ends " || sim=<SIM> shadow=<SHADOW>" (bench_gate.sh's
+ # WORK/COL.simstamp.txt; a memo draw keeps the stamp of the run it was made by); a draw whose standing shadow check
+ # differed has its evidence copied to $O/shadow_draw_K/.
+-fin() { echo "$K $S $*${KWT:+ $KWT} $(simsum)" | tee "$O/result.txt"; exit 0; }   # KWT: the kernel window's kwin= kwtail= (set below)
+-simsum() { awk '{n = index($0, " || sim="); if (n) print "draw_" $2 "\t" substr($0, n + 4)}' "$O/draws.txt" 2>/dev/null \
+-  | "$R/research/tools/eventgraph/simagg.sh"; }
++fin() { echo "$K $S $*${KWT:+ $KWT}${CTL:+ $CTL} $(simsum)" | tee "$O/result.txt"; exit 0; }   # KWT: the kernel window's kwin= kwtail=; CTL: the controls (set below)
++# the controls' runs (research/tools/ctl/route_ctl.sh's ctl_stamps.tsv) are stamped like the draws
++simsum() { { awk '{n = index($0, " || sim="); if (n) print "draw_" $2 "\t" substr($0, n + 4)}' "$O/draws.txt" 2>/dev/null
++  cat "$O/ctl_stamps.tsv" 2>/dev/null; } | "$R/research/tools/eventgraph/simagg.sh"; }
+ simline() { local f d; f=$(ls -t "$1"/*.simstamp.txt 2>/dev/null | head -1); [ -n "$f" ] || { echo " || sim=none shadow=-"; return 0; }
+   echo " || $(head -1 "$f")"; d=${f%.simstamp.txt}.shadow; [ -d "$d" ] && { rm -rf "$O/shadow_draw_$2"; cp -r "$d" "$O/shadow_draw_$2"; }; return 0; }
+ # compiles at all? (the frontend fixture, then bdc with BDC_AUTO=1, as cells/hw/build_bench.sh runs them; a kernel the
+@@ -323,6 +326,23 @@ st=PASS; [ "$pass" = "$ND" ] || st=FAIL
+ # PROGRAM 2026-12-22 23:16 item 4: a route the rule did not find CLEAN (auto_size.sh shipped it NOT CLEAN: the least
+ # short route, or one kept with a C-element return below 0) is never a PASS; its draws stay in the line as a diagnostic
+ [ "$RULE" = clean ] || st=NOT-CLEAN
++# PROGRAM 2026-12-22 23:16 item 4 (PROGRAM 4.3, "every judged route proves its judge can fail"; research/data/speed/held/
++# switch_land/MUSTFAIL.md): a PASS stands only when research/tools/ctl/route_ctl.sh's two controls, run once here after the
++# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL, and
++# the route judged with one expected word (from the C) flipped must fail exactly that call -- both at the FIRST draw's point
++# (the same gate, model and settings as the draws). Either BAD (a pass at all-1, a failure at another call, a control that
++# did not run) makes the status CONTROL-FAILED: the route is not judged. A route whose status is not PASS gets no control
++# (ctl_fail=- ctl_flip=-): its verdict is no pass. Fields ctl_fail= ctl_flip= go beside kwin= / sim= (fin); the controls'
++# runs join the simulator stamp (simsum), their evidence is ctl.txt. route_ctl.sh is a new file, outside draw() (memo keys).
++CTL="ctl_fail=- ctl_flip=-"
++if [ "$st" = PASS ]; then
++  PT=draw:$((10000 + 100 * S + 1)); [ -n "${DRAW_MODEL:-}" ] && PT=$DRAW_MODEL:$((10000 + 100 * S + 1))
++  CTL=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" "$PT" \
++        "$RD/xray.sdf" 2> "$O/ctl.err" < /dev/null | tail -1)
++  case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
++  cp "$RUNS/g/$RT/ctl/ctl.txt" "$RUNS/g/$RT/ctl/ctl_stamps.tsv" "$O/" 2>/dev/null
++  [ "$CTL" = "ctl_fail=ok ctl_flip=ok" ] || st=CONTROL-FAILED
++fi
+ # latency per call under the draws: per vector the median over draws of latmin (host cycles of 12 ns), then the median
+ # and the sum over the vectors
+ lat=$(python3 - "$O" <<'PY'
+diff --git a/research/tools/suite/test_suite_ctl.sh b/research/tools/suite/test_suite_ctl.sh
+new file mode 100755
+index 0000000..9aa919b
+--- /dev/null
++++ b/research/tools/suite/test_suite_ctl.sh
+@@ -0,0 +1,74 @@
++#!/usr/bin/env bash
++# test_suite_ctl.sh -- suite_one.sh's use of research/tools/ctl/route_ctl.sh (PROGRAM 4.3, owner 2026-12-22 23:16 item 4) on
++# stubs: no route is built or simulated. A copy of the tree made of symlinks, with bench_gate.sh / bench_gate_m50.sh and
++# route_ctl.sh replaced by stubs; suite_one.sh (this tree's) runs with SUITE_SKIP_AUTO=1 on a fake loop result (CLEAN it=1,
++# EQUIVALENT, ffmux-clean); compile and oracle are the real ones (collatz: bdc, kernel_oracle.sh).
++#   a  draws PASS, controls ok       -> status=PASS, "ctl_fail=ok ctl_flip=ok" in the line, route_ctl.sh called once, at
++#                                       the FIRST draw's point (draw:10101 for seed 1), the controls' runs in the sim stamp
++#   b  draws PASS, ctl_fail BAD      -> status=CONTROL-FAILED, the BAD field in the line
++#   c  draws PASS, ctl_flip BAD      -> status=CONTROL-FAILED
++#   d  draws PASS, route_ctl prints nothing -> status=CONTROL-FAILED, ctl_fail=BAD(tool:...)
++#   e  a draw FAILS                  -> status=FAIL, ctl_fail=- ctl_flip=-, route_ctl.sh NOT called
++#   f  DRAW_MODEL=m50                -> route_ctl.sh called at m50:10101
++#   g  loop NOT CLEAN, draws PASS    -> status=NOT-CLEAN, route_ctl.sh not called
++# Prints PASS / FAIL per case; exit 1 on any FAIL. SUITE_ONE=FILE: test another suite_one.sh (e.g. HEAD's: must FAIL).
++set -uo pipefail
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++SO=${SUITE_ONE:-$R/research/tools/suite/suite_one.sh}
++T=$(mktemp -d "${TMPDIR:-/tmp}/tsc.XXXXXX"); trap 'rm -rf "$T"' EXIT
++mkdir -p "$T/research/tools"
++for f in "$R"/* "$R"/.git; do b=$(basename "$f"); [ "$b" = research ] || ln -s "$f" "$T/$b"; done
++for f in "$R"/research/*; do b=$(basename "$f"); [ "$b" = tools ] || ln -s "$f" "$T/research/$b"; done
++for f in "$R"/research/tools/*; do b=$(basename "$f"); case $b in eventgraph|corner|ctl|suite) mkdir -p "$T/research/tools/$b"
++  for g in "$f"/*; do ln -s "$g" "$T/research/tools/$b/$(basename "$g")"; done;; *) ln -s "$f" "$T/research/tools/$b";; esac; done
++mkdir -p "$T/research/tools/ctl"
++rm -f "$T"/research/tools/eventgraph/bench_gate.sh "$T"/research/tools/corner/bench_gate_m50.sh "$T"/research/tools/ctl/route_ctl.sh "$T"/research/tools/suite/suite_one.sh
++cp "$SO" "$T/research/tools/suite/suite_one.sh"
++# the gate stub: verdict STUB_V for every draw (STUB_V1 for the first one if set); writes draw_K.txt and the stamp
++cat > "$T/research/tools/eventgraph/bench_gate.sh" <<'EOF'
++#!/bin/bash
++W=$3; K=${6#draw:}; mkdir -p "$W"; echo "draw $K chains 0.25 rest 0.25 carry/f7f8/ff 0.5 region 0.02 wire 0.126 seed $K" > "$W/draw_$K.txt"
++echo "sim=stub@gate shadow=-" > "$W/draw_$K.simstamp.txt"
++v=${STUB_V:-PASS 17/17 cycles 100 VERDICT: EQUIVALENT }; [ "$K" = "${STUB_FAILK:-x}" ] && v="FAIL 3/17 cycles 50 VERDICT: EQUIVALENT "
++echo "$v"
++EOF
++cat > "$T/research/tools/corner/bench_gate_m50.sh" <<'EOF'
++#!/bin/bash
++W=$3; K=$6; mkdir -p "$W/env"; echo "draw $K chains 0.25 rest 0.25 carry/f7f8/ff 0.5 region 0.02 wire 0.126 seed $K model m50 x" > "$W/draw_$K.txt"
++echo "sim=stub@m50 shadow=-" > "$W/env.simstamp.txt"; echo "${STUB_V:-PASS 17/17 cycles 100 VERDICT: EQUIVALENT }"
++EOF
++cat > "$T/research/tools/ctl/route_ctl.sh" <<'EOF'
++#!/bin/bash
++mkdir -p "$3"; echo "$*" >> "$STUB_CALLS"; echo "stub ctl.txt" > "$3/ctl.txt"
++printf 'ctl_fail\tsim=stub@ctl shadow=-\nctl_flip\tsim=stub@ctl shadow=-\n' > "$3/ctl_stamps.tsv"
++[ "${STUB_CTL-x}" = "" ] || echo "${STUB_CTL:-ctl_fail=ok ctl_flip=ok}"
++EOF
++chmod +x "$T"/research/tools/eventgraph/bench_gate.sh "$T"/research/tools/corner/bench_gate_m50.sh "$T"/research/tools/ctl/route_ctl.sh "$T"/research/tools/suite/suite_one.sh
++run() {   # run [ENV=V ...]: one suite_one.sh collatz 1 on a fresh fake loop; prints the result line
++  local RU=$T/runs N=su_collatz_1
++  rm -rf "$RU"; mkdir -p "$RU/auto/$N" "$RU/hw/${N}_1" "$RU/r/${N}_1"
++  echo "${STUB_AR:-CLEAN it=1}" > "$RU/auto/$N/result.txt"
++  echo "${N}_1 abcdef12 P=12345 bits EQUIVALENT ffmux-clean" > "$RU/auto/$N/it_1.txt"
++  echo '{"modules": {}}' > "$RU/hw/${N}_1/collatz_bench_gen_routed.json"
++  : > "$T/calls.txt"
++  env RUNS=$RU SUITE_SKIP_AUTO=1 STUB_CALLS=$T/calls.txt "$@" bash "$T/research/tools/suite/suite_one.sh" collatz 1 2 1 2>/dev/null | tail -1
++}
++bad=0
++chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
++L=$(run); C=$(cat "$T/calls.txt")
++chk "a: status=PASS with ctl_fail=ok ctl_flip=ok" '[[ $L == *" status=PASS "* && $L == *" ctl_fail=ok ctl_flip=ok "* ]]' "$L"
++chk "a: route_ctl.sh called once, at draw:10101" '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" draw:10101 "* ]]' "calls: $C"
++chk "a: the controls' runs in the stamp" '[[ $L == *"sim=stub@gate:2;stub@ctl:2 "* ]]' "$L"
++L=$(run STUB_CTL="ctl_fail=BAD(PASS_at_all1:PASS_17/17) ctl_flip=ok")
++chk "b: ctl_fail BAD -> CONTROL-FAILED" '[[ $L == *" status=CONTROL-FAILED "* && $L == *"ctl_fail=BAD(PASS_at_all1:PASS_17/17)"* ]]' "$L"
++L=$(run STUB_CTL="ctl_fail=ok ctl_flip=BAD(flip_at_call_3_failed_at_batch_1_with_1_passing)")
++chk "c: ctl_flip BAD -> CONTROL-FAILED" '[[ $L == *" status=CONTROL-FAILED "* && $L == *"ctl_flip=BAD(flip_at_call_3"* ]]' "$L"
++L=$(run STUB_CTL="")
++chk "d: no control line -> CONTROL-FAILED, BAD(tool:..)" '[[ $L == *" status=CONTROL-FAILED "* && $L == *"ctl_fail=BAD(tool:"* ]]' "$L"
++L=$(run STUB_FAILK=10102); C=$(cat "$T/calls.txt")
++chk "e: a draw FAILs -> FAIL, no control run" '[[ $L == *" status=FAIL "* && $L == *" ctl_fail=- ctl_flip=- "* ]] && [ -z "$C" ]' "$L / calls: $C"
++L=$(run DRAW_MODEL=m50); C=$(cat "$T/calls.txt")
++chk "f: DRAW_MODEL=m50 -> controls at m50:10101" '[[ $L == *" status=PASS "* ]] && [[ $C == *" m50:10101 "* ]]' "$L / calls: $C"
++L=$(STUB_AR="NOT CLEAN after 1 iteration(s)" run); C=$(cat "$T/calls.txt")
++chk "g: NOT CLEAN -> NOT-CLEAN, no control run" '[[ $L == *" status=NOT-CLEAN "* ]] && [ -z "$C" ]' "$L / calls: $C"
++exit $bad

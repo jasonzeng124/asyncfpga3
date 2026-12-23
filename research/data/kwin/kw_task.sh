@@ -23,7 +23,7 @@
 #      in this task, compared byte for byte (log, verdict, benchres, [0, 3 us] trace).  gs=ROWS-VVP when the shadow is SAME
 #      and the verdict line (cycles included) and lat = the reference's ship row; else gs=ROWS-VVP-DIFFERS(<what>)
 #      (status NOT-SAME).  A row with gs=ROWS-VVP is checked against today's vvp of the same bits, not a recorded run.
-# result.txt (one line): status=OK|NO-KWIN|NOT-SAME|SHIP-FAILED|NO-CHECK kernel= seed= form= set= then per corner
+# result.txt (one line): status=OK|NO-KWIN|NOT-SAME|SHIP-FAILED|NO-CHECK|CONTROL-FAILED kernel= seed= form= set= then per corner
 #   kwin_meas_ps (the call set's kernel window, ps: RUN 1's window per vector, owner 23:16 item 4) lat_meas_ns
 #   (bench-inclusive, latmin x 12) verdict_meas tail_meas_ps / rtz_meas_ps / tail_status_meas (run 1's tail per vector,
 #   done rise -> done fall, and its rtz, the bench's ack rise -> done fall: cells/gls/ps/kwin_sum.py) runs_differ_meas
@@ -32,7 +32,9 @@
 #   kwin= kwtail= (the meas run's tokens, cells/gls/ps/kwin_sum.py), the simulator stamp (sim=gensim gen= gen_mode= gen_md5=,
 #   from gs_task.sh; for a FALLBACK meas run bench_gate.sh's
 #   sim= shadow= instead of sim=gensim) and nextpnr=, then the smax run's bench_gate.sh stamp sim_smax= shadow_smax= (NA
-#   without one). OK = SAME + both kernel windows whole (kwin_status ok) + both verdicts PASS.
+#   without one). OK = SAME + both kernel windows whole (kwin_status ok) + both verdicts PASS + both controls ok: ctl_fail= ctl_flip=
+#   (research/tools/ctl/route_ctl.sh at meas, before the stamps; sim_ctl= shadow_ctl= their runs' stamp; CONTROL-FAILED
+#   when either is BAD; '-' on a route that is not OK).
 set -uo pipefail
 SPEC=$(readlink -f "$1"); REF=$(readlink -f "$2"); O=$3
 R=$(cd "$(dirname "$0")/../../.." && pwd); PS=$R/cells/gls/ps
@@ -135,7 +137,21 @@ if [ "$st" = OK ]; then
   [ "$KSM" = ok ] || st=NO-KWIN
   [ "${KW_SMAX:-1}" = 1 ] && [ "$KSS" != ok ] && st=NO-KWIN
 fi
-echo "status=$st kernel=$K seed=$S kwin_meas_ps=${KM:-NA} lat_meas_ns=${LM:-NA} verdict_meas=${VM// /_} kwin_status_meas=${KSM:-NA} kwin_smax_ps=${KS:-NA} lat_smax_ns=${LS:-NA} verdict_smax=${VS// /_} kwin_status_smax=${KSS:-NA} $TM $TS lat_rec_ns=${LR:-NA} lat_repro=$LRP gs=$GST kw_task=v3 $KWT $STAMP" > "$O/result.txt"
+# the controls (PROGRAM 4.3, owner 2026-12-22 23:16 item 4: "every judged route proves its judge can fail"): on a route this
+# task judged OK, research/tools/ctl/route_ctl.sh at meas on ship's bits -- every delay line at 1 element must FAIL, one
+# flipped expected word (from the C) must fail exactly its call -- with the meas run's settings (TBATCH 1.2 ms, arrays,
+# the task's compiled simulators). Either BAD: status CONTROL-FAILED (the route is not judged). Not OK: ctl_fail=- ctl_flip=-.
+CTL="ctl_fail=- ctl_flip=-"
+if [ "$st" = OK ]; then
+  CTL=$( ( [ -s "$G/memexp.txt" ] && export GATE_MEMEXP=$G/memexp.txt
+           GENSIM_CACHE=$G/bin GATE_TBATCH=1200000 "$R/research/tools/ctl/route_ctl.sh" "$G/h/ship" "${K}_bench_gen" "$O/ctl" "$R/$V" \
+             "$G/exp.txt" meas < /dev/null 2> "$O/ctl.err" | tail -1 ) )
+  case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
+  [ "$CTL" = "ctl_fail=ok ctl_flip=ok" ] || st=CONTROL-FAILED
+  STAMP="$STAMP $("$R/research/tools/eventgraph/simagg.sh" "$O/ctl/ctl_stamps.tsv" 2>/dev/null | sed 's/^sim=/sim_ctl=/; s/ shadow=/ shadow_ctl=/')"
+  log "controls: $CTL ($(tail -1 "$O/ctl/ctl.txt" 2>/dev/null))"
+fi
+echo "status=$st kernel=$K seed=$S kwin_meas_ps=${KM:-NA} lat_meas_ns=${LM:-NA} verdict_meas=${VM// /_} kwin_status_meas=${KSM:-NA} kwin_smax_ps=${KS:-NA} lat_smax_ns=${LS:-NA} verdict_smax=${VS// /_} kwin_status_smax=${KSS:-NA} $TM $TS lat_rec_ns=${LR:-NA} lat_repro=$LRP gs=$GST kw_task=v3 $KWT $CTL $STAMP" > "$O/result.txt"
 log "RESULT $(cat "$O/result.txt")"
 if [ "${KW_KEEP:-0}" != 1 ]; then
   find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name '*.bit' \

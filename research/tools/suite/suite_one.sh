@@ -8,6 +8,8 @@
 #   2. the bits: fasm_equiv EQUIVALENT and ffmux_scan clean, else the route is not a board route (reported, not judged).
 #   3. NDRAWS draws of the delay model (bench_gate.sh draw:K, K = 10000 + 100 * SEED + j: a different model point on
 #      every route), the kernel's vectors, expected values compiled from the C at run time (never recorded from a run).
+#   3b. on a PASS, the two controls of research/tools/ctl/route_ctl.sh (every line at 1 element must FAIL; one flipped
+#      expected word must fail exactly its call): either BAD = status CONTROL-FAILED (PROGRAM 4.3, 23:16 item 4).
 #   4. metrics: P (timed event graph on the period vector), latency per call (BENCHRES, host cycles of 12 ns), kernel
 #      LUTs (SLICE_LUTX cells under the DUT in the routed JSON).
 # Writes $RUNS/suite/KERNEL_SEED/{result.txt, draws.txt, exp.txt}; prints the result line.
@@ -18,7 +20,7 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); RUNS=${RUNS:-/home/user/runs}; export
 # SUITE_TAG=T (opt-in; unset, the names below are the ones they were): the loop's routes are T_K_S_<it> instead of
 # su_K_S_<it> and the results go to $RUNS/suite/K_S_T, so a variant of the flow (e.g. BDC_MEM_FASTFALL=1 in the
 # environment, which every bdc call here and in the builds reads) is judged beside the default on the same draws.
-O=$RUNS/suite/${K}_$S${SUITE_TAG:+_$SUITE_TAG}; mkdir -p "$O"; : > "$O/draws.txt"
+O=$RUNS/suite/${K}_$S${SUITE_TAG:+_$SUITE_TAG}; mkdir -p "$O"; : > "$O/draws.txt"; rm -f "$O/ctl.txt" "$O/ctl_stamps.tsv"; CTL=""
 D=${K}_bench_gen
 # verification data: the six original kernels use their gate vectors and oracles (with the bench's input masks);
 # every other kernel reads kernels/K/vec.hex (Dynamatic's tests, which have no kernels/ directory -- one would shadow
@@ -43,9 +45,10 @@ MEMV=0; head -1 "$R/$V" 2>/dev/null | grep -q '^// benchvec' && MEMV=1
 # any draw ran). Each draw line in draws.txt / draw_K.txt ends " || sim=<SIM> shadow=<SHADOW>" (bench_gate.sh's
 # WORK/COL.simstamp.txt; a memo draw keeps the stamp of the run it was made by); a draw whose standing shadow check
 # differed has its evidence copied to $O/shadow_draw_K/.
-fin() { echo "$K $S $*${KWT:+ $KWT} $(simsum)" | tee "$O/result.txt"; exit 0; }   # KWT: the kernel window's kwin= kwtail= (set below)
-simsum() { awk '{n = index($0, " || sim="); if (n) print "draw_" $2 "\t" substr($0, n + 4)}' "$O/draws.txt" 2>/dev/null \
-  | "$R/research/tools/eventgraph/simagg.sh"; }
+fin() { echo "$K $S $*${KWT:+ $KWT}${CTL:+ $CTL} $(simsum)" | tee "$O/result.txt"; exit 0; }   # KWT: the kernel window's kwin= kwtail=; CTL: the controls (set below)
+# the controls' runs (research/tools/ctl/route_ctl.sh's ctl_stamps.tsv) are stamped like the draws
+simsum() { { awk '{n = index($0, " || sim="); if (n) print "draw_" $2 "\t" substr($0, n + 4)}' "$O/draws.txt" 2>/dev/null
+  cat "$O/ctl_stamps.tsv" 2>/dev/null; } | "$R/research/tools/eventgraph/simagg.sh"; }
 simline() { local f d; f=$(ls -t "$1"/*.simstamp.txt 2>/dev/null | head -1); [ -n "$f" ] || { echo " || sim=none shadow=-"; return 0; }
   echo " || $(head -1 "$f")"; d=${f%.simstamp.txt}.shadow; [ -d "$d" ] && { rm -rf "$O/shadow_draw_$2"; cp -r "$d" "$O/shadow_draw_$2"; }; return 0; }
 # compiles at all? (the frontend fixture, then bdc with BDC_AUTO=1, as cells/hw/build_bench.sh runs them; a kernel the
@@ -323,6 +326,23 @@ st=PASS; [ "$pass" = "$ND" ] || st=FAIL
 # PROGRAM 2026-12-22 23:16 item 4: a route the rule did not find CLEAN (auto_size.sh shipped it NOT CLEAN: the least
 # short route, or one kept with a C-element return below 0) is never a PASS; its draws stay in the line as a diagnostic
 [ "$RULE" = clean ] || st=NOT-CLEAN
+# PROGRAM 2026-12-22 23:16 item 4 (PROGRAM 4.3, "every judged route proves its judge can fail"; research/data/speed/held/
+# switch_land/MUSTFAIL.md): a PASS stands only when research/tools/ctl/route_ctl.sh's two controls, run once here after the
+# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL, and
+# the route judged with one expected word (from the C) flipped must fail exactly that call -- both at the FIRST draw's point
+# (the same gate, model and settings as the draws). Either BAD (a pass at all-1, a failure at another call, a control that
+# did not run) makes the status CONTROL-FAILED: the route is not judged. A route whose status is not PASS gets no control
+# (ctl_fail=- ctl_flip=-): its verdict is no pass. Fields ctl_fail= ctl_flip= go beside kwin= / sim= (fin); the controls'
+# runs join the simulator stamp (simsum), their evidence is ctl.txt. route_ctl.sh is a new file, outside draw() (memo keys).
+CTL="ctl_fail=- ctl_flip=-"
+if [ "$st" = PASS ]; then
+  PT=draw:$((10000 + 100 * S + 1)); [ -n "${DRAW_MODEL:-}" ] && PT=$DRAW_MODEL:$((10000 + 100 * S + 1))
+  CTL=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" "$PT" \
+        "$RD/xray.sdf" 2> "$O/ctl.err" < /dev/null | tail -1)
+  case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
+  cp "$RUNS/g/$RT/ctl/ctl.txt" "$RUNS/g/$RT/ctl/ctl_stamps.tsv" "$O/" 2>/dev/null
+  [ "$CTL" = "ctl_fail=ok ctl_flip=ok" ] || st=CONTROL-FAILED
+fi
 # latency per call under the draws: per vector the median over draws of latmin (host cycles of 12 ns), then the median
 # and the sum over the vectors
 lat=$(python3 - "$O" <<'PY'

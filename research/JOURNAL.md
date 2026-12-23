@@ -24356,3 +24356,23 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - CPU before / after;
   - it rebases onto A115 when that lands.
 - Helpers: board79, judge, ixrow, repro, ckpt, a114, complete, rulefast (8).
+
+### progress 10:26 (helper judge finished: A, the 4.3 controls on every judged route (all-1 must FAIL, a flipped C word must fail its call), LANDED; B, the sign-off as the verdict, held: it makes all 5 sampled routes NOT-CLEAN until a sizer targets the sign-off)
+- research/data/judge/ (README.md = its report).
+- **A LANDED:** research/tools/ctl/route_ctl.sh after the verdict in suite_one.sh and kw_task.sh; dyn_ctl.sh (0.5x STA
+  must fail, judge38 --flip) in dynsta_task.sh. Either control BAD -> CONTROL-FAILED. It is outside draw() / rule() /
+  bench_gate.sh and not in rule_code.sh's paths or the v32 / v33 fingerprints.
+  - Sample: 5 routes (x2, x4, p8, memory, DSP; npnr_a18) ctl ok / ok; Dynamatic rows 1 and 89 ok / ok.
+  - Cost: +90-230 s CPU per route on ours, 5-7 s on Dynamatic.
+  - My checks: test_suite_ctl.sh 9 PASS rc 0; test_flip.py 6 / 6 with its NEG failing 4 cases; bash -n on the 5
+    scripts. The dynsta request's DYNSTA_GLS_CHECK=1 is now redundant.
+- **B held:**
+  - Sign-off variant (a) as the verdict plus two SLOW-corner vertex sims. All 5 routes PASS -> NOT-CLEAN (gating rows
+    SLOW / FAST: lfsrfind 5 / 4, mul_example 3 / 10, gather 6 / 7, collatz 2 / 2, fold64 20 / 36). All 10 vertex sims
+    PASS.
+  - It needs the Q-S2 answer (variant), a sizer that targets the sign-off and a re-cut (it no longer applies at HEAD).
+    It lands at a flow version.
+  - PROGRAM 5 item 2's "sign-off's cost on our lines becomes the sizing target" is that sizer.
+- Requests filed from now on run the controls. complete's kwin drafts need about +15 min in their time limits. The
+  reaudit body (rj_task.sh) is static only and does not call them.
+- Helpers: board79, ixrow, repro, ckpt, a114, complete, rulefast (7).
