@@ -22897,3 +22897,23 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - BOARD-QUEUE: the FCLK0 ring thermometer, filed at 01:46 as item 77, is renumbered to item 78. Number 77 already
   belongs to the x8 routes' draft (research/data/unroll8/board/board_item77_DRAFT.md), which PROGRAM calls "item 77's
   checks". The seed-2-4 shipped-bits item (boardtool's c draft) will be 79.
+
+### progress 02:19 (held batch: sc / bp / sm_u8s1 FILED (item 77's checks); fofall / pm_ab / divack3_ab / ffm2_ab FLOW-FAIL at HEAD -> helper heldab re-cuts them)
+- Start-tests by research at f4539ec726. Each body ran in its own worktree, with build/frontend = cloud/fixtures and a
+  300 s cap:
+  - sc_u8s1, bp_u8s1, sm_u8s1 (task 1 each): toolchain and spec checks passed, and the rebuild reached place and route.
+    FILED now (7 tasks each; 32G; time 720 / 630 / 630 as drafted). These are BOARD-QUEUE item 77's pre-board checks
+    on the x8 routes.
+  - fofall_a1 (task 19) and pm_ab (task 1): status=FLOW-FAILED (not flow v30's code) within 2 s. The bodies check v30's
+    code, and the x8 landing changed suite_x4.sh's form list to `u4:x4 u8:x8 p8:p8`. divack3_ab and ffm2_ab carry the
+    same checks, and divack3's tls arm is obsolete since its tools landed.
+- Helper heldab launched to re-cut the four at the current head:
+  - code checks for the current flow, never weakened;
+  - forms (x8 now in the step) chosen per change and priced;
+  - judges on the kernel window (kwin=), with the bench figure as a labelled column;
+  - divack3_ab as two arms, base vs dv3;
+  - predictions kept, and restated before any result where the figure changes;
+  - a start-test of each.
+  It reports each one as it is ready.
+- Helper count is 9 until rcache, sta and kwin finish (each is on a last step). PROGRAM 5 item 4 says the held items land
+  "now", so this head does not wait for them.
