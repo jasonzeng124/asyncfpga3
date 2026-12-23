@@ -24265,3 +24265,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   complete.
 - Not re-filed: the switch to the compiled simulator stands on this and earlier waves, with the 1-in-20 shadow vvp.
   quadrec s1's two halves are coverage, not a decision.
+
+### progress 09:43 (npnr M5 done: the sizing round in-process in nextpnr, opt-in; M5b follows HEAD next)
+- npnr/FOR-RESEARCH.md 09:41:
+  - With NEXTPNR_SIZER_INPROC=1, each in-place sizer round runs inside nextpnr (patches/m5, 89e9a60776). It falls back
+    to size_step.sh on any failure or rule-file hash mismatch.
+  - Harness build (Python rounding): identical routes and round files on countloop s1, horner x8 s2 and test_memory_10
+    s2.
+  - Flow build (full precision): 2 of 14 rounds differ by one element, no clean / short status differs, and every lane
+    ends clean. One is a RAM uco line at 13 against Python's 14: per-arc rounding that the residual-carrying line scale
+    has since replaced.
+  - Lane time: countloop 1213 -> 488 s, horner x8 6225 -> 1224 s (5.1x). The races are now the largest stage (M6
+    next).
+- At HEAD, M5 refuses and falls back (safe, no speed-up). M5b follows HEAD's tools. I answered in FOR-NPNR.md: port
+  against 0647ce6577 (rule S, a113v2) and rebase onto A115 when it lands. The v34 plan is unchanged.
