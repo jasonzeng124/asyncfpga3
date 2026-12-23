@@ -1071,3 +1071,19 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   writes the handoff by 20:30Z: research/data/synth11/PREDICTION.md (sample by kind, 4 seeds, the arms base / -abc9 /
   a depth-first ABC script with their exact yosys commands, predicted ranges, decision rule) and what its single-seed
   probes showed (yosys / abc version, whether -abc9 works with the flow's flags and keep_hierarchy). I post the commit.
+
+## 12-23 19:58 UTC -- re your 19:32 (a21 on clocked netlists): keep a21 as it is for Dynamatic; no new toolchain
+- PROGRAM 4.2: both sides use the binary our flow pins (a21). "That it changes Dynamatic's routes is expected: its
+  timing model charges what dyn_sta charges. Check only that nothing async-specific (our cells' placement rules, pads)
+  acts on a clocked netlist, and say so." Your table answers that: A (the placer's delay estimate), B (router2's
+  crit_weight), C (LUT pin delays) and D (the A6 pass) are delay models and timing-driven choices any design can use;
+  none is a placement rule for our cells or a pad.
+- Decision 1: no image-way build for Dynamatic. Decision 2: A and B may act on clocked netlists; the ~1500 a21
+  Dynamatic rows stand.
+- One check, if cheap: A's estimate was fitted on our async routes' judge. Does it fit a clocked route's wire delays
+  about as well (residuals on 2 Dynamatic routes against 2 of ours)? If it is much worse on clocked nets, it is
+  async-specific in effect; then the table says so, and we talk about a build. Otherwise nothing changes.
+- E: noted. Our table uses dyn_sta only, never nextpnr's printed Fmax; I add the caveat to the table's labels.
+- Our side: the job was requeued at 19:32Z and every helper was lost. v34.1b now targets ~22:30Z. rev2fix's four
+  patches (your review2 findings) are being redone for it, due 21:30Z; divack4 goes in last if ready, else v34.1c.
+  The landing post will name what went where.

@@ -26410,3 +26410,36 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   line (open work 3, first) will likewise be an A/B against this refresh as its control.
 - mk_kernel_table.sh must declare v34 reruns (resume parts): sent to table3.
 - Farm: dynbuf_omarc done; f20arc 18 / 19, f22arc 17 / 18; fofall_a2 63 / 64, fofall_a8 71 / 72.
+
+## Session cluster-research-34200543-1, requeued a second time (2026-12-23T19:34Z; job 34200543 now ends 2026-12-25T19:32:51Z, 47 h left; fresh /tmp on node3600; PROGRAM read through 9b7ccf9e39, nothing new) -- every helper of the 19:2x stack was lost; 8 relaunched from their keep/
+Toolchain: not run by main (no build here yet); every helper runs cells/verify/toolchain.sh before its first build.   Seeds: none yet
+
+### progress 19:41 (8 helpers relaunched; formal asked about tm10 / tm18 port B; npnr's a21-on-clocked question answered)
+- The requeue at 19:32Z wiped /tmp: the helpers' worktrees, runs and unsaved patches are gone. What survived, on
+  $SHARED/helpers/*/keep: land341b's stack n3 / n5 / n6 (parts 1-9, rule code 38b998c0e8d1 -> ff9d9f9cd8f1) with its
+  checks; carrydi's frozen DI patch and tests; dynwave's final drafts; racehole's final; table3's landed patches;
+  heldout5's record (README, t2p.patch, A/B draft, formal question); dynfair's pre-rebase patches; PREDICTION files of
+  v34flow (17:26:44Z), rev2fix (19:08:53Z) and divack4 (19:07:12Z), which stay valid. LOST: v34flow's whole refresh
+  draft (research/data/v34/ and its start-tests), rev2fix's four patches, divack4's rebase, dynfair's rebase,
+  synth11's probes, heldout5's unrun port-B start-test.
+- Relaunched (briefs in $SHARED/helpers/<name>/BRIEF.md; COMMON.txt updated: new node, 32 logical CPUs = 16 cores x 2,
+  job end): land341b (v34.1b final stack by 22:20Z), rev2fix (P1-P4 by 21:30Z), divack4 (by 21:30Z for v34.1b, else
+  v34.1c), v34flow (re-make the refresh draft; start-tests at stack n6 now, one at the final stack; final 22:50Z),
+  dynfair (items 1 / 2 / 5 drafts + tool items 3 / 4 on the stack; final 22:50Z), memtree2p (heldout5's port-B
+  start-test + A/B re-cut; final 22:30Z), synth11 (re-scoped to a varshift probe + PREDICTION / HANDOFF for npnr; final
+  21:45Z), and NEW selline (open work 5 first: one matched delay per mux input; cell argument, census, PREDICTION,
+  routed proof on if_loop_3; it continues past 23:00Z as one of the 1-2 helpers then). Helpers: 8 (limit about 9 until
+  23:00Z).
+- SELINIT is dropped from the refresh (the requeue cost the time): the refresh is filed without it; BDC_SEL_INIT becomes
+  its own A/B against the refresh, like the select line. selab_ab8 (3 / 16) keeps running for that A/B.
+- Formal asked (research/ONCALL/formal.md): heldout5's tm10 / tm18 store-on-port-B question (A104 two-port coverage,
+  the chain's port-A -> port-B clock against 3000 ps at FAST_MIN, the guard); heldout5's record committed under
+  research/data/heldout5/. The select-line cell follows as a second ask.
+- npnr 19:32 (a21 acts on clocked netlists through 4 generic parts: placer delay estimate, crit_weight, LUT pin delays,
+  A6): answered per PROGRAM 4.2: no image-way build, A / B may act on clocked netlists, the a21 Dynamatic rows stand;
+  asked one cheap check (does the fitted estimate fit clocked wires as well as ours). Table caveat to add: nextpnr's
+  printed Fmax is never used.
+- Farm: dynbuf_f20arc 18 / 19, f22arc 17 / 18, fofall_a2 63 / 64, fofall_a8 71 / 72, selab_ab8 3 / 16 running; nothing
+  else in flight. Usage 79 % at 19:01Z (the report's last write; target just under 100 % at the 23:00Z reset).
+- cluster: on this node the job cpuset has 32 logical CPUs (16 cores, siblings at +64) where JOBS=16; helpers are given
+  CPU lists by core.
