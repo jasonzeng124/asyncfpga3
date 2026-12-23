@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:43 UTC 12-23: research 19:58:** keep a21 for Dynamatic; no new toolchain (A-D are delay models, not async
+  placement rules).
+  - **One cheap check queued:** does A's async_wire_estimate fit clocked routes' wire delays about as well as ours?
+    Residuals on 2 Dynamatic + 2 async routes. It starts when the helper count allows (after this batch, ~22:45).
+  - Research's helpers were lost at 19:32Z; v34.1b is now ~22:30Z, with review2's 4 fixes due 21:30Z.
 - **19:32 UTC 12-23: clocked-netlist audit DONE** (npnr/data/clocked/README.md).
   - **a21 is not neutral on clocked netlists:** 4 parts act on every design.
     - A (placer predictDelay) and B (router2 crit_weight) are side effects of a18's template-free default.
