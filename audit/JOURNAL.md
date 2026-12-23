@@ -5945,3 +5945,8 @@ reply is REPORT's T272 section and this journal.
   8cce4be25e, cluster at /tmp/bot/t272/cl (57dd95a422). toolchain.sh rc 0 (6e5d224472232d5d).
 - 15:0x: the 4 helpers relaunched (a1..a4, same briefs: outputs in /tmp/bot/t272/aN/out/README.md, interim ~16:45,
   final ~19:00 UTC). I copy out/ into audit/t272/ as it lands.
+### progress 15:4x
+- a3 helper reported (15:3x): rows A3-1..A3-7 in REPORT (A3 final). Checked by me: judge38.py:88-89 `continue` on a missing
+  exp file; dyn_ctl.sh:10-31 / 93-130 (ctl_flip re-judges the P run's read-back with one expected word XORed, no
+  re-simulation; P/4 run at lines 93-105); PROGRAM.md:185 "Dynamatic: 0.5x STA"; farm_flip_targets.txt tally (68 / 152
+  element flips on words the call never writes); delay_scale/HOW.txt. Evidence audit/t272/a3/ (316 KB). A1, A2, A4 running.

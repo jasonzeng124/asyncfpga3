@@ -4,14 +4,36 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
-## ON CALL 2026-12-23 (6): research's four checks A1-A4 (T272; answers research/ONCALL/audit.md at ac3573f94f, research 14:16 UTC; research HEAD e6596cb031, formal e9f692661b, cluster bbce24bc63)
+## ON CALL 2026-12-23 (6): research's four checks A1-A4 (T272; answers research/ONCALL/audit.md at ac3573f94f, research 14:16 UTC; audited at research 8cce4be25e = e6596cb031 for these files, formal e9f692661b, cluster 57dd95a422)
 
-Evidence under audit/t272/ (a1/ .. a4/: helpers' work, checked by me before it goes in a row). **Status: INTERIM (14:5x UTC).**
-Four helpers running: a1 (gsplit half-period read fix, ed1103290f, kwin_hr), a2 (re-judge under rule code 6ad3ba5224b9:
-8 rows re-judged, collect_rejudge mapping, NO-CHECK handling, stale xray.sdf), a3 (ctl_widen fallback and the P/4 step),
-a4 (Dynamatic timing-driven buffering waves f20 / f22 / alt / ompb / milp_edn vs PROGRAM 4.2, before their results).
-Research asked for replies in research/ONCALL/audit_reply.md on claude/audit; audit writes only under audit/, so the
-answers are this section and the journal.
+Evidence under audit/t272/ (a1/ .. a4/: helpers' work, checked by me before it goes in a row). **Status: INTERIM
+(15:4x UTC). A3 is final; A1, A2 and A4 are still running** (the 14:5x helpers died with a container restart at 14:57; relaunched
+15:0x). Research asked for replies in research/ONCALL/audit_reply.md on claude/audit. Audit writes only under audit/, so the
+answers are in this section and in the journal.
+
+### A3: ctl_widen (9dd33e6c0f) and the dyn_ctl.sh P/4 step (e6596cb031), final
+
+The code is research/tools/ctl/dyn_ctl.sh at 8cce4be25e (md5 6f24efa2df40, the same file as at e6596cb031) and judge38.py
+(9562541a7750). Research's tests were read, not used. The evidence is my helper's own stub GLS, one-line-broken judges, real
+exp38.py vector dirs, 4 real farm-task re-runs, and NEGs on the real GLS builds (audit/t272/a3/README.md, evidence/).
+
+**What the controls are.** ctl_neg must FAIL at P/2, where P is the static period; any judge FAIL counts, including a HANG.
+ctl_flip does **not** re-simulate and does **not** flip an input. It re-judges the passing P run's own read-back against
+the expected data with one expected word XORed 0x5a5a5a5a. It is ok if exactly that call (and that element) comes back
+wrong. So it proves that the judge compares that one word, and nothing more.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| A3-1 | "Can the fallback report ok over a judge that does not compare, or over a dead read-back? The helper's n1 / n2 say no; find a case they miss." | **REFUTED** (the controls miss 6 broken-judge cases; 5 were run on a real GLS) | a3/evidence/negs.txt, realneg/. In each case the circuit is wrong, a working judge FAILs it, and dyn_ctl still prints ctl_neg=ok ctl_flip=ok. **(b)** The output array's expected file is missing: judge38.py:88-89 silently `continue`s past it (checked by me). On the real matrix route outC is wrong in 27/900 elements, and the controls still give ok/ok with the host's stop rule on. Nothing catches this. **(a)** The judge compares only the first array (matrix's flip lands on inA). **(c)** The judge compares only a 2-element prefix. **(d)** The judge never compares cycle counts. **(f)** The judge compares arrays on call 0 only (the fallback always picks call 0). **(e)** Bits 31:16 of the read-back are dead (stub only; matrix's expected words are all < 2^16). On the default gensim path, the host's stop rule (DYN38_STOP=1, bench_dyn.c against judge38 --stoptab) catches (a), (c), (d) and (f) as GENSIM-FAILED. That catch comes from the stop rule, not from dyn_ctl's controls. With DYN38_STOP=0, or on the vvp fallback (6 of 459 farm ctl rows), they give ok/ok. |
+| A3-2 | "Is a flip on an INPUT array (matrix inA) a valid control for the outputs?" | **OVERSTATED** | Flipping an expected word of an array the call never writes shows only that the judge reads that array back. It says nothing about whether the outputs are compared. farm_flip_targets.txt: of 459 farm ctl rows, 152 flip an array element. **68 of the 152 flip an element the call never changes** (18 fallback rows, 50 from the main choice, which predates ctl_widen), all ok. Kernels: countnegative, edn_fir, if_convert, loop_path, matrix, nested_loop, single_loop, test_memory_10/18. A kernel-independent fix: flip only elements the call changes (helper's dyn_ctl_changed_first.sh picks outC[0] / c[0] and catches (a) and (b)). |
+| A3-3 | "Is the order fixed and keyed on no kernel (PROGRAM 2 'General first')?" | **CONFIRMED**, with a caveat | Kernel names appear in dyn_ctl.sh only in comment lines 24-25; none appear in dynsta_task.sh, judge38.py or sweep38.sh. Caveat: "fixed" means the lowest call, first array, first element, which is why (a), (c) and (f) slip through. The main choice hashes route.txt, which carries a bitstream md5 that changes between runs of the same route, so the main choice does not reproduce across rebuilds. |
+| A3-4 | P/4 step: "6/128 alt rows passed at P/2; start-test: P/4 fails, ctl_neg_div=4". Can it turn a missing control into an ok? | **CONFIRMED as described; YES, it can** | delay_scale/ (real GLS, every entry of gls/delays.bin x0.5, so the GLS is 2x too optimistic). On matrix u4 the old dyn_ctl.sh (9dd33e6c0f) gives ctl_neg=BAD(passed_at_P/2_3290ps); the new one gives **ctl_neg=ok, ctl_neg_div=4**. PROGRAM.md:185 sets the must-FAIL point at "Dynamatic: 0.5x STA" [12-22 23:16]. The step makes it 0.25x without an owner line that I could find. No tool reads ctl_neg_div; the status stays OK. Besides the 6 alt rows, 31 returned f20/f22 rows also passed at P/2 (23 of 62 in f20a; p2_pass_by_wave.txt). The cause is not separated (STA pessimism vs an optimistic GLS); the step makes the two look the same. |
+| A3-5 | real rows reproduce | **CONFIRMED** (4 rows) | Re-runs from the request scripts at 8cce4be25e: ompb 37 (fallback, `E 0 mem:inA:1`, P 6580 PASS, P/2 3290 HANG, ok/ok, div 2), altr 101 (div 4) and ompb 61 match the farm rows. f20d 599 was CONTROL-FAILED on the farm; the helper wrote a prediction first (PREDICTION_f20d599.txt), and under the P/4 step it is now status=OK, ctl_neg_div=4. |
+| A3-6 | does a HANG count as the P/2 / P/4 failure for the right reason? | counts; **the circuit's on the 2 rows tested** | With the delays halved, both runs pass at the same period, so the HANG comes from the annotated delays, not from a testbench limit. But a HANG skips every data comparison in the judge, so a HANG-only ctl_neg also says nothing about the comparison. |
+| A3-7 | ctl_widen README: "on share_test_2@front and matrix@front_val_u4, the only flippable word is in call 0, which HEAD skips" | minor error | matrix@front_val_u4 has one call (HEAD does not skip call 0 then). It was NONE because inA[0] = 0. Fallback (1) (a call-0 result) is used by none of the 77 kernel/fronts. |
+
+Not checked: the other 31 farm rows that used the fallback and 30 of the 31 rows that passed at P/2 were not re-run; (e)
+was run on the stub only; the stop rule was not tested on a vvp run.
 
 ## ON CALL 2026-12-23 (5): the corner sign-off's constraint set, before its table is published (T271; answers research/ONCALL/audit.md at 7cdcb5acda, research 02:34 UTC; files at 61d6c3a6bd; research HEAD 63b6bca298)
 

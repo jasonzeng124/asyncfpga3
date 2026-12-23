@@ -1,0 +1,21 @@
+Real-GLS NEGs (audit T272 A3), on the build kept from the auditor's own re-run of dynbuf_ompb task 37 (matrix x4 front_val_u4 s1,
+/tmp/bot/t272/a3/real/ompb37, KEEP_BUILD=1, worktree /tmp/bot/t272/a3/wt at 8cce4be25e; same route as the farm: fasm ee15a2da964d).
+Trees t_real / t_firstarray: the worktree's research/tools/{dyn38,ctl} copied, the rest symlinked; t_firstarray's judge38.py =
+mutate.py 'firstarray' (only the first array that has an expected file is compared). Real sweep38.sh / gensim GLS.
+Builds: b_orig = the kept build; b_inA5 = mem/ copied, inA[5] 5 -> 6 in BOTH in_0_inA_0.hex (what dyn38_mem.fill loads) and
+exp_0_inA.hex, outC's expectation unchanged -> the routed circuit computes an outC that differs from exp_0_outC.hex in 27 of 900
+elements (3 of inB's row 5 are 0: an input change is masked there); b_inA5_noexp = b_inA5 without mem/exp_0_outC.hex.
+Command: T/research/tools/ctl/dyn_ctl.sh B OUT 6580  (and DYN38_STOP=0 for o_firstarray_inA5_stop0).
+Added 15:2x UTC: t_nocycles / t_prefix2 (mutate.py 'nocycles' / 'prefix2'); b_cyc = est.txt's call cycles +1 (the circuit's cycle
+count now differs from the expectation; judge38 and the host's stop table both read est.txt); b_inA35 = inA[35] (row 1) +1 in
+in_ and exp, so outC row 1 (elements 30..59) differs from its expectation, beyond the prefix judge's 2 elements.
+Stop-rule finding: with DYN38_STOP=1 (sweep38.sh's default on the generator path) the host's own check (bench_dyn.c +STOPEXP, table
+from judge38.py --stoptab, separate code) stops the run at the wrong call and the broken judge's PASS becomes GENSIM-FAILED
+("stop rule erred") -> ctl_flip=BAD(tool:...). With DYN38_STOP=0 (or on the vvp fallback, which is never stopped) both controls say ok.
+A missing exp file (b_inA5_noexp) is skipped by both the judge and the stop rule: ok/ok with DYN38_STOP=1.
+Added ~15:30 UTC, (f) on a real GLS: the auditor's re-run of dynbuf_ompb task 61 (test_memory_12 x2 front_val s1, real/ompb61, same
+route as the farm: fasm f685a31198a5, sta_meas 4929.7; ctl ok/ok, flip E 0 mem:a:1 fallback). t_call0arrays = mutate.py
+'call0arrays' (arrays compared on call 0 only). b_tm12_c2: call 2's loaded a[2] 1 -> 2: the kernel overwrites a (exp 0,1,2,3 on
+every call), so the real judge still PASSES (an input change that never reaches the output). b_tm12_e2: call 2's expected a[2]
+2 -> 7 (the circuit's call-2 output now differs from its expectation): real judge FAIL at P (call 2); call-0-only judge: stop rule
+-> GENSIM-FAILED (ctl_flip BAD(tool)); with DYN38_STOP=0: ctl_neg=ok ctl_flip=ok.
