@@ -131,21 +131,27 @@ def kwin_beside(netlist):
     return dict(req=req, done=done, ack=ack, skel=sh)
 
 
-# ---- DSP48E1 (prims.v DSP48E1_DSP48E1): only the configuration a checked route uses is ported -- the combinational
-# multiply P = Z + A*B (every register 0, X = Y = M, ALUMODE 0, no pre-adder), Z in {0, PCIN, PCIN>>>17},
-# A from A or ACIN, B from B or BCIN (BCASC, stage 6).  Anything else dsp_model.py accepts is refused here until a
-# route that uses it has been checked.
+# ---- DSP48E1 (prims.v DSP48E1_DSP48E1): only the configuration a checked route uses is ported (registered cells: below,
+# stage 5 and stage 7's MREG = 1) -- the combinational
+# multiply P = Z + A*B (every register 0, X = Y = M, ALUMODE 0), Z in {0, PCIN, PCIN>>>17},
+# A from A or ACIN, B from B or BCIN (BCASC, stage 6), and the pre-adder (DPORT = 1, stage 7: prims.v's g_dport,
+# USE_DPORT = TRUE with INMODE = 00100: the multiplier's A operand is AD = D[24:0] + A[24:0], 25 bits, wrapping;
+# combinational cells only, as prims.v / dsp_model.py have it).  Anything else dsp_model.py accepts is refused here
+# until a route that uses it has been checked.
 DSP_IN = [('A', 30), ('ACIN', 30), ('B', 18), ('C', 48), ('PCIN', 48), ('OPMODE', 7), ('ALUMODE', 4), ('CARRYINSEL', 3),
           ('CARRYIN', 1), ('CLK', 1), ('D', 25), ('BCIN', 18)]
 DSP_OUT = [('P', 48), ('PCOUT', 48), ('ACOUT', 30), ('BCOUT', 18)]
 DSP_SINGLE = {'CARRYIN', 'CLK', 'CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEC', 'CEM', 'CEP', 'RSTA', 'RSTB', 'RSTC', 'RSTM', 'RSTP'}
 DSP_STRUCT_OK = {'ZMUX': {0, 1, 5}, 'ACASC': {0, 1}, 'XMUX': {1}, 'YMUX': {1}, 'ALUMODE': {0}, 'AGATE': {0}, 'CIN': {0},
-                 'MUNK': {0}, 'AREG': {0, 1}, 'ACASCREG': {0, 1}, 'BREG': {0, 1}, 'BCASCREG': {0, 1}, 'CREG': {0}, 'MREG': {0},
-                 'PREG': {0, 1}, 'ASEL1': {0}, 'BSEL1': {0}, 'CLKINV': {0}, 'DPORT': {0}, 'BCASC': {0, 1}}
+                 'MUNK': {0}, 'AREG': {0, 1}, 'ACASCREG': {0, 1}, 'BREG': {0, 1}, 'BCASCREG': {0, 1}, 'CREG': {0}, 'MREG': {0, 1},
+                 'PREG': {0, 1}, 'ASEL1': {0}, 'BSEL1': {0}, 'CLKINV': {0}, 'DPORT': {0, 1}, 'BCASC': {0, 1}}
 # Stage 5: prims.v's g_reg branch, only the configurations Dynamatic's mul_4_stage maps to (a checked route uses each):
 # AREG = ACASCREG = BREG = BCASCREG = 1, CREG = MREG = 0, A direct, and (ZMUX, PREG) = (0, 0), (5, 0), (1, 1) or (5, 1)
 # (the last is the two-cell multiplier of gather / memsum).
 DSP_REG_OK = {(0, 0), (5, 0), (1, 1), (5, 1)}
+# Stage 7: MREG = 1 (the multiplier register), only as Dynamatic's edn_fir maps it (gendyn_v, its 2 cells): AREG = ACASCREG
+# = BREG = BCASCREG = 1, A direct, (ZMUX, PREG) = (0, 1); mv = the var mr, which the edge loads from rm (CEM, RSTM).
+DSP_REG_OK_M = {(0, 1)}
 DSP_CTRL = ['CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEC', 'CEM', 'CEP', 'RSTA', 'RSTB', 'RSTC', 'RSTM', 'RSTP']
 DSP_DEF = {'ZMUX': 0, 'ACASC': 0, 'XMUX': 1, 'YMUX': 1}
 DSP_DLY = ['T%s_%s' % (g, o) for g, _ in DSP_IN for o, _ in DSP_OUT]     # group-major, prims.v's specify names
@@ -170,19 +176,29 @@ def dsp_cells(cells):
                 raise SystemExit('DSP48E1 %s: %s=%d is a configuration no checked route uses: refused' % (name, k, st[k]))
         regs = (st['AREG'], st['ACASCREG'], st['BREG'], st['BCASCREG'], st['PREG'])
         reg = any(regs)
+        # stage 7: MREG = 1 is prims.v's g_reg too; only on edn_fir's configuration (DSP_REG_OK_M)
+        if st['MREG'] and (regs[:4] != (1, 1, 1, 1) or st['ACASC'] or (st['ZMUX'], st['PREG']) not in DSP_REG_OK_M):
+            raise SystemExit('DSP48E1 %s: MREG=1 with %s ZMUX=%d ACASC=%d is a configuration no checked route uses: refused'
+                             % (name, dict(zip(('AREG', 'ACASCREG', 'BREG', 'BCASCREG', 'PREG'), regs)), st['ZMUX'], st['ACASC']))
         # stage 5b: B unregistered (BREG = BCASCREG = 0: share_test_2's cells) with the same A and P configurations
-        if reg and (regs[:4] not in ((1, 1, 1, 1), (1, 1, 0, 0)) or st['ACASC'] or (st['ZMUX'], st['PREG']) not in DSP_REG_OK):
+        if reg and (regs[:4] not in ((1, 1, 1, 1), (1, 1, 0, 0)) or st['ACASC'] or
+                    (st['ZMUX'], st['PREG']) not in (DSP_REG_OK_M if st['MREG'] else DSP_REG_OK)):
             raise SystemExit('DSP48E1 %s: registered configuration %s ZMUX=%d ACASC=%d is one no checked route uses: refused'
                              % (name, dict(zip(('AREG', 'ACASCREG', 'BREG', 'BCASCREG', 'PREG'), regs)), st['ZMUX'], st['ACASC']))
         # BCASC = 1 (B_INPUT = CASCADE): b_used = BCIN.  Stage 5b: registered cells; stage 6: combinational ones too
         # (vvp's graph of g_bcasc is g_bdirect's with the bcin concat in the b_in concat's place, stage6/bc_t1.v)
         if not reg and set(pt) & ctrl:
             raise SystemExit('DSP48E1 %s: a combinational cell with register controls connected %s' % (name, sorted(set(pt) & ctrl)))
+        # stage 7: the pre-adder (DPORT = 1) is prims.v's g_dport, which feeds only g_comb's multiplier (g_reg reads
+        # amux, never D): a registered cell with DPORT = 1 is not a configuration any route or check has (dsp_model.py
+        # refuses it too)
+        if reg and st['DPORT']:
+            raise SystemExit('DSP48E1 %s: DPORT=1 on a registered cell is a configuration no checked route uses: refused' % name)
         dl = [netparse.pval(pd.get(k, '1000')) for k in DSP_DLY]
         cp = [pt.get(p) for p in DSP_CTRL] if reg else []
         out.append((name, st['ZMUX'], st['ACASC'], [pt.get(p) for p in pins_in] + cp, [pt.get(p) for p in pins_out], dl,
-                    (st['PREG'] | (2 if regs[2] == 0 else 0) | (4 if st['BCASC'] else 0)) if reg else -1,   # bit 0 PREG, 1 BREG = 0, 2 BCASC
-                    st['BCASC']))
+                    (st['PREG'] | (2 if regs[2] == 0 else 0) | (4 if st['BCASC'] else 0) | (8 if st['MREG'] else 0)) if reg else -1,   # bit 0 PREG, 1 BREG = 0, 2 BCASC, 3 MREG (stage 7)
+                    st['BCASC'] | st['DPORT'] << 1))     # bit 0 BCASC, bit 1 DPORT (stage 7; combinational cells only)
     return out
 
 

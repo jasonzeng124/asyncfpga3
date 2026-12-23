@@ -498,6 +498,21 @@ artefacts do not show; none fired on stage 6's 37 netlists.
 - The x merge on the routes of routes_x.tsv other than the ones above.
 - An undriven net whose z never reaches a value pin would be harmless, but is refused.
 
+## Stage 7 (2026-12-22/23, helper gendport): DSP48E1 DPORT = 1 and MREG = 1; the census fixed
+Details and evidence: stage7_dport/README.md.
+- **DPORT = 1** (prims.v g_dport: AD = D + A, 25 bits, into the multiply) is accepted on combinational cells:
+  share_test_2 x2 s1-s4, which gensuite_x2r refused. MREG = 1 (prims.v g_reg's M register) is accepted in edn_fir's
+  configuration only (A / B registered, ZMUX 0, PREG 1): Dynamatic's 8 edn_fir validation routes, which gendyn_v
+  refused.
+- **Harness:** 253 SAME + 7 REFUSED (by design), 0 DIFF. The negative controls are DIFF: a wrong pre-adder sign, D
+  ignored, D one event late, MREG ignored, CEM ignored.
+- **Routes against a fresh vvp:** share_test_2 s2 x2 is SAME (5/5 whole-run logs byte-identical). share_test_2 s3 x2
+  is gs_task SAME (runs, edge, traces). edn_fir s4 x2 is SAME (logs, memory dumps and the trace window). s1 and s4
+  were not run.
+- **Census:** stage 6's census had judged a kernel the flow does not build (no BDC_AUTO=1) and never looked at the
+  validation routes. Its fix (stage7_dport/scripts) is flow-exact on every route. It finds no other unmodelled
+  configuration.
+
 ## gensuite_c task 13 (fold64 s1 x4) DIFFERS at d6_m0: a cut-short reference row, not the generator (helper gen_x7, 2026-12-22)
 
 The farm (results/gensuite_c/13, generator 116c4da501, gen_md5 184db0e5) said d6_m0 "FAIL 8/10 cycles 11171"

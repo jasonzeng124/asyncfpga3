@@ -458,6 +458,11 @@ static void rm_init(void) {
 // mult -> [m[42] part, sum]; p -> [PCOUT parts 0..47, P parts 0..47]; m[42] -> sext bits 47..43; pcin -> [pcin[47:17]
 // part, pcin[47] part]; pcin[47] -> z bits 47..31.  ZMUX 0/1/5, ACASC 0/1, BCASC 0/1 (stage 6: b_used = the bcin
 // concat, the same graph) only (ext.dsp_cells refuses the rest).
+// Stage 7, DPORT = 1 (prims.v g_dport, USE_DPORT = TRUE with INMODE = 00100; stage7_dport/dp_t1.v's graph): the .part
+// a_used[24:0] (a_pre, deferred as before) and the d_in concat (at once) are the two ports of an .arith/sum 25
+// (vvp_arith_sum: any x / z bit in either operand gives all x; else the 25-bit wrapping sum), which propagates at once
+// to the multiplier's extend/s, so ma = d_in + a_pre takes the place of ma = a_used[24:0]:
+// d_in -> [sum]; a_pre -> [sum]; sum -> [extend/s -> mult].  D stays a specify source like every input group.
 #define DSP_NIN 233
 #define DSP_NOUT 144
 enum { DG_A, DG_ACIN, DG_B, DG_C, DG_PCIN, DG_OPMODE, DG_ALUMODE, DG_CARRYINSEL, DG_CARRYIN, DG_CLK, DG_D, DG_BCIN };
@@ -467,8 +472,10 @@ enum { DP_MA = 144, DP_M42 = 145, DP_PCLO = 146, DP_PCHI = 147 };
 #define DSP_PREGF 0x40     // dsp_cfg: PREG = 1
 #define DSP_B0F 0x80       // dsp_cfg: BREG = BCASCREG = 0 (stage 5b): b2 = b_used, no B register
 #define DSP_BCASCF 0x100   // dsp_cfg: BCASC = 1: b_used = BCIN (stage 5b: registered cells; stage 6: combinational ones)
+#define DSP_DPORTF 0x200   // dsp_cfg: DPORT = 1 (stage 7, combinational cells only): mult's A operand = d_in + a_used[24:0]
+#define DSP_MREGF 0x400    // dsp_cfg: MREG = 1 (stage 7, registered cells only): mv = the var mr, loaded from rm at the edge
 enum { RN_BASE = 160, RN_RMA = 160, RN_M42, RN_XOR1, RN_XOR2, RN_ANDXZ, RN_OR1, RN_OR2, RN_CYP, RN_PCHI, RN_PCLO,
-       RN_TANY, RN_TPOS, RN_NA2, RN_NB2, RN_NP, RN_NQ };
+       RN_TANY, RN_TPOS, RN_NA2, RN_NB2, RN_NP, RN_NQ, RN_NM };
 typedef struct { uint64_t v, x; } w64;   // per bit: v = code & 1, x = code >> 1 (V0 (0,0) V1 (1,0) VX (0,1) VZ (1,1))
 static inline v4 w64b(w64 w, int i) { return (v4)(((w.v >> i) & 1) | ((w.x >> i) & 1) << 1); }
 static inline void w64s(w64 *w, int i, v4 c) { uint64_t m = 1ULL << i; w->v = (w->v & ~m) | ((uint64_t)(c & 1) << i); w->x = (w->x & ~m) | ((uint64_t)(c >> 1) << i); }
@@ -484,6 +491,7 @@ typedef struct {
     w64 z;                         // the sum's port 0
     w64 pclo; uint8_t pclo_p, pchi, pchi_p;   // ZMUX=5: .part pcin[47:17], .part pcin[47]
     uint8_t ov[DSP_NOUT], op[DSP_NOUT], cur[DSP_NOUT];   // output bit parts (value, pending), modpath cur
+    w64 dd, apre;                  // stage 7 (DPORT): the sum's ports, the d_in concat and the a_pre part's last output
 } dsp_s;
 static dsp_s *DSPS;
 static uint8_t dsp_pg[DSP_NIN], dsp_pb[DSP_NIN];   // pin -> group, bit
@@ -532,6 +540,12 @@ static void dsp_mult(uint32_t k) {     // extend/s 43 both operands, vvp_arith_m
     d->m = m;
     dsp_sum(k);
 }
+static void dsp_preadd(uint32_t k) {   // stage 7: .arith/sum 25 (d_in, a_pre) -> extend/s -> mult, at once
+    dsp_s *d = &DSPS[k];
+    if ((d->dd.x | d->apre.x) & M64(25)) { d->mula.v = 0; d->mula.x = M64(25); }
+    else { d->mula.v = (d->dd.v + d->apre.v) & M64(25); d->mula.x = 0; }
+    dsp_mult(k);
+}
 static void dsp_aused(uint32_t k) {    // a_used -> [ACOUT parts, ma part]
     dsp_s *d = &DSPS[k];
     w64 au = (dsp_cfg[k] >> 4 & 1) ? d->acin : d->ain;
@@ -567,7 +581,10 @@ static void dsp_in(uint32_t k, uint32_t i, v4 v) {   // an input pin's var chang
             if (hi != d->pchi) { d->pchi = hi; if (!d->pchi_p) { d->pchi_p = 1; push_act(K_DSPP, k * 256 + DP_PCHI, 0); } }
         }
         break;
-    default: break;     // C, OPMODE, ALUMODE, CARRYINSEL, CARRYIN, CLK, D: path sources only in this configuration
+    case DG_D:          // stage 7: with DPORT the d_in concat -> the pre-adder sum (at once); else a path source only
+        if (dsp_cfg[k] & DSP_DPORTF) { w64s(&d->dd, bit, v); dsp_preadd(k); }
+        break;
+    default: break;     // C, OPMODE, ALUMODE, CARRYINSEL, CARRYIN, CLK: path sources only in this configuration
     }
 }
 static void rg_run(uint32_t k, uint32_t id);
@@ -576,7 +593,10 @@ static void dsp_part_run(uint32_t k, uint32_t id) {
     dsp_s *d = &DSPS[k]; n_dsp_ev++; n_dsp_kind[id < DSP_NOUT ? 0 : id - DP_MA + 1]++;
     if (id < DSP_NOUT) { d->op[id] = 0; dsp_modpath(k, id, d->ov[id]); return; }
     switch (id) {
-    case DP_MA: d->ma_p = 0; d->mula = d->ma; dsp_mult(k); break;
+    case DP_MA: d->ma_p = 0;
+        if (dsp_cfg[k] & DSP_DPORTF) { d->apre = d->ma; dsp_preadd(k); }   // stage 7: a_pre -> the pre-adder sum
+        else { d->mula = d->ma; dsp_mult(k); }
+        break;
     case DP_M42: d->m42_p = 0; for (int j = 4; j >= 0; j--) { d->sx[j] = d->m42; dsp_sum(k); } break;
     case DP_PCLO: d->pclo_p = 0; d->z.v = (d->z.v & ~M64(31)) | d->pclo.v; d->z.x = (d->z.x & ~M64(31)) | d->pclo.x; dsp_sum(k); break;
     case DP_PCHI: d->pchi_p = 0; for (int b = 47; b >= 31; b--) { w64s(&d->z, b, d->pchi); dsp_sum(k); } break;
@@ -591,6 +611,7 @@ static void dsp_init(void) {   // every input x (the ICBUF vars' `o = 1'bx`); th
         dsp_s *d = &DSPS[k];
         w64 X = {0, ~0ULL};
         d->ain = d->acin = d->b = d->pcin = d->ma = d->mula = d->mulb = d->m = d->pclo = X;
+        d->dd = d->apre = X;
         d->m42 = d->pchi = VX; memset(d->sx, VX, 5);
         if ((dsp_cfg[k] & 15) == 0) { d->z.v = 0; d->z.x = 0; } else d->z = X;
         memset(d->ov, VX, DSP_NOUT); memset(d->cur, VX, DSP_NOUT);
@@ -601,6 +622,9 @@ static void dsp_init(void) {   // every input x (the ICBUF vars' `o = 1'bx`); th
 // ------------------------------------------------------------------------------------------- DSP48E1 registered (prims.v g_reg), stage 5
 // Dynamatic's mul_4_stage cells: AREG = ACASCREG = BREG = BCASCREG = 1, CREG = MREG = 0, ASEL1 = BSEL1 = 0, A direct,
 // XMUX = YMUX = 1 (so y = 0), ALUMODE 0, and (ZMUX, PREG) = (0, 0), (5, 0), (1, 1) or (5, 1) (ext.dsp_cells refuses the rest).
+// Stage 7: MREG = 1 (edn_fir's cells: B registered, ZMUX 0, PREG 1).  `mv = MREG ? mr : rm` folds to the var mr itself:
+// mult -> [rm net] only, and mr -> [x concat, .part mv[42], mv] in the order the BUFZ mv had (stage7_dport/mreg_t1.v, its
+// graph against the same toy with MREG = 0); the edge's NBAs run a2r, b2r, mr, pr; the initialisers end with mr = 0.
 // Functor for functor as vvp 12 compiles prims.v's g_reg (iverilog -gspecify, checked on the compiled .vvp of a toy with
 // these three cells: stage5/vvpgraph.py), with the fanout orders of vvp's link rule (postponed links in file order, then
 // the parse-time ones reversed):
@@ -622,7 +646,8 @@ typedef struct {
     v4 ctl[12];                    // CEA1 CEA2 CEB1 CEB2 CEC CEM CEP RSTA RSTB RSTC RSTM RSTP (z if unconnected)
     v4 clk, clk_q; uint8_t w_any, w_pos;
     w64 a2r, b2r, pr;
-    w64 n_a2, n_b2, n_p; v4 n_q; uint8_t pn[4];   // NBA values in flight (a2r b2r pr clk_q)
+    w64 n_a2, n_b2, n_p; v4 n_q; uint8_t pn[5];   // NBA values in flight (a2r b2r pr clk_q; [4] mr, stage 7)
+    w64 rm, mr, n_m;                              // stage 7, MREG = 1: the mult's output (the net rm), the var mr
     w64 rma; uint8_t rma_p; w64 rma_o;            // .part amux[24:0]: value held, pending, value last sent
     w64 m;                                        // the mult's output (43 bits)
     v4 m42; uint8_t m42_p; v4 sx;                 // .part mv[42]: held; the sign bits as x's concat holds them
@@ -674,7 +699,14 @@ static void rg_x(uint32_t k) {                     // x = {sx x5, m} -> XOR1, (A
     if (!weq64(x, r->x1i)) { r->x1i = x; rg_sched(k, &r->x1_p, RN_XOR1); }
     if (!weq64(x, r->ai)) { r->ai = x; rg_sched(k, &r->az_p, RN_ANDXZ); }
 }
-static void rg_mult(uint32_t k) {                  // extend/s both, mult, mv -> [x concat, .part mv[42]]
+static void rg_mv(uint32_t k, w64 m) {             // mv -> [x concat, .part mv[42]]
+    rg_s *r = &RG[k];
+    r->m = m;
+    rg_x(k);
+    v4 c42 = w64b(m, 42);
+    if (c42 != r->m42) { r->m42 = c42; rg_sched(k, &r->m42_p, RN_M42); }
+}
+static void rg_mult(uint32_t k) {                  // extend/s both, mult -> [mv BUFZ (MREG = 0), rm]
     rg_s *r = &RG[k];
     w64 m;
     if ((r->rma_o.x & M25) || (r->b2r.x & M64(18))) { m.v = 0; m.x = M43; }
@@ -682,10 +714,14 @@ static void rg_mult(uint32_t k) {                  // extend/s both, mult, mv ->
         int64_t a = (int64_t)(r->rma_o.v << 39) >> 39, b = (int64_t)(r->b2r.v << 46) >> 46;
         m.v = (uint64_t)(a * b) & M43; m.x = 0;
     }
-    r->m = m;
-    rg_x(k);
-    v4 c42 = w64b(m, 42);
-    if (c42 != r->m42) { r->m42 = c42; rg_sched(k, &r->m42_p, RN_M42); }
+    r->rm = m;
+    if (!(dsp_cfg[k] & DSP_MREGF)) rg_mv(k, m);    // stage 7: with MREG = 1 the mult drives the net rm alone (read by the edge)
+}
+static void rg_set_mr(uint32_t k, w64 v) {        // stage 7: the var mr takes v (propagates only on a change): mr -> [x concat,
+    rg_s *r = &RG[k];                              // .part mv[42], mv] -- mv is the var itself (stage7_dport/mreg_t1.v's graph)
+    if (weq64(v, r->mr)) return;
+    r->mr = v;
+    rg_mv(k, v);
 }
 static void rg_zi(uint32_t k) {                    // zi -> [AND_yz, AND_xz, XOR2]
     rg_s *r = &RG[k];
@@ -780,6 +816,10 @@ static void rg_run(uint32_t k, uint32_t id) {
             if (dsp_cfg[k] & DSP_B0F) {}                 // BREG = 0: `if (BREG != 0)` skips the B registers
             else if (r->ctl[CT_RSTB] == V1) { r->n_b2 = (w64){0, 0}; rg_nba(k, 1, RN_NB2); }
             else if (r->ctl[CT_CEB2] == V1) { r->n_b2 = wm(d->b, M64(18)); rg_nba(k, 1, RN_NB2); }
+            if (dsp_cfg[k] & DSP_MREGF) {                // stage 7: `if (MREG != 0) if (RSTM) mr <= 0; else if (CEM) mr <= rm`
+                if (r->ctl[CT_RSTM] == V1) { r->n_m = (w64){0, 0}; rg_nba(k, 4, RN_NM); }
+                else if (r->ctl[CT_CEM] == V1) { r->n_m = r->rm; rg_nba(k, 4, RN_NM); }
+            }
             if (dsp_cfg[k] & DSP_PREGF) {
                 if (r->ctl[CT_RSTP] == V1) { r->n_p = (w64){0, 0}; rg_nba(k, 2, RN_NP); }
                 else if (r->ctl[CT_CEP] == V1) { r->n_p = r->alu; rg_nba(k, 2, RN_NP); }
@@ -790,6 +830,7 @@ static void rg_run(uint32_t k, uint32_t id) {
     case RN_NB2: r->pn[1] = 0; rg_set_b2r(k, r->n_b2); break;
     case RN_NP: r->pn[2] = 0; rg_set_pr(k, r->n_p); break;
     case RN_NQ: r->pn[3] = 0; r->clk_q = r->n_q; break;
+    case RN_NM: r->pn[4] = 0; rg_set_mr(k, r->n_m); break;
     }
 }
 static void rg_init(void) {   // before time 0: every port x; the constants y = 0 (AND_xy, AND_yz) and, for ZMUX 0, zr = 0
@@ -801,7 +842,7 @@ static void rg_init(void) {   // before time 0: every port x; the constants y = 
         rg_s *r = &RG[k];
         for (int c = 0; c < 12; c++) r->ctl[c] = ((dsp_ctlo[k] >> c) & 1) ? VZ : VX;
         r->clk = r->clk_q = VX; r->w_any = r->w_pos = 1; r->n_q = VX;
-        r->a2r = r->b2r = r->pr = X;
+        r->a2r = r->b2r = r->pr = r->rm = r->mr = r->n_m = X;
         r->rma = r->rma_o = r->m = r->x1i = r->x2a = r->x2b = r->ai = r->az = r->o1b = r->o2a = r->cyp = r->cyo = r->s = r->zr = r->pclo = r->alu = X;
         r->m42 = r->sx = r->pchi = VX;
         if ((dsp_cfg[k] & 15) == 0) {
@@ -817,5 +858,6 @@ static void rg_t0(void) {     // T_137: the register initialisers (a1r, a2r, b1r
         rg_set_a2r(k, (w64){0, 0});
         if (!(dsp_cfg[k] & DSP_B0F)) rg_set_b2r(k, (w64){0, 0});   // BREG = 0: b2 is b_used, not the register b2r
         rg_set_pr(k, (w64){0, 0});
+        if (dsp_cfg[k] & DSP_MREGF) rg_set_mr(k, (w64){0, 0});   // stage 7: mr = 0 last (the initialisers' order)
     }
 }

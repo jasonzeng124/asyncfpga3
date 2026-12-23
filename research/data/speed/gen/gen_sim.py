@@ -468,26 +468,32 @@ def build(ir, rmon=None, kwin=None):
     DB_DSP = len(D)
     FO_DSP = 10
     dsp_pin, dsp_outs, dsp_cfg, dsp_ctlo = [], [], [], []
-    for k, (name, zmux, acasc, dpins, douts, dl, preg, bcasc) in enumerate(dsps):
+    for k, (name, zmux, acasc, dpins, douts, dl, preg, bcx) in enumerate(dsps):
+        bcasc, dport = bcx & 1, bcx >> 1 & 1
         D.extend(dl)
         dsp_pin.append([sid[n] if n else 0xffffffff for n in dpins[:233]])
         dsp_outs.append([sid[n] if n else 0xffffffff for n in douts])
         # bit 5: prims.v's g_reg (stage 5: AREG = BREG = 1 ...), bit 6: PREG
         # bit 7 (stage 5b): BREG = BCASCREG = 0, b2 = b_used
         # bit 8 in a combinational cell (stage 6): BCASC = 1, b_used = BCIN
-        dsp_cfg.append(zmux | acasc << 4 | ((1 << 5 | (preg & 1) << 6 | (preg >> 1 & 1) << 7 | (preg >> 2 & 1) << 8) if preg >= 0 else bcasc << 8))
+        # bit 9 in a combinational cell (stage 7): DPORT = 1, the multiplier's A operand is D + a_used[24:0]
+        # bit 10 in a registered cell (stage 7): MREG = 1, mv = the var mr
+        dsp_cfg.append(zmux | acasc << 4 | ((1 << 5 | (preg & 1) << 6 | (preg >> 1 & 1) << 7 | (preg >> 2 & 1) << 8 | (preg >> 3 & 1) << 10) if preg >= 0 else bcasc << 8 | dport << 9))
         dsp_ctlo.append(sum(1 << c for c, n in enumerate(dpins[233:]) if not n))     # unconnected CE / RST pins (z)
         for i, n in enumerate(dpins):
             if n:
                 fo[n].append((FO_DSP, k * 256 + i))
-        # a combinational cell keeps stage 3's hash term (+ 'bcasc' with BCASC = 1, stage 6)
-        S.append(('dsp', name, zmux, acasc, tuple(dpins[:233]), tuple(douts)) + ((('reg', preg & 1, tuple(dpins[233:])) + (('b0',) if preg >= 0 and preg >> 1 & 1 else ()) + (('bcasc',) if preg >= 0 and preg >> 2 & 1 else ()),) if preg >= 0 else (('bcasc',) if bcasc else ())))
+        # a combinational cell keeps stage 3's hash term (+ 'bcasc' with BCASC = 1, stage 6; + 'dport' with DPORT = 1, stage 7);
+        # a registered one stage 5's (+ 'mreg' with MREG = 1, stage 7)
+        S.append(('dsp', name, zmux, acasc, tuple(dpins[:233]), tuple(douts)) + ((('reg', preg & 1, tuple(dpins[233:])) + (('b0',) if preg >= 0 and preg >> 1 & 1 else ()) + (('bcasc',) if preg >= 0 and preg >> 2 & 1 else ()) + (('mreg',) if preg >= 0 and preg >> 3 & 1 else ()),) if preg >= 0 else (('bcasc',) if bcasc else ()) + (('dport',) if dport else ())))
     # the runtime's ordering argument needs: every input pin a constant or an ICBUF's var (`reg o = 1'bx`, whose
     # time-0 store uses up vvp's needs_init) read by this DSP pin alone; every output driven by the DSP alone
     icset = set(pt['O'] for typ, name, pd, pt, ln in ics)
     cset = {"1'b0", "1'b1"} | set(pt['Y'] for typ, name, pd, pt, ln in by['PSEUDO_VCC'] + by['PSEUDO_GND'])
-    for k, (name, zmux, acasc, dpins, douts, dl, preg, bcasc) in enumerate(dsps):
-        used = {'ACIN' if acasc else 'A', 'BCIN' if bcasc else 'B'} | ({'PCIN'} if zmux else set())
+    for k, (name, zmux, acasc, dpins, douts, dl, preg, bcx) in enumerate(dsps):
+        bcasc, dport = bcx & 1, bcx >> 1 & 1
+        # stage 7: with the pre-adder D is an operand too (the sum's port 0: an open D pin is z, a tie-off unchecked)
+        used = {'ACIN' if acasc else 'A', 'BCIN' if bcasc else 'B'} | ({'PCIN'} if zmux else set()) | ({'D'} if dport else set())
         for i, n in enumerate(dpins):
             if not n and ext.DSP_PIN_GROUP[i] in used:
                 # an open operand pin is z: a_used / b_used pass it to ACOUT / BCOUT in vvp, x here (stage 6)

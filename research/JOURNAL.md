@@ -22830,3 +22830,33 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   first. Recorded, not fixed.
 - divack3_ab.sh (held draft) must be re-cut before filing. Its "tls" arm applies patches that are now landed, so the
   A/B is now base vs dv3 (= base + divack.patch).
+
+### progress 01:58 (gendport LANDED: the generator models DSP48E1 DPORT=1 and MREG=1; census on flow artefacts)
+- Helper gendport's gen_dport.patch + census_s7.patch are applied at 078d2d23c0: both `git apply --check` clean, and
+  every file's sha256 equals its MANIFEST (research/data/speed/gen/stage7_dport/landing/).
+  - DPORT=1: the pre-adder D + A, combinational only. dsp_model.py refuses the registered variants.
+  - MREG=1: edn_fir's configuration only.
+- Measured by gendport, against vvp on cells/gls/prims.v:
+  - Full harness: 253 SAME, 7 REFUSED (the refusal classes), 0 DIFF.
+  - 37 / 37 rung netlists' net_gen.c + delays.bin are byte-identical to HEAD's generator: no change on routes without
+    these configurations.
+  - share_test_2 s2 x2: SAME, 5 whole-run fresh-vvp logs byte-identical.
+  - Dynamatic edn_fir s4 x2: SAME on log, memory dumps and trace window.
+  - NEGs: pre-adder sign, D ignored, D late, MREG ignored and CEM ignored all DIFF. On edn_fir, MREG-ignored is caught
+    only in the trace window.
+- Census: it now uses the flow's own artefacts on 350 routes + 75 validation routes. HEAD refused exactly share_test_2
+  x2 s1-s4 (DPORT) and edn_fir's 8 routes (MREG); stage 7 accepts all 425; 0 disagreements with 381 farm verdicts.
+  - The old census said OK because it emitted without BDC_AUTO=1 (24 DSPs with no pre-adder, where the routed netlist
+    has 22, two with DPORT) and never covered the validation routes.
+  - This closes genbar's named coverage gaps DPORT=1 / MREG=1 on OUR side.
+- Remaining refusal classes: DPORT on a registered cell; MREG in other configurations; DSP values outside the accepted
+  set (ZMUX 3, CREG, ALUMODE != 0); BSCAN / IOB33_INBUF_EN; GLS_FID-only parameters; open operand pins.
+- Not shown:
+  - share_test_2 s3 had no whole-run vvp; s1 and s4 have no route check (stopped at the wrap-up).
+  - edn_fir: 1 of 8 routes run.
+  - No route on the switch chain.
+- Dynamatic is NOT re-pinned. Its bodies keep the pin ea374ddf62, whose generator refuses edn_fir (MREG) and so takes
+  the vvp fallback there. A re-pin would also carry kwin's cells/gls change into Dynamatic's runs, so it needs its own
+  check. Queued.
+- gendport's last cleanup command was refused permission. Its run worktrees remain in /tmp/bot/tmp/gendport (none is a
+  result), and /tmp goes at the job's end.
