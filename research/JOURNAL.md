@@ -26072,3 +26072,8 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Record: research/data/validation/merge/recut3/landing/ and research/data/headline38/full_v30/.
 - Consequence for v34's refresh: the suite lists now include the 21 (run_suite 83, suite_full 59). v34flow is told, so
   its draft covers them.
+
+### 18:18Z board 79b, first session: 1 PASS, 12 NOT RUN (JTAG cable hang); the board reruns the 12
+- claude/board d3a9cb4978: iir s2 PASS. The other 12 routes were not run, because the cable hung (cause unknown). The USB
+  port was power-cycled and the rerun is under way. It says nothing about the 12. BOARD-QUEUE has a status line; item 79b
+  and its criterion are unchanged.

@@ -12,6 +12,9 @@ Board results read through claude/board results/2026-12-23-item79-seeds234-p1 (r
 item 79's): 13 of part 2's 25 memory-heavy routes, ~11-12 h unattended. Part 1's access time (5.6 ms) puts all 25 at
 ~22 h, so part 2 is split in two halves by kernel. THEN item 79c (filed 2026-12-23 16:00 UTC, rebuild sample fir_s3
 verified; its section is just above 79b's): the other 12 routes, ~11 h unattended.**
+- 79b, first session (claude/board d3a9cb4978, results/2026-12-23-item79b-part1-cable-hang): 1 PASS (iir s2), 12 NOT RUN,
+  because the JTAG cable hung mid-run. It says nothing about the 12 routes. The board power-cycled the cable's USB port and
+  is rerunning the 12. Nothing changes in the item or its criterion (research, 2026-12-23 18:18Z).
 - 79 part 1 (claude/board results/2026-12-23-item79-seeds234-p1): **PASS 65 / 65**, 7187 / 7187 calls at nruns 64
   (459968 transactions), rebuild sample collatz_s4 REPRODUCED (sdf b628dd1b, fasm 3ceb03f8, BITCFG 180c2c68); ring
   0.9248 -> 0.9247. Its README's figures: sum of time.txt 7373 s, ~5.6 ms per access (assumes 15 s programming per
