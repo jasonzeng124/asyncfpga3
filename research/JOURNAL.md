@@ -23466,3 +23466,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   moves Dynamatic 1.2-5x faster. On the memory kernels it turns our lead into a ~2.5x deficit. Extending to every
   kernel (dynbuf_all: the local MILP part on a cluster node with $SHARED/dynbuf_tc, then the farm routes on npnr_a21)
   is a top item for the next session, next to the I-capture row.
+
+### progress 04:18 (rulefast re-cut over gates: SAME on 2 / 2 local routes; not landed this session)
+- Local, HEAD e294bfb29e vs HEAD + rulefast_v3_8c_on_gates.patch (md5 aeee1c30), rv8g_task_LOCAL.sh (rv8_task.sh with
+  NEW = the re-cut), npnr_a18. research/data/speed/rule/recut_check/.
+  - loop_path s3: SAME at 0.20 and 0.31, the knife-edge rule SAME; rule 52 -> 46 s, ke 38 -> 28 s; compiled:2.
+  - dot2 s3: SAME / SAME / SAME; 68 -> 58 s, ke 83 -> 74 s.
+  - The task.txt lines name the old patches. The tree applied was the re-cut (rv8g_task_LOCAL.sh line 34).
+- Not checked: signoff_audit.py (the corner sign-off tool) on the re-cut tree. rulefast8_c adds compiled `twalk` /
+  `path_lv` entry points beside the unchanged `walk`. signoff_audit's Proxy wraps only `.walk`, and its T.walk wrapper
+  twins the edges before tighten's walk runs, so it should compose. Running it needs the FAST_MAX SDF of
+  xray_fastmax.patch (not landed); the try stopped at that.
+- Next session: land the re-cut after (1) signoff_audit's twin_identity / twin_fast_eq tests on the re-cut tree,
+  (2) varshift s1 x8 at 32G (ruleval_v8s 168, OOM), (3) resolving helper signoff's A113 patches against it (same
+  files). rule_dict needs its own re-cut.
