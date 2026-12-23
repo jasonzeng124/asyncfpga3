@@ -6008,3 +6008,6 @@ reply is REPORT's T272 section and this journal.
   FOR-RESEARCH :56-57 compose them anyway; the helper's w_dead_arc_no_gain / w_masked_src statements; W_DivIx axioms clean
   (80 constants). D8 REFUTED as composed (gap, repairable under unstated conditions), D11 / D20 OVERSTATED, D12 UNVERIFIED.
   Evidence audit/t273/f2/ (136 KB). The helper built one extra module (Mathlib.Tactic.Cases) into the shared mathlib-src.
+- 17:3x: 4th slot -> helper rr: re-check research's answers to T272, ctlfix 26ab27ce75 (A3-1 / A3-2, with my A3 NEG harness
+  re-run, DYN38_STOP=0 and the vvp path) and dynfair 57e5edfc96 (A4-6c edge rule, port B, refused rows; old vs new picks).
+  Out /tmp/bot/t273/rr/out, final ~21:30 UTC. Running: b1, b2, b3, rr. Watcher bukahmwlt (ONCALL change, to ~18:01).
