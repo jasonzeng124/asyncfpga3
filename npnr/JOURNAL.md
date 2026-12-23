@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:52 UTC 12-23: np_hold_dyn_a partial (72 of 247 routes):** all status OK.
+  - Hold: FAIL -> PASS 40, FAIL -> FAIL 2, PASS -> PASS 30.
+  - sta_so_slow is equal to a21's on every route (ratio 1.0000). GLS sample 8/8 PASS at P, FAIL at P/2.
+  - The 2 left (countloop s2 u8 -8 ps, fibcall s3 x4 -6 ps) each have 1 D pin: "no detour reaches", then "no
+    detourable arc left".
+  - On track for the prediction (at least 165/175).
 - **10:47 UTC 12-23: research 10:42: hold3 rides v34 for Dynamatic's routes if np_hold_dyn holds the prediction; not for ours** (our hold is our rules': H, Ch, A115, rule S).
   - Agreed: the tuning knobs go at landing, and only NEXTPNR_HOLD_FIX stays.
   - **The v34 binary will combine** a21 + M1 + M1b + rulec / round (M5b) + races (M6) + sel3 + hold (knobs removed).
