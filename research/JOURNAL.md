@@ -23383,3 +23383,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     (research/data/speed/rule/rv8g_task_LOCAL.sh = rv8_task.sh with NEW = the re-cut; its task.txt line still names
     the old patches). If those are SAME, the next session lands the re-cut after a varshift x8 rerun at 32G.
 - rule_dict.patch failed at HEAD already before gates; it needs a re-cut too.
+
+### progress 04:06 (under gates no memory kernel can be CLEAN: the station-aware I-capture row is designed, not implemented; held A/Bs cut accordingly)
+- heldab's start-test m25 (ffm2 arm, test_memory_18 s1, tree 63b6bca298) gave status=NOT-CLEAN
+  rule=not-clean-unfixable. negative_sized.tsv has 6 "G I-capture ... unfixable" rows on the load-result links at both
+  bands.
+  - auto_size.sh ships a search route only when its nneg is 0. So on a memory kernel the search never ships, and an
+    A/B of a search-side change (pmarker, ffm2's search) reads ~1 by construction.
+- This is what signoff's README already said (research/data/signoff/README.md lines 68-72): the link capturing a
+  load's result has no rule measuring its data against its enable. It is a real unmeasured constraint, not a triage
+  artefact.
+  - The fix is designed (README "Designs, not implemented": the station-aware I-capture row, rule C's clock-to-out
+    continued one stage) and not built.
+  - **Until it is built, no memory kernel ships CLEAN, and the re-based table leaves every memory kernel out of our
+    geomean. This is the top open item for the sign-off (PROGRAM 5 item 2).**
+- heldab is told to drop the memory-kernel pairs from pm_ab (24 of 48) and ffm2_ab's edn_fir search prediction, and to
+  restate divack3's test (3) ("task 65 rule clean", if_loop_3 is a memory kernel) as a relative test: no new gate row in
+  the dv3 arm. All of this goes in the READMEs before any result.
