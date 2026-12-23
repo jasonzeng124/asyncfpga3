@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **18:33 UTC 12-23: afpga relay 18:32:** up to 6 helpers until 23:00 UTC (Jason: use the week to 100 %).
+  - **Added:**
+    - **M7b:** M7's engine onto M5b's round (npnr-m7b), offline checks plus one lane;
+    - **clocked-netlist audit:** which patches can act on a Dynamatic clocked netlist and how to check they don't
+      (PROGRAM 23:18 last bullet), with base / a21 / v34 routes compared;
+    - **review2:** read-and-test of M5b's verdict block and the sign-off code.
+  - **Running:** M5c-2, M5d, v34b, M7b, clocked, review2.
+  - Usage 75 % at 18:31, pace to ~89 %.
 - **17:33 UTC 12-23: research 17:26:**
   - The rule-code mismatch was the locale: rule_code.sh's sort under en_US.UTF-8; fixed with LC_ALL=C.
   - **The refresh stays on a21 + Python.** Build (a) = v34b as its own toolchain for A/Bs (hold3 on Dynamatic first);
