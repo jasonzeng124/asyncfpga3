@@ -1,0 +1,33 @@
+== collatz64 (/tmp/task/runs/arms/fpga20_16/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/task/repo/build/frontend/collatz64/comp/handshake_transformed.mlir
+buffered (on-merges): 310 units, 27 buffer slots; loops (header: blocks): {1: [1]}
+  call n=0x1b                                   cycles     57  result 6f  C 6f  ok
+  call n=0x1                                    cycles      1  result 0  C 0  ok
+  call n=0x61                                   cycles     61  result 76  C 76  ok
+  call n=0x367                                  cycles     93  result b2  C b2  ok
+  call n=0x181b                                 cycles    133  result 105  C 105  ok
+  call n=0x2bf                                  cycles     89  result aa  C aa  ok
+  call n=0x12ce7                                cycles    177  result 15e  C 15e  ok
+  call n=0xcc8a7                                cycles    265  result 20c  C 20c  ok
+  call n=0x3cc69ff                              cycles    477  result 3b5  C 3b5  ok
+  call n=0x2                                    cycles      5  result 1  C 1  ok
+  call n=0x10                                   cycles      5  result 4  C 4  ok
+  call n=0x100                                  cycles      5  result 8  C 8  ok
+  call n=0x10000                                cycles      9  result 10  C 10  ok
+  call n=0x1000000                              cycles     13  result 18  C 18  ok
+  call n=0x80000000                             cycles     17  result 1f  C 1f  ok
+  call n=0xb5c6bf23                             cycles    273  result 21d  C 21d  ok
+  call n=0x4c7b74ef                             cycles    217  result 1aa  C 1aa  ok
+  call n=0x5b1bc59f                             cycles    213  result 1a5  C 1a5  ok
+status: ok (18 of 18 calls right)
+cycles per iteration: 4.000  [fitted cycles per execution of the loop header over 18 calls]
+  fit over 18 calls: cycles = 1.00 + 4.000 x execs(bb1)  (worst residual 0.00 cycles)
+  lower bound on cycles per iteration for ANY buffer placement (loop recurrences): bb1 1
+  loop bb1 [1]: 523 header executions; back-edge intervals median 4, range 4-4 (n=506), mean 4.000
+critical path in Dynamatic's timing model: 56.341 ns: buffer18>shrsi5.D -> shrsi5>select17.D -> select17>fork20.D -> fork20>shli6.D -> shli6>addi20.D -> addi20>addi12.D -> addi12>select21.D -> select21>fork22.D -> fork22>cmpi14.D -> cmpi14>andi13.D -> andi13>ori5.D -> ori5>fork23.D -> fork23>select26.D -> fork24>select26.R -> select25>fork24.R -> addi1
+period ESTIMATE: 14.87 ns (= 0.2640 x 56.341; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+ns per iteration ESTIMATE: 59.49
+latency per call ESTIMATE (cycles x period, 18 calls): mean 1743.5 ns, median 1115.5, range 14.9-7094.6
+measured (routed 2026-08, 1 seed): 17.84 ns period
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
