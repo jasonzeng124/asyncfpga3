@@ -57,8 +57,35 @@ build)
   mv -f "$W/gensim/delays.bin" "$W/delays.bin"
   H=$(sed -n 's/^hash \([0-9a-f]*\) .*/\1/p' "$W/gensim.gen.log" | head -1)
   [ -n "$H" ] || { rm -f "$tf"; echo "GENSIM-REFUSED generate: no structure hash in gen_sim.py's output"; exit 3; }
-  KEY=$( { cat "$W/gensim/net_gen.c"; for f in rt.c rt_ext.c bench.c bench_dyn.c; do cat "$GEN/$f"; done
-           gcc --version 2>&1 | head -1; echo "$OPT"; } | md5sum | cut -c1-12)
+  # genfast (2026-12-23): on a route with the gsplit cycle model, gen_sim.py also writes the program as two translation
+  # units: model_gen.c (the model, the bench harness: nearly all of gcc's time) and net_tab.c (net_gen.c without the
+  # model's bodies). The model is compiled ONCE per text into CACHE/model_<MKEY>/model.o (MKEY = md5 of model_gen.c,
+  # rt.c, gcc --version and the options; the same on every rung, draw and corner of a route), and each structure
+  # compiles only net_tab.c + the runtime and links that object. net_gen.c is the same program in one unit (VCD builds,
+  # Dynamatic's host and every other recipe compile it as before; the binary key then is computed as before).
+  SPLIT=0; [ -s "$W/gensim/model_gen.c" ] && [ -s "$W/gensim/net_tab.c" ] && SPLIT=1
+  if [ $SPLIT = 1 ]; then
+    MKEY=$( { cat "$W/gensim/model_gen.c" "$GEN/rt.c"; gcc --version 2>&1 | head -1; echo "$OPT"; } | md5sum | cut -c1-12)
+    MO=$C/model_$MKEY
+    (
+      flock 9
+      if [ -s "$MO/model.o" ]; then
+        printf 'gcc-model-cached\t0\t0\t0\n' >> "$W/timing.tsv"
+      else
+        rm -rf "$MO.tmp"; mkdir -p "$MO.tmp"; cp "$W/gensim/model_gen.c" "$GEN/rt.c" "$MO.tmp/"
+        { time gcc $OPT -w -c -DGS_MODEL_TU -o "$MO.tmp/model.o" "$MO.tmp/rt.c" > "$MO.tmp/gcc.log" 2>&1 ; } 2> "$tf"
+        printf 'gcc-model\t%s\n' "$(tail -1 "$tf" | tr ' ' '\t')" >> "$W/timing.tsv"
+        if [ -s "$MO.tmp/model.o" ]; then rm -f "$MO.tmp/rt.c"; rm -rf "$MO"; mv "$MO.tmp" "$MO"
+        else cp "$MO.tmp/gcc.log" "$W/gensim.gcc.log" 2>/dev/null; rm -rf "$MO.tmp"; fi
+      fi
+    ) 9> "$MO.lock"
+    [ -s "$MO/model.o" ] || { rm -f "$tf"; echo "GENSIM-REFUSED gcc: $(tail -1 "$W/gensim.gcc.log" 2>/dev/null | cut -c1-200)"; exit 3; }
+    KEY=$( { cat "$W/gensim/net_tab.c"; for f in rt.c rt_ext.c bench.c bench_dyn.c; do cat "$GEN/$f"; done
+             gcc --version 2>&1 | head -1; echo "$OPT"; echo "model $MKEY"; } | md5sum | cut -c1-12)
+  else
+    KEY=$( { cat "$W/gensim/net_gen.c"; for f in rt.c rt_ext.c bench.c bench_dyn.c; do cat "$GEN/$f"; done
+             gcc --version 2>&1 | head -1; echo "$OPT"; } | md5sum | cut -c1-12)
+  fi
   B=$C/${H}_$KEY
   (
     flock 9
@@ -66,8 +93,15 @@ build)
       printf 'gcc-cached\t0\t0\t0\n' >> "$W/timing.tsv"
     else
       rm -rf "$B.tmp"; mkdir -p "$B.tmp"
-      cp "$W/gensim/net_gen.c" "$B.tmp/"; for f in rt.c rt_ext.c bench.c bench_dyn.c; do cp "$GEN/$f" "$B.tmp/"; done
-      { time "$R/research/tools/compile_slot.sh" gcc $OPT -w -o "$B.tmp/gensim" "$B.tmp/rt.c" -lm > "$B.tmp/gcc.log" 2>&1 ; } 2> "$tf"
+      for f in rt.c rt_ext.c bench.c bench_dyn.c; do cp "$GEN/$f" "$B.tmp/"; done
+      if [ $SPLIT = 1 ]; then
+        # gcc's memory here is small (net_tab.c + the runtime; the model object is linked in): no machine-wide compile slot
+        cp "$W/gensim/net_tab.c" "$B.tmp/net_gen.c"
+        { time gcc $OPT -w -o "$B.tmp/gensim" "$B.tmp/rt.c" "$MO/model.o" -lm > "$B.tmp/gcc.log" 2>&1 ; } 2> "$tf"
+      else
+        cp "$W/gensim/net_gen.c" "$B.tmp/"
+        { time "$R/research/tools/compile_slot.sh" gcc $OPT -w -o "$B.tmp/gensim" "$B.tmp/rt.c" -lm > "$B.tmp/gcc.log" 2>&1 ; } 2> "$tf"
+      fi
       printf 'gcc\t%s\n' "$(tail -1 "$tf" | tr ' ' '\t')" >> "$W/timing.tsv"
       if [ -x "$B.tmp/gensim" ]; then
         rm -f "$B.tmp/net_gen.c"; rm -rf "$B"; mv "$B.tmp" "$B"

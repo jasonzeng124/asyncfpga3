@@ -20,7 +20,13 @@
 typedef uint8_t v4;
 enum { V0 = 0, V1 = 1, VX = 2, VZ = 3 };
 
+#ifdef GS_MODEL_TU
+// genfast: the gsplit cycle model's own translation unit (gensim.sh: gcc -c -DGS_MODEL_TU rt.c beside gen_sim.py's
+// model_gen.c, once per model text). Only the 4-state helpers below are compiled with it; the runtime is not.
+#include "model_gen.c"
+#else
 #include "net_gen.c"
+#endif
 #ifndef HAS_MODEL
 #error "net_gen.c predates HAS_MODEL: regenerate it with this gen_sim.py (an undefined macro would read as 0 and silently drop the model)"
 #endif
@@ -50,7 +56,10 @@ static inline v4 k_tern(v4 c, v4 a, v4 b) {      // c ? a : b, Verilog scalar
 static inline v4 k_or(v4 a, v4 b) { if (a == V1 || b == V1) return V1; if (a == V0 && b == V0) return V0; return VX; }
 static inline v4 k_xor(v4 a, v4 b) { return (a < 2 && b < 2) ? (a ^ b) : VX; }
 // LUT mux tree (FID_LUT6 / gs_lut6): Kleene over the leaves the 0/1 selects allow
-static uint64_t LM0[6];   // bit i set when index i has pin k at 0
+// bit i set when index i has pin k at 0; the initializer is what lut_masks() computes (the model's translation unit,
+// GS_MODEL_TU, never runs lut_masks(): its copy must hold the values from load)
+static uint64_t LM0[6] = {0x5555555555555555ULL, 0x3333333333333333ULL, 0x0f0f0f0f0f0f0f0fULL,
+                          0x00ff00ff00ff00ffULL, 0x0000ffff0000ffffULL, 0x00000000ffffffffULL};
 static void lut_masks(void) {
     for (int k = 0; k < 6; k++) { uint64_t m = 0; for (int i = 0; i < 64; i++) if (!((i >> k) & 1)) m |= 1ULL << i; LM0[k] = m; }
 }
@@ -74,6 +83,7 @@ static inline v4 lut5v(uint64_t init, v4 a5, v4 a4, v4 a3, v4 a2, v4 a1) {
     v4 p[6] = {a1, a2, a3, a4, a5, V0}; return lut_eval(init & 0xffffffffULL, p, 6);
 }
 
+#ifndef GS_MODEL_TU   // the rest is the runtime (the model's translation unit ends here)
 // ------------------------------------------------------------------------------------------- the event kernel
 enum {
     K_SIG = K_SIG_,      // NBA onto a global signal (ICBUF o, BUFG o, the model's mo_ regs): a=sig b=val
@@ -294,6 +304,10 @@ static void set_sig(uint32_t s, v4 v) {
         }
     }
 }
+#ifdef GS_MODEL_SPLIT   // net_tab.c (gensim.sh): the cycle model is in its own object and calls the runtime through these
+void gsx_set_sig(uint32_t s, v4 v) { set_sig(s, v); }
+void gsx_nba(uint64_t d, uint32_t code, uint32_t a, uint32_t b) { nba(d, code, a, b); }
+#endif
 
 // ------------------------------------------------------------------------------------------- LUT (FID_LUT6 + FID_SAMPLE + FID_RESOLVE)
 static inline v4 fsel(v4 b, v4 g0, v4 g1) { return b == V1 ? g1 : b == V0 ? g0 : (g0 == g1 ? g0 : VX); }
@@ -1202,3 +1216,4 @@ done:
     if (getenv("GENSIM_STATS")) for (int k = 0; k < 64; k++) if (n_kind[k]) fprintf(stderr, "  kind %2d: %llu\n", k, (unsigned long long)n_kind[k]);
     return 0;
 }
+#endif   // GS_MODEL_TU

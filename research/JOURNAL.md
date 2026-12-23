@@ -23121,3 +23121,25 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     input would then be worse than on the old input. That is a question for the table rule ("same rewritten input, or
     both without it") and for dynbuf's timing-driven buffering, not a reason to drop the row.
 - Filed: research/cluster/requests/dynsta_v32.sh (8 tasks x 2 cores, 16G, 90 min).
+
+### progress 02:55 (genfast A LANDED: the cycle model compiled once per model text; genfast finished)
+- genfast_model_v2.patch (gen_sim.py, rt.c, eventgraph/gensim.sh) is v1 merged onto gendport's and kwin's generator.
+  It applies at 3faf3388db and at HEAD; the three files are unchanged between the two.
+- genfast's checks on the merged tree (research/data/speed/genfast/v2/CHECKS.txt):
+  - gendport's primitive harness: 253 SAME / 7 REFUSED / 0 DIFF, as before. It compiles one unit, so it does not
+    exercise the split build.
+  - Bar routes, run.log byte-identical against HEAD's generator:
+    - ours 7 / 7 (digitsum ship + ke, quadrec d7, lfsrfind, mul_example, fold64 d4 with kwin's monitor, varshift dctl);
+    - Dynamatic 6 / 6 (crcu8, xbingcd, varshift x8 at the route's period and 0.6 of it, including a hang and a
+      wrong-result run).
+  - NEG: +1 ps on one ICBUF changes the trace on both sides, and the two perturbed traces are identical. Inverting the
+    model outputs gives FAIL 0 / 18 against a clean 18 / 18.
+- Trade, measured on v1 (not re-measured on v2):
+  - It saves ~36 s of gcc per run that reuses a model text: 11 of 35 binaries on the bar; draws, kwin and smax of one
+    route share it.
+  - The split binary runs 7-11 % slower. A run longer than ~8 min loses.
+- The gensim stamp in results changes (c113d1a9 -> 5384c269). Requests already submitted are pinned. Waiting requests
+  (fofall, v32r, dynsta_v32, dynsta_a21b, sm_u8s1) take the new generator when submitted.
+- Dynamatic stays pinned at ea374ddf62. genfast's re-pin values are text only (genfast_repin.patch, not applied).
+- No other helper patch touches these files (rcache, dctl, selfork, kwin keep/ checked). The 9 dynsta patches still
+  apply.
