@@ -23358,3 +23358,28 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Not shown: any of these pairs failing in GLS or on the board. One seed per route.
 - research/FOR-NPNR.md: an ask for a hold repair step in nextpnr-xilinx, for same-clock FF -> FF hops below hold +
   skew. Opt-in, with a fingerprint.
+
+### progress 04:04 (ruleval_v8s DONE: rulefast7_v3 + rulefast8_c byte-identical on every route compared without OOM; landing held for the re-cut over gates)
+- ruleval_v8s: 32 routes fixed by position before any result (every 6th headline route plus one x8 route per u8m
+  kernel), on the pre-gates tree 3813022665, plus ruleval_v8's tasks 1-2 (binary_search s1 / s2).
+  research/data/speed/rule/ruleval_v8s/rows.tsv.
+  - **SAME, byte for byte, at bands 0.20 and 0.31 and on the knife-edge rule: 28 + 2 = 30 routes**, 6 of them x8
+    (countloop s1, horner s2, iterative_sqrt s2, quadrec s2, twoloops s3, xorshift s2).
+  - Rule time old -> new (s), for example: fold64 s3 591 -> 313; iterative_division s3 653 -> 347; horner s2 x8
+    749 -> 391; iterative_sqrt s2 x8 762 -> 574; the knife-edge rule on fold64 1655 -> 847.
+  - DIFFERENT: task 168 (varshift s1 x8), every file at both bands. **Its job log has 3 oom_kill events (16G for an
+    x8 route), so this is not a finding.** It needs a rerun at 32G.
+  - REBUILD-FAILED, no input to compare: 3 multiply kernels (mul_example s1, share_test_2 s3, vector_rescale s3).
+  - Against the 22:25 outcomes bar, nothing seen moves a verdict, a line or the knife edge on 30 of 30 routes compared
+    cleanly. The x8 varshift route is still owed.
+- **Not landed in this session.** rulefast7_v3 no longer applies after gates (61d6c3a6bd).
+  - The re-cut research/data/speed/rule/rulefast_v3_8c_on_gates.patch (md5 aeee1c30) is v3 with corner_audit.py's one
+    conflict resolved by keeping both insertions (gates' gap triage and rulefast's _OUTS cache, at the same spot),
+    then rulefast8_c applied directly.
+  - It compiles, but ruleval_v8s did not test it. rulefast8_c changes cells/verify/_walkc.c, which the landed
+    sign-off's twin walk calls through a Proxy by argument order. Helper signoff is also patching tighten.py /
+    skew.py / corner_audit.py for A113 right now.
+  - Running locally: the rule of HEAD vs HEAD + the re-cut, byte for byte, on loop_path s3 and dot2 s3
+    (research/data/speed/rule/rv8g_task_LOCAL.sh = rv8_task.sh with NEW = the re-cut; its task.txt line still names
+    the old patches). If those are SAME, the next session lands the re-cut after a varshift x8 rerun at 32G.
+- rule_dict.patch failed at HEAD already before gates; it needs a re-cut too.
