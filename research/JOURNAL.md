@@ -23614,7 +23614,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - **Board:** BOARD-QUEUE unchanged (70b, 70, 78). Item 79 (seed-2-4 shipped bits) needs ship_v32s234x8, v32r's 12,
   random vectors and the bits branch; leave fold64 s2 out (it fails SLOW_MAX).
 - **Helpers at the end:** kwin is wrapping up; its x8 and kwin_ab_rt DRAFTS are in $SHARED/helpers/kwin/keep (REPORT.md
-  STATE has the bases and md5s). signoff is finished (A113 committed). heldab is wrapping up. All of sta, genfast,
+  STATE has the bases and md5s). signoff is finished (A113 committed). heldab is finished (its late lines committed). All of sta, genfast,
   gendport, rcache, dynbuf, selfork and dctl are finished, their keep/ committed.
 - Usage: 30 % at 03:07, 32 % at ~04:08 (desk's usage.txt: pace ~78 points a day, the week ending near 94 %). PROGRAM steer
   about 4 helpers.
@@ -23660,3 +23660,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     at SLOW_MAX, as s2 did.
 - Not shown: the other 25 rows-only routes on this path, and a forced shadow on a long route (collatz64).
 - The farm queue is full, so it waits behind dynsta_a21b and sm_u8s1.
+
+### progress 04:43 (heldab finished: two late start-test lines; pm_ab's p8 assembly works; ffm2's control arm is NOT CLEAN on the same I-capture rows)
+- pm_ab task 13 (branchloop s1, at the filed checkout, farm-like local; research/data/pmarker/out/start_test_t13_result.txt):
+  - status=PASS, rule clean, bits EQUIVALENT, form=p8, kwin=4736238, P_slowmax 52258.
+  - The x2 + p8 assembly (x2_lat_call_sum_ns 5466, x2_sdf) works end to end.
+  - One task, one seed: no A/B pair is read.
+- ffm2_ab control task 105 (test_memory_18 s1; research/data/ffmem/v2/dryrun/start_test_t105_result.txt): NOT-CLEAN,
+  with the same 3 G I-capture rows as arm task 25 (ulink_n_dataResult, _3, _5).
+  - kwin 703156 vs the arm's 713905: arm/ctl 1.015 on one pair, NOT read.
+  - This confirms the hold: until the I-capture row exists, gates refuse every memory-kernel route on BOTH arms.
+- heldab's other start-tests with a full result: fofall 145 and 481; divack3 17 and 45 (one cross-commit pair at 1.068,
+  not read).
+- Not shown: any fof/ctl or pm/ctl pair, a divack3 prime or if_loop_3 task, or a search run on a memory kernel. The
+  gates/search finding comes from auto_size.sh's code plus rows 25 and 105.
+- heldab left no worktrees and no processes. $SHARED/helpers/heldab holds REPORT.md and keep/ (MANIFEST current).
