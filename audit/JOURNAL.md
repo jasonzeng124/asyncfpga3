@@ -6046,3 +6046,6 @@ reply is REPORT's T272 section and this journal.
   defaults to CERET_SIGNOFF=1; band form otherwise) and its callers rejudge_rule.sh:86 / auto_size.sh:258 without it.
   V-14 OVERSTATED (Q gate still band form under v34), V-8 / V-9 / V-13 OVERSTATED, rulefast exact on the landed stack
   (5 routes J + 4 S, NEGs caught). Queued in the helper: xorshift, share_test_2, edn_fir; B on mul / prime.
+### progress 18:51 (C1 final)
+- c1 helper reported: rows C1-1..C1-14 (final). Checked by me: validation README.md:221-237 (no corner / fraction / model
+  error beside the headline). C1-14 OVERSTATED (label), the numbers CONFIRMED by own recomputation. Evidence audit/t274/c1/.

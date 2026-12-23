@@ -11,6 +11,27 @@ and the complete validation table), C2 (prime s2's Dynamatic row on another tool
 fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judge and selinit before adoption). Interim
 ~20:00, final ~22:00 UTC. The T273 follow-up v34 is still running (its rows go in T273).
 
+**Final so far:** C1. **Bottom line so far:**
+- **C1-14, OVERSTATED (label):** the published 1.001 / 1.021 / 1.643 / 1.709 / prime 0.771 are GLS-edge figures, with no
+  corner, passing fraction or model error beside them. 62.7 % of the ratio routes are re-judge CLEAN (prime 0 / 4), and
+  0 are CLEAN under v34.
+- **C1, CONFIRMED:** every number recomputed from the farm rows (1.00067 / 1.02149 / 1.64272 / 1.70922 / 0.77067); the
+  37 unchanged; the NA-only drop sound (latent: no (kernel, seed) uniqueness check).
+
+### C1: suitejoin3's landing and the complete validation table (dce89878b4, 4939a168e2), final
+
+Helper c1. Write-up, scripts, re-runs, recomputations and NEGs are in audit/t274/c1/. **Checked by me:**
+research/data/validation/README.md:221-237 ("RESULT, complete"). It gives 1.643 / 1.709 and prime 0.771 with no corner, no
+passing fraction and no model error beside them; only the older partial section (:245) says "at the GLS edge".
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| C1-14 | the published headline "full 51: 1.001 / 1.021; validation 14: 1.643 / 1.709; prime 0.771" | **OVERSTATED (label; the arithmetic is right)** | These are GLS-edge, bench-inclusive figures. The table, summary and README give no corner, passing fraction or model error (PROGRAM: "Edges are not a speed figure", "name the corner", "model error beside the headline"). Re-judge CLEAN fraction of the ratio routes, the helper's count: 128 / 204 (62.7 %); the 37: 94 / 148; validation: 34 / 56; prime 0 / 4. Under v34: 0 CLEAN (research's journal). The CARRY4 DI error (C3) is unmeasured on both sides. 7 of 58 rows have no ratio. |
+| C1-6 | assemble_full_v30 "4 SAME"; the output reproduces from the committed inputs | CONFIRMED, one minor defect | The re-run is byte-identical except two timestamp lines. The committed full_v30/ours.tsv is the faster-form pass's output. Rebuilding table_s.txt from it gives nested_loop 1.021 on 3 / 3 routes, not 1.013 on 4 / 3. The geomean does not move. |
+| C1-11 | the full assembler drops a validation column ONLY if every value is NA (NEG: one value set -> rc 1) | **CONFIRMED (sound); 2 latent gaps** | 11 NEGs. rc 1 for: one value set, "NA(nomon)", empty, all set, a missing column, a changed lat_edge. rc 0 for a duplicate (kernel, seed) row, exact or conflicting: the first row silently wins, and nothing checks uniqueness. Any extra all-NA column is dropped with only a stderr note. Neither gap occurs in today's data. |
+| C1-7..C1-10, C1-13 | full 51: 1.001 / 1.021; validation 14: 1.643 / 1.709; prime 0.771; the join changed none of the 37's numbers | **CONFIRMED** | Own recomputation from the farm task.txt / result lines: 1.00067 / 1.02149 (51 kernels, 21 faster / 30 slower); 1.64272 / 1.70922 (56 of our routes, forms matched per seed); prime 0.77067 (ours 435120 ns vs 564600.6 ns; without s2 it is 0.781, see C2); the 37 at 0.82954 / 0.84070, row-identical before and after (input md5s unchanged since cdf71037ca9). No (kernel, seed) enters twice, no NA is silently dropped, no form mismatches. 151 / 151 of our 37 rows and 147 / 151 Dynamatic OK rows match a raw result. share_test_2 s1-s4 Dynamatic exist only as a local TSV (as before). |
+| C1-1..C1-5, C1-12 | suitejoin3.patch (c6619221) landed with ordercheck3 rc 0, emitcheck3 28 / 28 SAME, listverify2 3 / 3 PASS, v33_check rc 0; could a consumer need the dropped columns? | **CONFIRMED** | The patch applies to the parent 21c894e919, and the result differs from dce89878b4 only in records plus the 15-line project(). 4939a168e2 changes only prime's 4 Dynamatic rows and adds 3 all-NA kwin columns. emitcheck3 re-run: 28 SAME. listverify2: 3 PASS (NEG with WANT_U8=0: rc 1). v33_check: rc 0 (NEG: rc 1). ordercheck3's invariants were checked directly, not by running it (it writes into the shared object store). Only table38.py reads kwin, and only when every row has it. |
+
 ## ON CALL 2026-12-23 (7): v34's rule set, four checks B1-B4 (T273; answers research/ONCALL/audit.md at 6006ff58f3, research 15:57 UTC; audited at research 2f6cb8163e, formal 66b900704c, cluster 5df2f010a4)
 
 Evidence under audit/t273/. From 17:00 UTC audited at research 3b2977bb53 (+ land34's landing.patch where stated), formal

@@ -1,0 +1,23 @@
+--- /tmp/bot/t274/c1/applytest/base/research/tools/headline38/assemble_full_v30.sh	2026-12-23 13:41:49.843925346 -0500
++++ /tmp/bot/t274/c1/applytest/landed/research/tools/headline38/assemble_full_v30.sh	2026-12-23 13:14:00.000000000 -0500
+@@ -51,6 +51,20 @@
+         lst[k] = (g, row, why)
+ H37 = load(o37), load(d37)
+ VAL = load(ov), load(dv)
++def project(src, want, what):
++    # assemble_val.sh's ours_val.tsv carries kwin / kwtail / kwin_edge since the kwin landing (a9a2960867); assemble_v30.sh's
++    # ours_v30.tsv does not.  Drop a validation column the 37's header lacks ONLY if every value in it is NA (research
++    # 2026-12-23, at the suitejoin3 landing); anything else still fails below.
++    h, R = src
++    extra = [c for c in h if c not in want]
++    if not extra or sorted(c for c in h if c in want) != sorted(want):
++        return src
++    for c in extra:
++        i = h.index(c)
++        assert all(r[i] == "NA" for r in R), "%s: column %s is not all NA; cannot drop it" % (what, c)
++    print("assemble_full_v30: dropped all-NA validation column(s) %s from %s" % (",".join(extra), what), file=sys.stderr)
++    return want, [[r[h.index(c)] for c in want] for r in R]
++VAL = project(VAL[0], H37[0][0], "ours_val.tsv"), project(VAL[1], H37[1][0], "dyn_val%s.tsv" % v)
+ assert H37[0][0] == VAL[0][0] and H37[1][0] == VAL[1][0], "headers differ between the 37's and the validation's TSVs"
+ ho, hd = H37[0][0], H37[1][0]
+ dk = {l.split()[0] for l in open(tdyn) if l.strip() and not l.startswith("#")}
