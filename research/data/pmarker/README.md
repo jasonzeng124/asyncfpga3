@@ -184,3 +184,83 @@ decide; they are reported beside the rule.
 - It must be SUBMITTED BEFORE THE x8 LANDING: its v30-code check greps suite_x4.sh for 'for f in u4:x4 p8:p8', which
   u8_landing.patch changes. That is why it is held with fofall / divack3: file them together once gendyn_a2 / v are
   submitted, and land x8 after all three are submitted.
+
+## Re-cut for flow v32 (helper heldab, written 2026-12-23T02:39Z, BEFORE any pm_ab result; NOT filed)
+
+**Why.** Research's start-test at f4539ec726 gave `status=FLOW-FAILED (not flow v30's code)` within 2 s (pm_ab task 1).
+The body grepped suite_x4.sh for `for f in u4:x4 p8:p8`, and the x8 landing changed that line, as the 19:17 note above
+foresaw.
+
+**Code check (the flow the ctl runs).** Flow v32 = v30 + the x8 form + M3 + ADOPTED (ifconv, storeonly) on npnr_a21:
+- research/data/v32/v32_code.sh's `v32_tc` (e5015ac1c00ecc25; toolchain.sh with BD_NPNR_REQUIRE=a21);
+- `v32_check`, by emission, fixtures and fingerprints.txt; it cannot pass on a v30 / v31 checkout.
+- The "fix not already in" check is unchanged (no pmark.py; auto_size.sh still has `[ "$P3" -lt "$P0" ]` and
+  `[ "$pnow" -ge "$pprev" ]`).
+- The checks hold at 7cdcb5acda, which carries signoff's gates.patch (it touches auto_size.sh); pmarker.patch applies there.
+- Set h kernels are checked against headline38/ours_u8m.tsv (v32's rows) instead of ours_v30.tsv; same 38 kernels.
+
+**Forms: the A/B's own (x2, x4, p8); x8 is taken out of the task's checkout.** The change acts only where a search / trim
+comparison's two P's are not shown to be periods of one loop. Three reasons x8 is out:
+- The kernels and the PREDICTION come from the farm's observed P-level jumps (firffm scan_pjumps.txt: edn_fir u4,
+  countnegative / fold64 / branchloop / image_resize x2). That history has NO x8 run: x8 entered the flow after the scan.
+- x8 would add fold64 x8, which never finished inside 720 min (u8_v30: 3 seeds TIMEOUT, 1 FLOW-FAILED). twoloops x8 took
+  up to 415 min on top of a 1.7-3.9 h step. edn_fir's validation x8 has no farm history at all.
+- So the body removes cloud/fixtures/frontend_u8/K in the task's own checkout, in both arms. For set v it copies only u4 /
+  p8, so edn_fir's validation frontend_u8 is never tried.
+
+**NOT shown:** pmarker's effect on x8 search / trim decisions (twoloops and fold64 x8, edn_fir x8). The price is
+unchanged: 48 x 2 cores, 16G, time=720 (3x the longest history is over the cap: edn_fir 6.9-8.3 h).
+
+**Judge: the kernel window at ship (PROGRAM 4.1).** pm_judge.py now computes tests 1 and 2 itself, on kwin= at ship:
+- ratio arm / ctl;
+- a pair where either side has no usable kwin is NA (never 0, and never the bench figure in its place;
+  research/tools/ab_pair_ctl.py falls back to the bench figure, so it is no longer the rule's reader);
+- the bench lat_call_sum_ns ratio is a labelled column only;
+- test 3 already compared kwin / kwtail.
+Self-test on synthetic results: out/pm_judge_selftest_v32.txt.
+
+**PREDICTION and decision rule, restated for the kernel window (dated above, before any result).** The PREDICTION
+(16:58Z, with its 18:44Z addendum) is KEPT as committed. Its ratios were written on lat_call_sum_ns. On kwin, the same
+route change gives a ratio farther from 1 by about bench / window, because the window leaves out the 36 ns per call
+handshake and the 12 ns round-up:
+- countnegative's calls are ~130 us, so the difference there is negligible;
+- edn_fir's ~400 us calls likewise.
+So points 2 and 3 read the same on kwin, within their ranges. Points 1 and 4 do not depend on the figure.
+
+**Decision rule, KEPT, read from pm_judge.py on kwin at ship.** ADOPT pmarker.patch iff:
+- (1) no PASS / EQUIVALENT / clean is lost against the ctl;
+- (2) no kernel's kwin geomean (arm / ctl over its seeds) is above 1.03. A kernel with fewer than 4 kwin pairs is
+  UNDECIDED until its NA pairs are rerun; it does not pass;
+- (3) every pair whose arm logged no CHANGED comparison is identical to its ctl (sdf, x4_sdf, form, lat_call_sum_ns, kwin,
+  kwtail), and no "pmark.py failed" line appears.
+
+(1) or (2) failing means REJECT; (3) failing means HOLD. As before, a missing task is rerun before the rule is read.
+
+### Memory kernels DROPPED: under gates no memory kernel ships clean, so the search never ships on one (heldab for research, written 04:08Z 2026-12-23 by date -u; after ffm2_ab's start-test showed it, BEFORE any pm_ab result; research's decision)
+- signoff's gates (61d6c3a6bd) add a `G I-capture` GATE row (fix "unfixable") at every load-result link. Their README
+  says: "Every memory kernel will read NOT CLEAN the same way".
+- Seen at 63b6bca298 in ffm2_ab's start-test task 25 (test_memory_18 s1): `status=NOT-CLEAN rule=not-clean-unfixable`,
+  with 6 rows `G I-capture bridge_i.udut.ulink_n_dataResult{,_3,_5} ... unfixable` in negative_sized.tsv.
+- auto_size.sh at 63b6bca298:
+  - `nneg()` (research/tools/auto/auto_size.sh:846) counts every row of negative_sized.tsv, gate rows included;
+  - search_phase takes a search route only when its count is 0 (`[ "$neg3" = 0 ]`, lines 1239 / 1272);
+  - otherwise it logs "search: no clean route ... ships N_X" (line 1285).
+- So **the P3 < P0 compare that pmarker changes is never reached on a memory kernel.** edn_fir, countnegative and
+  image_resize (24 of the 48 tasks: 1-8, 17-20, 25-32, 41-44) would ship the first route in both arms and test nothing.
+- **They are dropped:**
+  - not in the request's array;
+  - pm_judge.py skips them (`DROPPED`);
+  - tasks.txt is unchanged, so no task number moves.
+- The PREDICTION's rows for those three kernels are withdrawn, not tested. The rows for branchloop, fold64 and twoloops
+  and the decision rule (1)-(3) are unchanged.
+- pm_judge.py now also lists missing results, and gives a kernel with no pair back as UNDECIDED (0 kwin pairs). The
+  self-test (out/pm_judge_selftest_v32.txt) was rerun and is unchanged but for that line.
+- **Price:** 24 tasks (9-16, 21-24, 33-40, 45-48) x 2 cores, 16G, time=720. 3x twoloops' 3.9 h is over the cap; fold64
+  took 0.8-1.3 h and branchloop 0.4-0.5 h.
+- Not checked: whether the trim compare (pnow < pprev) is reached on a not-clean route. It no longer matters here.
+- **START-TEST** (heldab, 63b6bca298, local, 1 CPU; details in pm_ab_request.sh's header). Task 13 (branchloop s1 pm):
+  - task.txt "v32_check ok, x8 not tried, HEAD^ + pmarker.patch";
+  - the lane logged pmark's compare ("same marker: P compared: lower");
+  - x2 line: `status=PASS rule=clean bits=EQUIVALENT trims=1 kwin=4809126`;
+  - the p8 route was built past nextpnr. The shipped x2 + p8 line was not back when this was written.
+- Negative controls of the new checks: dryrun/neg_checks_v32.txt.

@@ -23518,3 +23518,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Filed: divack3_ab (array 1-24, 29-52, 57-66; 2 cores, 24G, 570) and divack3_abp (prime: 25-28, 53-56; 24G, 720).
 - fofall_a8 start-test 481 (fibcall s1 fof u8, 02:35-03:52Z): PASS 4 / 4, rule clean, EQUIVALENT, kwin 1579579. The u8
   copy-out works and fof_judge lists it in the x8 form-matched table. No body or judge bug.
+
+### progress 04:22 (pm_ab FILED for flow v32: 24 tasks, non-memory kernels only)
+- heldab's pm_v32.patch (md5 810babb0; research/data/pmarker only: body, request, pm_judge.py, README re-cut, NEG and
+  self-test evidence) applied at this commit.
+- **The memory kernels (edn_fir, countnegative, image_resize: 24 of 48 pairs) were dropped before any pm_ab result.**
+  Under gates their search never ships (m25's G I-capture rows; auto_size.sh nneg() line 846, search_phase's neg3 = 0 at
+  1239 / 1272, "no clean route" at 1285). tasks.txt is unchanged, so no task number moves.
+  - pm_judge skips those kernels, lists missing results, and counts a kernel with no pair back as UNDECIDED.
+- Start-test task 13 (branchloop s1 pm, 63b6bca298): v32_check ok, pmarker committed in the lane, pmark's compare
+  logged ("same marker: P compared: lower"), x2 line PASS, rule clean, EQUIVALENT, kwin 4809126. The x2 + p8 shipped
+  line's assembly is NOT start-tested (the header says so).
+- Filed: pm_ab (array 9-16, 21-24, 33-40, 45-48 = branchloop, fold64, twoloops; 2 cores, 16G, 720: 3x twoloops' 3.9 h is
+  over the cap).

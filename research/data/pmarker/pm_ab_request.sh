@@ -1,24 +1,31 @@
 #!/bin/bash
-#CLUSTER array=1-48 cores=2 mem=16G time=720
-# pm_ab (research; prepared by helper pmarker, NOT FILED): the P-marker A/B (research/data/pmarker/README.md "The A/B": the
-# change, the kernels whose decisions it can change, the PREDICTION and the decision rule, all written before any arm
-# result). firffm (research/data/ffmem/firffm/REPORT.md section 3): auto_size.sh's search ships a route only if P3 < P0 and a
-# trim round is kept only if pnow < pprev, where each P is the period of eventgraph.py's auto marker net -- an inner-loop
-# net on one route, an outer-loop net on the other (edn_fir u4: 886707 vs 26796 ps): a faster route refused (bench latency
-# per call 0.884 / 0.784 of v30's shipped). pmarker.patch: research/tools/auto/pmark.py + auto_size.sh compare on ONE
-# quantity -- P when both P's are shown to be periods of one loop (the same net, or a marker rising as often per period of
-# the other route's graph as that graph's own marker: exactly the comparison made before), else the latency per call of
-# the same stacks (BENCHRES, sum of latmin). A fix, not a knob: the A/B is its guard.
+#CLUSTER array=9-16,21-24,33-40,45-48 cores=2 mem=16G time=720
+# pm_ab (research; prepared by helper pmarker; RE-CUT by helper heldab 2026-12-23 for flow v32 at claude/research 7cdcb5acda, checked at 63b6bca298; NOT FILED): the P-marker A/B
+# (research/data/pmarker/README.md "The A/B", "Re-cut for flow v32": the change, the kernels whose decisions it can change,
+# the PREDICTION and the decision rule, all written before any arm result). firffm (research/data/ffmem/firffm/REPORT.md
+# section 3): auto_size.sh's search ships a route only if P3 < P0 and a trim round is kept only if pnow < pprev, where each
+# P is the period of eventgraph.py's auto marker net -- an inner-loop net on one route, an outer-loop net on the other: a
+# faster route refused. pmarker.patch: research/tools/auto/pmark.py + auto_size.sh compare on ONE quantity -- P when both
+# P's are shown to be periods of one loop, else the latency per call of the same stacks. A fix, not a knob.
 # Tasks (research/data/pmarker/tasks.txt "kernel seed set arm"): 1-24 arm pm = this checkout + pmarker.patch committed in a
-# private worktree ($RUNS/wt_pm); 25-48 their same-checkout controls (task N + 24). Kernels: those whose search / trim
-# decision can change -- the farm's P-level jumps (firffm scan_pjumps.txt: edn_fir u4 s1 s2 s4 / v30 s2, countnegative x2
-# 4/4, fold64 x2, branchloop x2 and image_resize x2 trims) and two sequential loops (twoloops: a switch between its loops
-# leaves the P ratio near 1, invisible to that scan). atax (memorder_cov s2, 43.8x) is outside the table (no set here).
-# cores=2 mem=16G as ffm_ab2 / if_ab (rebuilds need 16G); time=720: 3x the longest history is above the cap (edn_fir
-# ffm_ab2 61-64: 6.9-8.3 h; countnegative if_ab 1-4: 2.3-3.5 h; twoloops tripcut_a / tripfuse_a 1.7-3.9 h; fold64,
-# branchloop, image_resize under 1.7 h).
-# PREDICTION and decision rule: research/data/pmarker/README.md (written and timestamped before any arm route is built).
-# READ: research/tools/ab_pair_ctl.py pm_ab research/data/pmarker (tests 1 and 2) and research/data/pmarker/pm_judge.py
-# pm_ab research/data/pmarker (test 3: a pair whose arm logged no changed comparison is the same task twice).
+# private worktree ($RUNS/wt_pm); 25-48 their same-checkout controls (task N + 24). MEMORY KERNELS DROPPED before any result
+# (README "Memory kernels DROPPED"): under signoff's gates a memory kernel is never clean (G I-capture unfixable; ffm2_ab
+# start-test 25 NOT-CLEAN), auto_size.sh's nneg (:846) counts it and the search ships only a clean route (:1239/1272/1285),
+# so edn_fir / countnegative / image_resize (1-8, 17-20, 25-32, 41-44) test nothing. THIS array: branchloop, fold64, twoloops.
+# The ctl is the CURRENT flow: v32 (research/data/v32/v32_code.sh v32_check) on npnr_a21 (v32_tc, e5015ac1c00ecc25).
+# Forms: the A/B's own (x2, x4, p8): the body takes the x8 fixture out of the task's checkout (README "Re-cut for flow v32":
+# no x8 in the P-jump history the kernels come from; fold64 x8 never finished in 720 min). x8 decisions are NOT judged.
+# cores=2 mem=16G as ffm_ab2 / if_ab (rebuilds need 16G); time=720: 3x twoloops' 3.9 h (tripcut_a / tripfuse_a 1.7-3.9 h)
+# is above the cap; fold64 0.8-1.3 h, branchloop 0.4-0.5 h.
+# PREDICTION and decision rule: research/data/pmarker/README.md (PREDICTION 16:58Z kept; the rule restated for the kernel
+# window in "Re-cut for flow v32", before any result).
+# START-TEST by heldab 2026-12-23 (local, 1 CPU, this file's body, own RUNS/OUT, build/frontend = cloud/fixtures/frontend; tree
+# 63b6bca298): task 13 (branchloop s1 pm), from 03:08Z: task.txt "v32_check ok, x8 not tried, at b0c21909b3 = HEAD^ + pmarker.patch
+# 5dced10f", nextpnr e5015ac1c00ecc25; the lane logged pmark's compare ("P markers: new P=27086 ... vs base P=27118 ...: same
+# marker: P compared: lower"); x2 line status=PASS draws=4/4 P=27086 trims=1 rule=clean bits=EQUIVALENT lat_call_sum_ns=5466
+# kwin=4809126; the p8 form's route built past nextpnr (p8_branchloop_1_0 50757cbd, ffmux-clean); the shipped line was not back
+# by 04:22Z (marked: x2 + p8 assembly not start-tested).
+# READ: python3 research/data/pmarker/pm_judge.py pm_ab research/data/pmarker (tests 1 and 2 on kwin at ship, test 3; skips the
+# dropped kernels).
 export RQ=pm_ab
 exec bash research/data/pmarker/pm_ab.sh
