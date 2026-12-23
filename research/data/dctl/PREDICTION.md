@@ -70,3 +70,32 @@ both taken on the route AS SHIPPED. "As shipped" means each arm's lines are set 
 **Relabel.** The equal-lines A/B (both arms with sizes_ship_s1.vh, UXORI15=46) is now a MECHANISM CHECK. It isolates the controller's own effect with the lines held equal. It is not the speed figure, and its numbers are not quoted as speed.
 
 **Locally reachable this job.** One local route takes about 25 min on 1 core, and 3 cores are allowed, so the full as-shipped 4 seeds x 2 arms (sizer rounds included) probably cannot finish here. It is drafted as a farm request, NOT filed. Whatever subset completes locally is reported as a subset, with its seeds named.
+
+## Addendum, 2026-12-23 00:02 UTC: the as-shipped dctl arm gets LDN=1; what the rule says first. Written before any as-shipped routed result
+
+**Static rule on the equal-lines s1 dctl route.** Band 0.20, report from corner_audit, no sizer. The route is short on four rows:
+
+| Rule | Margin | What it says |
+|---|---|---|
+| K | -97 ps | "the request from ucond_br16 needs 97 ps more lead" |
+| L | -145 ps | "add LDN to this link" |
+| I | -108 ps | the s1 stage after dc0 |
+| A | -145 ps | umux1 from s1 |
+
+Neither K nor L has a "depends on" line, and both are in SIZED_RULES:
+- they enter negative_sized.tsv as unfixable;
+- the in-place sizer then ends with status "short";
+- the flow would not ship the route.
+
+How each is fixed:
+- **L:** LDN, a cell parameter, fixes it. tighten.py: "no kernel has yet [needed it], so there is no knob to size, only a verdict". The as-shipped dctl arm is therefore emitted with LDN=1 (BDC_DCTL_LDN=1; one bd_delay element on the ld path, about 290 ps at band 0.20 against the 145 ps short). The ld path is in the return-to-zero phase, so I expect at most +0.1 ns per iteration from it.
+- **K:** no line fixes it. Rule K measures the request and the data from their own drivers, launched together, without the sender's rule A lead. A delay upstream of b therefore does not count, and K is decided by the route's local wiring.
+
+Dynamic capture margin on that route: min 6.69 ns (keep/capture.py). The rule is conservative here, but the rules stay gates.
+
+**Prediction for the as-shipped dctl s1 route (LDN=1), against the ship control:**
+- P(the sizer's last round is short on rule K) ~ 0.6 (September: short on most links over 4 seeds). If it is short, the arm FAILS a correctness gate, so the decision is REJECT. Its kernel-only time is still measured, labelled UNSIGNED.
+- Rule L passes at both bands.
+- Speed as in the 22:47 addendum: per iteration +0.6 ns (range -0.4 to +3.0); kernel-only sum +2 % (range -1.5 to +12 %).
+
+**Decision rule unchanged.** The LDN=0 as-shipped arm is not run: its rule L row is known to be short and unfixable by the sizer.

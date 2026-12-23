@@ -185,3 +185,102 @@ The equal-lines A/B (both arms with s1's ship sizes, UXORI15 = 46) is a MECHANIS
     equal-lines routes, corner_audit.py runs with the flow's knobs.
 - Toolchain: npnr_a18, nextpnr sha256 8eb763d9512916cd, with toolchain.sh passing before every build (routes/*/
   toolchain.txt). NEXTPNR_SEED is pinned by lane2.sh.
+
+## 5. Results (written 02:30 UTC; local routes; nextpnr 8eb763d9512916cd (npnr_a18), toolchain.sh passing, --freq 83)
+Per-route logs: results/<route>/route.log. The table is keep/results2.py, saved as results/results2.txt. Every kernel-only
+figure is kwin.py: core request rise to done rise in the meas-corner GLS (fid, band 0.2305), summed over the 10 calls of
+kernels/varshift/vec.hex (run 1 of NRUNS=2). Every answer is checked against the C (oracle.sh = kernels/varshift/vec.exp).
+
+### 5a. THE SPEED FIGURE, as shipped (owner 22:34 / 22:38): ONE seed only (s1)
+The two routes compared:
+- ctl: the shipped s1 route itself. This is trace38's board_rebuild, sdf fef36f96, equal to the spec, so a MATCH.
+- dctl1: the same INPLACE recipe plus BDC_DCTL_LINKS and BDC_DCTL_LDN=1. Its sizer ran 5 rounds; the last was clean at
+  bands 0.20 and 0.31, so the route is signed off by the rule. sdf 3ecb518f.
+
+| s1, as shipped | UXORI15 | kernel-only sum | ns / iteration | annotate | answers | FAST_MIN | SLOW_MAX |
+|---|---|---|---|---|---|---|---|
+| ctl (bd_link_ctl) | 46 | 2800.8 ns | 24.822 | DONE, 0 warnings | 10/10 | PASS 10/10 | PASS 10/10 |
+| dctl1 (bd_link_dc, LDN=1) | 41 | 2779.9 ns | 24.536 | DONE, 0 warnings | 10/10 | PASS 10/10 | PASS 10/10 |
+| dctl1 - ctl | -5 | -0.74 % | -0.286 ns (-1.15 %) | | | | |
+
+- This is a single seed, so it is not a result by the house rule (at least 4 seeds). s2-s4 are in the farm draft
+  (keep/farm, NOT filed). Locally, ship dctl1 s2 was started at 02:29 (section 5e).
+- Where the -0.29 ns comes from: route scatter in the sized line, not the cell.
+  - On the dctl1 placement the rule sized uxori15's line at 41 elements, against 46 on the shipped control. Its binding
+    row is A'j at another consumer's latch, ulink_n152__0, so it is not set by the dc stage.
+  - Measured in the dumps (keep/linedelay.py), the line is 10.753 ns against 12.000 ns, 1.25 ns shorter.
+  - The line is on the loop's cycle. With 1.25 ns of line removed, the route is only 0.29 ns faster per iteration, so
+    the controller and the rest of the route cost about +0.96 ns per iteration on this pair. The equal-lines mechanism
+    check gives +0.21 ns (5b).
+- Against the decision rule (PREDICTION.md):
+  - mean > -2 % means REJECT;
+  - the one seed is -0.74 % (kernel-only) and -1.15 % (per iteration), both above -2 %;
+  - adoption needed a mean of -5 % or better, with every seed faster.
+  - Four seeds would have to average below -5 % for the decision to change, while the line-scatter-corrected cost is
+    positive.
+
+### 5b. Mechanism check, EQUAL LINES (both arms at s1's ship sizes, UXORI15 46; not signed off by the rule)
+| equal lines | ctl s1 | dctl s1 (LDN=0) | ctl s1002 | dctl s1002 |
+|---|---|---|---|---|
+| kernel-only sum | 2905.6 ns | 2927.4 ns (+0.75 %) | 2759.8 ns | 3003.7 ns (+8.84 %) |
+| ns / iteration | 25.810 | 26.022 (+0.21 ns, +0.82 %) | 24.356 | 26.881 (+2.53 ns, +10.4 %) |
+| uxori15 line (dump, linedelay.py) | 13.180 | 13.114 | 12.702 | 12.694 |
+| meas / FAST_MIN / SLOW_MAX | 10/10, PASS, PASS | 10/10, PASS, PASS | 10/10, PASS, PASS | 10/10, PASS, PASS |
+
+- A fresh route at fixed sizes is not rule-clean for either arm. At band 0.20, ctl s1 has negatives A6, E12, I4, and
+  ctl s1002 has A10, E22, H1, I4.
+- Two seeds give a mean of +5.6 % per iteration (range +0.8 to +10.4 %) and +4.8 % kernel-only. The line delay is
+  the same in both arms of each seed (above), so the s1002 gap of +2.5 ns lies elsewhere on the cycle. It is OUTSIDE
+  the 22:16 prediction's range of -0.4 to +1.6 ns: a prediction miss, on an unsigned route. These routes are not
+  rule-clean for either arm, and the two control seeds alone differ by 1.45 ns per iteration. The event graph
+  (sec 1) still says decoupling cannot shorten this cycle, and no seed was faster.
+
+### 5c. Failing control (UXORI15 16, below what the line needs; both arms on their own route, no sizer)
+| UXORI15 = 16 | answers (meas) | FAST_MIN | SLOW_MAX | capture.py at B0 |
+|---|---|---|---|---|
+| ctl | OK 10/10 | PASS 10/10 | PASS 10/10 | (Muller: n/a) |
+| dctl (LDN=0) | FAIL 6/10 (vectors 3, 4, 5, 7) | FAIL 6/10 | FAIL 6/10 | 62 of 184 closes with Q moving after the close; min margin 1 ps |
+
+- The dc stage's capture race is real and the GLS judge catches it at every corner. The Muller arm tolerates the same
+  short line in GLS, because its latch follows D until the downstream handshake.
+- At UXORI15 = 46 the dc latch's dynamic margin is min 6.69 ns (dc_ship_dctl_s1), and 4.02 ns on the shipped dctl1 route.
+- The static rule flags UXORI15 = 16 on both arms: uxori15 a -10999 ps, PAD to 56. Rule K alone does NOT flag it: on
+  that route K is +29 ps. K pairs the request and the data at their own drivers, so data that arrives late from
+  upstream is rule A's to catch, and rule A catches it.
+
+### 5d. The dc stage's own rules on every route (tighten.py via corner_audit; margins after the audit's guard)
+The guard here is max(3 % of t_data, 50 ps); the 0.90 / 1.10 guards act on rules E and J. The eq routes use my
+corner_audit run with the flow's main knobs. The ship route uses the sizer's last round, with the spec's ENV.
+
+| route (band) | K at B0 | L at B0 | H at B0 | H at B1 | I at B1 |
+|---|---|---|---|---|---|
+| eq s1, LDN=0 (0.20 / 0.31) | -97 / -116 | -145 / -157 | +2717 / +2984 | +222 / +241 | -108 / -246 |
+| eq s1 u16, LDN=0 | +29 / +32 | +474 / +557 | +1972 / +2204 | +591 / +639 | +71 / -60 |
+| ship s1 dctl1, LDN=1 | +309 / +322 | +677 / +785 | +2910 / +3209 | +864 / +946 | +396 / +195 |
+
+- K and L change sign from route to route. September saw the same: K short on most links over 4 seeds. Neither has a
+  line the sizer can move. L is fixed by LDN (a cell parameter, set by hand here). K is left to the placement; it was
+  short on one of these three routes.
+- formal A112:
+  - B1's rule H row is priced through B0's ult (keep/hpath.py, on the ship route's last-round SDF at 0.20): B1's C fall
+    -> ult/A3 671 -> ult/O6 732 -> B0's latch enable 1020 -> B0's latch O6 1081 -> B1's D 1643 ps, against t_en 729.
+    That is a real margin of +864 ps (+946 at 0.31), and on the eq s1 route it is only +222.
+  - LTA (B0's lt falls before B0's a falls again) is measured by NO static rule. Its dynamic margin in the meas dumps
+    (keep/dcrace.py; driver times, one dump each) is min 6.50 ns (ship), 5.84 ns (eq s1) and 5.76 ns (u16).
+- Not measured: PW (an enable wire delivers both edges in order; physical) and the LUT's internal glitch-freedom
+  (assumed; no GLS can check it).
+
+### 5e. Not finished when the helper stopped (03:19 UTC; coordinator: wind down, start nothing new)
+- ship dctl1 s2 (seed 1002), results/ds_dctl1_s1002 = $WD/routes/ds_dctl1_s1002/. It is the in-place sizer plus the
+  checks, unattended; its ETA was about 04:50 UTC (sizer r1 short 40, r2 short 3). There is no local ship ctl s2, so
+  it gives sign-off and correctness on a second placement, not a speed pair. Its control at ship is the farm's (dctl_ab
+  task 6) or kwin's ship re-time of varshift x4 s2, if that uses the same corner and kwin.py's window.
+- eq dctl 1002: its corner_audit at 0.31 was still running; everything else in 5b is final.
+
+### 6. What is NOT shown
+- No 4-seed figure as shipped: there is one seed. The decision rule needs the farm draft (keep/farm, 18 tasks, NOT
+  filed).
+- Only varshift. quadrec and countloop were not tried: varshift gave no reason to.
+- No board, and no Monte Carlo. The corners are GLS at meas / FAST_MIN / SLOW_MAX plus the rule at 0.20 / 0.31.
+- No RTL or SI run of the LDN=1 emission (only routed GLS). LTA and PW have no static check.
+- Rule K has no sizable line: its sign is the placement's.

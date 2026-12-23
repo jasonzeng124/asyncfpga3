@@ -23274,3 +23274,38 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     builds were all OK.
   - if_convert s1 does not rebuild to its spec's SDF at 0d4af59b0d. This fits ifconv changing its input; v32r re-routes
     it.
+
+### progress 03:21 (formal A113 on the sign-off's constraint set: optimistic rows found, helper signoff resumed to fix; dctl finished: leans REJECT on one seed)
+- **Formal A113** answers SIGNOFF_ASK.md (origin/claude/formal FOR-RESEARCH.md; Lean
+  formal/lean/Formal/Signoff/Corner.lean, 61 declarations).
+  - **Q-S1: not every row's direction is right.** Rows that are backwards (optimistic):
+    - rule C's clock leg is read from a shortest table on the must-be-earlier side (tighten.py 2669-2672; Ch 2707 is
+      twice that);
+    - direct MAX arc reads are added to must-be-later terms in rules I / L / K (up to 4 arcs on a decoupled link),
+      skew.py --steer-self (live), corner_audit A'j (live) and F's tap;
+    - --e-join (off in the shipped env).
+    - One fix pattern covers them all.
+    - The sample's verdicts do not change (C rows are +709 to +851 ps), but the code is wrong.
+  - **Q-S2: CRPR (b), not (c).** (b) credited on the two critical walks only is unsound (Lean counterexample). Credit
+    is sound only where the arc is a bridge of both cones; otherwise credit 0, or a two-reverse-walk minimum.
+  - **Q-S3:** no residual is needed for LUT + wire paths on the ring data. Not covered: CARRY4 / DSP / RAM spreads,
+    temperature, paths under 16 arcs.
+  - **Q-S4:** the race is right. ce_return's parse_sdf keeps only FAST_MIN / SLOW_MAX, so the return gate needs all
+    four columns. Today's guards cover it only while MAX / MIN <= 1.295 on the path; a DSP return would not.
+  - **Q-S5:** a join on the request side breaks "the corners cover the interior" (Lean). The margin must carry
+    |q1 - q2| / 4 per join.
+  - **Q-S6** is in progress. Keep the DSP bus arc at MAX. The fast-corner die is in scope.
+- **Helper signoff resumed** (PROGRAM 5 item 2, 5 helpers for now):
+  - fixes 1-4 as patches only (tighten.py / skew.py / corner_audit.py are memo keys);
+  - each fix with a test that fails at HEAD, plus a NEG;
+  - then the stage-B sample re-judged.
+  - Due 05:05Z, whatever is done.
+- **dctl finished (PROGRAM 5 item 12; wound down).** keep/ committed under research/data/dctl/. Nothing filed.
+  - As shipped, varshift seed 1, kernel-only sum: ctl 2800.8 ns (24.822 ns per iteration) against dctl (LDN=1)
+    2779.9 ns (24.536). That is -0.74 % on ONE seed, short of the PREDICTION's -5 % / -2 % decision bar.
+  - dctl's uxori15 line came out 1.25 ns shorter, likely route scatter, so the cell itself costs about +0.2 to +1.0 ns.
+  - Equal lines: dctl is +0.21 ns per iteration (s1) and +2.53 (s1002, outside the predicted range).
+  - Failing control (lines 16): dctl FAILs 6 / 10 at every corner, ctl PASSes.
+  - A112: rules K / L change sign route to route; LDN=1 fixes L, no line fixes K; LTA has no static rule.
+  - The helper leans REJECT, which is not a decision: one seed, no board. The farm A/B draft (18 tasks) is NOT filed.
+  - Two unattended s1002 routes land in $SHARED/helpers/dctl/routes/ (ETA ~04:50).

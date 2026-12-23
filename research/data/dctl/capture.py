@@ -6,7 +6,7 @@ bit of the latch outputs QPREFIX[k] and of its inputs DPREFIX[k] before it (afte
 move of QPREFIX after it before the latch next opens. margin_q = close - last Q move (driver times: the enable's wire to
 each LUT and the Q's feedback wire are not in it; the routed-SDF rule K is). Prints min / median over all closings."""
 import sys, os, re, bisect, statistics as st
-sys.path.insert(0, os.path.join(os.environ["SHARED"], "helpers/dctl/wt/research/tools/itercost"))
+sys.path.insert(0, "/tmp/bot/tmp/dctl/wt/research/tools/itercost")
 from trace import load_vcd   # noqa: E402
 W, cn, qp, dp = sys.argv[1:5]; edge = sys.argv[5] if len(sys.argv) > 5 else "0"
 names = {}
