@@ -24376,3 +24376,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Requests filed from now on run the controls. complete's kwin drafts need about +15 min in their time limits. The
   reaudit body (rj_task.sh) is static only and does not call them.
 - Helpers: board79, ixrow, repro, ckpt, a114, complete, rulefast (7).
+
+### progress 10:27 (helper sosize launched: the sizer that targets the sign-off, PROGRAM 5 item 2; judge's B lands only with it)
+- Q-S2 is answered (formal A113, 12-23 02:34): the sign-off variant is (b), common-path pessimism removed, sound form
+  (min over divergence nodes, or bridge-condition credit). judge's B was cut with variant (a) "until Q-S2 is answered";
+  at landing it takes (b).
+- **sosize (new; CPUs 47, 52, 53):**
+  - Make the in-place sizer's target the corner sign-off at SLOW and FAST under (b), with today's band rule only as far
+    as still needed. Lines grow only where the sign-off needs it; nothing shrinks unless both corners still pass with
+    guards.
+  - Measure on judge's 5 routes: sign-off gating rows before / after, elements added, kernel window at SLOW_MAX
+    before / after, sizer CPU.
+  - Prediction first; tests with NEGs; what B needs to land with it at a flow version; what it means for npnr's C++
+    port.
+- a114 told that sosize and rulefast will rebase onto A115.
+- Helpers: board79, ixrow, repro, ckpt, a114, complete, rulefast, sosize (8).
