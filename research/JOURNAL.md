@@ -25450,3 +25450,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     comment. Not checked here.
   - annot_gate_fastmax.patch (selab keep/) gives 0 warnings; its NEG still gives 4. annot_gate.py is in rcache's
     DYN_TOOLS key, so it lands together with ctlfix's judge38 / dyn_ctl patch as ONE key change.
+
+### 16:11Z land34 interim: the stack's unit and constructed tests pass; two blockers found and fixed in part 8; rule codes
+- Base 573a103eee; parts 1-7 apply (7 = derive_ro).
+- Tests on the stack:
+  - R1's run_constructed: the same 30 exit codes (only the _walkc .so hash text differs).
+  - ix_onedge: stack PASS, HEAD FAIL. cells/verify 14 / 14.
+  - sosize's tests (test_signoff_verdict, test_b_env, test_b_gate, pairmin x2, dipgate): PASS, NEGs FAIL, all FAIL at
+    HEAD. test_corner_tri PASS. test_collect_rejudge PASS.
+  - test_derive_ro.py: PASS on 1-7, FAIL on 1-6.
+  - B on lfsr_s1 / mul_s1: the same tokens as sosize v3.
+- F1 (blocking): sosize moves rule() onto signoff_size.py at RULE_CORNERS="slow fast", a global outside rule(). So
+  rejudge_rule.sh (which evals only rule() / race_check(), seds --no-size, and copies verdict_0.20 / 0.31) would return
+  RULE-FAILED on every re-judge.
+- F2: rule_code.sh's RULE_PATHS lack signoff_size.py, signoff_audit.py, signoff_netsplit.py and signoff_joindip.py,
+  which are now the rule.
+- Both fixed in part 8, rejudge_corners.patch (ef5ba417, after part 7). rejudge_rule.sh reads RULE_CORNERS from
+  auto_size.sh and fails closed without it; collect_rejudge.py's v020 / v031 become vslow / vfast; RULE_PATHS gain the
+  signoff_* files.
+- Rule codes: HEAD 6ad3ba5224b9; parts 1-5 653f9337e014; 1-6 5594e86ee8f2; all 8 917c4aba78ba. landing.patch f1a94fc4
+  (34 files).
+- Expected: most v33 routes go NOT-CLEAN under the corner rule. They were sized by the band rule, and sosize v3 found
+  the shipped lfsr_s1 and mul_s1 NOT-CLEAN under B. That is the sign-off's cost on v33's lines (PROGRAM: what ships is
+  what is signed off), for v34's refresh to pay.
+- I asked land34 to classify each NOT-CLEAN as (a) fixable by the corner-sized sizer, (b) a row class padding cannot fix,
+  or (c) a tool failure, with (b) and (c) first. Its numbers decide whether the re-judge wave runs before v34's refresh.
