@@ -1,0 +1,23 @@
+rulec M4 predictions (written 2026-12-22 before any sizing comparison was run; the first full-mode run on
+cyc4 sel_s1 r1 band 0.20 was still running and unread)
+
+P1 --py-round --line-order cpython --set-order cpython (the Python's roundings and orders emulated): EXACT on the
+   corpus: lines.tsv (macro, size, proposed, D, D_new, c_rm, constraints, why), sizes.vh defines and
+   negative_sized.tsv byte-identical to corner_audit's on >= 55 of 57 rounds, both bands, and merged rule/ the same.
+   Any residual is a port bug to fix, not rounding.
+P2 Full precision (the default; rulec_cmp OUTCOME): SAME on >= 50 of 57 rounds; the rest NEAR or TRACE, each traced
+   to a sensitivity at the "> 2 ps" threshold or a margin within 1 ps of a budget / verify decision (int(round(w f))
+   vs w f moves a verify margin by < 1 ps per scaled arc on a path).  No DIFF that is a port bug.
+P3 Line order (find_chains' CPython set order vs bases by name): identical outputs on every round except where two
+   sized lines have equal D (sorted(sized_lines, -D) keeps `lines` order on ties) AND they compete for one budget;
+   predicted: 0-2 rounds differ, in "why" text or one size.
+P4 Incremental vs straightforward: byte-identical rows on every run (by construction: a table / level walk / rule
+   unit is reused only when nothing it read changed).  Speed per run: sensitivity runs 5-15x faster than a full
+   re-audit (a zeroed line dirties ~7 of 16k tables and ~20% of level walks); verify runs 2-5x.
+P5 Time per band (countloop, one thread): Python corner_audit ~250-350 s; C++ straightforward 60-200 s; C++
+   incremental 10-40 s; 2 threads for the sensitivities cut the incremental sensitivity phase ~1.8x.
+P6 Negative controls: (a) +1 on one line's final proposal -> DIFF on that round (sizes.vh / lines.tsv);
+   (b) one line's sensitivity run without its zeroing -> its sens row empty -> greedy keeps it ("on no measured
+   constraint: kept") or A'j floor -> outcome changes (TRACE/DIFF) on that round.
+P7 horner x8: Python corner_audit ~25 min/band; C++ straightforward 3-8 min/band; incremental < 1.5 min/band;
+   py-round EXACT there too.

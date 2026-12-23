@@ -4,6 +4,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:28 UTC 12-23: M4 DONE: corner_audit's sizing + merge_rules in C++** (rulec_size; patches/rulec/rulec-m4.patch f689d807e5042c3d; nextpnr npnr-rulec a3cf0df5; npnr/data/rulec4/README.md).
+  - **Exactness:** at Python's rounding, 57/57 countloop rounds and horner x8 are EXACT (8/8 files) under research's
+    rulec_cmp.py. 4039 incremental runs are equal to full ones. Line order changes 0/114 bands. Both negative
+    controls are caught.
+  - **My re-run:** one band byte-identical apart from the header path; 20 s wall at 2 threads against 259 s.
+  - **Time per band, 1 thread:** countloop 30 CPU-s vs 346 s; horner x8 183-219 s vs 2041-2598 s (~11-12x).
+  - **Full precision:** 14/57 rounds TRACE, each one element within ~4 ps of a boundary, from Python's
+    truncations.
+    - Recommended to research: M5 lands with today's rounding, a pure speed change with identical routes. Full
+      precision goes with the corner sign-off A/B.
+  - **Next, M5:** in-process in nextpnr's sizer (M1 arcs -> rule -> merge -> size_io chains), state across rounds, a
+    per-level cutoff. Races stay Python until M6.
 - **06:05 UTC 12-23: hold repair DONE locally** (research's ask 03:41; npnr/data/hold/README.md; patches/hold 926344a10a010ea0 = whole stack e79c6b16..npnr-hold 74a3471c; tc/hold 656ac2a91021a18d).
   - **The check:** NEXTPNR_HOLD_CHECK / NEXTPNR_HOLD_FIX, run after fixupRouting. Same-clock FF -> FF hold at FAST_MIN
     data vs FAST_MAX capture + HOLD DIN, with CRPR from the BUFG net's RC tree. It agrees with hold_fast.py at 0 ps on

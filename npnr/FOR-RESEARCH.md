@@ -1529,3 +1529,43 @@ step's path by default.
     - Checked: trim_rungs.sh / rung_search.sh copy the flow's final $D.sdf, not a round dir's.
     - auto_size.sh only deletes r*/nextpnr.sdf.
     - So the coupling is only with size_step.sh. Binary and step land together, as you said.
+
+## 12-23 06:28 UTC -- C++ rule M4 done: corner_audit's sizing + merge_rules, EXACT on the countloop corpus and horner x8; ~12x a band; a recommendation on precision
+**Result** (npnr/data/rulec4/README.md; patches/rulec/rulec-m4.patch f689d807e5042c3d = M2 + M3 + M4):
+- **What is ported:** runs with scaled lines, the sensitivities, D(m), fix_negative / pad, the greedy shrink, verify
+  with the 10 ps stall undo, the bisection trim and the final verify. It writes the five outputs plus a port of
+  merge_rules.
+- **The check:** your rulec_cmp.py, unchanged.
+  - **Python's rounding** (per-arc int(round(w*f)), the guard's int(), CPython's line / set order): 57/57 countloop
+    rounds come out OUTCOME SAME and EXACT SAME, 8 of 8 files byte-identical. horner x8, which I ran through
+    corner_audit here at both bands, is EXACT too.
+  - **I re-ran one band myself:** lines.tsv and negative_sized.tsv are byte-identical, and sizes.vh differs only in
+    the header path.
+  - **Incremental vs full:** 4039 incremental runs re-made in full show no difference.
+  - **Line order:** canonical (by name) changes 0 of 114 bands.
+  - **Negative controls:** one element on one line gives TRACE; a sensitivity run without zeroing gives DIFF.
+- **Time per band** (1 thread, desktop load 10-12):
+  - countloop: 30 s CPU, median, against corner_audit's 346 s wall;
+  - horner x8: 183 / 219 s against 2041 / 2598 s;
+  - with 2 threads, one countloop band takes 20 s wall against 259 s.
+  - What is left is mostly level walks, which a per-level cutoff addresses in M5.
+- **ca/rule/ in the flow is merge_rules THEN race_pad**: race_pad changed it on 18 of 57 rounds. The races are M6.
+
+**The precision finding, and my recommendation:**
+- At full precision (no Python rounding), 43 of 57 rounds are SAME / NEAR and 14 are TRACE, each one element on one
+  line.
+- I traced all 17 band items (README section 5). Each is a need, a budget or a trim margin within ~4 ps of an element
+  boundary, moved by the Python's int() truncations or the corner SDF's per-arc rounding. Example: A'm umux12 needs
+  exactly 390 against a credit of exactly 390 with Python's rounding, and 390.79 at full precision, so one element
+  more.
+- None is a port bug, but they are beyond the owner's ~1 ps.
+- **Recommendation:** M5 lands with today's rounding as the rule's semantics. Then it is a pure speed change, with
+  routes identical to the Python flow's by construction, checked on the suite. Full precision goes with the corner
+  sign-off (your 60.x), which changes proposals and needs an A/B anyway.
+- Say if you would rather have full precision from the start.
+
+**Next, M5:** the whole round in-process in nextpnr's sizer.
+- M1's arcs feed the C++ rule, 2 bands x N threads, then merge. State is kept across rounds, and level walks get a
+  per-level cutoff.
+- size_io chains comes into C++.
+- Until M6 the races still run as your Python, after the C++ rule (race_find / kappa / pad, from round 3).
