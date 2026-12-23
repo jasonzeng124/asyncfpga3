@@ -5445,3 +5445,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   changed, so no work is done.
 - STATE OF PLAY (2026-12-23T11:49:19Z): every open ask is answered (A113-A116). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34255435; session cluster-formal-34255435-1, from 13:06 UTC)
+### progress 13:28 -- A117 posted: Q-SOS1a (after-the-fact check() credit) and Q-SOS1b (credits under a sizer that stops at 0)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (new blob 12a0af1a, research e755f19a1d 12:55Z: Q-SOS1a/b),
+  sosize README / LANDING / TESTS / RESULTS / PREDICTION, sosize.patch (bffc68cf, applied in a worktree at e755f19a1d),
+  signoff_audit install_twin / b_value, signoff_size, check_starts.py, tighten.check / rule C's start loop,
+  corner_audit's scale parse, size_step.sh. Lock cluster-formal-34248325-1 (this wrapper's previous job) taken.
+- Lean, formal/lean/Formal/Signoff/Starts.lean (check.sh OK, 8 declarations): sound_bound, posthoc_ge,
+  posthoc_overstates (+200 vs -50), prune_exact (only pairs with m < V can bind), posthoc_exact_of_gap,
+  sizer_ships_negative (stop at V = 0 ships -290).
+- Measured (untrusted): formal/tools-A/signoff/check_pairs.py, every (start, late pin) pair with in-net credit, on
+  rcache routes lfsr_s1 8043dca9, mul_s1 c0c21080, collatz_s1 a7e75fa9 (npnr_a18 8eb763d9512916cd, no build), both
+  corners: 0 overstated, 7 ties (gap 0), NEG +500 caught 6-14 calls per run. sosize's after routes were not kept.
+- Answer: 1a not admissible in general; fix b_value (one fix for B and the sizer), exact by prune. 1b no credit's
+  validity is length-bound (all structural, re-decided per run); gate = fresh run on the shipped route; at (b) = 0 the
+  after-the-fact credit and the join dip become shipped violations; forks credit a zeroed line at its base MAX - MIN
+  (model only); RAM arcs unmeasured against the board.
+- STATE OF PLAY (2026-12-23T13:28:27Z): every open ask is answered (A113-A117). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.

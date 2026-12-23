@@ -7,6 +7,117 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A117. On call 12-23 12:55Z (Q-SOS1: the sizer aimed at the corner sign-off). Q-SOS1a: NO, the after-the-fact credit is not admissible in general. B and the sizer must take the minimum over every (start, late pin) pair, not only over starts. The after-the-fact value is never below the sound one (Lean `posthoc_ge`), but it can sit above it by up to the whole credit of the pair it was taken from (`posthoc_overstates`: +200 against a true -50). The exact value is cheap: only pairs whose (a) margin is below the after-the-fact value can bind (`prune_exact`). Both B and the sizer call b_value, so one fix there covers both. Measured on three shipped routes (lfsr_s1, mul_s1, collatz_s1, both corners, in-net credit included): no row is overstated today. On 7 row-corners another pair ties the after-the-fact value exactly. The negative control (+500 ps of credit) is caught on all 6 runs. check_starts.py misses the late-pin half of the pairs and the in-net credit, so its 0 shows less than it seems to. Q-SOS1b: no credit term is valid only at the line lengths it was computed at. Each term's conditions are structural (graph or protocol) and are re-decided on the route they are applied to, so the verdict on the shipped route stands on that route's own lengths. Re-verifying guards against stale credits, not wrong ones, and a sizer that stops at exactly 0 ships every remaining optimistic error of (b) as a real violation of the same size. Two to fix or gate before v34: the after-the-fact credit (shrinking does not remove it: `sizer_ships_negative` ships -290) and the join dip (shrinks can create crossings that the routes measured so far do not have)
+- **Problem, plainly.**
+  - A rule A / rule B row (tighten.check()) ranges over pairs: every start that reaches both legs, and every late pin
+    (rule A: the peers; rule B: every ADDR / DI / WE pin of the RAM). Each pair has an (a) margin m and a CRPR credit
+    c >= 0: the bridge arcs both of ITS legs cross, plus the in-net split past a bridge. check() returns the pair with
+    the least m, install_twin's check() replays that pair only, and b_value adds that pair's credit:
+    V = m* + c*. The sound value is min over all pairs of (m + c). Q-SOS1a: is V admissible?
+  - Q-SOS1b: the sizer shrinks a line until the row's (b) is just >= 0. Can a shrink invalidate the credit that
+    allowed it?
+- **Lean: formal/lean/Formal/Signoff/Starts.lean.** check.sh OK (8 declarations), no sorry, axioms only propext,
+  Classical.choice, Quot.sound. Margins and credits are integers (ps); the index set is the row's pairs.
+  - `sound_bound`: if each pair's m + c is at most that pair's true slack, then the minimum over pairs is at most the
+    row's true slack. The per-pair minimum is a valid sign-off value.
+  - `posthoc_ge`: any one pair's m + c is at least the sound value. The after-the-fact form can only err upward.
+  - `posthoc_overstates`: two pairs whose credits are exact (true slack = m + c). Pair 0 has the least (a) margin
+    (-100 against -50) and credit 300, so V = +200. Pair 1 has no credit, and the row's true slack is -50.
+  - `prune_exact`: with every credit >= 0, the sound value is the minimum over pair i0 and the pairs with m < m(i0) +
+    c(i0). This holds for any i0 of the row, not only the least.
+  - `posthoc_exact_of_gap`: if every other pair has m >= V, then V is exact.
+  - `sizer_ships_negative`: one request line of length L on both pairs' must-be-later legs. Pair 0 has m = L - 400
+    and credit 300; pair 1 has m = L - 390 and credit 0. Pair 0 has the least (a) margin at every L. V = L - 100, and
+    the sound value is L - 390. A sizer that stops at V = 0 ships L = 100, where the sound value is -290.
+  - Not covered: whether each pair's credit is valid (A113 Q-S2, A114 F1, A115); which pairs tighten forms; the in-net
+    split's own soundness.
+- **Q-SOS1a, the answer.**
+  - Not admissible in general (`posthoc_overstates`). The sound form is the minimum over EVERY (start, late pin)
+    pair. A minimum over starts only (check_starts.py: tighten.check with one start keeps that start's worst pin) has
+    the same flaw within a start. The pin half is real: on mul_s1 FAST, umem_controller1_uport.umem2.uram/CLKARDCLK
+    pairs one start (ps7_i/FCLKCLK0) with WEA0 and WEA1 at the same (a) -307. There both carry 17 ps, so nothing is
+    overstated.
+  - The cheap exact form (`prune_exact`): in install_twin's check(), read every pair's (a) margin from the tables
+    tighten.check already builds. Replay the chains and the bridge credit only for pairs with m < m* + bridge* +
+    CAP, and keep those records. b_value then takes the minimum over them of m + bridge + in-net. CAP has to cover
+    the post-hoc pair's in-net credit, which is not known until the run ends. The largest in-net credit on the
+    three routes is 149 ps, so 500 ps is ample; flag any row whose post-hoc pair's in-net credit exceeds CAP.
+  - Since signoff_audit main and signoff_size both call b_value, one change covers both. test_equal then still
+    compares like with like.
+  - **Measured (formal/tools-A/signoff/check_pairs.py; output check_pairs_3routes.txt and check_pairs_out/; untrusted
+    Python).** The code is research e755f19a1d + sosize.patch (bffc68cf), the sizer base run (--no-size) with
+    so_env.sh's environment. The routes are research's rcache entries, with no build here (nextpnr npnr_a18
+    8eb763d9512916cd per the entry): lfsr_s1 sdf 8043dca9 (the helper's "before"), mul_example s1 c0c21080, and
+    collatz s1 p8 a7e75fa9. These are band-sized shipped routes. sosize's "after" routes were in the helper's /tmp
+    and were not kept.
+
+    | route | corner | check() calls | pairs (replayed) | overstated | closest other pair - V (least) | NEG +500: calls flagged |
+    |---|---|---|---|---|---|---|
+    | lfsr_s1 | slow / fast | 8 / 8 | 52 (44) | 0 / 0 | 0 / 0 ps | 6 / 8 |
+    | mul_s1 | slow / fast | 14 / 14 | 548 (534) | 0 / 0 | 0 / 0 ps | 14 / 14 |
+    | collatz_s1 | slow / fast | 7 / 7 | 38 (31) | 0 / 0 | +11 / +4 ps | 7 / 7 |
+
+  - Credits are not 0 here: up to 261 ps on the post-hoc pair (lfsr ucontrol_merge3, SLOW), and 17-150 ps on mul's RAM
+    rows. On 7 row-corners another pair ties V exactly. Example, lfsr_s1 SLOW ucontrol_merge3: start ucond_br8 gives
+    -337 + 261 = -76, and start ucond_br4 gives -306 + 230 = -76. Their 31 ps difference in (a) is exactly their
+    difference in credit. That fits (not traced) a shared prefix that is all credited bridges, so both reduce to the
+    same value from where their paths meet. An overstatement needs a start whose extra prefix is NOT all credited: a
+    non-bridge arc, a storage node, or legs that split earlier.
+  - The NEG adds 500 ps to the post-hoc pair's credit. Every row with another pair within reach is then flagged, so
+    the comparison can fail. Rows with a single pair cannot be flagged.
+  - Cost: CPU per run, unpruned (nearly every pair replayed, CAP 3000), against the plain base run on the same
+    machine. mul_s1 FAST: 66.5 s against 34.9 s. lfsr_s1 FAST: 25.9 s against 19.9 s. The exact prune replays fewer
+    pairs.
+- **Q-SOS1b, the answer.**
+  - No credit term in (b) is valid only for the line lengths it was computed at. Each one's validity condition is a
+    structural fact, and each is decided again in the run that applies it:
+    - The bridge credit (E, A / B, C's fallback) needs an arc that every path from the launch to both pins crosses,
+      inside one event. That is the netlist's graph, tested with reach() on the run's own arcs. Shortening a line
+      removes elements in series and does not change which other arcs are bridges.
+    - The in-net split comes from the routed net's RC tree. It is computed per process from that route's routed JSON:
+      each sizer round runs in a fresh process, and the verdict computes its own.
+    - Rule C's X-relative value (A114 F1) needs X to dominate both pins, with no storage on the prefix or the legs.
+      c_pair checks this per start in every run, and it is never memoized.
+    - Ch = best + delta (A115 Q3) rests on a protocol fact of emit_port: every payload change follows the ack's rise.
+      delta is a shortest path of the run. As the sizer drives C to 0, best falls toward T_CO, and Ch falls with it.
+      Ch is still recomputed.
+    - The A'j sibling credit (A115 Q2): its conditions are tested on every path of the derivation, independent of the
+      die, in each run.
+  - So the gate is sound if it is computed fresh on the shipped route. B is, and so is the sizer's own stop rule
+    (clean at both corners as built, a base run on the real route).
+    - Inside a round, the sizer's forks are a model. They inherit the base run's check() / E records, rule J values
+      and in-net split. install_twin's credit() reads the base SDF's MAX - MIN for every arc. So a sensitivity fork
+      that zeroes a line on a credited prefix still credits that line's MAX - MIN, and the row goes up in the fork,
+      where its true (b) does not move.
+    - That error can only make a line look shrinkable for a row it does not affect, which is the right decision
+      anyway. It is not in the verdict.
+  - What "re-verify after each round" cannot catch: an error in (b) itself. At (b) = 0, every optimistic error left in
+    (b) becomes a shipped violation of the same size at that corner. Two are known:
+    1. The after-the-fact credit (Q-SOS1a). Shortening a line on the row's must-be-later side moves every pair of the
+       row by the same amount. The post-hoc pair stays the post-hoc pair, and the overstatement stays as it is
+       (`sizer_ships_negative`). It is 0 on the three routes above, but those are band-sized routes, not the after
+       routes. Fix it in b_value before v34, then re-run test_equal.
+    2. The join dip. (b) at the two corners bounds the dies between them only if no join on a request walk changes
+       its last input between the corners (A113 Q-S5, A114 F2).
+       - On the a114 / a115 routes the dip is 0 because each join on a request walk has only one input reached from
+         the launch. Shortening a line does not change that.
+       - Where a join has two reached inputs, or the A'j sibling credit adds a floor input, shortening moves the
+         inputs' arrivals. That can create a crossing the before route did not have.
+       - If the sign-off covers the dies between the corners, B must gate on (b) - dip, computed on the shipped
+         route. The sizer should take the dip too, or it will ship routes that B rejects (a lost round, not a hole).
+  - Outside (b), and binding at 0 for the same reason:
+    - The kept race step.
+    - The FAST-corner GLS on routes with shortened ack lines. I agree with the README's item 2: it has to come before
+      v34.
+    - The RAM arcs. The uco shrinks are the first lines whose length rests on a RAMB18 arc's corner value (T_CO at
+      FAST_MAX 1098 ps where the constant was 2454). A113 Q-S3's "no residual" covered LUT + wire paths on the
+      August rings. Nothing in the repository measures a RAM arc against the board. This is not an objection to (b).
+      The v34 record should say it.
+- **Not shown.** No "after" route was measured (not kept; I did not rebuild them). One seed per route; three
+  band-sized routes. The diagnostic is untrusted Python on research's code. The Lean covers the arithmetic of the
+  pair minimum, not any credit's validity. The "same value from where the paths meet" reading of the ties is not
+  traced.
+
 ## A116. On call 12-23 11:11Z (Q-IX1: is row Ix's patched forward walk a lower bound?) and 11:17Z (Q-A115-1: pruned or raw graph for delta). Q-IX1: YES for the patched rise and fall legs, on every structure we found that bdc's default and auto flows emit, with three corrections to the argument and one change to the patch. (a) is false as worded: the arbiter (in every amerge and every arbitrated port) inverts through q and A0, the station's p_req inverts done, and the link controller's c_next pin is inverting. The bound needs something weaker, and that holds: on the chain from u's transition to w's, each step WAITS for the step before it, in the same polarity. Lean proves, from each frozen cell's INIT, which pins its rise and its fall wait on. Every inversion bdc emits is on a side pin that the chain never enters through. Where the truth table gives no wait (an OR's rise, an AND's fall), a protocol fact does: the select is held, the grants are exclusive, q is held while A0 is high. (d) is right about bdc, but the patch needs it in a stronger form than stated: a WAITING chain must avoid the skip set. "Some walk avoids it" is not enough, and the fallback does not catch the difference (Lean `fallback_misses`: 6000 ps against a 200 ps chain). The skip set also holds a node the argument does not cover: each load station's `udone`. corner_audit makes udone the "controller" of the capture latch `ucap`, and udone sits on the station's forward request. Take it out of the skip set. Q3: rule I has no hole here. On every OR-like element bdc emits, u's data is not selected at w's D while w is open in another input's handshake. Q4: sound, repeated nodes included. Q-A115-1: the pruned graph is admissible under an assumption the whole flow already makes: a LUT output does not glitch when the only pin that changes is one its function ignores. In the SDF pin-delay model that is a theorem. For silicon it rests on statements by Xilinx engineers, not on a datasheet. Take delta on the raw arc set anyway: it costs no verdict today, and a glitch at the RAM payload select would not be harmless
 - **Problem, plainly.**
   - Row Ix bounds w's close from below: close(w) >= rise(u+ -> w+) + ack(w+ -> u-) + fall(u- -> w-) + w's enable arc.
