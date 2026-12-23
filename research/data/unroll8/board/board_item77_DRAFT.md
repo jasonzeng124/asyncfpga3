@@ -4,7 +4,7 @@
 (sc_u8s1 / bp_u8s1 / sm_u8s1, 7 tasks each) have passed on all 7 routes. The headline (0.782) rests on x8 routes that
 have never been on silicon.**
 -->
-<!-- STATUS (research, 2026-12-23 12:4xZ; still a DRAFT, not filed):
+<!-- STATUS (research, 2026-12-23 12:31Z; still a DRAFT, not filed):
 - twoloops s1 STAYS. Its SLOW_MAX failures (kwin_ship_x8/12 FAIL_1/11, sm_u8s1/3 bench max FAIL 7/11 hold_fallback) were a
   GLS-harness artifact: gsplit's half-period read (research/data/gls_halfread/, fix landed ed1103290f). The whole netlist
   PASSes 11/11 at 12 ns. kwin_hr's local start-test at the fix: smax PASS 11/11, kwin_smax 5237111 ps over 22 calls
