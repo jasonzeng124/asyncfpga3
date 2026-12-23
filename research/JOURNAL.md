@@ -24750,3 +24750,8 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   recut3/; assembler unchanged (37: 0.830 / 0.841; validation 1.741 / 1.817; full 1.006 / 1.027 over 50, prime pending), as
   predicted at 12:40:07Z (the prediction missed table38.py's extra column; bodycmp.py handles it, a looser-than-line check).
 - Landing steps in the merge README ("RE-CUT 3"). Open: v33 fingerprints for the cloud copies (after v33b).
+
+### 13:12Z table snapshot research/data/static/table_kt_1312Z (mk_kernel_table.sh at ae43b5cf9c, cluster 1470164f83; DRAFT)
+- 82 rows: CLEAN 8, NOT-CLEAN 25, PROVISIONAL 7, WAITING 3, NO-REQUEST 8, NO-ROUTE 24, REFUSED 7. Most NOT-CLEAN carry
+  Ix (helper ixrow's question). rj_ship_ar (48 validation routes) and rj_ship_x8's last task are not in yet. This is the
+  table under rule code 6ad3ba5224b9; batch R1 will move the code, and the table is re-made after its re-judge wave.
