@@ -1,0 +1,48 @@
+clocked: which of npnr's nextpnr changes act on a clocked (Dynamatic) netlist. Predictions, written 2026-12-23 ~18:50 UTC
+from reading the code (git diff e79c6b16 npnr-a21, npnr-a21 npnr-v34), before any route was made.
+
+Routes: research's build38.sh (tree ec1908c88c + the 9 dynsta patches) makes the synthesized netlist; every arm is
+nextpnr alone on that netlist with build38.sh's arguments (--ignore-loops --seed S --freq 250 --timing-allow-fail).
+Kernels: mul_example s2 x2 (task 152, front_v22: 12 DSP48E1, 2 RAMB18) and share_test_2 s1 x2 (task 174, front: 9
+registered DSP48E1, 2 RAMB18).  Arms: base (tc/base 5d295050, e79c6b16), inst (the installed binary 6460a077, run in
+place, read only), a21 (tc/a21 10a41c44), v34 (tc/v34 271b1f67), v34b (tc/v34b c40156b7), a21k (a21 + two env
+off-switches in arch.cc's route(), bisect only: NEXTPNR_LUT_PIN_DELAY=0, NEXTPNR_LUT_A6=0).
+
+P1 harness. build38.sh with tc/a21 gives the farm's a21 rows: mul_example s2 fasm e71f3953af2f, npsdf cae4c5558502;
+   share_test_2 s1 fasm b5eb1f6247fe, npsdf e4fb5c8d1ef6 (claude/cluster results/dynsta_a21b/152, /174).
+P2 nextpnr alone with tc/a21 on build38's netlist = build38's own a21 route (fasm and SDF byte-identical).
+P3 inst = base on both kernels (fasm and SDF identical), and their last "Max frequency for clock 'clk'" equals the
+   image route's record (research/data/speed/gen/suite/dyn/ref): mul_example s2 140.83 MHz, share_test_2 s1 112.65 MHz.
+P4 a21 != base on both kernels (fasm and SDF differ).  Four parts act on every design with no env set:
+   A predictDelay -> async_wire_estimate (NEXTPNR_ASYNC_PREDICT defaults to async_timing_requested(), which is true
+     whenever NEXTPNR_ASYNC_GRAPH is unset because tf_on() is): the placers' delay estimate changes, so placement does;
+   B router2 crit_weight (NEXTPNR_ROUTER_CRITW defaults to the same): log "router2: critical arcs route for delay";
+   C the LUT input pins' site-pin delays in router2's wire costs (lutPinDelayOn() is a constant true since a17);
+   D the pre-route A6 pass (assignCriticalA6, always since a17), on the clocked STA's criticalities: "LUT A6: ...
+     moved ... on M, swapped ... on K" with M + K > 0.
+   Report only: E "Final timing analysis: each LUT input pin's site-pin delay charged" -- nextpnr's printed Fmax is
+   pin-inclusive (lower than a pin-blind report of the same route), so build38's route.txt "nextpnr Fmax" changes meaning.
+P5 log lines on the Dynamatic routes (a21, v34): "async-dpath: template-free: call N: 0 units with a delay line, data
+   closure 0 cells, 0 data-path connections at 1.00 x 1.00, 0 handshake connections at 0.95" (no cell is named
+   bridge_i.udut.*, so DPATH / CTRL touch nothing); "LUT pin delays: ... 0 permutation pips from A6 to another pin"
+   (the A6-closure rule in arch.h never applies); no "re-place:", no "legaliser: no free fit", no "sizer:", no "cw:",
+   no "cycle:", no "hold_fix" line.
+P6 v34 (no env) = a21 and v34b (no env) = a21 on both kernels, fasm and SDF byte-identical (nothing v34 adds is entered
+   without NEXTPNR_SIZER / NEXTPNR_SIZE_SET / NEXTPNR_CYCLE / NEXTPNR_HOLD_FIX / NEXTPNR_HOLD_CHECK / NEXTPNR_NET_WEIGHTS).
+P7 bisect (on the netlist of each kernel):
+   a21k no env = a21 (the bisect build is a21);
+   a21k with all four off (NEXTPNR_ASYNC_PREDICT=0 NEXTPNR_ROUTER_CRITW=0 NEXTPNR_LUT_PIN_DELAY=0 NEXTPNR_LUT_A6=0) = base,
+     fasm and SDF byte-identical: A-D are the whole difference;
+   each part alone (the other three off) differs from base; each part removed alone (the other three on) differs from a21.
+   Research's "a18off" arm (critw=0, predict=0) is therefore NOT the installed binary's route: C and D stay on.
+
+Addendum, written 2026-12-23 19:13 UTC after the first queue (all of P1-P7 came out as written; see README.md), before
+these three extra arms ran:
+P8 a21k with NEXTPNR_ASYNC_PREDICT=0 NEXTPNR_ROUTER_CRITW=0 (C and D still on) is research's "a18off" arm: on
+   share_test_2 s1 its last "Max frequency" is research's r174_a18off figure, 91.71 MHz
+   (research/data/static/evidence/ab_a18_routes.txt; research's a18 default arm, 94.21 MHz, is a21's value here).
+   It differs from base (fasm, SDF).
+P9 v34 with NEXTPNR_HOLD_CHECK=1: fasm and SDF = a21 on both kernels (check only); its hold_fix log reports 13 failing
+   endpoints on mul_example s2 (worst exact -186 ps) and none on share_test_2 s1.
+P10 v34 with NEXTPNR_HOLD_FIX=1: mul_example s2 fasm 4c9d7a44fa27 (data/v34 (d) fix, = hold3's m152_h3), 13 detours;
+   share_test_2 s1 "nothing to repair", fasm = a21's b5eb1f6247fe.

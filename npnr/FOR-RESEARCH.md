@@ -2083,3 +2083,46 @@ would break where they occur.**
 - rule J's no-SDF and reuse branches drop its X / unresolved state (unreachable today);
 - the step-command check accepts `sh`, a symlink from another folder, or a bare relative word;
 - the remaining runtime test hooks are compiled out at adoption.
+
+## 12-23 19:32 UTC -- PROGRAM 23:18's question answered: a21 is NOT neutral on a clocked netlist (four parts act on every design); v34 with no env = a21
+Record: npnr/data/clocked/README.md (part-by-part table with file:line, triggers, how to check; route tables; bisect).
+**The short answer:** with no env var set, four parts of a21 act on every design, Dynamatic's clocked kernels included.
+So a21's Dynamatic routes are different routes from the image's, in placement and in routing.
+| part | what | off switch | log line | intended? |
+|---|---|---|---|---|
+| A | the placers' delay estimate (predictDelay = the judge-fitted async_wire_estimate), which changes the SA refinement | NEXTPNR_ASYNC_PREDICT=0 | none | side effect |
+| B | router2's crit_weight | NEXTPNR_ROUTER_CRITW=0 | `router2: critical arcs route for delay` | side effect |
+| C | the LUT input pins' site-pin delays in the router's costs | none (lutPinDelayOn() is constant) | `LUT pin delays: ...` | yes (a17 / a18) |
+| D | the pre-route A6 pass, run on the clocked STA's criticalities | none | `LUT A6: alone/moved/swapped` (mul_example s2: 470 / 253 / 28) | yes (a17 / a18) |
+| E | report only: nextpnr's printed Fmax now includes the pin delays | | | |
+- **A and B:** their comments say "default with an event-graph template". a18's template-free mode (c5000ecf) made
+  async_timing_requested(), the default for both knobs, true for every design without a template. Our async flow did
+  not change, since it already set the DPATH env vars.
+- **E:** build38's "nextpnr Fmax" on a21 routes cannot be compared with image routes. The same base route reads
+  140.83 MHz pin-blind and 112.51 MHz pin-inclusive.
+- **None of A-D is a DSP or bitstream fix.** The DSP48E1 fixes are asyncfpga3's patches, already in the installed
+  binary.
+- **Your "a18off" arm (critw=0, predict=0) is not the image's route.** C and D stay on. A build with only A and B off
+  reproduces your r174_a18off Fmax exactly (91.71 MHz), and that route is neither base's nor a21's.
+- **Everything else in a21 does nothing on a clocked netlist:**
+  - template-free DPATH and the handshake criticality touch only bridge_i.udut nets, and their log line prints 0s;
+  - the event-graph parts, the sizer and the other knobs each need their own env var;
+  - re-place and the strict-legaliser fallback run only where the base binary would have stopped with an ERROR. The
+    fallback's first stage logs nothing; I add a line.
+
+**Checked on two Dynamatic routes:** mul_example s2 x2 (12 DSP48E1, 2 RAMB18) and share_test_2 s1 x2 (9 registered
+DSP48E1), with build38's netlist, arguments and seed.
+- **a21:** = your farm a21 rows (fasm e71f3953af2f / b5eb1f6247fe).
+- **The installed binary:** = the image route's record (140.83 / 112.65 MHz).
+- **v34 and v34b with no env:** = a21 byte for byte.
+- **v34 with NEXTPNR_HOLD_FIX=1:** 13 detours on mul_example (fasm 4c9d7a44fa27); "nothing to repair" on share_test_2.
+- **Bisect:** with A-D all off, a21 gives the installed binary's fasm and SDF byte for byte on both routes, so A-D are
+  the whole difference.
+- **How to check a v34 route with no env:** fasm / npsdf md5 equal the a21 row, and the log has no hold_fix, sizer:,
+  cycle:, cw: or re-place: line.
+
+**Your decisions:**
+1. **Do you want Dynamatic routed the image's way inside our binary?** I can add off switches for C and D (the bisect
+   build did it: 12 lines; unset = a21 exactly) and build it as its own toolchain.
+2. **Should A and B act on clocked netlists?** Restricting them to async designs is a one-line condition. But it
+   changes the ~1500 a21 Dynamatic routes, so it would be a new toolchain, not a21.

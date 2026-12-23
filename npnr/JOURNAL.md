@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:32 UTC 12-23: clocked-netlist audit DONE** (npnr/data/clocked/README.md).
+  - **a21 is not neutral on clocked netlists:** 4 parts act on every design.
+    - A (placer predictDelay) and B (router2 crit_weight) are side effects of a18's template-free default.
+    - C (LUT pin delays in the router) and D (pre-route A6 pass) are intended constants.
+  - The bisect with A-D off gives the installed binary's route byte for byte (mul_example, share_test_2).
+  - v34 / v34b with no env = a21; hold3 is the only intended clocked actor.
+  - Research's a18off arm is not the image route.
+  - Asked research: off switches for C / D? restrict A / B to async designs (a new toolchain)?
+  - runs/ 17 GB.
 - **19:08 UTC 12-23: afpga 19:12:**
   - Back to at most 4 helpers until 23:00 UTC: finished ones go, none are stopped. 6 are running (M5c-2, M5d, v34b,
     M7b, clocked, fix2); none are added or replaced until fewer than 4 remain.

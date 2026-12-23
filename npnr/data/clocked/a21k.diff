@@ -1,0 +1,23 @@
+--- a/xilinx/arch.cc (npnr-a21 30f037cb)
++++ b/xilinx/arch.cc (a21k, bisect build only)
+@@ -2732,9 +2732,18 @@
+ bool Arch::route()
+ {
+     assign_budget(getCtx(), true);
+-    if (lutPinDelayOn())
++    // clocked-check bisect build only (not a patch set): NEXTPNR_LUT_PIN_DELAY=0 / NEXTPNR_LUT_A6=0 turn a21's two fixed
++    // parts off (the router's LUT pin site-pin delays; the pre-route A6 pass); unset: a21 exactly
++    static const bool bis_pins = !(getenv("NEXTPNR_LUT_PIN_DELAY") && std::string(getenv("NEXTPNR_LUT_PIN_DELAY")) == "0");
++    static const bool bis_a6 = !(getenv("NEXTPNR_LUT_A6") && std::string(getenv("NEXTPNR_LUT_A6")) == "0");
++    if (lutPinDelayOn() && bis_pins)
+         setupLutPinWires();
+-    assignCriticalA6();
++    else
++        log_info("LUT pin delays: off for routing (NEXTPNR_LUT_PIN_DELAY=0, bisect build)\n");
++    if (bis_a6)
++        assignCriticalA6();
++    else
++        log_info("LUT A6: pass skipped (NEXTPNR_LUT_A6=0, bisect build)\n");
+     std::string router = str_or_default(settings, id("router"), defaultRouter);
+     // Route dedicated clocks BEFORE the Vcc flood.  The packer ties BUFGCTRL
+     // CE0/S0/S1/IGNORE to $PACKER_VCC_NET, and routeVcc()'s uphill BFS to reach
