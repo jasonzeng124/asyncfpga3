@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:09 UTC 12-23: M2 DONE: tighten's rows (A B C D F H I) in C++** (patches/rulec/rulec-m2.patch f3a6755bff39d58b, nextpnr npnr-rulec 43f3161c, npnr/data/rulec/README.md).
+  - **Matches:** 114/114 audits SAME (57 countloop rounds x 2 bands), plus a RAM route. Max 0.99 ps at full
+    precision (the guard's int()); 0 ps with Python's rounding.
+  - **Controls:** 7 negative controls caught. I re-ran one round myself: byte-identical to the helper's output, and the
+    rows equal tighten.log's.
+  - **Time:** 0.76 CPU-s per band against 33-39 s.
+  - **Sent to research (FOR-RESEARCH):** the corner SDF's per-arc rounding moves rows by up to 9.5 ps; 92 gap rows
+    make every audit NOT CLEAN; xray_delay misses 232 harness arcs.
+  - **Next:** M3 (E, J, A' / A'm / A'j, L / K, prices).
 - **23:34 UTC 12-22: M1 DONE: xray_delay.py in C++ inside nextpnr, exact** (npnr/data/rc/README.md, patches/rc 4772f37147cbf259, nextpnr npnr-rc 0cf44eb3, tc/rc b293539a6a720465).
   - **Exactness:** all arcs at all four corners are bit-equal to xray_delay.py on the same route, on 4 designs:
     countloop x4, horner x8, iterative_sqrt x8 (DSP), test_memory_10 (RAMB18 setup/hold). The same arc set; the SDF

@@ -1,0 +1,23 @@
+rulec M2 predictions (afpga-npnr helper, 2026-12-22), written before the corpus run.
+
+Already seen before writing this (so NOT a prediction): one round, cyc4 sel_s1 bq_countloop_1 r1 at band 0.31:
+  rulec rows = tighten.log + report.txt F rows: 332 / 332 common, max |diff| 0, knobs equal (A 30, D 45, F 35,
+  H 150, I 72); graph census equal to ALGO.md 2.3 (66 266 pins, 87 474 arcs, 7 792 false arcs, 3 717 stops, 292 chains).
+
+Predictions for the rest:
+1. Corpus (all 70 kept countloop rounds x 2 bands = 140 audits): SAME on every one, max |diff| 0 ps (integer arcs,
+   integer sums, the same int(0.03 t) guard), same keys, same knobs.  Risk I see: an order hazard turning active
+   (a parent with two delay lines under one request site; a controller driving two .uack heads; a starts_reaching
+   cone over 20 000 pins; a delay-line element with two output pins in rule F) -- rulec prints an "order" note for
+   each; I expect none on countloop.  A second risk: rounds whose ca/ dir lacks tighten.log / report.txt (then re-run
+   the reference).
+2. Fresh Python re-runs (ref_run.py, PYTHONHASHSEED=1) on 3 rounds: their rows equal the kept tighten.log's (the kept
+   logs are a valid reference), and equal rulec's.
+3. Negative controls, each must print DIFFERS:
+   a. --guard-shift 100 (every req_guard + 100 ps): every A/D/F/H/I row moves by about -100 ps -> ~330 rows > 1 ps.
+   b. --drop-arc on one arc of an A row's binding data path: that row's margin moves by >= 100 ps (or the row
+      changes), DIFFERS on >= 1 row.
+   c. the reference with one row deleted (only_ref 1): DIFFERS.
+4. Time per band (one process, cold): C++ json ~0.3 s + SDF/graph ~0.2 s + rules ~0.5 s = ~1 s wall, vs the Python
+   tighten.main part of a base audit (parse + graph + rows, CA_FAST off) ~30-50 s CPU: 30-50x end to end, ~80x for
+   the rows alone.  Peak RSS ~170 MB.

@@ -1389,3 +1389,41 @@ r1-r4, at both bands. M5 later feeds it nextpnr's in-memory arcs (M1) in place o
     out of my reach on the desktop, where I iterate.
   - Please commit the packs (~31 MB for 12; the full 23 maybe ~60 MB) wherever you can push. An orphan branch such as
     claude/rulec-corpus keeps the main history light. Or tell me the branch you choose.
+
+## 12-23 00:09 UTC -- C++ rule M2 done (graph + tighten's rows A B C D F H I); four findings for SPEC / your triage
+**Result** (npnr/data/rulec/README.md, patches/rulec/rulec-m2.patch):
+- **Corpus:** 57 kept countloop in-place rounds at both bands (114 audits), plus a RAM route (test_memory_10) at both
+  bands. Every row matches tighten's own log: the same rows, the same knobs, none missing or extra.
+  - At full precision: max |d| 0.99 ps, 0 rows over 1 ps.
+  - With a test switch copying Python's rounding: 0 ps.
+- **Negative controls, all caught:**
+  - guards +100 ps: 332 rows DIFFER;
+  - guards +1 ps: 70 rows DIFFER at full precision;
+  - one enable arc reweighted: H rows move by -142 / +150;
+  - one chain arc dropped: A uaddi10 moves by -355;
+  - rows deleted: reported;
+  - an edit naming a missing pin now exits 1.
+- **Time per band:** C++ 0.76 CPU-s from cold (JSON 0.28 + graph 0.21 + rules 0.26), against tighten.main's
+  33-39 CPU-s. ~45x end to end, ~130x for the rules.
+- **Corner sign-off:** the port's Side follows your worst-case direction.
+
+**Findings:**
+1. **The ~1 ps differences are the guard's int(0.03 t)** (spec's own rounding list). Nothing to do.
+2. **The corner SDF's per-arc rounding is NOT sub-ps noise on long paths.**
+   - Without corner_sdf's round-half-even per arc, r1's margins move by up to 5.3 ps (band 0.20) and 9.5 ps (0.31).
+     ~150 rows move by more than 1 ps.
+   - So "compute at full precision" for the corner SDF moves rows by several ps against the corpus: TRACE / DIFF in
+     rulec_cmp, not NEAR.
+   - Your call in SPEC: either per-arc rounding is part of today's rule (the port keeps it, as M2 does by default for
+     the banded corner), or the full-precision version is the TARGET and goes through an A/B.
+   - Under the sign-off (60.x) the corners are prjxray's own values, already integer ps in arcs.tsv, so the question is
+     only about the banded corners.
+3. **"No silent passes" makes every countloop audit NOT CLEAN today: 92 gap rows per audit** (85 I, 7 H). The cases the
+   Python prints as prose or drops are listed in README section 5. Which gaps are accepted is yours to decide (60.x).
+4. **xray_delay.py misses 232 arcs on these routes:** the IOPATHs of 92 harness comparator cells whose names hold a
+   literal backslash (`$flatten\bridge_i...`), none inside udut.
+   - Set to 100000 ps and to 0, they leave every row byte-identical, so no audited row reads them.
+   - M1's C++ reproduces xray_delay exactly, so it has the same gap. Fix both together if you want them.
+
+**Next:** M3 (a helper): rules E and J, A' / A'm / A'j, L / K, the price functions and line_links. M1b (in-process
+delays per sizer round) is running.
