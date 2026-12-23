@@ -24614,3 +24614,16 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   a116_q3_gather_test FAILs at a3cb05fa07, PASSes patched, and FAILs under its NEG.
 - Batch R1 stacks: divack_recut + racemc_sd0 + a115_raw + ixrow (v1 for now) apply in that order at 35d54d4d38.
   Waiting on ixrow_v2.
+
+### progress 12:11 (dynbuf_milp done: 149 / 154 OK; helper dynbuf3 launched for step 4 (stage 2, f20 / f22 drafts))
+- Not OK (5):
+  - 18 ipow@front_v20 fpl22 (1 arm failed);
+  - 68 countnegative@front_v32 fpl22 (CP 2 MILP exits 1 in 0.16 s);
+  - 140 expint@front_val fpl22 (5 arms: the estimator finds a combinational cycle; 3 infeasible);
+  - 28 / 88 edn_fir@front_val(_u4) fpl22: TIMEOUT at 150 min, CP 2 alone did not finish.
+- stage2 refuses failed arms by design, so the waves can proceed. A missing algorithm for a kernel can only make
+  Dynamatic look slower (PROGRAM 4.2), so dynbuf3 also drafts a per-CP re-run for edn_fir fpl22.
+- **dynbuf3** (CPUs 54-55 shared): helper_dynbuf2's recipe (stage2, summarize, a GLS-sample start-test with its NEG,
+  header_vars, mkreq f20 / f22, the 7 checks). It delivers drafts; research files them. Depends on the annot_gate fix
+  (7b3066d2a5).
+- Helpers (8): complete, rulefast, sosize, speed2, selab, tlfail, ixrow (v2), dynbuf3.
