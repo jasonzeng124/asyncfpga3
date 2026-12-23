@@ -25171,3 +25171,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   seed range on 0; higher beyond it on 1 (video_filter front_v22 +8.2 %, seeds 1-3). By the 12:33Z rule, port B is NOT
   faster: the Dynamatic table stays on the default wrapper, and the residual bias (it favours ours) is reported.
   Prediction: 84/84 OK right; median -1.5 % wrong; none slower beyond range wrong.
+
+### 15:09Z pipe phase 1 (PROGRAM 5 item 11): straight-line pipelining cannot move a headline number; loops need admission
+- Helper pipe's census, interface design and prediction: research/data/pipe/phase1/ (PHASE1.md; PREDICTION.txt stamped
+  15:08:44Z; data/census*.tsv, ovl_*.txt, dyn_b2b.txt).
+- Census: of the 37 headline kernels, none is straight-line (30 single loops, 3 sequences of loops, 4 nested). The
+  owner's "non looped ones" exist only among the suite kernels (straight, cmpchain, divmodu / divmods, test_loop_free,
+  ...); external_integration has no fixture.
+- Pre-route overlap sim on bdc's own emission, every call checked against the C:
+  - Loop-free kernels hold exactly 1 call; offering the next call as soon as the inputs are free gives 1.000 (1.029 on
+    divmods).
+  - Loop kernels deadlock when calls overlap, on both sides: ours 5 / 5 (arbitrated loop headers); Dynamatic's cycle
+    model 6 / 6.
+  - So overlapping calls in loops needs a change to how the kernel admits calls (a deterministic loop header or a call
+    token), not only a bench change.
+- Gain model for overlapping calls in loops (one call per loop; overlap = the part of a call outside its loop plus the
+  return to zero; GLS windows of the shipped routes):
+  - geomean lo / mid / hi: headline 1.02 / 1.07 / 1.12, validation 1.03 / 1.12 / 1.25;
+  - top: while_loop_3 1.76, crcu8 1.54, test_memory_12 1.45; memory kernels 1.00.
+- More than one iteration in flight: every ring already has the 3-stage floor; only the memory kernels have work off
+  their recurrences, and Dynamatic's on-merges does not overlap their iterations either.
+- Phase 2 running: a routed prototype on 'straight' (pipe_emit.py wraps bdc/emit.py unchanged; npnr_a21 e5015ac1c00ecc25,
+  --freq 100, toolchain.sh ok). Pre-route 2.61x at fusion cap 4. Prediction for the routed A/B: 2.6x (1.8-3.5) per
+  call. Its delays come from the route, because resize.sh refuses loop-free kernels (rule F "not audited"). So the
+  prototype's lines are not signed off: a speed probe, not a shippable result.
+- Not shown: nothing routed yet; the gain model is a model, not a measurement.
