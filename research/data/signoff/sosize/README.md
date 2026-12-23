@@ -84,3 +84,15 @@ claude/research 4117be6343 (checked) and at a3cb05fa07 / c3b4692e0c (helper).
 One seed; no trim step on the after routes; no FAST-corner GLS, no PVT scatter, no board; measured on 22c1cfb598 + patch
 (A115 rebase re-passed test_equal / fork on lfsr and gather only; sizes on gather could differ where a Ch row bound a uco
 shrink). Every after route still has rows below 0 under (a) (lfsr 1/1, collatz 1/1, mul 6/10, gather 9/13).
+
+## v4 (helper sosize, 16:02Z 12-23): the walk_derive 67 ps was a bug in rule_a_joined's derive() calls; derive_ro.patch
+- research/tools/corner_audit.py rule_a_joined (HEAD lines 1432 / 1434, from a113v2 0647ce6577): the "own" and "cred"
+  derive() calls passed ro=False while their walks used ro=True (request-only link C nodes, c0fa65c298). So walk_derive
+  re-read c_next, which arrived early through a lap (lfsr r2, SLOW: request A5 7074 ps vs c_next A4 7007 ps).
+- derive_ro.patch (md5 8ad5c4a75756fe19076a21edacffda68, 6+/2-): both calls pass ro=True.
+  - Tests: test_derive_ro.py and test_derive_ro_route.sh each FAIL on HEAD, PASS patched, and their NEG (+67 ps at
+    every request-only link C node) fails closed on 5 of 6 A'j rows.
+  - lfsr / mul shipped: dips 0, joindip tables byte-identical; no margin moves.
+  - lfsr_s1 in-place with the patched sizer ships in 3 rounds, on v1's after-route byte for byte (sdf 8d6b5610). So v3's
+    extra round and different route both came from this false fail-closed.
+- It joins v34's rule set as part 7 (land34). I checked: it applies after parts 1-6 at 01d84d31d0.

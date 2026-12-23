@@ -25401,3 +25401,21 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   fir_s3", exit 0. The run order says 79b, then 79c.
 - boardcmp's amendment (put the GLS call set first in share_test_1 / video_filter) was not taken. It would regenerate
   vector files verified byte-identical to boardtool's record, for 3 extra model-error samples; 79c is a correctness run.
+
+### 16:02Z sosize v4: the 67 ps walk_derive "inconsistency" was a bug (derive() called with ro=False); derive_ro.patch joins v34
+- research/data/signoff/sosize/v4/ (REPORT.md saved from the helper's final message).
+- Cause: corner_audit.py rule_a_joined's "own" and "cred" derive() calls (from a113v2, 0647ce6577) passed ro=False,
+  while their walks used ro=True (request-only link C nodes, the rule since c0fa65c298).
+  - So walk_derive re-read c_next, the acknowledge. On lfsr r2 at SLOW, c_next arrived at 7007 ps through a lap of
+    ulink_n54_folink's latch, before the request pin's 7074 ps, and the dip failed closed on a consistent record.
+  - At FAST the request comes first, so FAST never failed. At HEAD every own / cred derivation has the mismatch (11 per
+    corner on lfsr, 4 on mul), but it raises only where c_next is the minimum. On these routes it showed up only as
+    false fail-closed, never as a wrong dip.
+- Fix: derive_ro.patch (8ad5c4a7, two calls get ro=True).
+  - Tests: test_derive_ro.py and test_derive_ro_route.sh FAIL on HEAD, PASS patched; the NEG (+67 ps) fails closed.
+  - lfsr / mul shipped: dips 0, joindip tables byte-identical.
+  - lfsr_s1 in-place re-run ships in 3 rounds on v1's route byte for byte.
+  - Applies at HEAD, after R1's old stack, and after v34's parts 1-6.
+- It joins v34's rule set as part 7 (land34 told).
+- Not shown: one route diagnosed; fix checked on lfsr_s1 / mul_s1 only; no GLS.
+- CPUs 25 and 32 go to ctlfix now.
