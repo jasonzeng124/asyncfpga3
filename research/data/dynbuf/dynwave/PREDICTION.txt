@@ -1,0 +1,65 @@
+dynwave PREDICTION file (each entry stamped by date -u in the writing command; written before the result it predicts) -- S1..S4 + NEG written 2026-12-23T18:52:38Z
+
+== S1..S4: start-tests of the draft body (dynbuf_f22c's executable lines + 4 guards) on a fresh full worktree at
+origin/claude/research cb000df19a + dyntool's three patches (clock band dd6d3965, CARRY4 DI a2e9ef93, port-B READ_FIRST
+b716482e), npnr_a21 e5015ac1c00ecc25, farm-like (TASK/OUT/RUNS, JOBS=2, short TMPDIR). Expected values are dyntool's
+measured rows (keep/t3/grpA, keep/di/di_f20c_408, keep/t2/b672rf) or the farm row, never a new run's output.
+S1 (P DOWN) f22c row 345, iir x2 front__fpl22_5 (farm: OK, sta_meas 6012.4, P 6020, sta_so_slow 10838.0, fasm e5cdc15f2898;
+   critical path FF -> DSP48E1 CEB): status=OK, sta_meas 5972.5 (+-0.1; dyntool band, DI does not move 345), P 5980,
+   GLS PASS at 5980 and FAIL at 2990 (ctl_neg=ok ctl_flip=ok), sta_so_slow 10838.0 (unchanged: no DI move),
+   fasm_md5 e5cdc15f2898 (the farm's: same route), hold as the farm's row.
+S2 (P UP, DI) f20c row 408, loop_path x2 front__fpga20_6 (farm: OK, sta_meas 7055.5, P 7060, sta_so_slow 13777.0, fasm
+   96ec399f13d0): status=OK, sta_meas 7127.8 (+-0.1; dyntool di_f20c_408 on clock band + DI), P 7130, sta_so_slow 13936.0,
+   sta_meas_old 7134.8, ctl_neg=ok ctl_flip=ok, fasm 96ec399f13d0. READ_FIRST and v34.1a (fasm2net const-LUT) must not move
+   a non-port-B row: any difference from dyntool's row is a stack interaction and is reported.
+S3 (READ_FIRST, P unchanged, status changes) f22d row 672, video_filter x2 WRAP38_PORTB=1 front_v22__fpl22_8 (farm:
+   CONTROL-FAILED, flip at P FAILED wrong_array, sta 7366.3, fasm 2e23fc55a252): status=OK, sta_meas 7366.3 (dyntool
+   b672rf: band = ideal on this FF->FF CE path, DI 0), P 7370, ctl_neg=ok ctl_flip=ok, fasm fcee717ef0c5 (dyntool's READ_FIRST
+   fasm, != the farm's), 0 "RAMB18 HOLD VIOLATION DIB" lines in the GLS logs.
+S4 (om row: first run of controls on an on-merges row; port B + READ_FIRST) om row 196, image_resize x2 s1 front_v22
+   WRAP38_PORTB=1 (farm omb: OK, sta_meas 6541.7, no controls, FF -> FF CE, CARRY4 S/CIN only on the path): status=OK,
+   sta_meas in [6518, 6565] unless a DI path takes over (then higher, never lower than 6518), ctl_neg=ok ctl_flip=ok; fasm
+   differs from the farm's 5def974879c1 (READ_FIRST bits). Wall time on 2 CPUs <= 15 min (om history 71 s + the controls).
+NEG: the S1 body on the same HEAD WITHOUT the three patches -> status=FLOW-FAILED reason=<first missing guard>
+   (dynsta-clock-band-not-in-patch-set), within a minute.
+Decision rule: S1-S3 match within the stated tolerances -> the draft body is start-tested for filing at v34.1b; any
+miss is reported as is (and a draft is not marked ready).
+
+== S2c / S5c (written 2026-12-23T19:06:26Z): the DI part swapped for carrydi's patch (/tmp/bot/tmp/carrydi/keep_stage/carrydi_carry4_di_arcs.patch,
+md5 53b88ac2, fail-closed: exit 2 if a DI arc is missing from prjxray-db or a non-constant DI net has no route), with the
+clock band + READ_FIRST, same draft bodies, same start-test harness. Known before writing: S1-S4 results (dyntool's DI).
+S2c f20c 408: every result field = S2's (sta_meas 7127.8, sta_meas_old 7134.8, sta_so_slow 13936.0, fasm 96ec399f13d0,
+    ctl ok/ok): carrydi writes the same DI lines.
+S5c f20c 489 (single_loop x2, old CONTROL-FAILED: flip at P 6610 FAILED, hang; dyntool st_a489di with its DI: sta_meas
+    6914.2, sta_meas_old 6907.1, sta_so_slow 12710.0, fasm 244cf9db0529, ctl ok/ok): the same values with carrydi's DI;
+    status OK (from CONTROL-FAILED), P 6920 PASS, P/2 3460 FAIL.
+A fail-closed exit (status=NO-CHECK reason=GLS-FAILED with "CARRY4 DI arcs incomplete" in gls.log) on either row is a
+finding against filing with carrydi's version as is, and is reported.
+
+== S2c / S5c RESULT (recorded 2026-12-23T19:08:43Z): both FLOW-FAILED reason=patch-xray_delay.patch-neither-applies-nor-is-present
+(carrydi's xray_delay.py changes hunk 4's context of research/data/static/patches/dynsta/xray_delay.patch). Not a prediction miss of the
+numbers: the rows never ran. Re-cut: dynwave_dynsta_xray_delay_recut.patch (md5 5de84b91; the runtime patch's +/- lines byte-identical,
+context only), dynsta set md5 902edb1d502b.
+== S2r / S5r (written 2026-12-23T19:08:43Z, before the runs): the S2c / S5c rows on clock band + carrydi 53b88ac2 + READ_FIRST + the re-cut. Expected
+exactly S2c / S5c's predictions above (S2r: every field = S2's but tree and patches=902edb1d502b; S5r: dyntool st_a489di's sta_meas 6914.2,
+sta_meas_old 6907.1, sta_so_slow 12710.0, fasm 244cf9db0529, status OK, ctl ok/ok, P 6920, P/2 3460).
+
+== F1 / F2 (final drafts with `export LC_ALL=C`, the final stack: clock band dd6d3965 + carrydi 53b88ac2 + READ_FIRST b716482e
++ re-cut 5de84b91 + LC_ALL patch 1621045b; launched from a shell with LC_ALL=en_US.utf8 on purpose), written 2026-12-23T19:14:51Z before the runs:
+F1 f22c 345: S1's values (OK, sta_meas 5972.5, P 5980 PASS / 2990 FAIL, sta_so_slow 10838.0, fasm e5cdc15f2898), patches=902edb1d502b
+    (the C stamp, although the caller's locale is en_US).
+F2 om 196: S4's values (OK, sta_meas 6541.7, P 6550 PASS / 3270 FAIL, fasm 69459815b9af), patches=902edb1d502b.
+
+== W (the wave, per request and in total), written 2026-12-23T19:17:43Z, before any farm result of dynrj341b_*. Basis: the old farm rows
+(data/old_classes.tsv), dyntool's census classes (keep/census/crit.tsv of helper dyntool: FF->FF 1385, FF->DSP 184, FF->RAM 145,
+RAM->FF 102, RAM->RAM 38, RAM->DSP 22, DSP->DSP 19 of 1895 rows with a period) and the measured per-class clock-band deltas
+(dyntool 16 rows + S1-S4: FF->DSP -39.9 x2, RAM->FF -7.1 x2, FF->RAM +29.3..+29.4 x7 / +7.0..+7.1 x2, FF->FF -22.3 x2 / 0.0 x2).
+W1 GLS-check P (ceil(sta_meas/10)*10) MOVES on 1200 rows (range 900-1650) of the ~1895 with a period; FALLS on ~600 (350-900:
+   FF->DSP, RAM->DSP, most RAM->FF, about half of the moving FF->FF), each a GLS at a shorter P; RISES on the rest (FF->RAM, DI).
+W2 Sign-off P (sta_so_slow / sta_so_crpr_u, the pick's figure): the clock band moves it on 0 rows (S1, S3, S4 and F1, F2: equal to
+   the farm's to 0.1 ps); DI raises it on ~200 rows (25-600; dyntool's sample; S2 +159, S5r 489 +631 ps), never lowers it; READ_FIRST
+   moved it on 0 of 2 port-B rows (S3, S4). So ~200 sign-off P values move, all upward.
+W3 statuses as README section 5 P1-P8; plus: rows refused by carrydi's fail-closed DI writer (NO-CHECK GLS-FAILED, gls.log "CARRY4 DI
+   arcs incomplete"): 0 expected (0 of the 4 rows run with it: f20c 408, f20c 489, f22c 345, om 196); each one is reported, not hidden.
+
+== README.md section 5 (P1-P8 per request, the old-class table) and section 2 times recorded 2026-12-23T19:19:03Z at README md5 dfd829db, before any farm result of dynrj341b_*.

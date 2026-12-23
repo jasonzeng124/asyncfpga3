@@ -26360,3 +26360,26 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     uses sta_so_slow, the table sta_so_crpr_u.
 - table3 flags a C1-11 pattern in v34flow's draft collect_v34.py ("a later RESULTDIR supersedes an earlier one's row"):
   sent to v34flow with the rule: replace only a task without result.txt, or a declared rerun; else exit 1.
+
+### progress 19:20 (dynwave FINAL: the Dynamatic v34.1b re-judge wave drafted, 16 requests / 1833 rows, start-tested on the full stack; not filed)
+- Record: research/data/dynbuf/dynwave/ (README.md first; drafts/dynrj341b_*, PREDICTION.txt, starttests/, recut/,
+  lcall/, tools/wave_check.py). All routes npnr_a21 e5015ac1c00ecc25, toolchain.sh rc 0.
+- Minimum work = the full body on every row: no Dynamatic route is cached (rebuild deterministic: fasm / npsdf md5 =
+  farm), P moves both ways under the clock band (no threshold), DI and READ_FIRST change the GLS image, the 385 om rows
+  never ran controls. About 109 task-hours; controls 14 % of it.
+- Drafts: 1833 required rows (om, f20, f22, edn22, ompb) + 128 optional alt rows, each routes row in exactly one
+  request; times 3x history (max 720; f22 row 30 still running in f22a has its own 720-min request). Guards refuse
+  without: the fasm2net fix, --clock band, carry_di_lines (DI), READ_FIRST; plus export LC_ALL=C.
+- Start-tests on the v34.1b stack (carrydi DI + re-cut + LC_ALL, launched from an en_US shell): f22c 345 P 6020 -> 5980
+  (PASS at P, FAIL at P/2); f20c 408 P 7060 -> 7130 (= dyntool's); f22d 672 CONTROL-FAILED -> OK (READ_FIRST); om 196
+  first controls ok / ok; f20c 489 CONTROL-FAILED -> OK at P 6920 (sign-off +631 ps). dynsta set md5 902edb1d502b.
+- PREDICTION (stamped before any farm result): GLS-check P moves on ~1200 (900-1650) of ~1895 rows, falls on ~600;
+  sign-off P moves on ~200 (25-600), all upward, through DI only; 10-45 of the 385 om rows CONTROL-FAILED at P/2 at
+  their first controls (those baseline seeds leave under the 0.5x rule).
+- Collect: pass 2 reads results/dynrj341b_* ONLY, never beside dynbuf_* (collect_cols.py keeps both rows of a route);
+  run tools/wave_check.py first (it already fails on today's f20 + f20cr: 2 duplicate rows, 2 patch sets). The static
+  table's 247 Dynamatic rows are om rows (244 same fasm) from dynrj341b_1om*.
+- Landing items for v34.1b (with land341b): dynsta xray_delay.patch re-cut (5de84b91; re-check if carrydi's patch
+  changes) and lcall (1621045b: LC_ALL=C in route_body.sh + test_body_locale.sh, fails on HEAD's template).
+- Filing order after v34.1b: dynwave's names sort before v34*, so filed together it takes the 250-task queue first.
+- Helpers (9): v34flow, carrydi, dynfair, heldout5, table3, land341b, synth11 (handoff 20:30Z), divack4, rev2fix.
