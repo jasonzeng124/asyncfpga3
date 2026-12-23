@@ -1,0 +1,34 @@
+== xorshift (/tmp/task/runs/arms/fpl22_16/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/task/repo/build/frontend/xorshift/comp/handshake_transformed.mlir
+buffered (on-merges): 204 units, 42 buffer slots; loops (header: blocks): {3: [3]}
+  call seed=0x92d68ca2 rounds=0x0               cycles      1  result 92d68ca2  C 92d68ca2  ok
+  call seed=0x92d68ca2 rounds=0x1               cycles      3  result 2b1f4d63  C 2b1f4d63  ok
+  call seed=0x92d68ca2 rounds=0x2               cycles      4  result 94dacb7a  C 94dacb7a  ok
+  call seed=0x13579bdf rounds=0x0               cycles      1  result 13579bdf  C 13579bdf  ok
+  call seed=0x92d68ca2 rounds=0x3               cycles      5  result 7b0859a0  C 7b0859a0  ok
+  call seed=0x92d68ca2 rounds=0x4               cycles      4  result 77b0567e  C 77b0567e  ok
+  call seed=0x92d68ca2 rounds=0x8               cycles      6  result 2932183d  C 2932183d  ok
+  call seed=0x92d68ca2 rounds=0x10              cycles     10  result 94ba4780  C 94ba4780  ok
+  call seed=0x92d68ca2 rounds=0x20              cycles     18  result fdcd2c25  C fdcd2c25  ok
+  call seed=0x92d68ca2 rounds=0x40              cycles     34  result ae5c4390  C ae5c4390  ok
+  call seed=0x92d68ca2 rounds=0x80              cycles     66  result 6e861fbe  C 6e861fbe  ok
+  call seed=0x92d68ca2 rounds=0x100             cycles    130  result cd3132bf  C cd3132bf  ok
+  call seed=0x92d68ca2 rounds=0xc8              cycles    102  result 71f651e4  C 71f651e4  ok
+  call seed=0x92d68ca2 rounds=0x3e8             cycles    502  result c4a2b16c  C c4a2b16c  ok
+  call seed=0x9e3779b9 rounds=0x3               cycles      5  result 7bb98f3a  C 7bb98f3a  ok
+  call seed=0x1 rounds=0x5                      cycles      4  result 8ef917d1  C 8ef917d1  ok
+  call seed=0xdeadbeef rounds=0x11              cycles     10  result 76271a4c  C 76271a4c  ok
+  call seed=0x12345678 rounds=0x64              cycles     52  result c95a1a08  C c95a1a08  ok
+  call seed=0x2468ace0 rounds=0x0               cycles      1  result 2468ace0  C 2468ace0  ok
+status: ok (19 of 19 calls right)
+cycles per iteration: 1.998  [fitted cycles per execution of the loop header over 19 calls]
+  fit over 19 calls: cycles = 2.37 + 1.998 x execs(bb3)  (worst residual 2.63 cycles)
+  lower bound on cycles per iteration for ANY buffer placement (loop recurrences): bb3 1
+  loop bb3 [3]: 457 header executions; back-edge intervals median 2, range 1-2 (n=445), mean 1.978
+critical path in Dynamatic's timing model: 43.851 ns: fork3>addi0.D -> addi0>cmpi1.D -> cmpi1>buffer39.D -> buffer39>fork6.D -> fork6>cond_br11.D -> cond_br11>fork8.V -> fork8>constant3.V -> constant3>extui2.V -> extui2>mux0.V -> mux0>addi1.D -> addi1>fork26.D -> fork26>buffer27.D -> buffer27>cmpi2.D -> cmpi2>fork27.D -> fork27>cond_br17.D -> cond_br17
+period ESTIMATE: 14.87 ns (= 0.3392 x 43.851; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+ns per iteration ESTIMATE: 29.71
+latency per call ESTIMATE (cycles x period, 19 calls): mean 749.9 ns, median 89.2, range 14.9-7466.4
+measured (routed 2026-08, 1 seed): 12.73 ns period
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
