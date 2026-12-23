@@ -23425,3 +23425,44 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - The request's dev measure: CPU 144.5 -> 59.0 s on an 80-race input.
   - **LANDED**: research/data/speed/unseen/racefind/racefind.patch applied (race_find.py, race_mc.py; in no memo key),
     py_compile OK. results in research/data/speed/unseen/racefind/racefind_v1/results.tsv.
+
+### progress 04:10 (dynbuf finished: Dynamatic with its own timing-driven buffering is 1.2-5x faster on all 5 sample kernels; our ratio on memsum and fir flips to ~2.5x SLOWER)
+- Helper dynbuf (PROGRAM 4.2, "Its best clock", owner 22:44). Everything is committed under research/data/dynbuf/
+  (README, table.md, arms / routes TSVs, picks.log, checks) and research/tools/dynbuf/ (scripts). The farm draft
+  dynbuf_all.sh is NOT filed. dynamatic_est_fifo.patch applies at HEAD and is not landed.
+- Setup:
+  - A CBC-enabled dynamatic-opt built out of tree (Dynamatic c312dff3, llvm b06546b8, CBC 2.10.12). Its on-merges
+    output is byte-identical to the cluster binary's on 132 / 132 fixtures.
+  - **Copied to $SHARED/dynbuf_tc/** (bin/dynamatic-opt sha256 e8164b4f73e11b89, exp-frequency-profiler, cbc/), so the
+    next session skips the ~70-min build. It links libclang from /home/afpga/dynamatic/build.
+- Sample, chosen by kind before any result: collatz (tight loop, p8), memsum (memory), ipow (DSP), fir (memory +
+  multiply), fold64 (x4).
+  - fpga20 at a sweep of target CPs, and fpl22 at fpga20's best. 105 routes over 57 placements.
+  - The pick is made on seed 1; the figure is the mean of held-out seeds 2-5. Both arms use the same nextpnr (npnr_a18
+    8eb763d9512916cd) and sta's final STA. Figure = cycles x P_meas.
+
+  | kernel | pick | cycles on-merges -> pick | figure ns on-merges -> pick | factor | ours / Dyn (table37 -> with pick, indication) |
+  |---|---|---|---|---|---|
+  | memsum | fpga20 CP 6 | 521 -> 107 | 3957 -> 781 | 0.197 | 0.417 -> 2.48 |
+  | fir | fpga20 CP 3 | 7004 -> 2012 | 48800 -> 11421 | 0.234 | 0.564 -> 2.48 |
+  | ipow | fpl22 CP 2 | 751 -> 1015 | 8563 -> 4661 | 0.544 | 0.227 -> 0.53 |
+  | fold64 | fpga20 CP 32 | 139 -> 108 | 4525 -> 3551 | 0.785 | 1.004 -> 1.32 |
+  | collatz | fpga20 CP 100 | 243 -> 226 | 7058 -> 5871 | 0.832 | 1.044 -> 1.42 |
+
+  - Mostly cycles: on-merges runs memsum's loop at ~6 cycles per iteration and fpga20 at ~1. ipow trades more cycles
+    for a much shorter period, at ~2x the LUTs.
+  - The last column divides table37's "ours ship" by the pick. Table37's Dynamatic routes used 6e5d, so it is an
+    indication only. The factor (same binary, same STA) is the clean number.
+- Checks: the estimator matches the C on every placement, and the exported Verilog sim shows 0 differences. The RTL
+  judge passes every seed-1 route. Routed GLS of memsum's pick and ipow fpl22 CP 2 / 2.5 PASS at their period and FAIL
+  at half of it.
+- Not shown:
+  - the other kernels (5 only);
+  - npnr_a21 (PROGRAM 4.2's binary; a21 = a18 on one Dynamatic netlist per sta);
+  - the board; GLS of the fir / fold64 / collatz picks; slow / fast corners; the hold and sign-off columns;
+  - frequencies from the suite vectors, not compile.sh's main();
+  - many ipow / fold64 / collatz MILP solves stopped at CBC's 300 s limit (best found, not optimal).
+- **Consequence:** the re-based table's Dynamatic column must use its best clock (PROGRAM 4.2). On this sample that
+  moves Dynamatic 1.2-5x faster. On the memory kernels it turns our lead into a ~2.5x deficit. Extending to every
+  kernel (dynbuf_all: the local MILP part on a cluster node with $SHARED/dynbuf_tc, then the farm routes on npnr_a21)
+  is a top item for the next session, next to the I-capture row.

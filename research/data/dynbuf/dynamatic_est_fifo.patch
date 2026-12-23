@@ -1,0 +1,125 @@
+diff --git a/research/tools/suite/dynamatic_est.py b/research/tools/suite/dynamatic_est.py
+index 9243021eed..7f3c895e0a 100644
+--- a/research/tools/suite/dynamatic_est.py
++++ b/research/tools/suite/dynamatic_est.py
+@@ -523,6 +523,77 @@ class Tehb(Unit):
+         self.full = (V[i] or self.full) and not R[o]
+ 
+ 
++class Tfifo(Unit):
++    """handshake/tfifo.v = buffer FIFO_BREAK_NONE, NUM_SLOTS slots: support/elastic_fifo_inner.v behind a bypass (the
++    input goes straight to the output while the FIFO is empty).  [dynbuf: the MILP placements (fpga20 / fpl22) emit
++    it; on-merges never does]"""
++    kind = "tfifo"
++    seq = True
++
++    def __init__(self, sim, name, bb, ins, outs, slots):
++        Unit.__init__(self, sim, name, bb, ins, outs)
++        self.n = slots
++
++    def reset(self):
++        self.q = collections.deque()
++
++    def comb(self):
++        V, R, D = self.V, self.R, self.D
++        i, o = self.ins[0], self.outs[0]
++        fv = len(self.q) > 0
++        ch = _set(V, o, V[i] or fv)                                  # outs_valid = ins_valid || fifo_valid
++        ch |= _set(D, o, self.q[0] if fv else D[i])                  # outs = mux_sel ? fifo_out : ins
++        ch |= _set(R, i, len(self.q) < self.n or R[o])               # ins_ready = fifo_ready || outs_ready
++        return ch
++
++    def tick(self):
++        V, R, D = self.V, self.R, self.D
++        i, o = self.ins[0], self.outs[0]
++        fv = len(self.q) > 0
++        pvalid = V[i] and ((not R[o]) or fv)                         # fifo_pvalid
++        wr = pvalid and (len(self.q) < self.n or R[o])               # elastic_fifo_inner WriteEn
++        rd = R[o] and fv                                             # ReadEn
++        d = D[i]
++        if rd:
++            self.q.popleft()
++        if wr:
++            self.q.append(d)
++
++
++class Efifo(Unit):
++    """support/elastic_fifo_inner.v = buffer FIFO_BREAK_DV, NUM_SLOTS slots.  [dynbuf]"""
++    kind = "efifo"
++    seq = True
++
++    def __init__(self, sim, name, bb, ins, outs, slots):
++        Unit.__init__(self, sim, name, bb, ins, outs)
++        self.n = slots
++
++    def reset(self):
++        self.q = collections.deque()
++
++    def comb(self):
++        V, R, D = self.V, self.R, self.D
++        i, o = self.ins[0], self.outs[0]
++        fv = len(self.q) > 0
++        ch = _set(V, o, fv)
++        ch |= _set(D, o, self.q[0] if fv else 0)
++        ch |= _set(R, i, len(self.q) < self.n or R[o])
++        return ch
++
++    def tick(self):
++        V, R, D = self.V, self.R, self.D
++        i, o = self.ins[0], self.outs[0]
++        fv = len(self.q) > 0
++        wr = V[i] and (len(self.q) < self.n or R[o])
++        rd = R[o] and fv
++        d = D[i]
++        if rd:
++            self.q.popleft()
++        if wr:
++            self.q.append(d)
++
++
+ class Load(Unit):
+     """handshake/load.v: addr_tehb (circuit address -> memory interface) and data_tehb (interface -> circuit).
+     ins = [address, data from interface]; outs = [address to interface, data to circuit]."""
+@@ -891,6 +962,10 @@ def build(sim, cir):
+                 u = Oehb(sim, name, bb, ins, outs)
+             elif bt == "ONE_SLOT_BREAK_R" and slots == 1:
+                 u = Tehb(sim, name, bb, ins, outs)
++            elif bt == "FIFO_BREAK_NONE" and slots >= 1:
++                u = Tfifo(sim, name, bb, ins, outs, slots)
++            elif bt == "FIFO_BREAK_DV" and slots >= 1:
++                u = Efifo(sim, name, bb, ins, outs, slots)
+             else:
+                 raise Unsupported("buffer %s x%s" % (bt, slots))
+         elif op == "load":
+@@ -1216,6 +1291,12 @@ def timing_arcs(sim, comp):
+         elif u.kind == "tehb":
+             a(ins[0], "D", outs[0], "D", 0.0)
+             a(ins[0], "V", outs[0], "V", 0.0)
++        elif u.kind == "tfifo":
++            a(ins[0], "D", outs[0], "D", 0.0)
++            a(ins[0], "V", outs[0], "V", 0.0)
++            a(outs[0], "R", ins[0], "R", 0.0)
++        elif u.kind == "efifo":
++            a(outs[0], "R", ins[0], "R", 0.0)
+         elif u.kind == "load":
+             for i, o in zip(ins, outs):
+                 a(i, "D", o, "D", _delay(comp, op, "data", W[o]))
+@@ -1331,6 +1412,9 @@ def find_source(k, fixture):
+ 
+ def place_buffers(fixture, work):
+     """compile.sh's on-merges branch, then its export canonicalization.  Returns the path of the buffered IR."""
++    pre = os.environ.get("DYNEST_EXPORT")
++    if pre:   # [dynbuf] an already buffered and canonicalized IR (e.g. the fpga20 MILP's), used as it is
++        return pre
+     os.makedirs(work, exist_ok=True)
+     buf = os.path.join(work, "handshake_buffered.mlir")
+     exp = os.path.join(work, "handshake_export.mlir")
+@@ -1860,7 +1944,7 @@ def analyse(k, vecfile=None, dirs=(), work=None, max_cycles=2000000, comp=None,
+         r["status"] = "not simulated (%s)" % e
+         return r
+     r["n_units"] = len(sim.units)
+-    r["n_buffers"] = sum(1 for u in sim.units if u.kind in ("oehb", "tehb"))
++    r["n_buffers"] = sum(getattr(u, "n", 1) for u in sim.units if u.kind in ("oehb", "tehb", "tfifo", "efifo"))
+     try:
+         cp, path = critical_path(sim, comp)
+         r["cp_model_ns"] = cp
