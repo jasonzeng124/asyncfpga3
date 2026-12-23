@@ -1,0 +1,30 @@
+== expint (/tmp/task/runs/arms/fpl22_6/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/task/repo/research/data/validation/fixtures/frontend/expint/comp/handshake_transformed.mlir
+buffered (on-merges): 456 units, 235 buffer slots; loops (header: blocks): {3: [2, 3], 6: [6, 7, 8, 9, 10, 11]}
+  call n=0x32 x=0x1                             cycles    696  result f2b  C f2b  ok
+  call n=0x14 x=0x2                             cycles     56  result c3e5f1e8  C c3e5f1e8  ok
+  call n=0x32 x=0xffffffffffffffe8              cycles    696  result db0741  C db0741  ok
+  call n=0x0 x=0x29                             cycles    102  result e7ad1ceb  C e7ad1ceb  ok
+  call n=0x2 x=0x1                              cycles    615  result bb  C bb  ok
+  call n=0xffffffef x=0xa                       cycles     56  result 17499066  C 17499066  ok
+  call n=0x65 x=0xffffffffffffffe8              cycles    680  result 52ad72  C 52ad72  ok
+  call n=0x5 x=0xb                              cycles     56  result 78d710d2  C 78d710d2  ok
+  call n=0x1 x=0xffffffffffffffec               cycles    577  result fa00c  C fa00c  ok
+  call n=0x0 x=0x1e                             cycles    102  result 4d9a1f54  C 4d9a1f54  ok
+  call n=0x1e x=0xfffffffffffffff4              cycles    676  result b37  C b37  ok
+  call n=0x1 x=0x1e                             cycles     56  result 803dc2e0  C 803dc2e0  ok
+  call n=0xffffffc4 x=0xfffffffffffffff8        cycles    577  result 3  C 3  ok
+  call n=0x4d x=0xfffffffffffffff7              cycles    723  result 2312  C 2312  ok
+  call n=0x78 x=0xfffffffffffffff0              cycles    577  result 1628  C 1628  ok
+status: ok (15 of 15 calls right)
+cycles per iteration: 6.363  [2 loops, the most executed (header bb6): fitted cycles per execution of the loop header over 15 calls]
+  fit over 15 calls: cycles = 10.00 + 46.000 x execs(bb3) + 6.363 x execs(bb6)  (worst residual 76.67 cycles)
+  lower bound on cycles per iteration for ANY buffer placement (loop recurrences): bb3 43, bb6 1
+  loop bb3 [2, 3]: 8 header executions; back-edge intervals median 46, range 46-46 (n=2), mean 46.000
+  loop bb6 [6, 7, 8, 9, 10, 11]: 900 header executions; back-edge intervals median 5, range 3-151 (n=891), mean 5.585
+critical path in Dynamatic's timing model: 28.013 ns: arg>fork0.V -> fork0>cond_br10.V -> cond_br10>fork24.V -> fork24>control_merge5.V -> control_merge5>fork30.V -> fork30>buffer12.V -> buffer12>mux10.V -> mux10>cond_br28.V -> cond_br28>fork32.V -> fork32>cond_br38.V -> cond_br38>mux16.V -> mux16>buffer64.D -> buffer64>fork39.D -> fork39>cmpi6.D -> cm
+period ESTIMATE: 14.87 ns (= 0.5309 x 28.013; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+ns per iteration ESTIMATE: 94.64
+latency per call ESTIMATE (cycles x period, 15 calls): mean 6192.3 ns, median 8581.9, range 832.9-10753.4
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
