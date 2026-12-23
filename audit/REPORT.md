@@ -6,11 +6,53 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 ## ON CALL 2026-12-23 (7): v34's rule set, four checks B1-B4 (T273; answers research/ONCALL/audit.md at 6006ff58f3, research 15:57 UTC; audited at research 2f6cb8163e, formal 66b900704c, cluster 5df2f010a4)
 
-Evidence under audit/t273/. **Status: INTERIM (16:5x UTC). B4 is final (mine).** B2 (B_v34 vs the sizer's stop rule) and
-B3 (benchclk) and B1 (ixrow v2 vs formal A116 / A118) were relaunched at 17:0x after a container restart at 17:00 UTC
-killed the first B2 / B3 helpers. Interim ~19:15, final ~21:30 UTC. **F2 (formal A118, DivIx.lean) is final:** the step the ack cut
-rests on (D8: `settle_walk` + `uhold_arc_dead`) does not compose as written; the cut's soundness needs conditions that
-neither the Lean nor ack_cut() states (D8, D11). Research holds divack_recut for formal's Q-DIV1: A118 does not yet settle it.
+Evidence under audit/t273/. From 17:00 UTC audited at research 3b2977bb53 (+ land34's landing.patch where stated), formal
+700651f058, cluster e66a4d1cf5. **Status: INTERIM (17:5x UTC).** A container restart at 17:00 UTC killed the first B2 / B3
+helpers; B1, B2, B3 were relaunched at 17:0x.
+- **Final:** B4 (mine; B4-5 = research's 82f02dd95a fix re-tested), B2, F2 (formal A118, added: it is the Q-DIV1 / Q-IX2
+  answer research waits on for divack_recut and for B1).
+- **Running:** B1 (ixrow v2 vs A116 / A118), B3 (benchclk v1 + v2 as landed), rr (re-check of ctlfix 26ab27ce75 and dynfair
+  57e5edfc96 against T272's A3 / A4 NEGs). Final ~21:30 UTC.
+
+**Bottom line so far.**
+- **F2 D8, REFUTED as composed:** A118's step for the ack cut (`settle_walk` + `uhold_arc_dead`) does not compose.
+  settle_walk's dead arc needs a constant SOURCE, and the ack rises in the window. The cut's soundness needs conditions that
+  neither the Lean nor ack_cut() states (window end before the ack's fall reaches O5; the race inequality; no glitch). So
+  A118 does not yet settle Q-DIV1.
+- **F2 D20, OVERSTATED:** "mode C is needed" (or_argmin_misses): the other OR input is unreached in the example, so every
+  mode gives 400.
+- **B2-2, OVERSTATED:** B = the sizer's stop minus race / ceret / the in-place carried dip. suite_one still enforces race
+  and ceret through RULE=clean, so the suite is safe; B alone is not the stop rule.
+- **B2-9:** test_b_equal is a plumbing check. It passes with a shared bug (20 / 20 Ix rows falling back on both sides).
+- **CONFIRMED:**
+  - B2-1 / B2-3 / B2-4: 161f518c lands; 0 differ reproduced; my own all-row comparison on lfsr, mul and prime gives 0.
+  - B2-8: B fails closed on every injected failure.
+  - B4-1 / B4-2 / B4-5: research's two collect_rejudge fixes catch M1-M5, byte-identical on the real rows. Residual: 213
+    of 244 specs record no FASM.
+
+### B2: B_v34, "B is the sizer's stop rule" (research/data/signoff/sosize/v3/, patch 161f518c), final
+
+Helper b2; its write-up, scripts and evidence are in audit/t273/b2/. Tree: research 3b2977bb53 + land34's landing.patch
+(d84ec212). Routes come from their specs' rcache entries, md5-checked (lfsr_s1 sdf 8043dca9 / fasm 077282d6, mul_s1
+c0c21080 / 3dd3e300), trimmed by BUILD's trim_lines.py, with a fresh xray SDF. **Checked by me:** signoff_verdict.sh's
+own header in the landed tree says "NOT HERE (separate gates, suite_one.sh): the C-element return gate and the latch-fed
+steer race (auto_size.sh's rule: RULE=clean)". suite_one.sh:292-293 needs so_slow = so_fast = CLEAN **and** RULE=clean.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| B2-1 | sosize_B_v34_combined.patch (161f518c) is what lands | **CONFIRMED** | md5 161f518c at 26ab27ce75, 573a103eee, 6a5246b64d and HEAD. In landing.patch, signoff_verdict.sh, signoff_size.py, auto_size.sh, size_step.sh and signoff_joindip.py are byte-equal to it. Two later parts differ: signoff_audit.py (part 9, ixtwin) and corner_audit.py (part 7). Both are code that B and the sizer share. |
+| B2-2 | "signoff_verdict.sh ... gates exactly the rows the sizer stops on" | **OVERSTATED** (wording; no safety hole in the suite) | All corner rows go through the same functions on both sides, with threshold 0, guards 0 and the same two corners. The sizer's stop also gates the race (R / R!, size_step.sh:43-61, auto_size.sh race_check :718-756), ceret (Q, rule() only, auto_size.sh:200-205), J!, and in place it carries the previous round's dip. B gates none of these. A planted 3.1-sd race gives the sizer an R row while B's token is unchanged (race_plant.txt). A carried 50 ps dip gates A'j ucmpi4 at -38 on lfsr FAST in the sizer, not in B (dip_carry.txt). B's header documents the race / ceret split, and suite_one still requires RULE=clean, so the suite verdict enforces both. Any use of B **alone** as "the stop rule" misses them. |
+| B2-3 | "test_b_equal.py finds 0 differing rows on lfsr_s1 and mul_s1 at both corners" | **CONFIRMED** | PASS: lfsr 119 / 119 rows, mul 114 / 114; tokens byte-equal to RESULTS.txt section 2. Research's VARIANT=a NEG reproduces (21 differ), but that NEG changes no decision: the (a) sizer gates the same 5 keys with other margins. |
+| B2-4 | own all-row comparison (mycmp.py, not test_b_equal) | **CONFIRMED** on 3 kernels | Every row: rule, (a), (b), credit text; gate rows as multisets; gap dispositions; audit exits; the sizer's stop rebuilt (merge + dip gate) against B's token; joindip tables. SAME on lfsr (148 rows), mul (127) and prime_s1 (165, with Ix, E, H and 8 J rows). |
+| B2-5 | "rule()'s 9 knobs" | CONFIRMED; **equality depends on the caller's environment** | The same 9 assignments sit at signoff_verdict.sh:40-42, auto_size.sh:186-188 and size_step.sh:26-28. CA_BENCHCAP and other measurement knobs pass through from the caller, and test_b_env does not check them. B without CA_BENCHCAP, against the flow's sizer (CA_BENCHCAP=1 from the spec ENV), gates one extra row (A' umux3 -6957 / -3201) and test_b_equal FAILs. In suite_one the two share one environment. |
+| B2-6, B2-7 | the named row classes; "the join dip failing closed" | **CONFIRMED equal** | Planted on both sides, the same way. Gated on both: J unresolved, Ch -5, S, E, rule B, unknown letters, G, Ix -1. Gated on neither: harness rows, margin 0, D, Ch +5, Ix 0. One-sided plants make test_b_equal FAIL in every class. For the dip, a deleted record, NaN or no dip data fails closed on both (B NOT-CLEAN / NO-CHECK, sizer A'j / J!). |
+| B2-8 | "every failure mode of the twin run (crash, no gap triage, a missing corner) fail-closed in B?" | **CONFIRMED**, with 2 latent exceptions | A twin crash, exit 2, missing corner, empty or NaN summaries, missing "B gate rows", MIN-run exit 2, exit None, 0 gating rows or a joindip crash all give NO-CHECK. NaN in joindip.tsv prints no line, which suite_one reads as NO-CHECK. **Latent:** (i) gaps=None gives B a G -1 row while the sizer adds none (unreachable with today's code); (ii) one corner can print CLEAN(...,dip-) without the dip, which is safe only because suite_one requires both corners. |
+| B2-9 | what test_b_equal shows | **OVERSTATED as evidence that the rule is right: it is a plumbing check** | With part 9 reversed (signoff_audit.py as in 161f518c), on prime all 20 Ix rows fall back on both sides, with an extra Ix gate at -104153 SLOW, and test_b_equal still PASSes with 0 differ (shared_bug_ixtwin.txt). Equality holds by construction for shared code (b_value, verdict_rows, install_twin, corner_audit), as formal A117 says. |
+
+Not checked: e2e in-place builds; any route CLEAN under the stack (none exists; land34 found the same); fresh nextpnr
+rebuilds (cache unpacks with md5 checks instead); a real route on which R, Q or a carried dip separates B from the stop
+(shown by planting only). Side note, the same on both sides: 17 lfsr and 24 mul arcs have FAST_MIN > FAST_MAX, by up to
+69 ps.
 
 ### F2: formal A118 (Formal/Signoff/DivIx.lean at 700651f058; Q-DIV1a / Q-DIV1b / Q-IX2), final
 

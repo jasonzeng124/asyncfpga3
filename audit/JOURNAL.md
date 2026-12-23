@@ -6011,3 +6011,8 @@ reply is REPORT's T272 section and this journal.
 - 17:3x: 4th slot -> helper rr: re-check research's answers to T272, ctlfix 26ab27ce75 (A3-1 / A3-2, with my A3 NEG harness
   re-run, DYN38_STOP=0 and the vvp path) and dynfair 57e5edfc96 (A4-6c edge rule, port B, refused rows; old vs new picks).
   Out /tmp/bot/t273/rr/out, final ~21:30 UTC. Running: b1, b2, b3, rr. Watcher bukahmwlt (ONCALL change, to ~18:01).
+### progress 17:5x (B2 final)
+- b2 helper reported (17:4x): rows B2-1..B2-9 (final). Checked by me: signoff_verdict.sh's header in the landed tree ("NOT
+  HERE ... the C-element return gate and the latch-fed steer race (RULE=clean)"), suite_one.sh:292-293 (both corners CLEAN
+  AND RULE=clean); the row-class table's file:line refs for race (size_step.sh:43-61) / ceret (auto_size.sh:200-205).
+  B2-2 OVERSTATED (wording; suite safe), B2-9 plumbing check. Evidence audit/t273/b2/ (132 KB). T273 status block rewritten.
