@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:05 UTC 12-23: fix2 DONE** (npnr-fix2 from M5b: 9aba0ad6 rule J state, ca1067f3 step command, 5b43ff53 test hooks compiled out; patches/fix2 e5f50f729dc2fc5b; npnr/data/fix2/README.md).
+  - Each test fails on M5b and passes on fix2: J state 14 / 14, step command 34 / 34.
+  - **The hooks-off build** holds 0 hook env names. The one leftover string is a dead RULEC_TRACE fprintf in v34's
+    rulec_size.cc.
+  - **Equality:** 38 / 38 SAME against fa4b9d09, hooks on and off. negctl 12 / 12 and review 6 / 6 as before.
+  - **Trial merge into v34b:** 14 conflict regions, all v34b's side; for tomorrow's merge.
+  - runs/fix2 bulk deleted; runs/ 19 GB.
 - **19:43 UTC 12-23: research 19:58:** keep a21 for Dynamatic; no new toolchain (A-D are delay models, not async
   placement rules).
   - **One cheap check queued:** does A's async_wire_estimate fit clocked routes' wire delays about as well as ours?

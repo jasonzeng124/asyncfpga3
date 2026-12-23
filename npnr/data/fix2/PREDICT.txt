@@ -1,0 +1,26 @@
+fix2 predictions, written 2026-12-23 ~19:20 UTC before any build or test result of fix2.
+
+Branch npnr-fix2 from npnr-m5b (fa4b9d09), runs/fix2/npnr. Baseline drivers built from fa4b9d09 (git archive into
+runs/fix2/base_src, the rulec Makefile), the after drivers from npnr-fix2.
+
+P1 rule J, "no SDF path given" (unit test j_nosdf: run_tighten with sdf_path "" and triage on, on a real corner SDF):
+   before: arb_fork rc 0, no X row (the review's finding 5) -> the test FAILS. after: rc 2, last line set, an X row
+   "X arb_fork exit 2" -> PASS.
+P2 rule J state on a reused run (unit test j_reuse: run 1 untriaged fills Shared, run 2 triaged reuses it; compared with
+   a fresh triaged run): with RULEC_INJECT=arb_raise, j_unres, j_neg (the test build) and on a real NOT RESOLVED route
+   if one is at hand (rv_t2) / a real J-below-0 route (rv_t1):
+   before: run 2 has rc[2] 0 and no J-unresolved gap where the fresh run has rc 2 / 1 and its gates -> FAILS on the
+   cases with J state (arb_raise, j_unres, j_neg, rv_t1, rv_t2); passes trivially on a route with no J state.
+   after: run 2's rc, last lines and gaps equal the fresh run's -> PASS on all. I expect no other state to differ
+   (rule E and the prices are restored or recomputed every run); if it does, that is a new finding, reported.
+P3 check_step_command (unit test stepcmd, self-contained temp trees): the old logic (fa4b9d09's body, moved verbatim
+   into the test's header) accepts sh / /bin/sh, a symlink from another folder, a bare word that PATH resolves
+   elsewhere (or not at all), a newline-split command and a '..' path -> those cases FAIL before; dash, a wrapper
+   script and an empty command are refused by both. after: every case as expected -> PASS.
+P4 test hooks: strings on tc/m5b's binary (fa4b9d09) shows NEXTPNR_SIZER_INPROC_NEGCTL / _FAIL, XRAY_RC_NEGCTL etc.
+   (the check can fail); on build/fix2 (hooks off) none of the guarded names; on build/fix2t (hooks on) they are back.
+   Flow knobs (NEXTPNR_SIZER, _INPROC, _XRAY, _SDF, _DIR, NEXTPNR_XRAY_STAMP, NEXTPNR_SIZE_SET) stay in both.
+P5 equality: no fix touches a value the outputs read in the flow's run order (the triaged run is always the first; the
+   SDF path is always given; the step command check only refuses). So rulec_size --py-round (check 1's compat args) and
+   rulec_round_compat / rulec_round on the M5b inputs give byte-identical files before and after (timing lines aside).
+P6 negctl_m5b.sh and review_m5b.sh with fix2's rulec_round_test: all PASS, the same rows as negctlF / reviewF.
