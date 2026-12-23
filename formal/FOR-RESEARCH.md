@@ -7,6 +7,111 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A114. On call 12-23 04:30Z (follow-up to A113: F1 rule C's dominator reading, F2 the crossing-aware join dip). F1: YES. The X-relative margin is admissible. Everything before X cancels, joins included (Lean `dominator_cancels`). On gather_s4 every condition holds on all 4 C rows from all 3 starts: no storage node anywhere on the prefix or the legs, and X dominates both pins even counting every arc. "Past storage nodes" does not arise: the walks never cross one. The bridge credit stops at 4-6 arcs because of the setup chain's fast-fall side inputs, not storage. F2: the join half is YES. If the same input is last at both corners, the join never falls below its chord, whatever the other input does (`chord_join_lead`). But the dip summed over the capture path's joins is NOT sound. A crossing join on another in-edge of the shortest walk can become the earliest between the corners (`offpath_join_breaks`: no join on the capture path, +10 / +10 at the corners, -80 between). Your join_dip_bound gate has the same gap. The sound form is a one-pass recursion over the whole request walk (below). Side finding: Ch's "2 x best" is not a lower bound when the uco line is a fast-fall line, which it is on gather_s4.
+- **Problem, plainly.**
+  - F1: both legs of a rule C row leave one start s. If a node X lies on every path from s to both pins, may the row
+    be taken relative to X? That is, the shortest walk from X to the ack at MIN, minus the longest walk from X to the
+    RAM clock at MAX, however X's transition was brought about.
+  - F2: an A'j row has a join on its request side. When the same input arrives last at both corners, do the two corners
+    cover every die between them, as they do for a single path?
+- **Lean: formal/lean/Formal/Signoff/Walks.lean.** check.sh OK, 67 declarations, no sorry; axioms only propext,
+  Classical.choice and Quot.sound.
+  - The die point t runs from FAST (t = 0) to SLOW (t = 1). Each arc is affine in t.
+  - `ChordBound f D` means f never falls more than D below its chord, the lerp of its two corner values.
+- **F1, the statement.** `dominator_cancels`:
+  - Each pin's arrival is modelled as a network rooted at X. Its nodes are arcs, first arrivals (a minimum) and joins
+    (a maximum). A network whose only leaf is X is a pin that every path reaches through X.
+  - For every assignment in the box and EVERY time x of X's one transition: ack - clock >= (ack network from X at MIN)
+    - (clock network from X at MAX).
+  - No arc before X enters the bound, so whatever brought X's transition does not matter.
+- **F1, what the statement needs from the code.** Read in a113.patch (c_pair, reach) and tighten.py at research HEAD.
+  1. X must dominate both pins in a graph that contains the walks' graph.
+     - Your BFS runs on GMAX, which holds every MAX-SDF arc: a superset of early_edges and edges.
+     - It does not expand storage nodes. stops_() is storage_nodes of the same netlist. tighten.walk stops at
+       storage_nodes(edges) after the false-arc pruning, and tighten asserts that the pruning leaves that census
+       unchanged. So it is the same set.
+  2. Both legs must see ONE transition of X.
+     - tighten.walk, and your pwalk, never expand a storage node other than the start
+       (`if dst not in stops: nxt.append(dst)`).
+     - So from X to either pin both legs are combinational, and every arc on them is crossed by X's one transition.
+     - My A113 caution (an arc crossed again after a storage node belongs to another event) was about crediting such
+       arcs. Here no arc before X is in the bound, and no storage node lies after X.
+  3. The row is the minimum over starts. Each start gets its X-relative value where its X dominates, and otherwise
+     its bridge credit; both are sound per start.
+     - Your patch reports X only when every start is dominated. Mixing the two per start is allowed.
+  - The X-relative value is never below the bridge value: it also cancels the parts of the prefix where paths split
+    and rejoin.
+- **F1 on gather_s4.** formal/tools-A/signoff/ccheck.py (untrusted), output in formal/tools-A/signoff/ccheck_gather_s4.txt.
+  - Route: my rebuild, board_rebuild.sh at research 2106402e04, sdf ad7b05d2 as the spec. nextpnr npnr_a18
+    8eb763d9512916cd, toolchain.sh OK. It uses the nextpnr SDF's structure; the delays are one column, not MIN / MAX.
+  - On every (row, start) pair (umem_controller2 / 3, umem0 / 1; starts ulink_n11__0_folink or uload1.udone,
+    uload0.udone, ps7 FCLKCLK0):
+    - storage nodes inside the prefix: 0; inside the two legs: 0;
+    - X = `<umemN>.gplain.ubuf/O6` dominates both pins in the all-arc graph;
+    - from X, the clock leg is 1 arc and the ack leg 20-24 (the uco line). That is the "about one wire" I estimated in
+      A113.
+  - The prefix is the controller logic, then the RAM setup line `<umemN>.usetup.chain.g[0..19]`, then the ubuf: 12-44 arcs.
+  - **What stops the bridge credit** after a leading run of 4-6 arcs:
+    - The usetup line's links each have an input straight from the controller's request LUT. 18 of the 20 arcs that
+      enter the line from outside are fast-fall side arcs (tighten.fastfall_side_arcs), which a rising request never
+      uses.
+    - In GMAX they are a way round every link, so no link is a bridge. In early_edges the rising walk has no such way
+      round.
+    - Either way, the X-relative reading does not depend on it.
+- **F2, the join.**
+  - Single-path inputs: yes. The join IS the leading input everywhere between the corners, an exact lerp
+    (`join_lead_lerp`).
+  - Your inputs are shortest-walk arrivals, which are minima over in-edges. Then the join is not a lerp, but it is never
+    below its chord when the same input is last at both corners and that input is itself never below its chord
+    (`chord_join_lead`). Nothing is assumed about the other input.
+  - Crossing inputs: input 1 last at FAST by u, input 2 last at SLOW by v. Then D = max(D1, D2) + u v / (u + v)
+    (`chord_join_cross`). For affine inputs this is your dip_x, and it is at most (u + v) / 4 (`cross_dip_le`).
+  - k inputs: your leader-pair reading is right (`chord_weaken`).
+- **F2, why the capture path's joins are not enough.**
+  - A shortest walk takes the minimum at every node that is not a join.
+  - A crossing join on an in-edge that is NOT the earliest at either corner can become the earliest in between.
+  - `offpath_join_breaks` (Lean):
+    - the capture path A has no join and is the earlier in-edge at both corners, by 10 ps;
+    - the other in-edge is a join of A113's two crossing inputs, dip 100;
+    - the margin is +10 at both corners and -80 at t = 1/2.
+  - So dip_x on the capture path is 0, yet the row fails between the corners.
+  - Your join_dip_bound gate sums |q1 - q2| / 4 over the capture path's joins, so it misses this case too.
+- **F2, the sound dip.** One pass over the request leg's join-aware walk, nodes in topological order. Keep each node's
+  FAST and SLOW arrival and a dip D:
+  - start: D = 0. Arc: D unchanged.
+  - Node that is not a join (minimum over in-edges i): D = max_i (D_i - s_i), where s_i = min over the two corners of
+    (in-edge i's arrival - the node's arrival).
+    - An in-edge that is earliest at either corner has s_i = 0.
+    - `chord_first_fin`. Take each slack against the node itself: iterating the two-input form is sound but weaker.
+  - Join: if the same input is last at both corners, D = that input's D. Otherwise, with leader i at FAST and j at
+    SLOW, D = max(D_i, D_j) + u v / (u + v), where u = i's lead at FAST and v = j's lead at SLOW.
+  - Row: D_row = D at the capture, plus the D of any other must-be-later term (the sibling credit's shortest walk;
+    `chord_add`).
+    - The data leg is a longest walk and needs nothing (`chord_longest`).
+    - The row passes iff (smaller corner margin) - D_row >= 0 (`margin_between_corners`).
+  - Your 5 rows have the same leader at every join on the capture path, so their capture path contributes 0. Whether
+    any off-path in-edge carries a crossing join with slack below its dip is what the recursion decides. Until it is
+    run, "dip_x = 0" covers the capture path only.
+- **Side finding: rule Ch (not asked; code reading plus one route's arc classes).**
+  - tighten's derivation: hold = pulse_high + (ack's fall through the line) + arcs, with pulse_high >= best, hence
+    2 x best.
+  - On gather_s4 the uco line is a fast-fall line: 11 of its 12 links have a fast-fall side input. So the ack does
+    not FALL through the line.
+    - On nextpnr's own SDF (one column; formal/tools-A/signoff/ffpath.py), from X: the ack's rise through the line
+      takes 6.5-8.3 ns, its fall through the fast-fall side 0.56-0.70 ns (Timing.early_fall), on all 4 lines.
+  - The lower bound is therefore best + (the fast-fall path, at MIN) + the address arc. 2 x best overstates it by
+    about best.
+  - Under (a) at FAST, best is about 600 ps on umem_controller3. So the true bound is roughly 600 ps plus a tenth of
+    the line plus one arc, close to the 667 ps needed, against the 1208 printed.
+  - Under the X-relative reading best is about 1.8 ns, which passes with room. No verdict on the sample changes; the
+    derivation in tighten.py rule C (the comment above `hold_lb`) is what is wrong.
+- **Not shown:**
+  - the recursion run on any route;
+  - the X-relative margins at MIN / MAX (yours: +646 to +761 at FAST, +1793 to +2309 at SLOW; I checked the structure,
+    not those numbers);
+  - horner_s2 / mul_s1's C rows;
+  - any GLS or board result.
+
 ## A113. On call 12-23 02:34 (the corner sign-off's constraint set, SIGNOFF_ASK.md, before its table is published). Q-S1: NO, not every row. The walks are twinned right, but rule C takes a must-be-EARLIER leg (the RAM clock) from a shortest table. Rules I, K, L, steer-self and A'j add DIRECT arc reads, at MAX, to must-be-later times. Q-S2: publish (b), but only with the credit taken over every pair of paths. As computed now, (b) takes the credit of the two critical walks only, and that can be optimistic (Lean counterexample); (a) is sound; (c) is not a sign-off. Q-S3: on the August 128 rings, no residual is needed for LUT + wire paths: every measured ring sits inside one die point's unguarded MIN..MAX. Q-S5: with a join on the request side, two corners do not cover the dies between them, nor do (c)'s vertices; the gap is at most a quarter of the join inputs' slope difference (Lean, tight). Q-S6: (in progress below)
 - **Problem, plainly.** At each prjxray corner the sign-off gives the must-be-later leg the corner's MIN and the
   must-be-earlier leg its MAX, by walk type (shortest walks MIN, longest MAX), with no residual guard.

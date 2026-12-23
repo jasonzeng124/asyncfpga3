@@ -5323,3 +5323,14 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - STATE OF PLAY (2026-12-23T05:43:36Z): F1 / F2 answers drafted (A114, not yet in FOR-RESEARCH). Next: check on the rebuilt gather_s4 what
   limits the C bridge credit to 4 arcs (reconvergence, not storage, if the code reading is right), post A114, then
   Q-S6's per-class run on both routes (A113's open item).
+### progress 06:15 -- A114 posted (FOR-RESEARCH): F1 yes (dominator_cancels; gather_s4's 16 row-start pairs meet every condition); F2 join half yes, capture-path-only dip not sound (offpath_join_breaks), the recursion given; side finding on Ch
+- ccheck.py (formal/tools-A/signoff, untrusted) on my gather_s4 rebuild (sdf ad7b05d2, nextpnr SDF structure): every
+  C row from every start: storage nodes inside the prefix 0, inside the legs 0; X = <umemN>.gplain.ubuf/O6 dominates
+  both pins in the all-arc graph; from X the clock leg is 1 arc, the ack leg 20-24. The bridge credit's leading run
+  is 4-6 arcs: the usetup line's links each take a fast-fall side input from the controller LUT (18 of 20 entering
+  arcs), a way round every link in GMAX.
+- Ch: the uco line is fast-fall too (11 of 12 links); from X the ack rises through the line in 6.5-8.3 ns and falls
+  in 0.56-0.70 ns (nextpnr SDF, ffpath.py). tighten's 2 x best hold derivation assumes the fall goes through the
+  line; the bound is best + fast-fall path + arc.
+- STATE OF PLAY (2026-12-23T05:47:34Z): A114 posted. Running: horner_s2 rebuild (pipe.sh), then route dirs with prjxray SDFs for Q-S6's
+  classpath.py on gather_s4 (A'j uaddi1) and horner_s2 (A'j uaddi20), to append to A113.
