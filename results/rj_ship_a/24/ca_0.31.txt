@@ -1,0 +1,30 @@
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+corner_audit /tmp/task/runs/ca/rj_if_convert_1004_0/seed1
+  corner: corner_sdf: /tmp/task/runs/ca/rj_if_convert_1004_0/seed1/pnr/soak_xray.sdf -> /tmp/task/runs/ca/rj_if_convert_1004_0/rule_0.31/soak.sdf
+            band 0.31, cells {'CARRY4': 0.4817, 'SELMUX2_1': 0.4305, 'SLICE_FFX': 1.0}, 166 instance(s) listed (0.2), all in the SDF
+            INTERCONNECT default (0.31)                       27280 arcs
+            INTERCONNECT into listed instance (0.2)             270 arcs
+            IOPATH CARRY4 (0.4817)                             2292 arcs
+            IOPATH SELMUX2_1 (0.4305)                           837 arcs
+            IOPATH SLICE_FFX (1)                               1955 arcs
+            IOPATH default (0.31)                             53194 arcs
+            IOPATH listed instance (0.2)                        270 arcs
+            SETUPHOLD (FAST_MIN, as gen.py)                    9622 arcs
+  nextpnr: UNSTAMPED
+  guards: rule E/J 0.900*req vs 1.100*sel; rule A/F/H/I/K/L guard max(0.030*t_data, 50 ps); slack 0
+  rule A data launches from constant drivers: DROPPED (a constant never transitions)
+  audits exit: tighten 1, skew 0, arb_fork 0
+  verdict: CLEAN -- 0 sized row(s) below slack, 0 other gating row(s); 5 superseded / 17 covered (verdict.tsv)
+  per-link cost at this corner: c_lo 130 ps (cheapest link-to-link step on the route), lut_lo 61 ps; chain mean steps 139-396 ps
+  sizing rule: CA_SIZERULE=1 (sizerule1): chains and LUT/wire at one band 0.31, CARRY4/F7F8/FF at --cell; shortened lines priced at own mean step; selects sized by E/M; floor file none
+  rule E: BD_SKEW_STEER_SELF=1: a latch launch at a select gate whose request C-element carries the select's own channel request is bounded by that request (research/data/sizerule/steerE.md)
+  rule E: BD_SKEW_MUXN=1: every bdc_muxnN's select decode sel[k] = ctl_req & (s == k) is a select gate too (its ctl_req pin against each index pin; tighten.py muxn_decode_sites(); research/data/muxsel/)
+  join-aware: CA_JOINAWARE=1: 1 operator(s) sized at their data's captures (A'j: latch data vs its enable, select vs its gate's request; C-elements wait for their last input; join credit), their A' rows reported as 'a'; 0 kept on A' (rows 'j' say why)
+  bench capture: CA_BENCHCAP=1: in A'j, a D / CE pin of a flip-flop on a BUFG clock is captured by that clock >= 19000 ps after the operator's request first reaches a flop on it (gen_bench.py's 2-flop synchronisers at <= 100 MHz, less 1 ns); an input of the operator's own join is not data
+negative at this corner: 5
+  a   -1775  bridge_i.udut.ucmpi1   46 links  13005 ps   req 13779  peak 15130  guard  424  margin  -1775   PAD to 53 -- VIOLATION
+  D    -160  bridge_i.udut.ucond_br1 (bd_steer) req   368  sel   478  guard   50  margin   -160   PAD by 1 bd_delay element(s) (303 ps ea) -- VIOLATION
+  a    -102  bridge_i.udut.ucmpi1 46 links  from bridge_i.udut.ulink_n_dataResult.ctl.u.u/O6: req 15178 (2x)  data 14835 (1x, bridge_i.udut.ucmpi1.uz_n29)  guard 4
+  D     -86  bridge_i.udut.ucond_br2 (bd_steer) req   350  sel   386  guard   50  margin    -86   PAD by 1 bd_delay element(s) (303 ps ea) -- VIOLATION
+  D     -51  bridge_i.udut.uslt_steer_mem_controller2 (bd_steer) req   372  sel   373  guard   50  margin    -51   PAD by 1 bd_delay element(s) (303 ps ea) -- VIOL
+wrote /tmp/task/runs/ca/rj_if_convert_1004_0/rule_0.31/{report.txt, lines.tsv, sizes.vh, verify.txt, soak.sdf}
