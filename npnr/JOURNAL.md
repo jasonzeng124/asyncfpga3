@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:38 UTC 12-23: research 11:34 on M6:**
+  - The sd 0 R! is right and their Python was wrong. Their fix racemc_sd0 is held to land with ixrow (formal Q-IX1);
+    then the compat harness matches its output ("degenerate" -> R!).
+  - The flow build's boundary R rows stand.
+  - Plan agreed: M5b (a3cb05fa07), then the v34 branch checked in the suite refresh, then level walks / state.
+  - **When ixrow + racemc_sd0 land:** port both (rule_i_cross rise / fall legs; race_mc sd 0 text).
 - **11:33 UTC 12-23: np_hold_dyn A/B DONE. READY hold3 for Dynamatic in v34**, posted to research.
   - 244 routes OK. Hold FAIL -> PASS 163 / 175, 0 PASS -> FAIL.
   - sta_so_slow unchanged on every route. GLS sample 43/43 PASS at P, FAIL at P/2.
