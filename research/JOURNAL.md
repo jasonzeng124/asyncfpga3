@@ -23547,7 +23547,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - File it after the I-capture row lands, with the same draft (research/data/ffmem/v2/ffm2_ab_request.DRAFT.sh) and a
     fresh CHECK AT FILING.
 
-### progress 04:24 -- STATE OF PLAY at the job's end (job 33829571 ends 05:31:31Z; /tmp is lost). Read this first. (updated 04:33)
+### progress 04:24 -- STATE OF PLAY at the job's end (job 33829571 ends 05:31:31Z; /tmp is lost). Read this first. (updated 04:49)
 **The measure (PROGRAM 4.1 / 4.2): the ONE re-based static, kernel-only table. Where its inputs stand:**
 - **Dynamatic side, npnr_a21 with the fixed STA:**
   - dynsta_a21a: done, 124 / 124 OK, GLS P PASS / P/2 FAIL on 22 / 22.
@@ -23565,7 +23565,8 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
       (r30 landed as c7d9970b8e; 32 tasks, a18). Read with `table_kw.py routes_kw.tsv kwin_ship --rerun kwin_ship_r30:<ROWS>`
       (ROWS in the request);
     - the v32-changed kernels: v32r_l / s / v (filed), then a re-time;
-    - **x8 rows (none in kwin_ship): kwin_ship_x8**, drafted by kwin in $SHARED/helpers/kwin/keep.
+    - **x8 rows (none in kwin_ship): kwin_ship_x8, FILED 04:49 at 961fb29ae1** (24 tasks; x8 landed as 2b1811f596).
+      Merging x8 rows into the headline in place of x4 / x2 needs a rule that table_kw.py does not have yet.
   - Two shipped-form routes FAIL at SLOW_MAX (fold64 s2 x4 8 / 10, xorshift s2 x4 2 / 19; vvp-confirmed on xorshift).
     fold64 s2 x4 is v32's shipped form, so it is NOT CLEAN.
 - **Sign-off (PROGRAM 5 item 2), the gating work:**
@@ -23597,7 +23598,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - divack3_ab / abp (66);
   - pm_ab (24);
   - v32r_l / s / v (32);
-  - kwin_ship_r30 (32, filed 04:32);
+  - kwin_ship_r30 (32, filed 04:32); kwin_ship_x8 (24, filed 04:49);
   - dynsta_v32 (8);
   - dynsta_a21b (123);
   - sm / bp / sc_u8s1;
@@ -23606,15 +23607,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - gensuite_x2c;
   - loopexit2_ab (11 / 12).
 - **Results read and not yet acted on:**
-  - pf_ab: bench-inclusive geomean 0.934, decision rule met. It needs the kwin re-time (kwin's A/B draft) before
-    adopting step 4g.
+  - pf_ab: bench-inclusive geomean 0.934, decision rule met. It needs a kernel-window re-time before adopting step 4g.
+    kw_task.sh cannot do it (pf_ab / loopexit2_ab have no packed vvp reference), so the next session has to design one.
   - dctl leans reject on one seed.
   - selfork: GLS PASS, no A/B.
   - ship_v32s234: 66 / 84 shipped, 18 rebuild to another SDF.
 - **Board:** BOARD-QUEUE unchanged (70b, 70, 78). Item 79 (seed-2-4 shipped bits) needs ship_v32s234x8, v32r's 12,
   random vectors and the bits branch; leave fold64 s2 out (it fails SLOW_MAX).
-- **Helpers at the end:** kwin is wrapping up; its x8 and kwin_ab_rt DRAFTS are in $SHARED/helpers/kwin/keep (REPORT.md
-  STATE has the bases and md5s). signoff is finished (A113 committed). heldab is finished (its late lines committed). All of sta, genfast,
+- **Helpers at the end:** none running. kwin is finished (r30 and x8 filed). signoff is finished (A113 committed). heldab is finished (its late lines committed). All of sta, genfast,
   gendport, rcache, dynbuf, selfork and dctl are finished, their keep/ committed.
 - Usage: 30 % at 03:07, 32 % at ~04:08 (desk's usage.txt: pace ~78 points a day, the week ending near 94 %). PROGRAM steer
   about 4 helpers.
@@ -23675,3 +23675,25 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Not shown: any fof/ctl or pm/ctl pair, a divack3 prime or if_loop_3 task, or a search run on a memory kernel. The
   gates/search finding comes from auto_size.sh's code plus rows 25 and 105.
 - heldab left no worktrees and no processes. $SHARED/helpers/heldab holds REPORT.md and keep/ (MANIFEST current).
+
+### progress 04:49 (kwin x8 landed and kwin_ship_x8 filed: the x8 rows the static table lacks; kwin finished; kwin_ab_rt not possible as designed)
+- 2b1811f596 is kwin's x8.patch (md5 ef885637a02b, on r30): routes_x8.tsv (the 23 (kernel, seed) of 7 kernels that v32
+  ships at x8), mkroutes_x8.py / mkreq_x8.py, a NEG spec, table_kw.py set-neg lines, and ref/quadrec_s4_u8.ref (new:
+  mkref.py of unroll8/edge_local/quadrec_s4, rows-only).
+- Local start-test (2f37ab3f5d + r30 + these files, farm-like): task 21, xorshift s2 x8.
+  - sdf = the spec's, BITCFG = ship_v32s234x8's shipped bit; status=OK gs=ROWS-VVP kwin=4239692; shadow SAME.
+  - meas PASS 19/19 cycles 1045, lat 5124 = the reference row; SLOW_MAX PASS 19/19. The x4 route of the same pair failed
+    SLOW_MAX 2/19 (kwin_ship 149).
+  - NEG 24: TRIMS UCMPI0=5 (rebuilt 9) gives fasm 2bb0022a != 1343aab2, so NO-CHECK with no run.
+- 961fb29ae1 files research/cluster/requests/kwin_ship_x8.sh: 24 tasks, time 720 (the cap; largest estimate 699, from
+  iterative_sqrt s2's 223-min rebuild), 32G, npnr_a18.
+  - PREDICTION (in the file): NO-CHECK (REBUILD-FAILED) on tasks 9 / 10 / 15 (quadrec s2 / s3, twoloops s4:
+    ship_v32s234x8 rebuilt them to another SDF); OK on the other 20; NEG 24 NO-CHECK (anything else voids the request).
+  - Merging x8 rows into the headline in place of the x4 / x2 row needs a rule that table_kw.py does not have yet.
+- kwin_ab_rt (re-time pf_ab and loopexit2_ab with the kernel window) was NOT drafted. Those A/B results have no packed
+  vvp reference (no edge run, no ship fasm md5, no meas ship row), so kw_task.sh cannot check them. pf_ab's adoption
+  needs another way to re-time both arms; that is open for the next session.
+- Local glitch (helper, not farm): the body's `wait` on phase_prof hung ~3 min after kw_task.sh ended; killed by PID.
+  The result is complete, but task.txt has no wall_s line. The filed bodies have the same kill + wait, so watch whether
+  a farm task's wall overshoots.
+- kwin finished: worktrees removed and pruned; $SHARED/helpers/kwin/{REPORT.md,keep/} hold everything.
