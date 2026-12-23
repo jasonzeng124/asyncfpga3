@@ -77,10 +77,10 @@ Goals, in strict priority order [Goals, undated, original file]:
 
 ## 3. Current limits (one value each)
 
-- **Helpers (your subagents): about 4, at most 10,** until a usage steer here changes it [12-22 21:40, steers 12-23
-  01:46 and 03:10: the bar read 30 % at 03:07 and rose 3.6 points an hour over the last 1.7 h, which would hit 100 %
-  about 22:30 UTC, half an hour before the reset; 3.0 is the pace that ends at 90 %; 12-22 23:16 item 8]; usage is
-  read again at about 09:10, 14:10 and 19:10 UTC 12-23 [12-22 21:40].
+- **Helpers (your subagents): about 8, at most 10,** until a usage steer here changes it [12-22 21:40, steers 12-23
+  01:46, 03:10 and 09:10: the bar read 40 % at 09:07 and rose only 1.7 points an hour since 03:07 (4 helpers, and the
+  job handover at 05:13 plus a preemption left the session down for a while); 3.6 points an hour ends at 90 %, and
+  audit is off call; 12-22 23:16 item 8]; usage is read again at about 14:10 and 19:10 UTC 12-23 [12-22 21:40].
   - **Until 23:00 UTC 12-23** the usual rules below are suspended [12-22 21:40]. **Then they return:** one or two
     helpers at most; about 30 tool calls an hour; the main session waits while a helper runs [the list in 12-22 01:20,
     from 12-03 18:15 and 12-03 23:00].
@@ -88,8 +88,8 @@ Goals, in strict priority order [Goals, undated, original file]:
   12-22 01:20]. 2 of the helpers on tool speed-ups [12-22 22:10].
 - **Audit, when called: at most 2 subagents** [12-22 21:40, steer 12-23 01:46]. Formal: no number set.
 - **Usage, until the reset at 23:00 UTC Wed 12-23:** about 90 % of the account's weekly limit by the reset ("wait dont
-  stop, aim to be at 90% at reset ig"). What is left needs about 3 points an hour for the whole account; your share this
-  week is 86 points, audit's 15 [12-22 21:40, steers 12-23 01:46 and 03:10]. Do not stop early; the afpga session steers.
+  stop, aim to be at 90% at reset ig"). What is left needs about 3.6 points an hour for the whole account; your share this
+  week is 86 points, audit's 15 [12-22 21:40, steers 12-23 01:46, 03:10 and 09:10]. Do not stop early; the afpga session steers.
   **After the reset:** "the usual targets" [12-22 01:20; 12-21 21:20]: about 6 points a day for you [12-03 18:15;
   "stands" 12-03 22:15], one or two helpers. When spare usage remains late in a week the afpga session raises this
   here, as on 12-22 [afpga 12-23].
