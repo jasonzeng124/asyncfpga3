@@ -23106,3 +23106,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - dynsta_v32 is dynsta_a21's body on 8 rows (countnegative / xbingcd s1-4 on $SHARED/dyn38/front_v32, manifest
     sha256 -c OK), through a DYNSTA_ROUTES knob in dynsta_task.sh (default unchanged).
   - Start-test running (task 5, xbingcd s1, the GLS sample row: P and P/2). It is filed when the start-test passes.
+
+### progress 02:52 (dynsta_v32 FILED after its start-test; its prediction looks wrong on xbingcd)
+- Start-test of dynsta_v32 task 5 (xbingcd s1 on v32's ifconv input, npnr_a21, the fixed STA, GLS sample row),
+  start_test.sh at 8c6f564d15: rc 0 in 573 s.
+  - status=OK, sta_meas 16095.0 ps, sta_so_crpr_u 30107.2.
+  - GLS at P = 16100 PASS; at P/2 = 8050 FAIL (the negative control fails).
+  - Hold FAIL: exact -21 ps on 2 checks (same-tree +3 ps).
+- **After the prediction:** sta_meas 16095 is +79 % on the front_val row's reference 8994.1 ps (image nextpnr, old
+  STA). The prediction was +-10 %. Two things differ (input and nextpnr), so it does not show yet which one moves it.
+  - The a21 front_val row (dynsta_a21b task 238, the same kernel and seed) is running locally to separate them.
+  - If the input is the cause, a likely mechanism (not checked): on-merges buffering places buffers at merges, and
+    ifconv removes the diamond's merges, so the loop body's combinational path grows. Dynamatic's figure on v32's
+    input would then be worse than on the old input. That is a question for the table rule ("same rewritten input, or
+    both without it") and for dynbuf's timing-driven buffering, not a reason to drop the row.
+- Filed: research/cluster/requests/dynsta_v32.sh (8 tasks x 2 cores, 16G, 90 min).
