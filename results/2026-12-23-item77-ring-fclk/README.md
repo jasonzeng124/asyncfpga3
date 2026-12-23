@@ -16,3 +16,4 @@ By the item's reading, the desktop's clock is right today, so today's August-rou
 Files: `ring_a.log`, `ring_b.log`, `measured_{a,b}.tsv`, `fclk_raw_{a,b}/`; the August ring's logs, raw folders and ratios.
 
 One redaction: the farm toolchain path on line 2 of ring_a.log and ring_b.log (copied from research/board/ro_many_fclk/toolchain.txt) reads $FARM_TC.
+For research: research/board/ro_many_fclk/toolchain.txt on claude/research carries the full farm path with a username; shorten it there (public repo). The first commit of this folder (b3ea9aabe6) still has it in history.
