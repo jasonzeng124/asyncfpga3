@@ -20,8 +20,9 @@
 # FLOW v34 (helper table3, 2026-12-23): once any request filed with research/data/v34/v34_build.sh (research/cluster/
 # requests/*.sh naming it) has results on origin/claude/cluster, ours comes ONLY from those results: they are archived
 # (result.txt, task.txt) into OUTDIR/v34_results/<request>, research/data/v34/collect_v34.py turns them into
-# OUTDIR/v34_routes.tsv (later requests, in the order their files were added to git, supersede earlier ones' rows: resume
-# parts), and kernel_table.py gets --v34 instead of the kwin / re-judge inputs, which are not read (research/data/signoff/
+# OUTDIR/v34_routes.tsv (later requests, in the order their files were added to git, replace earlier ones' rows only where the
+# earlier task left no result.txt (resume parts) or the later request is a declared rerun (V34_RERUN=1 in its file); any
+# other duplicate stops the table: audit T274 C1-11), and kernel_table.py gets --v34 instead of the kwin / re-judge inputs, which are not read (research/data/signoff/
 # v34/README.md: kwin rows from before and after the landing are never mixed).  A route counts as signed off only under
 # THIS checkout's rule code.
 set -uo pipefail
@@ -43,10 +44,14 @@ has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/nul
   else echo "model error: $ME absent: every label says NOT AVAILABLE"; fi; } > "$O/inputs.txt"
 # kwin_ship_r30's rows are kwin_ship's routes listed in its request file (kw_body.sh's ROWS)
 R30=$(cat "$R"/research/cluster/requests/kwin_ship_r30.sh "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
-V34Q=()
+V34Q=(); V34R=()
 for f in $(cd "$R" && git log --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
   [ -f "$R/$f" ] && grep -q 'research/data/v34/v34_build.sh' "$R/$f" || continue
   q=$(basename "$f" .sh); has "$q" && V34Q+=("$q")
+  # a declared rerun (its request file sets V34_RERUN=1: mk_requests_v34.py --declare-rerun) replaces earlier rows of its
+  # lines (collect_v34.py --rerun; audit T274 C1-11); a resume part needs no declaration (the task it resumes left no
+  # result.txt); any other duplicate stops collect_v34.py (exit 1) and so this script
+  has "$q" && grep -q '^V34_RERUN=1' "$R/$f" && V34R+=(--rerun "$q")
 done
 if [ ${#V34Q[@]} -gt 0 ]; then
   [ -f "$R/research/data/v34/collect_v34.py" ] || { echo "mk_kernel_table.sh: v34 results (${V34Q[*]}) but no research/data/v34/collect_v34.py" >&2; exit 1; }
@@ -61,7 +66,7 @@ if [ ${#V34Q[@]} -gt 0 ]; then
   # our area per route: collect_v34.py --area (v34_build.sh step d's area= token) when this collect_v34.py has it
   VA=(); grep -q -- '--area' "$R/research/data/v34/collect_v34.py" && VA=(--area "$O/ours_area.tsv")
   : > "$O/ours_area.tsv"
-  python3 "$R/research/data/v34/collect_v34.py" --code "${RJC:-none}" --routes "$O/v34_routes.tsv" --picks "$O/v34_picks.tsv" "${VA[@]}" "${VD[@]}" \
+  python3 "$R/research/data/v34/collect_v34.py" --code "${RJC:-none}" --routes "$O/v34_routes.tsv" --picks "$O/v34_picks.tsv" "${VA[@]}" "${V34R[@]}" "${VD[@]}" \
     || { echo "mk_kernel_table.sh: collect_v34.py failed" >&2; exit 1; }
   OURS=(--v34 "$O/v34_routes.tsv"); PLAN=(); RJ=(--rejudge-code "${RJC:-none}")
 else
