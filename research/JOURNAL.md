@@ -25698,3 +25698,11 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - f20a 23, f22a 4 (missed before), f22b 5 (not 11: the other 6 were judge38 "0 calls run" / PLUMBING errors), altb 6;
   - f22c 8, f22d 3, f20b 18, f20c 30, f20d 5.
   - Total: **102 of 1471 placements (6.9 %)**.
+
+### 17:02Z FILED dynbuf_f20cr (2 tasks: f20c's 457 / 458, prime, died at launch)
+- Start-test of task 457 (local, from d4e23c8dbf plus the request and the re-cut collect_cols.patch; CPUs 22-23):
+  status=OK, all 9 dynsta patches applied, npnr_a21 e5015ac1c00ecc25, ctl_neg=ok, ctl_flip=ok, about 3 min.
+  research/data/dynbuf/f20cr_starttest_457.txt.
+- Filed before the v34 landing, so the farm runs it at the tested code. v34 touches none of the dynsta patch set's files.
+  cells/gls changes only the DYN_TOOLS cache key.
+- The v34 landing follows: land34 FINAL at 17:03Z; checks in progress.
