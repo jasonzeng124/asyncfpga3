@@ -26342,3 +26342,21 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Found on the way: at HEAD an OK negative-control row was averaged into a kernel's area; iterative_sqrt s2 x4 had two
   OK area rows. The dynbuf pass 2 with declared reruns: 41 rows replaced (34 NO-CHECK -> OK, 6 -> CONTROL-FAILED, 1 ->
   NO-CHECK), 2 filled; refusals 183 -> 149; f20arc / f22arc's last tasks pending.
+
+### progress 19:20 (table3 v3 LANDED; table3's gap census: what the v34 refresh closes and what it does not)
+- table3_v3 (ce3a7d38; research/data/static/table3_v3/README.md): the refresh's kwin_meas / rtz / area columns now
+  reach the table in --v34 mode. test_kernel_table_v34cols 3 FAIL -> 5 / 5 here; the other table tests rc 0.
+- table3 interim (19:20Z), dry table at acbee23d87: 82 rows, CLEAN 0, NOT-CLEAN 41, WAITING 2, NO-REQUEST 8,
+  REFUSED 7, NO-ROUTE 24. The refresh covers 53 kernels (the 37 + digitsum + 14 validation + modul64).
+  - Closed by the refresh (if its routes come back clean): ours on the 41 NOT-CLEAN (no verdict under 38b998c0e8d1; 5 with
+    n < 4), share_test_2, the 8 NO-REQUEST (v32-changed).
+  - NOT closed, Dynamatic: sign-off STA predates v34.1b (dynwave's wave must cover dynsta_a21a / a21b / v32 / cmp); hold
+    FAIL on 37 of 41 picked menus (npnr hold3 + a repaired re-route, not drafted, + the DS187 DIADI check); n = 3 on
+    nested_loop, vector_rescale, video_filter, test_memory_18; best-clock column (dynbuf pass 2 + dynbuf_pick seeds 2-5
+    + a reader); prime has no a21 sign-off route (collect dynbuf_omb rows 271-275, or file a dynsta request).
+  - NOT closed, ours / both: REFUSED 7 (modul64, complexdiv, external_integration: Dynamatic's frontend refuses them;
+    test_constant_array, matvec: bdc features; expint: build investigation; matrix: the judge's 1.2 ms batch bound);
+    NO-ROUTE 24 (a build + kwin + an a21 dynsta route each, none drafted); energy (no tool); U = 3 % assumed; pick.py
+    uses sta_so_slow, the table sta_so_crpr_u.
+- table3 flags a C1-11 pattern in v34flow's draft collect_v34.py ("a later RESULTDIR supersedes an earlier one's row"):
+  sent to v34flow with the rule: replace only a task without result.txt, or a declared rerun; else exit 1.

@@ -67,8 +67,8 @@ exit 1, identical or conflicting -- before, the last row silently won):
   --rejudge   one row per (kernel, seed, form) and request (the req column); a second request's row replaces it only if
               that request is declared with --rejudge-rerun REQ (rj_ship_ar for rj_ship_a: mk_kernel_table.sh); declared
               reruns apply in that order.
-  --ours-area set h / v rows only (a negative-control route's area row is not the route's); one per (kernel, seed, form)
-              (collect_ours_area.py applies the kwin reruns, as table_kw.py).
+  --ours-area set h / v / f rows only (f: flow v34's tasks; a negative-control route's area row, set neg, is not the
+              route's); one per (kernel, seed, form) (collect_ours_area.py applies the kwin reruns, as table_kw.py).
   --dyn-info, --dyn-cols, --dyn-repaired, --v34: one row per key over all files given (no rerun rule: Dynamatic pass-2
               reruns are applied before collect_cols.py by research/tools/dynbuf/supersede.py).
 LABELS (audit T274 C1-14; PROGRAM "name the corner", "model error beside the headline", "edges are not a speed figure"):
@@ -252,13 +252,14 @@ if a.v34:
         k, s, f = r["kernel"], str(r["seed"]), r["form"]
         V34FORMS[jk(k)].add(f)
         kw, km = num(r.get("kwin_smax_ps")), num(r.get("kwin_meas_ps"))
-        rz = num(r.get("rtz_smax_ps"))
+        rz, rzm = num(r.get("rtz_smax_ps")), num(r.get("rtz_meas_ps"))
         timed = kw is not None and r.get("kwin_smax_status", "ok") == "ok" and r.get("clean") in ("CLEAN", "NOT-CLEAN")
         ours[(k, s, f)] = dict(kernel=k, seed=s, form=f, set=r.get("set", "-"),
                                status="OK" if timed else ("WAITING" if r.get("clean") == "WAITING" else "NO-WINDOW"),
                                kwin_smax_ns="%.3f" % (kw / 1000) if kw is not None else "NA",
                                kwin_meas_ns="%.3f" % (km / 1000) if km is not None else "NA",
-                               rtz_smax_ns="%.3f" % (rz / 1000) if rz is not None else "NA", rtz_meas_ns="NA",
+                               rtz_smax_ns="%.3f" % (rz / 1000) if rz is not None else "NA",
+                               rtz_meas_ns="%.3f" % (rzm / 1000) if rzm is not None else "NA",
                                nextpnr=r.get("nextpnr", "e5015ac1c00ecc25" if r.get("clean") == "CLEAN" else "-"),
                                sim=r.get("sim_smax", "-"), src="v34:%s" % r.get("src", "-"), v34_clean=r.get("clean", "-"),
                                v34_why=r.get("why", "-"), rule_code=r.get("rule_code", "-"))
@@ -333,7 +334,7 @@ def rj_state(k, s, f):
 oarea = {}       # (kernel, seed, form) -> area row (status OK only; set h / v: a negative control's row is not the route's)
 for p in a.ours_area:
     if os.path.exists(p):
-        unique([r for r in rows(p) if r.get("set", "h") in ("h", "v")], lambda r: (r["kernel"], r["seed"], r["form"]),
+        unique([r for r in rows(p) if r.get("set", "h") in ("h", "v", "f")], lambda r: (r["kernel"], r["seed"], r["form"]),
                "--ours-area %s" % p, into=oarea)
 oarea = {k: r for k, r in oarea.items() if r["status"] == "OK"}
 
@@ -913,9 +914,13 @@ L += ["## Gaps in this draft (stated, not filled)", "",
                                     "(pick.py table mode: seed-1 pick over on-merges + MILP + port B, held-out seeds 2-5) "
                                     "is not read here." if a.v34 else "both sides in-sample (pick_full) on today's rows; flow "
                                     "v34's refresh brings the seed-1 protocol for ours (--v34)."),
-      "- Ours under --v34: the refresh measures the kernel window at SLOW_MAX only and writes no area.tsv; the typical "
-      "column, our area and our throughput (rtz) read 'not measured' / '-' unless collect_v34.py's rows carry "
-      "kwin_meas_ps / rtz_smax_ps (asked of helper v34flow 12-23).", ""]
+      ("- Ours under --v34: routes with a measured-band window: %d of %d timed; with rtz (throughput): %d; with an area "
+       "row: %d (collect_v34.py --routes / --area; a missing one reads 'not measured' / '-')." % (
+           sum(1 for x in ours.values() if x["status"] == "OK" and x["kwin_meas_ns"] != "NA"),
+           sum(1 for x in ours.values() if x["status"] == "OK"),
+           sum(1 for x in ours.values() if x["status"] == "OK" and x["rtz_smax_ns"] != "NA"),
+           sum(1 for kk in ours if kk in oarea)) if a.v34 else
+       "- Ours: the kwin re-times' typical column, rtz and area as their requests wrote them (area only from kwin_ship_cmp on)."), ""]
 # metrics table
 L += ["## Metrics on every row with both sides (area, throughput, energy proxy)", "",
       "| kernel | Dyn area whole: LUT / FF / CARRY4 / DSP / RAMB18 / slices | Dyn area kernel-only | ours area kernel-only: LUT / FF / "

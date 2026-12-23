@@ -58,10 +58,12 @@ if [ ${#V34Q[@]} -gt 0 ]; then
     echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}') (v34)" >> "$O/inputs.txt"
   done
   RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')
-  python3 "$R/research/data/v34/collect_v34.py" --code "${RJC:-none}" --routes "$O/v34_routes.tsv" --picks "$O/v34_picks.tsv" "${VD[@]}" \
+  # our area per route: collect_v34.py --area (v34_build.sh step d's area= token) when this collect_v34.py has it
+  VA=(); grep -q -- '--area' "$R/research/data/v34/collect_v34.py" && VA=(--area "$O/ours_area.tsv")
+  : > "$O/ours_area.tsv"
+  python3 "$R/research/data/v34/collect_v34.py" --code "${RJC:-none}" --routes "$O/v34_routes.tsv" --picks "$O/v34_picks.tsv" "${VA[@]}" "${VD[@]}" \
     || { echo "mk_kernel_table.sh: collect_v34.py failed" >&2; exit 1; }
   OURS=(--v34 "$O/v34_routes.tsv"); PLAN=(); RJ=(--rejudge-code "${RJC:-none}")
-  : > "$O/ours_area.tsv"     # the refresh writes no area.tsv (README gap); kernel_table says "not measured"
 else
   OURS=(); PLAN=()
   # kwin_hr (filed 12-23 12:28Z after the gsplit half-period read fix ed1103290f): SLOW_MAX re-measures of routes whose
