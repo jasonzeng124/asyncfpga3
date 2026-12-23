@@ -46,6 +46,15 @@ and racehole's fixes if they are ready. Helper land34 runs the full test set on 
    commit as R1, with no AUTO_CKPT resume part in flight. Applies at HEAD and on 1, 2, 3, 5 in order (checked
    15:23Z). Test: research/data/benchclk/test_benchclk.sh (about 7 min, twoloops s1 x8 hardware from board_rebuild.sh,
    BQ_FASM_REPORT=1): HEAD check FAIL 9/11, patched PASS 11/11, NEG (forced back to 12 ns) FAIL, hold NEG caught.
+   **6b. benchclk v2 (research/data/benchclk/v2/, benchclk_v2.patch c406dc13, on top of benchclk.patch; recorded 12-23
+   16:40Z):** audit A1-3b (gsplit's edge-read hole) and A1-3c (a) (one period for the split's checks, the model and the
+   bench). gsplit.py: an edge-read and a half-drive check in one fixed point with the half read, failing closed;
+   gs_half0 = PERIOD / 2. bench_gate.sh: GENSIM-FAILED (exit 3) when gsplit fails or the split / a BENCHRES line is not at
+   the bench period. test_halfread.sh's arms turn the two new checks off. Helper evidence (npnr_a18): pert2 (audit's
+   plant) now caught and the split = whole netlist; tl1 / xs1 / xs2 / f64 splits = whole netlist on BENCHRES / KWIN /
+   KWTAIL at 12000 and the bench period (8 / 8); test_halfread PASS 11/11, NEG FAIL 7/11; test_bc2.sh TEST PASS. The edge
+   check moves 2 cells per route (one flop whose D reads an async source). Not covered: A1-3c (b)-(d). Applies at
+   26ab27ce75 after benchclk.patch (checked). Part 5b of land34's stack.
 
 ## Checks so far (stack 1-3, tree /tmp/bot/tmp/wtr1)
 - Every patch applies in order; py_compile of the touched files.

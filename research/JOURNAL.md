@@ -25583,3 +25583,38 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - DYN_TOOLS key change: Dynamatic routes cached before this commit miss. Running farm requests keep their checkout.
   Waves filed from here on judge with the new code.
 - benchclk v2 and sofast v2 are done (16:38Z / 16:39Z); I record them next.
+
+### 16:41Z benchclk v2 and sofast v2 recorded; both join land34's stack (parts 5b and 10)
+- benchclk v2 (research/data/benchclk/v2/, benchclk_v2.patch c406dc13, on top of benchclk.patch) closes audit A1-3b and
+  A1-3c (a).
+  - gsplit.py: an edge-read check (a gate-level net an interior flop reads at the edge must settle by PERIOD - TSU)
+    and a half-drive check (a gate-level flop reading a model net driven at PERIOD / 2 must meet setup and hold). Both
+    run in one fixed point with the half read and fail closed; gs_half0 = PERIOD / 2.
+  - bench_gate.sh: GENSIM-FAILED (exit 3) when gsplit fails, or when the split or any BENCHRES line is not at the bench
+    period.
+  - Helper evidence, npnr_a18 8eb763d9512916cd, SLOW_MAX: audit's pert2 plant is now caught (EDGEREAD c_000504; before,
+    gsplit was silent, n672 one period late). The tl1 / xs1 / xs2 / f64 splits equal the whole netlist on BENCHRES / KWIN
+    / KWTAIL at 12000 and at the bench period (8 / 8). test_halfread: PASS 11/11, NEG FAIL 7/11. test_bc2.sh: TEST PASS.
+  - Wrong prediction: the edge check moves 2 cells on every route (one flop whose D reads an async source), not 0. No
+    finite late edge read occurred.
+  - Not covered: A1-3c (b) stale gs_async reads, (c) async SR->Q, (d) LUTs without per-pin arcs; PS7 input pins.
+  - I checked it applies at 26ab27ce75 after benchclk.patch. land34 adds it as part 5b (cells/gls and bench_gate.sh are
+    memo keys: same commit as the rule set).
+- sofast v2 (research/data/signoff/sosize/sofast/v2/; one seed, 3 routes; npnr_a18): the GLS at the sign-off's own
+  vertex against rule S / C.
+  - All 6 vertex runs PASS (h_mul, p_mul, p_gather x SLOW / FAST), ANNOTATE DONE, 0 warnings. corner_tri2.py keeps
+    prjxray's FAST_MIN > FAST_MAX arcs (24 / 24 / 5), which corner_tri.py refuses; vcheck is EXACT on all 6.
+  - No S term or C row is above its GLS counterpart in any passing run. Smallest distance: (b) +540 ps FAST / +1250
+    SLOW; (a) +1326 / +2851.
+  - NEG (p_mul uco chains x f): the GLS fails between f 0.375 and 0.3 (FAST) and between 0.25 and 0.225 (SLOW), with
+    MEMORY wrong. S(b) there reads -583 / -725 and -1592 / -1706: rule S is a conservative bound by 0.6-0.7 ns (FAST)
+    and 1.6-1.7 ns (SLOW), constant in f.
+  - Caveat: the comparison is against cap_static3's latch-true margin, not the monitor's pin CLMIN. The GLS fails where
+    latch-true drops below about +40..+90 ps while the pin CLMIN still reads +0.37..+1.1 ns.
+  - Wrong predictions: h_mul FAST f=0.2 was to FAIL (it passed); FAST conservatism was 0.8-1.3 ns (measured 0.6-0.7).
+  - station_row_report.patch (9ddf82e5) is one report-only line in station_row.py (rck_key ck_tools). land34 adds it as
+    part 10.
+  - Not shown: scatter, the side-assigned vertex, the board.
+- Helpers still running: land34 (20:30Z), dynbuf4 (20:30Z, plus the f22c / f22d addendum), racehole (20:00Z), dynfair
+  (start-tests 19:30Z), pipe phase 2. CPUs freed: 22-24 (benchclk), 25 / 32 (ctlfix), 47 / 52 / 53 (sofast; dynfair
+  takes them at 19:30Z).

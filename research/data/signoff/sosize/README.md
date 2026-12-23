@@ -58,6 +58,14 @@ claude/research 4117be6343 (checked) and at a3cb05fa07 / c3b4692e0c (helper).
    1698 -> 742 (worst, with a 110 ps LATE at uload2), 6764 -> 5262 (max). Under skew.py's whole-path guard (0.772 /
    1.155, which PROGRAM 12-22 22:47 retired as a gate) the after capture is +3 / -884 ps at min / max (before +624 / +906):
    a conservative column only.** Follow-up: the GLS at the sign-off's own vertex against rule S's row (sofast v2).
+   **sofast v2 DONE (sofast/v2/, recorded 12-23 16:40Z; one seed, 3 routes h_mul / p_mul / p_gather, npnr_a18):** all 6
+   vertex GLS PASS (SLOW, FAST; corner_tri2.py keeps prjxray's FAST_MIN > FAST_MAX arcs, vcheck EXACT). No rule S term or
+   rule C row is above its GLS counterpart in any passing run: smallest distance (b) +540 ps FAST / +1250 SLOW, (a) +1326
+   / +2851. NEG (p_mul uco chains x f): the GLS fails between f 0.375 / 0.3 (FAST) and 0.25 / 0.225 (SLOW), where S(b)
+   reads -583 / -725 and -1592 / -1706: the bound is conservative by 0.6-0.7 ns FAST, 1.6-1.7 ns SLOW, constant in f.
+   Caveat: compared against cap_static3's latch-true margin (D back round the latch loop), not the pin CLMIN. Not shown:
+   scatter, the side-assigned vertex, the board. station_row_report.patch (9ddf82e5, report-only parts_terms) is part 10
+   of land34's stack (station_row.py is in rck_key's ck_tools).
 3. **DONE in v2/ (13:50Z 12-23; sosize_v2.patch f22f8084 on sosize.patch, or sosize_combined.patch 7c24742b; both apply at
    31b386259c).** Pair minimum in b_value with formal's prune (CAP 500, flag), shared by B and the sizer: rows changed vs
    head lfsr/mul/collatz 0/0 (formal's 0 confirmed), gather 1/0 (rule B uram +1200 -> +1136 SLOW, another pair binds; no
