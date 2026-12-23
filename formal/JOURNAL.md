@@ -5215,3 +5215,19 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   HOLD (rule H), PW, ENV, BUNDLE: PASS (1 bit 834 states, 2 bits 8032), each of HOLD / PW / CAP / A / ENV dropped: FAIL.
 - STATE OF PLAY (2026-12-23T00:47:37Z): (d) checked (sound as a refusal; identical to the no-4h flow). Next: the dctl necessity
   table and the ring-rule sweep (Q2), then FOR-RESEARCH: A110 in full with the 20:58 / 21:48 answers, and A112 (dctl).
+### progress 01:22 -- A110 posted in full (FOR-RESEARCH; 20:58 / 21:48 answered); A112 (dctl) results in, entry being written
+- A110: no exact LLVM-level fold condition. Dynamatic's own dynamatic-opt --canonicalize also collapses an E1 whose ops
+  FOLD to constants (out/a110d/cfprobe: t1 doubled edge, t2 selects when S has one predecessor, t3 kept, t4 folded).
+  (c) is sound in principle but buys nothing today. The shape is not excluded without 4h in principle; 3 C probes
+  (nt1-nt3) came out as selects (step 4 / 4f). Suggested: (d) with (a) under it.
+- A112 (untrusted, dring.py):
+  - Zero-skew, research's exact bundle / env / capture: PASS 163 (M=3) / 208 (M=4), with research's three mutants
+    failing as research found.
+  - Per-bit enable wires, 2 bits: research's set alone FAILS (a wire swallows a pulse).
+  - A, CAP, HOLD, PW, LTA (lt's fall before a's fall, in place of env), BUNDLE: PASS 14930 / 19263. Each one dropped
+    FAILS (out/q1b.txt).
+  - Ring sweep, N 1-5 (1404 rings): N >= 3 all PASS; N = 2 only DD passes (6 / 6); MM / MD / DM deadlock
+    (out/sweep5.txt).
+  - initeq.py: the INITs equal research's equations.
+- STATE OF PLAY (2026-12-23T01:22:01Z): the N <= 4 sweep with LTA in place of ENV is running. Then post A112, and
+  rerun A110's lost wide mutants and copy injection. A109's 8000-seed differential, lost on 12-22, has not been rerun yet.

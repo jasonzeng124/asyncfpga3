@@ -20,6 +20,9 @@ orders two events; each assumption is one race a routed rule has to measure:
         (its b / a / ld / lt, its enable wires and its latch bits) moves.
   LT    a dctl's lt, once excited, moves before anything withdraws its excitation (lt is one LUT arc from b / a /
         ack_out; what could withdraw it is a return to zero around the ring). The narrow form of ENV.
+  LTA   a dctl's lt, excited to fall, falls before its a falls (b+ -> lt- is one arc; b+ -> a+ -> the sender's C- ->
+        its request's fall -> a- is four): the part of ENV this ring needs, with LT.
+  RBUNDLE research's exact bundle (a dctl's own latch bits fully exempt), for the zero-skew reproduction.
   PW    an enable wire delivers each transition to its bit before its controller moves the enable again (the
         enable's pulse is longer than its fanout skew).
   BUNDLE blanket bundling: while any data gate is excited, only data moves, except that a dctl's own lt and enable
@@ -258,6 +261,15 @@ class Ring:
                 lt = "lt%d" % j
                 if k == "D" and self.target(s, lt) != s[lt]:
                     g = [x for x in g if x == lt or self.target(self.fire(s, x)[0], lt) != s[lt]]
+        if "LTA" in rt:                                # lt falls before a falls again (the cell's race in this ring)
+            for j, k in enumerate(self.K):
+                lt, a = "lt%d" % j, "a%d" % j
+                if k == "D" and s[lt] == 1 and self.target(s, lt) == 0 and a in g and s[a] == 1:
+                    g.remove(a)
+        if "RBUNDLE" in rt:                            # research's exact form: a dctl's own bits are exempt
+            fast = [x for x in g if x in self.data and not (x[0] == "Q" and self.K[self.stage_of[x]] == "D")]
+            if fast:
+                return fast
         if "BUNDLE" in rt:                             # a priority among what the other assumptions leave
             fast = [x for x in g if x in self.data]
             if fast:                                   # a dctl's own bits still race its lt and enable wires (K / L)
@@ -287,7 +299,7 @@ class Ring:
                 t["m%d" % i] = 1
         return t, err
 
-    def explore(self, limit=3_000_000):
+    def explore(self, limit=3_000_000, first=False):
         s0 = self.init()
         k0 = self.key(s0)
         seen, pred, succ = {k0: s0}, {k0: None}, {}
@@ -299,6 +311,8 @@ class Ring:
             en = self.enabled(s)
             if not en:
                 res["deadlocks"].append(s)
+            if first and (res["data"] or res["deadlocks"] or res["hazards"]):
+                break
             x1 = set(x for x in self.excited(s) if x in self.ctrl)
             for g in en:
                 t, err = self.fire(s, g)
@@ -351,11 +365,11 @@ class Ring:
         return " ".join(reversed(out))
 
 
-def run(kinds, region, holder, bits, M, rts, broad, wires, verbose=False, quiet=False):
+def run(kinds, region, holder, bits, M, rts, broad, wires, verbose=False, quiet=False, first=False):
     r = Ring(kinds, region, holder, bits, M, rts, broad, wires)
-    res = r.explore()
+    res = r.explore(first=first)
     ok = not (res["data"] or res["deadlocks"] or res["unlive"] or res["hazards"])
-    line = "%s region=%s holder=%d bits=%d M=%d rt=%s broad=%d %s: %d states  hazards %d  data %d  deadlocks %d  " \
+    line = ("[first failure] " if first else "") + "%s region=%s holder=%d bits=%d M=%d rt=%s broad=%d %s: %d states  hazards %d  data %d  deadlocks %d  " \
            "unlive %d  %s" % (kinds, region, holder, bits, M, ",".join(sorted(rts)) or "none", broad,
                               "wires" if wires else "zero-skew", res["states"], len(res["hazards"]), len(res["data"]),
                               len(res["deadlocks"]), len(res["unlive"]), "PASS" if ok else "FAIL")
@@ -385,10 +399,11 @@ def main(argv=None):
     ap.add_argument("--broad", type=int, default=1)
     ap.add_argument("--zero-skew", action="store_true")
     ap.add_argument("-v", action="store_true")
+    ap.add_argument("--first", action="store_true", help="stop at the first failure (a FAIL witness; counts partial)")
     a = ap.parse_args(argv)
     region = None if a.region == "none" else int(a.region)
     rts = [x for x in a.rt.split(",") if x and x != "none"]
-    ok, _, _ = run(a.ring, region, a.holder, a.bits, a.M, rts, a.broad, not a.zero_skew, a.v)
+    ok, _, _ = run(a.ring, region, a.holder, a.bits, a.M, rts, a.broad, not a.zero_skew, a.v, first=a.first)
     return 0 if ok else 1
 
 
