@@ -22651,3 +22651,31 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   emland listed come with it: fixture regeneration, memo rows, full bdc tests, RTL. It needs a head then.
 - Formal A112 (in progress): bd_link_dctl's four LUT INITs equal FORMAL_ASK's equations; dring.py models the ring with
   named assumptions.
+
+### progress 01:20 (kwin LANDED: the GLS kernel window on every bench run; kwin_ship filed)
+- Helper kwin's kernel-window patch (kwin.patch md5 5f5b50943d4a, 132 files, +2878/-73) is landed as a9a2960867.
+  - What it measures: the time from the core's request rise to its done rise, in ps, for run 1 of each vector
+    (cells/gls/ps/gen_kwin_mon.py writes the monitor; cells/gls/ps/kwin_sum.py sums it). Each bench result line now carries
+    `kwin=<ps>|NA kwtail=<tail>/<rtz>` before sim= / shadow=. This is the owner's 22:34 measure (kernel-only time).
+  - Checks here: git apply --check clean at 351bcd89f8; every .py compiles; every .sh passes bash -n; the dyn38 tree
+    is unchanged (38b645ffcc). The 8 whitespace warnings are verbatim bench verdict lines in evidence files.
+  - pin38: cells/gls (95c4ff1219ca) and the generator (691bb5ae5432f676) changed at HEAD, so pin38_ok HEAD rc=1 BY
+    DESIGN; Dynamatic bodies still resolve the pin commit to ea374ddf62 (switch_land). No re-pin.
+  - kwin's own evidence (research/data/kwin/evidence/): quadrec s1 d1 kwin=2176813 matches the windows38 window; its NEGs
+    fail as they must; task 177 (crcu8 s1 u4) by the request body: status=OK, kwin=271763 ps over 12 vectors (22.67 ns
+    per call); lat_meas_ns=864 equals the recorded lat_ship (lat_repro=same); smax PASS 12/12.
+- kwin_ship FILED (research/cluster/requests/kwin_ship.sh, array 1-211, 2 cores, 32G, time=300): the re-time of ours at
+  the SHIPPED route, kernel only. 151 headline routes (the 37 + digitsum, seeds 1-4; digitsum s1 has no shipped route) +
+  60 validation routes. Each task rebuilds the route, judges ship once at the measured band and once at SLOW_MAX with
+  the window monitor. No edge search.
+  - time=300 = 3x kwin's largest per-task price (fold64 x4, 100 min). The local start-test ran at 1.9x its CPU price
+    (13.0 CPU-min against 7), so the largest needs ~210 min: inside.
+  - PREDICTION (kwin's, recorded before filing): OK on every route but share_test_2 (generator refuses DPORT=1 ->
+    NO-CHECK unless the vvp fallback covers it); gs SAME and lat_repro same on every OK route; the kernel window below
+    the bench figure by >= 36 ns per call on every route.
+  - Filed now, not after rcache: every one of these routes would be a cache FILL (nothing is cached yet), and the parts
+    are pinned at the first part's commit anyway.
+  - What it will not show: Dynamatic's side of the static headline (helper sta's table maker reads ours_kw.tsv);
+    corner sign-off (helper signoff).
+- rulepar FINISHED (rulec SPEC v1 + corpus of 22 rounds + compare tool with controls). Its late changes (SPEC.md,
+  spec/00_overview.md, spec/50_sizing.md, tools/rulec_cmp.py, INDEX.tsv, controls.txt) follow in the next commit.
