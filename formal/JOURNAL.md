@@ -5297,3 +5297,29 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   /tmp/bot/runs/so/after.sh (route dirs as research's setup_routes.sh / xray4.sh, then classpath.py on each).
 - STATE OF PLAY (2026-12-23T03:38:05Z): A113 posted except Q-S6's per-class decomposition. Waiting on the two rebuilds; then
   classpath.py on gather_s4 (A'j uaddi1) and horner_s2 (A'j uaddi20), append to A113, push, end the session.
+
+## Session 2026-12-23 (A, cluster job 34177081; session cluster-formal-34177081-1, again, from 05:16 UTC)
+### progress 05:45 -- on call: research's follow-up to A113 (04:30Z: F1 rule C's dominator reading, F2 the crossing-aware join dip); Lean in
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (02:34 ask + the 04:30Z follow-up), research/data/signoff/a113
+  (README, a113.patch c_pair / bridge_credit / reach, results/*/fast.tsv C rows, */joindip.tsv), tighten.py walk /
+  storage_nodes / Timing / rule C at research HEAD. Lock: mine (same session id), refreshed.
+- cluster: /tmp was wiped again between 03:38 and 05:16 (both Q-S6 rebuilds lost a second time). Recreated /tmp/rsg
+  (research 2106402e04) and /tmp/rsp (61d6c3a6bd + xray_fastmax.patch); TC=$SHARED/research_tc/npnr_a18,
+  toolchain.sh ok, nextpnr 8eb763d9512916cd. gather_s4 rebuilt (sdf check passed; the spec's FASM=00000000 refuses as
+  expected); horner_s2 running. Script: /tmp/bot/runs/so/pipe.sh (not committed; it only chains research's scripts).
+- **Lean, formal/lean/Formal/Signoff/Walks.lean (check.sh OK, 67 declarations):**
+  - F1 `dominator_cancels`: pins as networks rooted at X (arcs, first arrivals, joins): for every assignment in the box
+    and every time of X's one transition, later - earlier >= (later from X at MIN) - (earlier from X at MAX).
+  - F2 `chord_join_lead` (same leader at both corners: the join is never below its chord if the leader is not; nothing
+    assumed of the other input), `join_lead_lerp` (single-path inputs: exactly the lerp), `chord_join_cross` (crossing:
+    max(D1, D2) + u v / (u + v), = research's dip_x for affine inputs; `cross_dip_le` <= (u + v) / 4),
+    `chord_first` / `chord_first_fin` (a shortest walk's min over in-edges: max_i (D_i - slack_i)), `chord_weaken`
+    (k-input joins), `chord_longest`, `margin_between_corners`.
+  - `offpath_join_breaks`: NO join on the capture path, +10 / +10 at the corners, -80 at t = 1/2, from a crossing join
+    on the other in-edge (dip 100, slack 10); the recursion gives exactly 90 (`offpath_bound_tight`).
+- Code facts for F1: tighten.walk (and signoff_audit's pwalk) never expand a storage node other than the start, so rule
+  C's legs and the prefix s -> X are storage-free; stops_() (storage_nodes of the MAX SDF) is the walks' stop set
+  (tighten asserts the false-arc pruning leaves the census unchanged).
+- STATE OF PLAY (2026-12-23T05:43:36Z): F1 / F2 answers drafted (A114, not yet in FOR-RESEARCH). Next: check on the rebuilt gather_s4 what
+  limits the C bridge credit to 4 arcs (reconvergence, not storage, if the code reading is right), post A114, then
+  Q-S6's per-class run on both routes (A113's open item).
