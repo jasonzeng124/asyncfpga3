@@ -27,10 +27,11 @@
 | sizer trace37_bq_loop_path_s1_bq_loop_path_1_r1 | 59 | 0 | 0 | 0 | 0 | 0 | 13->13 / 16->16 | 56 / 56 |
 | sizer trace37_bq_loop_path_s1_bq_loop_path_1_r4 | 59 | 0 | 0 | 0 | 0 | 0 | 2->2 / 2->2 | 37 / 37 |
 | sizer trace37_bq_twoloops_s1_bq_twoloops_1_r1 | 415 | 0 | UCMPI8 3->2 | UCMPI8 3->2 | 0 | 0 | 9->9 / 14->12 | 1017 / 1034 |
+| sizer trace37_bq_twoloops_s1_bq_twoloops_1_r3 | 415 | 0 | 0 | 0 | 0 | 0 | 3->3 / 5->5 | 761 / 704 |
 | sizer trace37_bq_twoloops_s1_bq_twoloops_1_r5 | 415 | 0 | 0 | 0 | 0 | 0 | 2->2 / 2->2 | 760 / 755 |
 | sizer valslow2_bq_usqrt_s1_bq_usqrt_1_r1 | 63 | USELECT7 61->60 | 0 | 0 | 0 | 0 | 7->6 / 7->7 | 199 / 197 |
 | own dv3 | 3 | 0 | 0 | 0 | 0 | 0 | 2->2 / 2->2 | 189 / 188 |
 | own dv3_m50 | 3 | n/a | UDIVUI0 405->406 | n/a | 0 | 1 | -->- / 2->2 | 73 / 102 |
 | own dv3_m154 | 3 | n/a | UDIVUI0 408->407 | n/a | 0 | 0 | -->- / 5->3 | 107 / 114 |
 
-TOTAL pairs 32, lines 3864, band-level moves 6, merged moves 2, negative margins differing 0, fix tags differing 1, CPU old 9940 s new 10035 s
+TOTAL pairs 33, lines 4279, band-level moves 6, merged moves 2, negative margins differing 0, fix tags differing 1, CPU old 10702 s new 10739 s

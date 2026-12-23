@@ -5884,3 +5884,5 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
 - divack3 helper's README FINAL (01:00; its notification not yet in): rows 3a-3i. Checked by me: both knobs opt-in in
   the patches; prime s1 r1 probe (594 -> -18 ps, 595 -> +112 ps: today one element short). Evidence audit/t270/divack3/
   (small files; its 4.4 GB of routes / trees left in /tmp). Still running: hang.
+- divack3's final message (01:4x): numbers updated in 3b / 3c / 3e; 3i gains the landing caveat (ceret_gate ERROR ->
+  ok without the knob for designs with no internal return).
