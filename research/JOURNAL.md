@@ -26146,3 +26146,19 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - the rows of groups A / B inside these sets still fail as classified (clock gap, port-B hold) until v34.1b.
 - README_all pass 2 now names them. collect_cols does not deduplicate, so a replace step must come before pick.py (to
   table3).
+
+### 18:43Z helpers land341b (v34.1b stack) and dynwave (Dynamatic re-STA wave after v34.1b) spawned; dynfair re-based on dyntool's clock band
+- dyntool and benchclk3 finished, which frees CPUs 16-17 and 22-24.
+- **land341b** (16-17; interim 20:30Z, stack ready 21:55Z):
+  - stacks v34.1b at c100d8aad5: dyntool's READ_FIRST (b716482e), the dynsta clock band (dd6d3965), the DI arcs
+    (a2e9ef93 or carrydi's version), and racehole's patches when they arrive;
+  - runs land34's 45 unit tests, every part's test and the dynsta loop;
+  - shows our routes unchanged by READ_FIRST;
+  - start-tests f20clk / f22clk;
+  - lists the memo keys and the pin.
+- **dynwave** (22-24; interim 20:30Z, final 22:15Z): drafts the farm wave that re-judges Dynamatic's rows after v34.1b
+  (clock band moves every sta_meas by -40..+29 ps; DI raises ~200 rows). It works out per row what must be rebuilt or
+  re-GLSed, writes guards, and start-tests a P-up and a P-down row.
+- **dynfair:** told to rebase its A4 items onto c100d8aad5 + dd6d3965 before its 19:30Z start-tests, and to name which
+  items move the Dynamatic P column.
+- Helpers now 8: racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave.
