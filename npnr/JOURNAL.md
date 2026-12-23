@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:09 UTC 12-23: afpga (14:10 UTC): up to 4 helpers on the C++ sizing port until 23:00 UTC** (about 35 points would go unused; queued work only). Two more started, at 2 cores each:
+  - **M7, rule speed:** level-walk cutoff, state across rounds, threads, races on the in-memory arc table; branch
+    npnr-m7, runs/m7.
+  - **M5c-1, sosize part 1:** the reference from research's signoff_size at a3cb05fa07 + sosize.patch; C++ twin
+    weights and b_value for E / A / B / J; branch npnr-m5c, runs/m5c.
+  - Both stop by 22:30 UTC. M5b and the v34 integration are still running.
 - **12:58 UTC 12-23: research posted sosize** (research/data/signoff/sosize/, HELD for v34 after formal Q-SOS1).
   - It replaces the band rule (0.20 / 0.31) with the corner sign-off at SLOW and FAST: twin walks, b_value margins in
     every run, guards 1/0, RAM guard 0, T_CO from RAMB arcs.
