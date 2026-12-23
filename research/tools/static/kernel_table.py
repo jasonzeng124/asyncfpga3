@@ -29,9 +29,15 @@ front_val_u4, p8, u8 / u8b); for a kernel whose INPUT v32 changed (research/data
 ifconv) only the v32 input (front_v32), the same input as ours.  NOT on the menu: Dynamatic's rolled C (not routed on
 a21; a sensitivity line estimates it from the 6e5d routes) and its timing-driven buffering (dynbuf: a sensitivity
 column, the sample only, until dynbuf2's rows land).
-CLEAN (ours): every seed of the picked form OK, no shipped route of that form failing (SHIP-FAILED), and not a memory
-kernel (a handshake mem_controller in its x2 fixture: no memory kernel is CLEAN under the landed gates until the
-station-aware I-capture row lands -- journal 12-23 04:24 (1)).  NOT-CLEAN rows are shown and left out of the geomean."""
+CLEAN (ours): every seed of the picked form OK, no shipped route of that form failing (SHIP-FAILED), and EVERY seed of the
+pick RE-JUDGED CLEAN by the static rule under the landed code (--rejudge: research/tools/static/rj_task.sh's verdicts,
+collect_rejudge.py; --rejudge-code: research/tools/static/rule_code.sh of the checkout building the table).  A seed
+re-judged NOT-CLEAN, RULE-FAILED, REBUILD-FAILED or NO-CHECK under that code makes the kernel NOT-CLEAN (PROGRAM 4.3: a
+check that did not run is not a pass).  A seed with no re-judge row, or one made under another rule code, is NOT
+re-judged: the kernel is then NOT-CLEAN if it is a memory kernel (a handshake mem_controller in its x2 fixture: before
+0647ce6577 no memory kernel could be CLEAN, its I-capture rows had no measuring rule) and PROVISIONAL otherwise (its
+shipped CLEAN predates the landed gates); never CLEAN by default.  (Until 12-23 the rule was "not a memory kernel".)
+NOT-CLEAN rows are shown and left out of the geomean."""
 import argparse
 import collections
 import csv
@@ -63,6 +69,10 @@ ap.add_argument("--validation", default="research/data/validation/table/calls.ts
 ap.add_argument("--same", default="digitsum:digitdiv")
 ap.add_argument("--suite", default="research/tools/suite/kernels.txt", help="the compiler suite: its kernels outside the 37 / 21 get a row with the reason")
 ap.add_argument("--extra-refusal", action="append", default=[], help="K=reason (a refusal not in refusals.txt)")
+ap.add_argument("--rejudge", action="append", default=[], help="collect_rejudge.py table (the static re-judge of our "
+                "shipped routes, rj_task.sh); later files replace earlier rows of the same route")
+ap.add_argument("--rejudge-code", default=None, help="the rule code (rule_code.sh) a re-judge row must carry to count; "
+                "unset: no row counts (every kernel is 'not re-judged')")
 ap.add_argument("--md", required=True)
 ap.add_argument("--tsv", required=True)
 ap.add_argument("--title", default="")
@@ -159,6 +169,29 @@ for spec in a.planned:
         key = (f[2], f[3], f[4])
         if ours.get(key, {}).get("status") != "OK":
             waiting[key].append(lab)
+
+# the static re-judge (rj_task.sh): (kernel, seed, form) -> row; only rows of the landed rule code count
+rejudge = {}
+for p in a.rejudge:
+    if os.path.exists(p):
+        for r in rows(p):
+            rejudge[(r["kernel"], r["seed"], r["form"])] = r
+
+
+def rj_state(k, s, f):
+    """('clean' | 'bad' | 'none' | 'stale', text) for one shipped route under the landed rule code"""
+    r = rejudge.get((k, s, f))
+    if r is None:
+        return "none", "s%s %s not re-judged" % (skey(k, s), f)
+    if not a.rejudge_code or r.get("rule_code") != a.rejudge_code:
+        return "stale", "s%s %s re-judged under rule code %s, not %s" % (skey(k, s), f, r.get("rule_code"), a.rejudge_code or "(none given)")
+    if r["status"] == "CLEAN" and r.get("bits") in ("spec", "ref"):
+        return "clean", "s%s %s CLEAN" % (skey(k, s), f)
+    if r["status"] == "CLEAN":                 # judged, but on bits no md5 tied to the shipped ones
+        return "bad", "s%s %s CLEAN on unchecked bits (bits=%s)" % (skey(k, s), f, r.get("bits"))
+    why = r.get("rows") if r["status"] == "NOT-CLEAN" else r.get("reason")
+    return "bad", "s%s %s %s(%s)" % (skey(k, s), f, r["status"], (why or "-")[:120])
+
 
 oarea = {}       # (kernel, seed, form) -> area row (status OK only)
 for p in a.ours_area:
@@ -383,13 +416,24 @@ for K in H37 + [k for k in VAL if k not in H37]:
         row["ratio_smax"] = row["ours_smax"] / row["dyn_smax"]
         row["ratio_so"] = row["ours_smax"] / row["dyn_so"] if row.get("dyn_so") else None
         row["ratio_meas"] = row["ours_meas"] / row["dyn_meas"]
-        nc = []
-        if mem:
-            nc.append("memory kernel (no I-capture row under the landed gates)")
+        nc, pv = [], []
         if row.get("ours_failed"):
             nc.append("shipped route of the picked form failed: " + ", ".join(row["ours_failed"]))
-        row["status"] = "NOT-CLEAN" if nc else ("PROVISIONAL" if (wt or (po and po[3]) or (pd and pd[3])) else "CLEAN")
-        row["why"] = "; ".join(nc)
+        # the static re-judge: every seed of the pick CLEAN under the landed rule code, else not CLEAN (never by default)
+        f = po[2].split("=")[0]
+        st_ = [rj_state(r_["kernel"], r_["seed"], f) for r_ in omr[f].values()]
+        row["rejudge"] = "%d/%d CLEAN at %s" % (sum(1 for x in st_ if x[0] == "clean"), len(st_), a.rejudge_code or "-")
+        bad = [x[1] for x in st_ if x[0] == "bad"]
+        nre = [x[1] for x in st_ if x[0] in ("none", "stale")]
+        if bad:
+            nc.append("re-judged NOT CLEAN under the landed rule (%s): %s" % (a.rejudge_code, ", ".join(bad)))
+        if nre:
+            if mem:
+                nc.append("memory kernel not re-judged under the landed rule (%s)" % "; ".join(nre))
+            else:
+                pv.append("not re-judged under the landed rule (%s)" % "; ".join(nre))
+        row["status"] = "NOT-CLEAN" if nc else ("PROVISIONAL" if (pv or wt or (po and po[3]) or (pd and pd[3])) else "CLEAN")
+        row["why"] = "; ".join(nc + pv)
     out.append(row)
 
 # the rest of the compiler suite: a row each, with the reason it has no figure
@@ -420,12 +464,14 @@ L += ["Ours: the GLS kernel window of the route as SHIPPED (lines as the static 
 L += ["Forms: per KERNEL, each side's form with the smallest mean SLOW_MAX time over the kernel's FULL seed set (a form "
       "competes only with an OK row on every seed on which any form of that kernel has an OK row; research/tools/static/"
       "forms_table.py pick_full); 'partial n/N' forms are listed, never picked; the typical column uses the same picks. "
-      "CLEAN (ours): all seeds of the pick OK, no shipped route of it failing, not a memory kernel (no memory kernel is "
-      "CLEAN until the I-capture row lands). PROVISIONAL: both sides picked and CLEAN so far, but a partial form leads "
-      "on its seeds or routes are still waiting; it is in the geomean, flagged. THE MENUS ARE NOT THE WHOLE MENU: "
+      "CLEAN (ours): all seeds of the pick OK, no shipped route of it failing, and every seed of the pick re-judged CLEAN "
+      "by the static rule of the landed code (rj_task.sh; rule code %s). A seed re-judged not CLEAN (or whose re-judge did "
+      "not run) makes the kernel NOT-CLEAN; a seed not re-judged under that code makes a memory kernel NOT-CLEAN and any "
+      "other kernel PROVISIONAL. PROVISIONAL: both sides picked and nothing found NOT CLEAN, but a seed is not re-judged, a "
+      "partial form leads on its seeds or routes are still waiting; it is in the geomean, flagged. THE MENUS ARE NOT THE WHOLE MENU: "
       "Dynamatic's = the forms routed on a21 (dyn_routes.tsv: the form of dyn_u8ms / dyn_vals, the same input as ours, and of "
       "dyn_u8mbest / dyn_valbest, its best form on the 6e5d routes) -- no rolled C, no form neither table used; ours' = the forms v30 / "
-      "v32 shipped (chosen per seed at build time by the flow) plus the x8 and complement re-times.", ""]
+      "v32 shipped (chosen per seed at build time by the flow) plus the x8 and complement re-times." % (a.rejudge_code or "none given"), ""]
 hdr = ("| kernel | set | status | ours form (seeds) | ours SLOW_MAX | Dyn form (seeds) | Dyn SLOW_MAX (cyc x P_smax) | "
        "**ratio SLOW_MAX / SLOW_MAX** | ratio vs Dyn sign-off (SLOW_MAX / slow sign-off) | ours meas | Dyn meas | "
        "ratio meas / meas (typical silicon) | Dyn best clock (dynbuf, SLOW_MAX) | Dyn hold (fast corner) | notes |")
@@ -563,7 +609,7 @@ for r in both:
         r["kernel"], aw, ak, oas, fmt(to, "%.3g"), fmt(td, "%.3g"), fmt(tm, "%.3g"), fmt(tdm, "%.3g")))
 L.append("")
 open(a.md, "w").write("\n".join(L) + "\n")
-H = ["kernel", "set", "status", "memory", "ours_form", "ours_n", "ours_smax_ns", "ours_meas_ns", "ours_rtz_smax_ns",
+H = ["kernel", "set", "status", "memory", "rejudge", "ours_form", "ours_n", "ours_smax_ns", "ours_meas_ns", "ours_rtz_smax_ns",
      "ours_rtz_meas_ns", "ours_nextpnr", "ours_sim", "ours_src", "dyn_form", "dyn_n", "dyn_cycles", "dyn_smax_ns",
      "dyn_signoff_ns", "dyn_meas_ns", "dyn_hold", "dyn_hold_worst_ps", "ratio_smax", "ratio_signoff", "ratio_meas",
      "dynbuf_smax_ns", "rolled_smax_est_ns", "calls", "thr_ours_smax", "thr_dyn_smax", "thr_ours_meas", "thr_dyn_meas",

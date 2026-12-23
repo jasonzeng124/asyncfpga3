@@ -24319,3 +24319,27 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - the memory kernels' fast fall: fofall NOT ADOPTED 07:51, with helper ixrow on its Ix gate;
   - valslow: done earlier.
 - Helpers: board79, judge, ixrow, repro, ckpt, reaudit, a114, complete (8).
+
+### progress 10:14 (helper reaudit finished: the re-judge body and the table change LANDED; the waves wait for A115; HEAD's C-element return gate fails ~9 % of the shipped routes it could check)
+- research/data/reaudit/ (README.md = its report).
+  - Body research/tools/static/rj_task.sh: rebuild from the spec (at its own commit if HEAD no longer builds it), remake
+    xray.sdf with the checkout's code, judge with HEAD's rule() / race_check() at --no-size on both bands, stamp the rule
+    code.
+  - Table: kernel_table.py makes CLEAN need every seed of the pick re-judged CLEAN under that code.
+  - My checks: test_kernel_table_rejudge.sh 7 / 7 ok (6 of 7 fail on 0647ce6577's table); test_forms_table.sh ok.
+- Start-test, 8 routes (npnr_a18):
+  - 6 CLEAN, including memory routes binary_search s1 and memsum s1 (byte-identical to icap's verdicts) and loop_path
+    s1 (rebuilt at fa0684a471 to its spec).
+  - **share_test_2 s3 NOT-CLEAN on one Q row (-77 ps)**: the C-element return gate at SLOW_MAX from 61d6c3a6bd (12-23
+    02:34Z, after these routes were sized). The 12-11 gate passed it at +35.
+  - HEAD's gate over the 33 cached shipped routes: 3 fail (share_test_2 s3, branchloop s2 p8, fold64 s1 x4), projected
+    ~22 of 244.
+  - NEGs: line cut to 1 -> NOT-CLEAN 3 / 3; DO x2.5 -> S < 0; xray.sdf halved -> RULE-FAILED.
+- **Consequences:**
+  - Until the wave lands, the 7 kernels that were CLEAN read PROVISIONAL. Nothing is CLEAN unproven under the landed
+    code.
+  - Routes that fail Q must be re-sized by the current flow before they can ship CLEAN (PROGRAM 5 item 2: "re-check the
+    shipped routes for nonzero audit exits").
+  - The waves (rj_ship_a 221, rj_ship_x8 23) are filed after A115 lands. Every verdict carries the rule-code stamp, so
+    filing before A115 would make all 244 stale.
+- Helpers: board79, judge, ixrow, repro, ckpt, a114, complete (7).

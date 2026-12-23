@@ -9,6 +9,11 @@
 #   ours_area.tsv                                  collect_ours_area.py (our area, where a kwin task wrote area.tsv)
 #   dyn_route_info.tsv                             collect_dyn_routes.py on the a21 / v32 / cmp Dynamatic re-time requests
 #                                                  (cycles from each route's own est.txt, area.tsv)
+#   rejudge.tsv                                    collect_rejudge.py on the static re-judge requests (rj_ship_a / rj_ship_x8,
+#                                                  research/data/reaudit/routes_rj_*.tsv): each shipped route's verdict under
+#                                                  the landed rule; kernel_table.py counts only rows carrying THIS checkout's
+#                                                  rule code (research/tools/static/rule_code.sh), so a rule change makes
+#                                                  every kernel "not re-judged" until the wave is run again
 #   kernel_table.md / kernel_table.tsv             the table, its geomeans, coverage, metrics, every gap
 #   inputs.txt                                     what each input request's status was at the time (state lines)
 # Routes of a request whose results are not all in are "waiting REQ" in the table, never silently absent.
@@ -20,7 +25,8 @@ git fetch -q origin claude/cluster || echo "WARNING: git fetch origin claude/clu
 CL=$(git rev-parse --short=10 origin/claude/cluster)
 has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/null; }
 { echo "# inputs to kernel_table.md, $(date -u +%FT%TZ), origin/claude/cluster $CL, research $(git rev-parse --short=10 HEAD)"
-  for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_cmp dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp; do
+  echo "rule code (research/tools/static/rule_code.sh): $("$TS/rule_code.sh" "$R")"
+  for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_cmp dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp rj_ship_a rj_ship_x8; do
     if has "$q"; then echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}')"
     else echo "$q	no results on origin/claude/cluster"; fi
   done; } > "$O/inputs.txt"
@@ -48,11 +54,16 @@ done
   [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
   for q in x8 cmp; do has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "kwin_ship_$q" | tail -n +2; done
 } > "$O/ours_area.tsv"
+# the static re-judge of our shipped routes (rj_task.sh): CLEAN needs every seed of the pick CLEAN under THIS rule code
+RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')
+RQ=(); for q in a x8; do has "rj_ship_$q" && RQ+=("rj_ship_$q=$R/research/data/reaudit/routes_rj_$q.tsv"); done
+RJ=(--rejudge-code "${RJC:-none}")
+if [ ${#RQ[@]} -gt 0 ]; then python3 "$TS/collect_rejudge.py" "${RQ[@]}" > "$O/rejudge.tsv" && RJ+=(--rejudge "$O/rejudge.tsv"); fi
 DQ=(dynsta_a21a dynsta_a21b dynsta_v32); has dynsta_cmp && DQ+=(dynsta_cmp)
 python3 "$TS/collect_dyn_routes.py" "${DQ[@]}" > "$O/dyn_route_info.tsv"
 DC=(); for f in "$S"/dyn_cols_a21.tsv "$S"/dyn_cols_v32.tsv "$S"/dyn_cols_cmp.tsv; do [ -s "$f" ] && DC+=(--dyn-cols "$f"); done
 DB=(); for d in "$R"/research/data/dynbuf*/; do [ -s "$d/routes.tsv" ] && [ -s "$d/arms.tsv" ] && DB+=(--dynbuf "$d"); done
-python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" \
+python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" "${RJ[@]}" \
   --dyn-info "$O/dyn_route_info.tsv" --ours-area "$O/ours_area.tsv" "${DB[@]}" --rolled "$R/research/data/headline38/dyn.tsv" \
   --extra-refusal "modul64=Dynamatic refuses it (its i128 constant); bdc builds it (research/data/validation/table)" \
   --title "THE RE-BASED STATIC, KERNEL-ONLY TABLE (DRAFT, $(date -u +%FT%TZ), origin/claude/cluster $CL)" \
