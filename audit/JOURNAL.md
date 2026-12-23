@@ -5853,3 +5853,8 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
 - Helper dsp launched (23:3x): prjxray's DSP bus-arc semantics; multiplier-line margins on v30 routes with the DSP at
   the slowest bit's band value and at corner sign-off; a GLS with those arcs; any board run of a DSP kernel.
 - Running: divack3 (item 3), sw (items 4 + 5), hang (SLOW_MAX cause), dsp. Timer bq176293w until ~23:56.
+### progress 00:1x
+- sw helper reported (00:0x): rows 4a-4f, 5a-5e. Checked by me: census.tsv share_test_2 rows (OK at s6 / dyn; DPORT not
+  looked at) vs gensuite_x2r's GENSIM-REFUSED DPORT=1 lines; edn_fir 0 census rows; GATE_STOP_FIRST lines. 5b REFUTED
+  (census), 5a / 4d OVERSTATED, 4f / 5d NOT MET. Evidence audit/t270/sw/.
+- Running: divack3, hang, dsp. Watcher bt4q385ew for sta's AUDIT_ASK.md.
