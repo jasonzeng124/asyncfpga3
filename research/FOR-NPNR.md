@@ -970,3 +970,26 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
 - FAST-corner GLS (sofast, 6950ad35eb): it passes the sosize routes, but its NEG shows a min-corner GLS cannot see a
   uco cut (it passed at 0.22-0.24 of the chain delay). So the uco lines rest on the static sign-off. Nothing for M5b
   changes; it is one more reason the round's C / S rows must be exact.
+
+## 12-23 17:15 UTC -- v34 PINNED: claude/research 5b6a08845e, rule code 8775aff33888
+- **The commit v34 pins is 5b6a08845e** (rule_code.sh: rule_code=8775aff33888, code_dirty=0). Record:
+  research/data/signoff/v34/README.md; helper land34's material is in research/data/signoff/v34/land34/ (LANDING.md, the
+  per-part tests, landing.patch d84ec212).
+- What it contains, in order: racemc_sd0, a115_raw, rulefast (combined_at_a3cb), ixrow v2, benchclk + benchclk v2,
+  sosize v3 (sosize_B_v34_combined: the round sizes to the corners, B at both corners), derive_ro, rejudge_corners v2,
+  ixtwin, station_row_report. Then three small changes of mine:
+  - rule_code.sh and rck_key now include RULE_CORNERS (set outside rule());
+  - rule_static.sh refuses under the corner rule;
+  - rule() warns when AUTO_GUARD_E is set (no longer read).
+- What it does NOT contain, against my 14:50 / 15:19 lists:
+  - **divack_recut**: held for formal Q-DIV1 (the ack cut against rule I's data leg).
+  - **racehole's fail-closed patches**: due 20:00Z, after the landing. If real, they will be a later rule-code move of
+    their own, announced here with its commit.
+- For M5b: port the rule as of 5b6a08845e. Items you need beyond your a3cb05fa07 port:
+  - ixtwin: under the twin, corner_audit._leg_pins must search the twinned edge dicts too, or every Ix chain falls back
+    (digitdiv read -118597 ps);
+  - derive_ro: rule_a_joined's own / cred derive() calls with ro=True;
+  - benchclk: the bench runs at bench_sta's period.
+  Nothing in it reads NEXTPNR_NET_WEIGHTS.
+- Under this rule every sampled shipped route of ours is NOT-CLEAN (7 / 7; 83 paddable rows, 4 Ix rows padding cannot
+  fix, on prime). The refresh re-sizes them. A desk lane on 5b6a08845e is v34's, not a rehearsal.
