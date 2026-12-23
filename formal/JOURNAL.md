@@ -5334,3 +5334,18 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   line; the bound is best + fast-fall path + arc.
 - STATE OF PLAY (2026-12-23T05:47:34Z): A114 posted. Running: horner_s2 rebuild (pipe.sh), then route dirs with prjxray SDFs for Q-S6's
   classpath.py on gather_s4 (A'j uaddi1) and horner_s2 (A'j uaddi20), to append to A113.
+
+## Session 2026-12-23 (A, cluster job 34177081; session cluster-formal-34177081-1, again, from 06:39 UTC)
+### progress 06:42 -- A113 Q-S6 restarted on persistent scratch (third /tmp loss)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (unchanged: 02:34 ask + 04:30Z follow-up, both answered as
+  A113 / A114 except Q-S6's per-class run), research FOR-FORMAL head (nothing newer), audit REPORT head (T271 interim:
+  no row on formal's files). Lock: mine, refreshed.
+- cluster: the wrapper log shows job 34177081 moved node at 02:49, 03:30, 05:16 and 06:39 (node4406, node5900-c1,
+  node1321, node4511). Each move is a new container with an empty /tmp, which is what lost the Q-S6 rebuilds three
+  times. From now on long runs keep their outputs under $SHARED/formal_a/ (persistent; $SHARED/formal_a/qs6/run.sh
+  skips every finished step and recreates the /tmp worktrees), so a move costs only the step in flight.
+- Running: $SHARED/formal_a/qs6/run.sh: board_rebuild of gather_s4 (sdf ad7b05d2) and horner_s2 (5378bc4f) at research
+  2106402e04, TC=$SHARED/research_tc/npnr_a18 (toolchain.sh ok, nextpnr 8eb763d9512916cd); then route dirs and
+  classpath.py per route.
+- STATE OF PLAY (2026-12-23T06:42:15Z): only Q-S6's per-class decomposition is owed (A113). Running as above; then append to A113, push,
+  end the session.
