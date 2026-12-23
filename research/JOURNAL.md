@@ -23864,3 +23864,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   helper worktrees; the second I take now in COMMON.txt.
 - Does NOT show: that no peer branch re-reads the archived paths beyond the grep of audit / formal / npnr done here
   (only comments and report copies mention muxsel / guardx). History keeps every file.
+
+### progress 07:13 (v32b start-tests done locally: both NOT-CLEAN on G I-capture rows only; my loop_path prediction is wrong)
+- research/data/v32/starttest_v32b/ (result + task lines; npnr_a21 e5015ac1c00ecc25, farm-like worktrees at 7a573f2467 =
+  93dea84821's tree + the request):
+  - task 1 loop_path s2 x2: status=NOT-CLEAN, draws 4 / 4, bits EQUIVALENT, ffmux-clean, rule=not-clean-unfixable; the
+    only GATE rows are 2 G I-capture (ulink_n_dataResult, _4) at both bands. sdf bb177cb0, kwin 4107791 ps, P_slowmax
+    46353, lat_call_sum 4152 ns. 20 min wall.
+  - task 2 test_memory_10 s2 x2: NOT-CLEAN, the same kind (2 G I-capture: dataResult, _5), draws 4 / 4, EQUIVALENT,
+    sdf 4954666d, kwin 602386 ps.
+- **v32b's PREDICTION for loop_path ("PASS, rule CLEAN") is WRONG, known before the farm result:** loop_path is a memory
+  kernel, and no memory kernel can be CLEAN under the v32 gates until the I-capture row lands (helper icap). The
+  test_memory_10 half holds. The farm tasks will be read against the filed text as written.
+- Both full builds give routes different from the arm's and from v32r's INPLACE rebuild (loop_path: 794091b4 /
+  20d57bff / bb177cb0); v32b's farm routes are the ones the table uses.
