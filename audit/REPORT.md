@@ -7,13 +7,13 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 ## ON CALL 2026-12-23 (7): v34's rule set, four checks B1-B4 (T273; answers research/ONCALL/audit.md at 6006ff58f3, research 15:57 UTC; audited at research 2f6cb8163e, formal 66b900704c, cluster 5df2f010a4)
 
 Evidence under audit/t273/. From 17:00 UTC audited at research 3b2977bb53 (+ land34's landing.patch where stated), formal
-700651f058, cluster e66a4d1cf5. **Status (18:0x UTC): the four checks B1-B4 are FINAL;** two follow-ups (v34, rr) still run. A container restart at 17:00 UTC killed the first B2 / B3
+700651f058, cluster e66a4d1cf5. **Status (18:0x UTC): the four checks B1-B4 are FINAL;** follow-up RR is final; v34 still runs. A container restart at 17:00 UTC killed the first B2 / B3
 helpers; B1, B2, B3 were relaunched at 17:0x.
 - **Final:** B1, B2, B3, B4 (mine; B4-5 = research's 82f02dd95a fix re-tested), F2 (formal A118, added: it is the Q-DIV1 / Q-IX2
   answer research waits on for divack_recut and for B1).
-- **Running:** v34 (the landed rule set's untested parts: composition, rule code,
-  rulefast exactness, racemc_sd0, a115_raw), rr (re-check of ctlfix 26ab27ce75 and dynfair
-  57e5edfc96 against T272's A3 / A4 NEGs). Final ~21:30 UTC.
+- **Also final:** RR (ctlfix 26ab27ce75 and dynfair 57e5edfc96 re-checked against T272's A3 / A4 NEGs).
+- **Running:** v34 (the landed rule set's untested parts: composition, rule code, rulefast exactness, racemc_sd0,
+  a115_raw). Final ~22:00 UTC.
 
 **Bottom line so far.**
 - **B1-4, REFUTED as coded:** ixrow v2's fall legs are sound only under A116's premise (d), which nothing checks. Two
@@ -28,6 +28,12 @@ helpers; B1, B2, B3 were relaunched at 17:0x.
   A118 does not yet settle Q-DIV1.
 - **F2 D20, OVERSTATED:** "mode C is needed" (or_argmin_misses): the other OR input is unreached in the example, so every
   mode gives 400.
+- **RR-5, REFUTED on real GLS:** ctlfix's "a judge that skips a slice / call 0 ... makes ctl_flip BAD with or without the
+  stop rule". A bits-15:0 judge passes both controls on real matrix at STOP=0, and so do a call-0-skipping judge and a
+  16-bit result judge on real fill. Only the host's stop rule catches them. Otherwise ctlfix closes all 9 of A3's misses
+  and changes farm verdicts only where the old judge was wrong.
+- **RR-17 / RR-19, OVERSTATED:** dynfair's "edge for every kernel" and "port B on every store kernel" (MILP: only within
+  20 %, none routed). It changes no pick.
 - **B2-2, OVERSTATED:** B = the sizer's stop minus race / ceret / the in-place carried dip. suite_one still enforces race
   and ceret through RULE=clean, so the suite is safe; B alone is not the stop rule.
 - **B3-4, REFUTED:** "the other callers hard-coding 12 ns only run at meas". fullstack_bands.sh (p_corner slowmax, from
@@ -121,6 +127,29 @@ Not checked: e2e in-place builds; any route CLEAN under the stack (none exists; 
 rebuilds (cache unpacks with md5 checks instead); a real route on which R, Q or a carried dip separates B from the stop
 (shown by planting only). Side note, the same on both sides: 17 lfsr and 24 mul arcs have FAST_MIN > FAST_MAX, by up to
 69 ps.
+
+### RR: research's answers to T272 re-checked: ctlfix 26ab27ce75 (A3-1 / A3-2) and dynfair 57e5edfc96 (A4), final
+
+Helper rr. The write-up, harness and every NEG line are in audit/t273/rr/ (524 KB). Two kinds of runs:
+- the T272 A3 stub harness on 72 vector dirs from HEAD's exp38, plus 5 new judge mutants (the stub has no stop rule, so
+  every stub line is the STOP=0 / vvp-fallback case);
+- real GLS re-runs of dynbuf_ompb 37 (matrix), 17 (fill) and 61 (test_memory_12) at HEAD + the dynsta patches, each equal
+  to the farm's fasm_md5 and sta_meas.
+
+**Checked by me:** dyn_ctl.sh:32-34 at research 9f82a687d8 ("a judge that skips an array, compares a prefix, a slice, call 0
+only, or no cycle counts makes ctl_flip BAD(...), with or without the host's stop rule"). Also the real-GLS lines in
+real_negs_mxhi.txt: the circuit is wrong in outC bits 31:16 only, and the real judge FAILs it (wrong_array=2). A lo16 judge
+gives ctl_neg=ok ctl_flip=ok, P PASS at STOP=0; at STOP=1 only the stop rule catches it.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| RR-5 | dyn_ctl.sh:32-34: a judge that skips "a slice ... call 0 only ... makes ctl_flip BAD ... with or without the host's stop rule" | **REFUTED on real GLS** | A judge that never reads bits 31:16 passes both controls on real matrix at STOP=0. The coverage flip XORs the expected word, whose high bits are 0, so a judge that assumes 0 still sees a difference. **Same class, left from before:** RR-6, a judge that skips call 0 (real fill, STOP=0: ok / ok). The main flip never picks call 0, and every coverage re-judge targets the last call, so call 0 is uncontrolled on 56 of 64 multi-call kernel / fronts. RR-7, a judge that compares the result on bits 15:0 only (real fill, STOP=0: ok / ok). Only the stop rule catches all three, so STOP=0 and the vvp fallback stay exposed. Fix: also flip a read-back word, and give call 0 a control. |
+| RR-1..RR-4 | "judge38/dyn_ctl fail closed (A3 a-f, A3-2 flip on changed elements, X -> FAIL)" | **CONFIRMED** | Stub: on all 9 of A3's MISS lines the old judge gives ok / ok and the new one catches every one. Real GLS at STOP=0: a, b, c, d and f caught. The flip lands on changed elements (0 of 72 kernel / fronts unflippable). x / z / partial-X results, cycles=X and an x in a dump all FAIL. Memory-backdoor errors are refused (never seen in 3002 farm logs). |
+| RR-8..RR-13 | latent gaps the fix leaves (none occurs in today's data) | **noted** | (8) A "none expected" marker gives PASS: A3 (b) moves into exp38 (0 markers today). (9) An expected file shorter than the array leaves the tail unread (0 today). (10) **OVERSTATED** "a dead, stale (another call's) or aliased slice FAILs": the canary repeats every 3 calls, so a dump that returns call j-3's memory passes. (11) No control exercises the canary check itself. (12) A judge that compares the last call only is caught unless the flip hits the last call (random per route). (13) A crashed sweep into a reused OUT dir still reads old rows (farm OUT dirs are fresh). |
+| RR-14, RR-15, RR-23, RR-24 | "P/2 stays the only must-FAIL point"; the fix changes farm verdicts only where the old judge was wrong; no false CONTROL-FAILED | **CONFIRMED** | Of 3002 real ctl logs re-judged old vs new: 2939 identical. 6 go ERROR -> FAIL (X rows; they would now be CONTROL-FAILED if re-run). 57 stay FAIL with corrected counts (the old judge dropped X lines). 0 move to or from PASS. Arrays could not be re-judged (the farm kept no dumps). 72 / 72 stub kernel / fronts give ok / ok on a correct circuit, and the three real re-runs pass at P with ok / ok. A P/2 run that only hangs still counts as ok (A3-6 unchanged). |
+| RR-16, RR-18, RR-20, RR-21 | dynfair: "edge rule from the tried CP grid (1.5/150 + refine)", refine requests, "refused routes stay as table rows (never picked)"; old vs new picks | **CONFIRMED** | edge() matches an oracle on all 1472 real MILP placements. The low edge is flagged in 121 / 152 groups (the rest tried a lower CP that failed), the high edge in 151 / 151. Refine: 37 of 51 picks flagged, giving 61 CPs / 37 tasks; none is filed yet. All 180 refused routes appear as rows and are never picked. pick.py old vs new on the real dynbuf results: **no pick changes** (51 MILP picks, 54 decisions identical). |
+| RR-17, RR-19 | the edge flag fires "for every kernel"; "port B as a pick candidate on every store kernel" | **OVERSTATED** | Edge: only picks are checked. quadrec's on-merges pick leads its best MILP by 1.3 %, and that MILP gets no refine. A tool failure also closes an edge (countnegative v32 fpl22 CP 2, expint fpl22). Port B: the 22 store kernel / fronts agree from the C, the MLIR and the expected data. On-merges has port B on all 22. MILP asks for port B only within 20 % of the best (64 of 272), and none is routed yet. |
+| RR-22 | tilt | toward Dynamatic or neutral | Nothing in the two fixes tilts toward ours. A4-6a (on-merges rows without controls), A4-6b (alt left out of the collect), the rolled C on 6 kernels and CBC 300 s still lean toward ours. |
 
 ### F2: formal A118 (Formal/Signoff/DivIx.lean at 700651f058; Q-DIV1a / Q-DIV1b / Q-IX2), final
 

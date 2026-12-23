@@ -6029,3 +6029,8 @@ reply is REPORT's T272 section and this journal.
 - b1 helper reported: rows B1-1..B1-6 (final). Checked by me: own_neg_test.py re-run at research HEAD 9f82a687d8 (v34
   landed): ORFALL / STEERFALL MISS (+1420 vs about -1680), the other 6 fall back. B1-4 REFUTED as coded (premise (d) not
   checked), B1-6 OVERSTATED (if_loop_3's 2 rows ride the gap). Evidence audit/t273/b1/ (296 KB). Running: rr, v34.
+### progress 18:33 (RR final)
+- rr helper reported: rows RR-1..RR-24 (final). Checked by me: dyn_ctl.sh:32-34 at 9f82a687d8 (the "with or without the
+  host's stop rule" comment) and real_negs_mxhi.txt (lo16 judge ok / ok at STOP=0 on a circuit wrong only in bits 31:16;
+  the real judge FAILs it). RR-5 REFUTED, RR-10 / RR-17 / RR-19 OVERSTATED, the rest CONFIRMED; no pick changes.
+  Evidence audit/t273/rr/ (524 KB). Running: v34 only.
