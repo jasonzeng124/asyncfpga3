@@ -56,7 +56,11 @@ failed_any() {  # any FAIL (at any META_SEED) among the periods given
 not_failed() {  # the periods given with no FAIL yet
   local p; for p in "$@"; do failed_any "$p" || echo "$p"; done
 }
-sw() { DYN38_META_SEED=$1 DYN38_J=$J "$D/sweep38.sh" "$B" "$O/sweep" "${@:2}" > /dev/null; }
+sw() { DYN38_META_SEED=$1 DYN38_J=$J "$D/sweep38.sh" "$B" "$O/sweep" "${@:2}" > /dev/null
+  # a period the compiled simulator refused (sweep38.sh's GENSIM-REFUSED / GENSIM-FAILED row) is no verdict: stop, never
+  # read it as a failing period
+  local gr; gr=$(awk -F'\t' '$3 ~ /^GENSIM-/ {print $1 "_m" $2; exit}' "$O/sweep/sweep.tsv")
+  [ -z "$gr" ] || { echo "GENSIM-REFUSED period p$gr: $(head -1 "$O/sweep/p$gr.judge" | sed 's/^VERDICT //' | cut -c1-200)"; exit 1; }; }
 edge_of() {   # sweep.tsv -> "edge first_fail nonmono list" (edge.sh's definition)
   python3 - "$O/sweep/sweep.tsv" <<'PY'
 import sys, collections

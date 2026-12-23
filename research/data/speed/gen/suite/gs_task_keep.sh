@@ -78,6 +78,10 @@ fin() {   # fin STATUS EXTRA: result.txt, clean the big files, exit 0
 log "gs_task $K s$S spec $SPEC ref $REF TC $TC nextpnr $NP gen $(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode $GM gen_md5 $GMD5 gen_path $GP gcc $GC J $J opt $OPT"
 [ -s "$REF" ] || fin NO-CHECK "reason=no-reference($REF)"
 LAD=${GS_LADDER:-0}
+# GS_LADDER=1's "fresh vvp" ship judge is margin_gate.sh -> bench_gate.sh: after the switch commit that is the generator, and
+# the comparison would be the generator against itself -- refused, never run silently
+if [ "$LAD" = 1 ] && grep -q 'eventgraph/gensim.sh" run' "$R/research/tools/eventgraph/bench_gate.sh"; then
+  fin NO-CHECK "reason=GS_LADDER=1-needs-a-vvp-bench_gate.sh(this-checkout's-runs-the-generator)"; fi
 grep -q '^trims ship [0-9]' "$REF" || [ "$LAD" = 1 ] || fin NO-CHECK "reason=reference-has-no-rung-trims(GS_LADDER=1-makes-them)"
 command -v gcc > /dev/null || fin NO-CHECK "reason=no-gcc"
 [ "${OE_CORNER:-meas}" = meas ] || fin NO-CHECK "reason=corner-${OE_CORNER}-not-in-this-check"

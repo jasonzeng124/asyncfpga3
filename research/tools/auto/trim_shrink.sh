@@ -38,5 +38,8 @@ for k in "$@"; do
       echo "draw $key :: $g" > "$W/draw_$key.txt"; rm -rf "$W/d$key/draw_$key" ) &
   done; wait
   for key in $KEYS; do v="$v $key:$(sed 's/.*:: //' "$W/draw_$key.txt" | awk '{print $1, $2}')"; done
+  # a draw the compiled simulator does not cover (bench_gate.sh "GENSIM-REFUSED ..." / "GENSIM-FAILED ...") is no verdict
+  gr=$(grep -h ':: GENSIM-' "$W"/draw_*.txt 2>/dev/null | head -1)
+  [ -z "$gr" ] || { echo "k=$k GENSIM-REFUSED: $gr"; exit 3; }
   echo "k=$k lines=$(grep -c '^trim ' "$W/trim.log") refused=$(grep -c '^REFUSED' "$W/trim.log") |$v"
 done

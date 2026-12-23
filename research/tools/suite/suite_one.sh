@@ -203,7 +203,10 @@ if [ "$eq" != EQUIVALENT ] || [ "$ff" != ffmux-clean ]; then fin "status=NOT-A-B
 # never kept.
 dck_key() { { cat "$HW/$D.fasm" "$HW/${D}_routed.json" "$RD/xray.sdf" "$R/$V" "$O/exp.txt" "${GATE_MEMEXP:-/dev/null}" 2>/dev/null
   echo "draw:$1 runts=${GATE_RUNTS-1}"; env | grep -E '^(GATE_|GLS_)' | grep -v '^GATE_MEMEXP=' | sort   # its content is above; its path is not
-  for p in research/tools/eventgraph cells/gls research/tools/band_inst_list.py research/tools/compile_slot.sh; do
+  # the compiled simulator's code (gensim.sh is in research/tools/eventgraph): its source files only, not the directory, so
+  # an evidence commit under research/data/speed/gen does not make a resume miss
+  for p in research/tools/eventgraph cells/gls research/tools/band_inst_list.py research/tools/compile_slot.sh \
+      research/data/speed/gen/{gen_sim.py,netparse.py,ext.py,rt.c,rt_ext.c,bench.c,bench_dyn.c}; do
     git -C "$R" rev-parse "HEAD:$p" 2>/dev/null || echo "?"; done; declare -f draw; } \
   | md5sum | cut -c1-16; }
 draw() { local k=$1 g key="" A=$RUNS/auto/$N
@@ -294,6 +297,10 @@ for j in $(seq 1 "$ND"); do
 done; wait
 pass=0
 for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); cat "$O/draw_$k.txt" >> "$O/draws.txt"; grep -q ":: PASS " "$O/draw_$k.txt" && pass=$((pass + 1)); done
+# a draw the compiled simulator does not cover (bench_gate.sh's "GENSIM-REFUSED ..." / "GENSIM-FAILED ...") is no verdict:
+# the route is not judged, and the task says why instead of counting it as a failing draw
+gr=$(grep -h ':: GENSIM-' "$O"/draw_*.txt 2>/dev/null | head -1)
+[ -z "$gr" ] || fin "status=GENSIM-REFUSED ($(echo "$gr" | sed 's/.*:: //' | cut -c1-200); draw $(echo "$gr" | awk '{print $2}'))"
 st=PASS; [ "$pass" = "$ND" ] || st=FAIL
 # latency per call under the draws: per vector the median over draws of latmin (host cycles of 12 ns), then the median
 # and the sum over the vectors

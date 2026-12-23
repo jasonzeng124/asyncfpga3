@@ -26,8 +26,8 @@
 # read; with none, the copies equal the originals. Gate after step 2: xray_delay.py must not have kept a
 # nextpnr number for want of a cell (ic_kept_nextpnr_nocell) and fasm2net.py must not report a DRIVER MISMATCH or cell
 # arcs for a bel it lacks -- either means cells of the GLS run with no delay.
-# Writes WORK/{san_routed.json, san.sdf, xray.sdf, fid/, routed.json, routed.sdf, netlist*.v, annotate.log, run_baked.vvp,
-# provenance.txt}.
+# Writes WORK/{san_routed.json, san.sdf, xray.sdf, fid/, routed.json, routed.sdf, netlist*.v, annotate.log, gensim.bin,
+# delays.bin, provenance.txt}.
 set -euo pipefail
 B=$(cd "$1" && pwd); mkdir -p "$2"; WORK=$(cd "$2" && pwd)
 R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
@@ -73,9 +73,16 @@ grep -q ANNOTATE_DONE annotate.log || { echo "ANNOTATE gate: no ANNOTATE_DONE"; 
 [ "$nw" = 0 ] || { echo "ANNOTATE gate: $nw SDF warning/error lines"; grep -iE 'SDF (WARNING|ERROR)' annotate.log | head -5; exit 1; }
 echo "annotate:  ANNOTATE_DONE, 0 SDF warning/error lines" | tee -a provenance.txt
 rm -f gate.vvp
-# DYN38_IVL_DEFS: extra iverilog defines for a negative control only (e.g. -DGLS_DSP_BCOUT_FAULT=1); empty by default
-"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -DDYN38_TOP=tb_ps.dut ${DYN38_IVL_DEFS:-} -I"$G" -I. \
-    -o run_baked.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" "$B/host/dynsil_ps7.v" dyn38_mem.v 2>&1 \
-    | grep -v 'procedural continuous' || true
-[ -s run_baked.vvp ] || { echo "run_baked.vvp not built"; exit 1; }
-echo "built $WORK/run_baked.vvp"
+# 5. the run image is the compiled simulator (research/tools/eventgraph/gensim.sh; owner 2026-12-21 22:37 UTC: "then vvp
+# leaves the path, with no switch"): netlist_baked.v with host38.py's host and this route's dyn38_mem.v, one binary per
+# route structure in BUILD_DIR/gensim_cache, the delay table WORK/delays.bin; the clock period stays a plusarg, so one
+# build serves every period of the sweep. (gate.vvp above is the SDF annotation gate, CLAUDE.md, not a run of the design.)
+# A netlist the generator does not cover fails this build with the line "GENSIM-REFUSED generate: <reason>".
+# DYN38_IVL_DEFS (iverilog defines for a negative control) has no meaning here: refused, never ignored.
+[ -z "${DYN38_IVL_DEFS:-}" ] || { echo "GENSIM-REFUSED generate: DYN38_IVL_DEFS=$DYN38_IVL_DEFS (iverilog defines) is not a generator input"; exit 1; }
+rm -f run_baked.vvp
+GENSIM_HOST=dyn38 GENSIM_DYN_HOST=$B/host/dynsil_ps7.v GENSIM_DYN_MEM=$WORK/dyn38_mem.v \
+  "$R/research/tools/eventgraph/gensim.sh" build "$WORK" netlist_baked.v "$B/gensim_cache" > gensim.log 2>&1 \
+  || { tail -1 gensim.log; exit 1; }
+cat gensim.log
+echo "built $WORK (gensim.bin + delays.bin)"

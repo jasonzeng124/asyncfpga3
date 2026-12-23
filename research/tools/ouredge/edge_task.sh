@@ -24,7 +24,7 @@
 #      passing META 0; FIRST_FAIL = the rung below it, whose failing run is the task's demonstrated failure (the
 #      negative control: the judge must be seen to fail on this route). No failing rung down to all1: EDGE-AT-FLOOR
 #      (the edge is a bound: the trimmable lines are not what limits this route).
-# result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED, then
+# result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED|GENSIM-REFUSED, then
 #   kernel seed edge first_fail removed (kernel elements edge removes against ship) lat_ship lat_edge (suite_one.sh's
 #   lat_call_sum_ns: per call latmin x 12 ns, summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
 #   call) ratio (lat_edge / lat_ship) ship_repro ke nextpnr runs. rows.tsv: one line per GLS run (rung, META, verdict, cycles, lat sum, fasm md5).
@@ -48,7 +48,14 @@ esac
 J=${OE_J:-2}
 NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
 log() { echo "$(date -u +%FT%TZ) $*" >> "$O/log.txt"; }
-res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt"; log "RESULT $(cat "$O/result.txt")"; exit 0; }
+res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt"; log "RESULT $(cat "$O/result.txt")"; rm -rf "$O/gensim_cache"; exit 0; }
+# The rungs' runs are the compiled simulator's (bench_gate.sh -> research/tools/eventgraph/gensim.sh): one binary per route
+# structure, shared by the task's rungs and META seeds here. A run the generator does not cover has the verdict line
+# "GENSIM-REFUSED ..." (or "GENSIM-FAILED ..."), which is not a failing rung: the task stops with status GENSIM-REFUSED,
+# naming the rung and the reason, and never reads it as the edge.
+export GENSIM_CACHE=$O/gensim_cache
+refused() { local f; f=$(grep -l '^GENSIM-' "$O"/g/*/verdict.txt 2>/dev/null | head -1)
+  [ -z "$f" ] || res GENSIM-REFUSED "($(basename "$(dirname "$f")"): $(head -1 "$f" | cut -c1-200))"; }
 log "edge_task $K s$S spec $SPEC TC $TC nextpnr $NP J $J corner $OCOR${KE_BAND:+ (ke band $KE_BAND chain ${KE_CHAIN:-=band} cells ${KE_CELL:-default})}"
 
 # 1. the route
@@ -138,7 +145,7 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
     [ $try -lt 3 ] && { rm -rf "$W/meas"; sleep $((${OE_JUDGE_RETRY_SLEEP:-30} * try)); }
   done
   grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' "$W/meas/env/run.log" > "$W/benchres.txt" 2>/dev/null
-  find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' \) -delete 2>/dev/null
+  find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name 'delays.bin' \) -delete 2>/dev/null
   find "$W/meas" -type d -name fid -exec rm -rf {} + 2>/dev/null
   printf '%s\t%s\t%s\t%s\t%s\n' "$r" "$m" "$(head -1 "$W/verdict.txt" | cut -c1-160)" "$(latsum "$W/benchres.txt")" \
     "$(awk '{print $4}' "$O/h/$r/md5.txt")" >> "$O/rows.tsv"
@@ -187,6 +194,7 @@ batch() {   # batch TBATCH_NS RUNG... : judge the rungs (longest first) at META 
 cyc() { head -1 "$O/g/${1}_m$2/verdict.txt" | sed -n 's/.* cycles \([0-9]*\).*/\1/p'; }
 
 mk ship; judge ship 0 1200000
+refused
 pass ship 0 || res SHIP-FAILED "($(head -1 "$O/g/ship_m0/verdict.txt" | cut -c1-120))"
 MB=$(awk -F'\t' -v k="$K" -v s="$S" '$1 == k && $2 == s {print $3}' "$R/research/data/corner/measband_v16/gls_rows.tsv" | head -1 | sed -n 's/.* cycles \([0-9]*\).*/\1/p')
 REPRO=none; [ "$OCOR" = meas ] || { REPRO=na; MB=; }; [ -n "$MB" ] && { [ "$MB" = "$(cyc ship 0)" ] && REPRO=same || REPRO="different($MB)"; }
@@ -204,12 +212,14 @@ while [ $i -lt $N ] && [ -z "$ff" ]; do
   B=("${L[@]:$i:$J}")
   for r in "${B[@]}"; do mk "$r"; done
   batch "$TB" "${B[@]}"
+  refused
   for k in "${!B[@]}"; do pass "${B[$k]}" 0 || { ff=$((i + k)); break; }; done
   i=$((i + J))
 done
 c=$(( ${ff:-$N} - 1 ))
 while [ $c -ge 0 ]; do
   judge "${L[$c]}" 1 "$TB" & judge "${L[$c]}" 2 "$TB" & wait
+  refused
   pass "${L[$c]}" 1 && pass "${L[$c]}" 2 && break
   c=$((c - 1))
 done

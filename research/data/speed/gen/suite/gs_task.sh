@@ -104,6 +104,11 @@ fin() {   # fin STATUS EXTRA: result.txt, clean the big files, exit 0
 }
 log "gs_task v2 $K s$S spec $SPEC ref $REF TC $TC nextpnr $NP gen $(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode $GM gen_md5 $GMD5 gen_path $GP gcc $GC J $J opt $OPT ref $RSRC"
 [ -s "$REF" ] || fin NO-CHECK "reason=no-reference($REF)"
+# GS_LADDER=1's "fresh vvp" reference runs (v2: every judged run, and ship's TBATCH) are margin_gate.sh -> bench_gate.sh:
+# after the switch commit that is the generator, and the comparison would be the generator against itself -- refused,
+# never run silently
+if [ "$LAD" = 1 ] && grep -q 'eventgraph/gensim.sh" run' "$R/research/tools/eventgraph/bench_gate.sh"; then
+  fin NO-CHECK "reason=GS_LADDER=1-needs-a-vvp-bench_gate.sh(this-checkout's-runs-the-generator)"; fi
 grep -q '^trims ship [0-9]' "$REF" || [ "$LAD" = 1 ] || fin NO-CHECK "reason=reference-has-no-rung-trims(GS_LADDER=1-makes-them)"
 # a rows-only reference (verdict_md5 NONE) is compared ONLY against a fresh vvp (GS_LADDER=1): its stored verdict lines
 # cannot check per-call lines (audit T268 4a: v1's part c compared them as a tautology)

@@ -265,7 +265,9 @@ for l in open(sys.argv[1]):
         out.append(l)
 sys.stdout.write(''.join(out))
 PY
-( cd "$X" && patch -p1 --no-backup-if-mismatch < "$O/gt_dyn.patch" ) > "$O/gt_patch.log" 2>&1 || fin NO-CHECK "reason=gensim_flow_dyn.patch-(edge38/sweep38)-does-not-apply"
+# after the switch commit the tree's edge38 / sweep38 already run the generator (their own code, no patch): copied as is
+if grep -q 'eventgraph/gensim.sh" run' "$X/research/tools/dyn38/sweep38.sh"; then echo "tree's sweep38.sh runs gensim.sh: no patch" > "$O/gt_patch.log"
+else ( cd "$X" && patch -p1 --no-backup-if-mismatch < "$O/gt_dyn.patch" ) > "$O/gt_patch.log" 2>&1 || fin NO-CHECK "reason=gensim_flow_dyn.patch-(edge38/sweep38)-does-not-apply"; fi
 if [ -f "$R/research/tools/eventgraph/gensim.sh" ]; then cp "$R/research/tools/eventgraph/gensim.sh" "$X/research/tools/eventgraph/"; GP=tree
 else
   python3 - "$GEN/flow/gensim_flow_ours.patch" > "$X/research/tools/eventgraph/gensim.sh" <<'PY'
@@ -393,6 +395,16 @@ log "rows $RW rowset $RS first diff $FD edge $ED flip $FL"
 if [ -s "$O/ref/edge.txt" ]; then read -r _ _ _ _ _ _ _ E0 FF0 _ < <(sed -n 2p "$O/ref/edge.txt"); else E0=$(rkv edge_ps); FF0=$(rkv first_fail_ps); fi
 PER=(); [ -n "${E0:-}" ] && [ "$E0" != NA ] && PER+=("$E0 0"); [ -n "${FF0:-}" ] && [ "$FF0" != NA ] && PER+=("$FF0 0")
 PER=("${PER[@]:0:$NVV}"); [ "$FD" != - ] && PER+=("${FD%_*} ${FD#*_}"); [ -n "$GREF" ] && PER+=("${GREF%_m*} ${GREF#*_m}")
+# vvp is this check's REFERENCE (never the flow's judge): after the switch commit gls38.sh builds the generator instead of
+# run_baked.vvp, so the reference image is compiled here with the command gls38.sh used before the switch.  v2: an image
+# that is not built is a harness failure: its fresh vvp runs fail (cmprun rc 3 -> TOOL-FAILED), after anything compared
+# that differs (DIFFERS) or a generator failure (FAILED), never before them
+if [ ! -s "$B/gls/run_baked.vvp" ]; then
+  ( cd "$B/gls" && "$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -DDYN38_TOP=tb_ps.dut -I"$G" -I. \
+      -o run_baked.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" "$B/host/dynsil_ps7.v" dyn38_mem.v 2>&1 | grep -v 'procedural continuous' ) > "$O/ivl_ref.log"
+  if [ -s "$B/gls/run_baked.vvp" ]; then note "run_baked.vvp (the vvp reference) compiled here: gls38.sh at this checkout builds the generator only"
+  else note "vvp-reference-image-not-built ($(tail -1 "$O/ivl_ref.log" | cut -c1-120)): its fresh vvp runs fail (TOOL-FAILED)"; fi
+fi
 mkdir -p "$O/vv/vvp" "$O/vv/gen"; VV=0; VVN=0; VAD=-; VVD=0; VVR=0; VVT=0; VVF=0
 UPER=(); for pm in "${PER[@]}"; do [[ " ${UPER[*]/%/;} " == *" $pm;"* ]] || UPER+=("$pm"); done; PER=("${UPER[@]}")
 k=0; for pm in "${PER[@]}"; do set -- $pm; tm "vvp_p$1_m$2" vrun "$O/vv/vvp" "$1" "$2" & k=$((k + 1)); [ $((k % J)) = 0 ] && wait; done; wait

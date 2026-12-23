@@ -19,8 +19,10 @@ CLK = os.sysconf('SC_CLK_TCK')
 RULES = [
     ('nextpnr',        re.compile(r'(^|/)nextpnr-xilinx\b')),
     ('yosys',          re.compile(r'(^|/)(yosys|yosys-abc)\b')),
-    ('gls-compile',    re.compile(r'(^|/)(iverilog|ivl|ivlpp)\b')),
-    ('gls-sim',        re.compile(r'(^|/)vvp\b')),
+    # the compiled simulator (research/tools/eventgraph/gensim.sh) in the same two phases as iverilog / vvp: gen_sim.py's
+    # code generation and gcc's cc1 compile it, the binary GENSIM_CACHE/<hash>_<key>/gensim runs it
+    ('gls-compile',    re.compile(r'(^|/)(iverilog|ivl|ivlpp)\b|(^|/)cc1(\s|$)|gen_sim\.py')),
+    ('gls-sim',        re.compile(r'(^|/)vvp\b|(^|/)gensim(\s|$)')),
     ('gls-delaycalc',  re.compile(r'xray_delay\.py')),
     ('gls-decode',     re.compile(r'fasm2net\.py')),
     ('gls-equiv',      re.compile(r'fasm_equiv\.py')),
@@ -157,7 +159,12 @@ def main():
                 cpu[ph] = cpu.get(ph, 0) + d
                 if ph in ('python-other', 'shell-other', 'gls-sim', 'gls-compile'):
                     a = cmdline(p) or ['?']
-                    if ph == 'gls-compile' and '-o' in a[:-1]:   # iverilog: name it by its output (run.vvp = the dump, run_baked.vvp = a draw)
+                    py = [os.path.basename(x) for x in a[1:3] if x.endswith('.py')]
+                    if ph == 'gls-compile' and os.path.basename(a[0]) == 'cc1':   # the compiled simulator's gcc (gensim.sh build)
+                        n = 'cc1'
+                    elif ph == 'gls-compile' and py:             # gen_sim.py code (python3 -I .../gen_sim.py)
+                        n = py[0]
+                    elif ph == 'gls-compile' and '-o' in a[:-1]:   # iverilog: name it by its output (run.vvp = the dump, run_baked.vvp = a draw)
                         n = os.path.basename(a[a.index('-o') + 1])
                     else:
                         n = os.path.basename(a[1]) if len(a) > 1 and not a[1].startswith('-') else os.path.basename(a[0])
