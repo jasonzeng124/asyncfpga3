@@ -26162,3 +26162,19 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - **dynfair:** told to rebase its A4 items onto c100d8aad5 + dd6d3965 before its 19:30Z start-tests, and to name which
   items move the Dynamatic P column.
 - Helpers now 8: racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave.
+
+### progress 18:49 (PROGRAM a35021412d read: open work 11 synthesis and 12 frontend; helpers synth11 and store3 spawned; dynfair rebased)
+- PROGRAM a35021412d (owner 18:40-18:50Z): yosys / ABC are ours to change (open work 11) and so is the frontend (12);
+  a bitstream bug a new netlist shape exposes is fixed in the tool; new kernel batches are measured once, then join
+  (tune on the whole suite); usage just under 100 % at the 23:00Z reset, never at the limit before it.
+- Spawned synth11 (open work 11(a)): the flags-only A/B (base vs -abc9 vs a depth-first ABC script) on v34flow's refresh
+  body, single-seed probes on varshift + 2 kernels, PREDICTION before any farm result, drafts filed by main after
+  v34.1b. Open work 12 waits on heldout5's shapes, as PROGRAM orders. Brief: $SHARED/helpers/synth11/BRIEF.md.
+- Spawned store3 (open work 1, round 3): re-decide store2's held tier B (12 folders, 776 files) and tier C (unroll8) at
+  the current head; main runs the commands.
+- dynfair: items 1 and 5 rebased on cb000df19a + dd6d3965 (dynsta set 15be91e1b0da) without conflict; its 34 checks
+  pass and its rolled / CBC tests fail on the base's tools. Items 1, 2 and 5 add NEW routes only (no re-STA of landed
+  rows); file them after v34.1b. Start-tests 19:30Z.
+- dynbuf_*arc: all four submitted (f20arc at a35021412d, which differs from 10a69710a2 in PROGRAM.md only).
+- Helpers (10): racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11, store3. Local CPUs
+  are all assigned; the two new ones share core 54 and put their compute on the farm.
