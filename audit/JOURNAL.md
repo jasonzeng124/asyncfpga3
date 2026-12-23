@@ -5917,10 +5917,10 @@ allows 4 helpers until 23:00 UTC 12-23 (research's ask says 2; I use 3, the audi
 - Helpers launched 02:5x: dir (Q-S1 / Q-S4), crpr (Q-S2 / Q-S5 + numbers), fast (Q-S6 / Q-S3). Mine: SG1 (prjxray's
   four values are Vivado speed-model properties, part xc7z020clg484-1, speed grade -1), SG2 (+-1.5 % is upstream's
   "most nets", not measured on our routes).
-- 03:1x: gather_s4 rebuilt at 66ac848bb2: sdf ad7b05d2 = spec (spec names no fasm). Note: at research HEAD 61d6c3a6bd
+- 03:0x: gather_s4 rebuilt at 66ac848bb2: sdf ad7b05d2 = spec (spec names no fasm). Note: at research HEAD 61d6c3a6bd
   board_rebuild does NOT reproduce it (a899ca60), so this board spec needs its record commit.
-- 03:1x: helper fast caught my setup_route.sh copying the UNTRIMMED routed json (the lane build output) instead of
+- 03:0x: helper fast caught my setup_route.sh copying the UNTRIMMED routed json (the lane build output) instead of
   board_rebuild's trimmed one; trims change chain LUT INITs, tighten prunes arcs by INIT, so margins differ (36 of 375
   mul_s1 fast.tsv cells; all 375 match research's on the trimmed json, per the helper). Fixed in setup_route.sh;
   all three route dirs now hold the trimmed jsons (lfsr_s1 160e2f57, mul_s1 d8599c92, gather_s4 c4d33813); sizes.vh,
-  SDFs, arcs unchanged; helpers told to re-run anything run before 03:15.
+  SDFs, arcs unchanged; helpers told to re-run anything run before 03:07.
