@@ -1,6 +1,6 @@
 #!/bin/bash
-#CLUSTER array=1-247 cores=2 mem=32G time=90
-# FILED by research 2026-12-23T02:23:08Z from claude/research 04d5981408 (the 9 patches git apply --check clean at 04d5981408; set md5 b52ce8af1757). LOCAL CHECK by helper sta at 675f4b3f95 (task 174, share_test_2 s1): OK in 112 s, GLS PASS at 8330 / FAIL at 4160, hold +2 ps; a21 fasm cmp-identical to a18's on that task (evidence/a21_vs_a18_share_test_2_s1.txt).
+#CLUSTER array=1-124 cores=2 mem=32G time=90
+# FILED by research 2026-12-23T02:26:55Z as dynsta_a21a (tasks 1-124; the farm rejected dynsta_a21 at 247 tasks: 1 to 240 tasks per request) from claude/research 04d5981408 (the 9 patches git apply --check clean at 04d5981408; set md5 b52ce8af1757). LOCAL CHECK by helper sta at 675f4b3f95 (task 174, share_test_2 s1): OK in 112 s, GLS PASS at 8330 / FAIL at 4160, hold +2 ps; a21 fasm cmp-identical to a18's on that task (evidence/a21_vs_a18_share_test_2_s1.txt).
 # dynsta_a21 (READY TO FILE, NOT FILED; helper sta 2026-12-23; PROGRAM.md 675f4b3f95 section 4.2 "Same nextpnr binary
 # for both sides: the one our shipped flow pins (npnr_a21 since v32)"; 22:47 sign-off; audit T270 ST2 / ST9 / ST12-ST25):
 # EVERY route of research/data/static/dyn_routes.tsv (247: 156 x2, 40 x4, 28 p8, 23 u8; task N = row N), Dynamatic

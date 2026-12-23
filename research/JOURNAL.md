@@ -22960,3 +22960,8 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - k + m >= 3 suffices, and is necessary except DD.
   - Rule L is half of the capture inequality.
   - Forwarded to dctl with the route checks to add.
+
+### progress 02:27 (dynsta_a21 rejected by the farm at 247 tasks -> re-filed as dynsta_a21a (1-124) + dynsta_a21b (125-247))
+- The farm's status: "rejected: 1 to 240 tasks, not 247". The request file is removed. The same body is filed as two
+  requests, dynsta_a21a (tasks 1-124) and dynsta_a21b (tasks 125-247), each task still row N of dyn_routes.tsv.
+- Collect both: `collect_cols.py results/dynsta_a21a results/dynsta_a21b` (it takes several directories).
