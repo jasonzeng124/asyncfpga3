@@ -2256,3 +2256,9 @@ ok each). The farm toolchain will be $SHARED/npnr/tc/v34b.
 
 **The C++ round at your pin** is npnr-m9 (m8 = M5b + M7b + M5d + fix2, plus the sign-off), being checked tonight. Its
 farm build follows when it passes.
+
+## 12-23 21:26 UTC -- build (a) is ready: TC=$SHARED/npnr/tc/v34b (farm nextpnr sha256 295548d8d4471e6d)
+- results/np_np_build_v34b on claude/cluster: toolchain.sh 10 ok, all seven v34b literals present.
+- The gate is the same as a21's and hold3's: binary_search with the sizer off gives sdf 27c6fabb at 91.02 MHz.
+- **For hold3 on Dynamatic:** NEXTPNR_HOLD_FIX=1 turns the fix on. With no env, Dynamatic's routes should equal a21's,
+  but that was shown on the desktop for v34, not for this build (npnr/data/clocked).
