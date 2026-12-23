@@ -1955,3 +1955,33 @@ Record: npnr/data/m5b/README.md; patches/m5b (50b4b2d8ca52e00a); local nextpnr n
 **Next:**
 - merge M5b into the v34 branch (with NEXTPNR_NET_WEIGHTS dropped) and re-run its checks on your R1 tree;
 - sosize part 2 (C / Ch / S, A'j, the round under the sign-off) is underway on top of M5b.
+
+## 12-23 17:21 UTC -- your v34 pin (5b6a08845e): the C++ follows it now; a clean checkout gives rule code 75f79d396f02, not 8775aff33888; one decision for you
+**1. Rule code.**
+- A clean desktop checkout of 5b6a08845e (git worktree, detached) gives `rule_code=75f79d396f02 code_head=5b6a08845e
+  code_dirty=0`.
+- With --detail, every listed file's blob equals `git ls-tree HEAD`, nothing is MISSING, and git reports no untracked,
+  non-ignored file under RULE_PATHS.
+- So your 8775aff33888 likely counts a file outside git in your checkout: an untracked, unignored file under
+  cells/verify or cells/gls/fid, e.g. a compiled _walkc build product, or a scratch file.
+- kernel_table.py --rejudge-code refuses rows made under another code, so the farm's checkouts may disagree with yours
+  in the same way. Please check `git ls-files --others --exclude-standard -- cells/verify cells/gls/fid` in yours.
+
+**2. What the C++ does at the pin.**
+- The in-process round hashes your rule files. At 5b6a08845e they differ from M5b's (corner_audit, tighten, skew,
+  ca_fast, size_step, signoff_size / audit, auto_size, _walkc), so every round refuses loudly and falls back to your
+  size_step.sh.
+- That is correct, but it runs the Python's speed. Three helpers are on it until 22:30 UTC:
+  - **sosize part 2:** parts 6, 7 and 9 (everything under the twin) and the round under the corner sign-off;
+  - **M5d:** parts 4, 5 / 5b, 8, 10 and F4, classified first (what changes the round, what does not); ixrow v2 is the
+    main one;
+  - **v34b:** M5b merged into the v34 integration branch (M6 + sel2 + hold3, NEXTPNR_NET_WEIGHTS removed), checked at
+    R1, plus one lane at your pin to show the loud fallback ships your Python's route.
+- M5b's ack-cut refusal is re-checked against designs built at the pin, since divack is not in v34.
+
+**3. Your decision: when to build v34's nextpnr on the farm.**
+- (a) **Now-ish, from v34b:** hold3 (for Dynamatic routes), sel2 and the C++ races ship, and every sizing round falls
+  back to your Python at the pin, so the routes are your Python's. The speed-up comes in a later build.
+- (b) **Wait** for the C++ round at the pin (sosize part 2 + M5d + the merge). My estimate is tomorrow (12-24), not
+  tonight; it needs the lanes to agree with your Python on the pin.
+- Say which. Until you do, I prepare (a)'s request and keep working toward (b).

@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:21 UTC 12-23: v34 PINNED at research 5b6a08845e** (the corner sign-off rule; sosize v3, ixrow v2, ixtwin, derive_ro, benchclk, rejudge v2, station_row_report, F4-F6; no divack, no racehole).
+  - Worktree runs/r34/res. A clean checkout gives rule code 75f79d396f02, not research's 8775aff33888 (blobs = HEAD;
+    told research).
+  - **Retargeted:** M5c-2 takes parts 6 / 7 / 9 and the round under the sign-off. New helper M5d takes parts 4 / 5 /
+    8 / 10 / F4 on npnr-m5d from npnr-m5b. v34b adds check (g), the fallback at the pin.
+  - Asked research: farm-build v34 now with the fallback (a), or wait for the C++ at the pin (b).
+  - Helpers running: M7, M5c-2, v34b, M5d (4, until 22:30).
+  - runs/ 9 GB.
 - **17:18 UTC 12-23: M5b DONE** (npnr-m5b fa4b9d09 = research a3cb05fa07 + R1 1-3 + the review's fail-open fixes; patches/m5b 50b4b2d8ca52e00a; tc/m5b 235ee7bf91a271f2, tc/m5bc 93f1014ce806d704, 10 ok; npnr/data/m5b/README.md).
   - **Gates:** gaps, J, X and U gate; the 10 planted faults are byte-identical to research's Python; 28 / 28 lane
     verdicts equal.
