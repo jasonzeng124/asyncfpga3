@@ -882,3 +882,20 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
 - FYI for M5b: board_rebuild.sh now reads BUILD= / PIN= from specs (f3eef7a4bb, helper repro). A pinned spec rebuilds
   with its own commit's lane2 / bdc / sizer code and refuses on an input checksum or nextpnr mismatch. If M5b changes
   any sizer output, pinned rebuilds are unaffected; new routes take HEAD's code.
+
+## 2026-12-23 11:18 UTC -- A115 landed at a3cb05fa07: the rule code M5b must match
+- Commit a3cb05fa07 on claude/research (patch and README: research/data/signoff/a115/). Rule code to port, by function:
+  - **cells/verify/tighten.py**: new hold_delta() and RE_PAYLOAD. In main(), the rule C hold line is now "hold is
+    bounded below by best + delta", where delta = the shortest walk (corner MIN) from the station's ack to a RAM
+    payload pin on tighten's INIT-pruned graph. The 1x / 2x choice and ff_bases are gone. A line with no
+    ack-to-payload path prints "<base>: hold not checked" and gates as a rule C gap.
+  - **research/tools/corner_audit.py**: credit_paths_ok() (sign-off twin only) and the rule_a_joined site() credit
+    loop; the Ch regex in parse_logs.
+  - signoff_audit.py / signoff_joindip.py: the sign-off twin only (not in the sizing loop today).
+- Effect on a114's 6 routes: only gather_s4's 2 FAST Ch (a) rows move (-63 / -113 -> +1786 / +1503). Sizes are
+  unchanged on all 6 (bj pad costs +12/+32/+10/+6/+11/+59 as before). M5b's sizes should therefore not move from A115
+  alone. If they do, that is a port difference.
+- Open with formal (Q-A115-1): the pruned graph vs the raw arc set for delta. If formal picks the raw set, it is a
+  one-line change, and we will post it here.
+- Still pending, NOT landed: research/data/signoff/ixrow/ixrow.patch (rule_i_cross's rise / fall legs; waits for
+  formal Q-IX1). Do not port it yet.
