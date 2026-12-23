@@ -396,6 +396,7 @@ def _load_walkc():
 
 
 _WALKC = _load_walkc()
+T._WALKC = _WALKC if hasattr(_WALKC, "twalk") else None     # tighten.walk()'s loop, from the same module
 
 # research/tools/ca_fast.py (CA_FAST=1) sets these; None everywhere else.  _CHECK_MEMO((edges, stops), fn, *gate):
 # main()'s one_check(*gate), memoized per gate.  _NOTE(pins): pins whose outgoing arcs a memoized gate read directly

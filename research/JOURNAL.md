@@ -25706,3 +25706,30 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Filed before the v34 landing, so the farm runs it at the tested code. v34 touches none of the dynsta patch set's files.
   cells/gls changes only the DYN_TOOLS cache key.
 - The v34 landing follows: land34 FINAL at 17:03Z; checks in progress.
+
+### 17:08Z v34 RULE SET LANDED: sign-off at the prjxray corners (SLOW / FAST); rule code 6ad3ba5224b9 -> 8775aff33888
+- One commit: land34's landing.patch d84ec212 (37 files, 11 parts: racemc_sd0, a115_raw, rulefast, ixrow_v2, benchclk,
+  benchclk_v2, sosize v3, derive_ro, rejudge_corners_v2, ixtwin, station_row_report) plus my F4-F6:
+  - F4: rule_code.sh and rck_key now see RULE_CORNERS. Test: HEAD's rule_code.sh gives one code for both corner sets;
+    the patched one gives two.
+  - F5: rule_static.sh refuses under the v34 rule; evaluated alone it would run no corner.
+  - F6: rule() warns on stderr when AUTO_GUARD_E is set, since the corner rule does not read it; the stale comment is
+    replaced.
+  Record: research/data/signoff/v34/ (README.md; land34/ with LANDING.md, REPORT.md, parts, tools, results; re-judge
+  ceret tables dropped).
+- Checks at landing (9a1333c2b2 + patch + F4-F6):
+  - land34's 45-test unit suite gives exit codes identical to its v3 run (45 / 45, every NEG included); the tree is
+    unchanged by the tests.
+  - The landing patch alone gives rule code c52cb4fbabec, as land34 reported.
+- What it means:
+  - All 7 sampled shipped routes are NOT-CLEAN under the corner rule. Of the gating rows, 83 are (a) (the corner sizer
+    pads them) and 4 are (b) (prime n_index_29 / 31 Ix, formal Q-IX2); none are tool failures.
+  - No shipped route is CLEAN in kernel_table until it is re-signed off at 8775aff33888. That is the sign-off's cost;
+    v34's refresh pays it.
+  - The re-judge wave (about 105 core-h, expected NOT-CLEAN almost everywhere) is NOT filed. Next: draft v34's refresh
+    (re-route with the corner sizer; seed-1 pick, seeds 2-5 reported; dynfair item 6).
+- Memo keys: every AUTO_CKPT key class moves. The precondition held: no local AUTO_CKPT flow on a tracking worktree, no
+  pending resume part. Farm requests in flight keep their own commits. Exception to watch: kwin_ship_x8r (part 5's
+  bench_gate / kwin_sum); its rows are not to be mixed with post-landing kwin rows.
+- Not shown: a116_q3_gather, test_rejudge_neg.sh, the x8 re-judge body start-test; nothing is GLS or board.
+- land34 is done. Its CPUs 19-21 are free.

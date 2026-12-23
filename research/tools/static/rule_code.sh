@@ -1,6 +1,7 @@
 #!/bin/bash
 # rule_code.sh [--detail FILE] [REPO] -- the identity of the static rule's CODE in a checkout: what decides a route's
-# CLEAN / NOT-CLEAN when research/tools/static/rejudge_static.sh re-judges it (corner_audit.py at both bands, the gates,
+# CLEAN / NOT-CLEAN when research/tools/static/rejudge_static.sh re-judges it (signoff_size.py at both sign-off corners on
+# corner_audit.py under signoff_audit.py's twin, the gates,
 # rule S, the C-element return gate, the race check, merge_rules.py, the prjxray SDF).  One line on stdout:
 #   rule_code=<12 hex> code_head=<10 hex> code_dirty=0|1
 # rule_code = sha1 over "<path> <git blob id>" of every file under RULE_PATHS (tracked files of a directory, and untracked
@@ -17,7 +18,8 @@ cd "$R" || { echo "rule_code=NONE code_head=NONE code_dirty=1 (no repo $R)"; exi
 RULE_PATHS="cells/verify cells/gls/fid research/tools/corner_audit.py research/tools/corner_sdf.py research/tools/ca_fast.py
  research/tools/station_row.py research/tools/ce_return.py research/tools/ceret_gate.py research/tools/race_find.py
  research/tools/race_mc.py research/tools/race_kappa.py research/tools/auto/merge_rules.py research/tools/auto/race_pad.py
- research/tools/inplace/size_io.py bdc/emit.py bdc/fusion_bench.py research/tools/static/rejudge_static.sh research/tools/static/rejudge_rule.sh"
+ research/tools/inplace/size_io.py bdc/emit.py bdc/fusion_bench.py research/tools/static/rejudge_static.sh research/tools/static/rejudge_rule.sh
+ research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py research/tools/signoff_joindip.py"
 L=$( for p in $RULE_PATHS; do
        if [ -d "$p" ]; then { git ls-files -- "$p"; git ls-files --others --exclude-standard -- "$p"; } | grep -v '__pycache__\|\.pyc$'
        elif [ -f "$p" ]; then echo "$p"
@@ -25,7 +27,8 @@ L=$( for p in $RULE_PATHS; do
      done | sort -u | while read -r f x; do
        if [ -n "${x:-}" ]; then echo "$f MISSING"; else echo "$f $(git hash-object "$f")"; fi
      done )
-FN=$(sed -n '/^rule() {/,/^}/p; /^race_check() {/,/^}/p' research/tools/auto/auto_size.sh | md5sum | cut -c1-16)
+# RULE_CORNERS= (v34: the sign-off's corners, set outside rule() and read by it) is part of the rule (land34 F4, 12-23)
+FN=$(sed -n '/^RULE_CORNERS=/p; /^rule() {/,/^}/p; /^race_check() {/,/^}/p' research/tools/auto/auto_size.sh | md5sum | cut -c1-16)
 ID=$( { echo "$L"; echo "rule()+race_check() $FN"; } | sha1sum | cut -c1-12)
 DIRTY=0; git diff --quiet HEAD -- $RULE_PATHS research/tools/auto/auto_size.sh 2>/dev/null || DIRTY=1
 [ -n "$(git ls-files --others --exclude-standard -- $RULE_PATHS 2>/dev/null)" ] && DIRTY=1

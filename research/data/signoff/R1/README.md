@@ -19,6 +19,9 @@ PROGRAM 5 item 4: land the held items as ONE rule-code change, then one re-judge
    fofall_a1 samples -> CLEAN; prime s1-4 stay NOT-CLEAN on n_index_31 / n_index_29 (control_merge arbiter R0: the check
    fails closed; formal Q-IX2). fold64 s3 x4 (-7 ps) not run. REPORT_v2.md.
 
+**LANDED 2026-12-23 as the v34 rule set** (research/data/signoff/v34/README.md; rule code 8775aff33888): 11 parts plus
+main's F4-F6. divack_recut (item 1) is not in it; it is held for formal Q-DIV1.
+
 ## DECISION 12-23 (after ixrow v2): v34's rule set lands WITHOUT item 1 (divack_recut)
 ixrow found that on rulefast's two R1-built divider routes the ack cut makes the sizer leave the divider's request lines
 short (umux3 6 elements vs 441 shipped; ucmpi4 50 vs 420), while rule I's data leg through that same ack path reads

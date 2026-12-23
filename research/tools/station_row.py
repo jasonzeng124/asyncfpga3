@@ -290,6 +290,7 @@ def rows(T, sdf, tighten_log, prefix=""):
         key = "S %s" % label
         cons[key] = {"rule": "S", "margin": m_, "knob": None, "parts": [[p[1], p[0]] for p in parts],
                      "terms": terms["all"], "legs": terms["legs"],     # term -> margin; term -> [later, earlier, guard]
+                     "parts_terms": [[p[1], p[2]["all"], p[2]["legs"]] for p in parts],   # sofast v2 (report only)
                      "text": "%s from %s (%s): %s >= %d ps after the RAM clock, data <= %d ps (T_CO %d; "
                              "ack trails clock %d + tail->done %d), guard %d, margin %d [%s]" % (
                                  label, st, base, {"cap": "the capture latch closes", "L-open": "L's latch opens (EN -> Q)",

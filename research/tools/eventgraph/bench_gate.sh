@@ -4,7 +4,8 @@
 #   region 0.02, wire 0.126, the measured residual -- JOURNAL 2026-11-04 00:24 / 2026-11-05 00:09)
 #   | draw:K (one draw of the parametric delay model, see the case below; JOURNAL 2026-11-16).
 # Netlist decoded from the .bit (fasm_equiv verdict), prjxray SDF, fid, ps7_bench.v FIXED mode, +FCLK_PS=12000
-# (83.3 MHz), 2 runs per vector.  Verdict: every batch completed 2/2, its runs agreed (mism_st bit 0 clear; added
+# (83.3 MHz; longer where the bench itself misses 12 ns at this corner: cells/gls/ps/bench_sta.py, below), 2 runs per
+# vector.  Verdict: every batch completed 2/2, its runs agreed (mism_st bit 0 clear; added
 # 2026-11-16) and odata == EXPFILE line (derived from the C).
 # v2 vector files (research/data/suite/bench/README.md: more operand words, arrays behind the host port): a batch
 # also FAILS if filling its arrays failed (a BENCHMEM ... FILL FAILED line) or, with +MEMCHECK=1 in GATE_PLUSARGS,
@@ -159,8 +160,30 @@ MON=""; [ -n "${PS_MON_GEN:-}" ] && MON=mon_gen.v; [ "${PS_BUNDLE:-0}" = 1 ] && 
 # without it (kwin.txt: kwin_status=no-monitor...).
 python3 "$G/ps/gen_kwin_mon.py" . kwin_mon.v > kwin_mon.log 2>&1 && MON="$MON kwin_mon.v"
 [ "${PS_RUNTS:-0}" = 1 ] && MON="$MON runt_mon.v"
+# THE BENCH'S OWN CLOCK (helper benchclk, 2026-12-23): the bench (cells/hw/gen_bench.py) is test equipment in the same
+# fabric, simulated with this corner's delays, and it can miss 12 ns there: twoloops s1 x8 at SLOW_MAX misses on 8 flop
+# pins (worst -1095 ps), lat_min[6]'s CE samples a state-decode hazard inside its setup window, and LATMIN read 64 cycles
+# short on one run in two (kwin_hr/1). A synchronous circuit is right only at a period its paths meet at that corner, and
+# FCLK0 is the test's to choose: the bench runs at bench_sta.py's period -- 12 ns when every bench path meets it (the run
+# is then the one this script made before), else the smallest whole ns above the worst path + 10 % -- and gsplit's
+# interior check uses the same period. A bench HOLD failure (no period fixes it) is only annotated: gsplit keeps that flop
+# at gate level, so the run simulates it as routed, as before. BENCHRES prints fclk_ps;
+# cells/gls/ps/kwin_sum.py's bench-inclusive lat uses it. bench_sta.txt in the run directory has the paths.
+tph bench_sta python3 "$G/ps/bench_sta.py" "$W/$CD" "$HW/${D}_routed.json" --period 12000 > bench_sta.txt 2>&1 \
+  || { echo "GENSIM-FAILED bench_sta.py: $(tail -1 bench_sta.txt | cut -c1-160)"; exit 3; }
+BSL=$(grep '^BENCHSTA ' bench_sta.txt | tail -1)
+fvb() { echo "$BSL" | sed -n "s/.*\\b$1=\\([-0-9]*\\).*/\\1/p"; }
+BENCH_P=$(fvb period_ps); BENCH_HF=$(fvb hold_fail)
+[ -n "$BENCH_P" ] && [ -n "$BENCH_HF" ] && [ "$BENCH_P" -ge 12000 ] || { echo "GENSIM-FAILED bench_sta.py: no BENCHSTA period"; exit 3; }
+export GSPLIT_PERIOD=$BENCH_P
+# ONE period (benchclk v2; audit T272 A1-3c a): gsplit's half-period read, edge read and half drive checks use
+# GSPLIT_PERIOD, the model waits PERIOD / 2 at its first edge and the measured half after, and the bench runs at
+# +FCLK_PS: all three are BENCH_P, and a split not checked at it, or a run at another period, is a tool failure.
 # shellcheck disable=SC2086
-tph gsplit python3 "$G/ps/gsplit.py" "$W/$CD" "$HW/${D}_routed.json" netlist_split.v $MON > gsplit.log
+tph gsplit python3 "$G/ps/gsplit.py" "$W/$CD" "$HW/${D}_routed.json" netlist_split.v $MON > gsplit.log 2>&1 \
+  || { echo "GENSIM-FAILED gsplit.py: $(tail -1 gsplit.log | cut -c1-160)"; exit 3; }
+grep -q "^interior timing (GSPLIT_PERIOD $BENCH_P)" netlist_split.v.split.txt \
+  || { echo "GENSIM-FAILED gsplit.py: the split was not checked at the bench period $BENCH_P ps"; exit 3; }
 rm -rf shadow; rm -f run_baked.vvp gensim_refused.log
 VWHY=""   # (a): set to the generator's named refusal, this run is vvp's
 BRC=0; GS=$(tph gensim-build "$R/research/tools/eventgraph/gensim.sh" build . netlist_split.v "$HW/gls_cache/gensim" 2>&1) || BRC=$?
@@ -185,13 +208,15 @@ if [ "${GATE_ANNOTATE:-0}" = 1 ]; then
   python3 "$R/research/data/speed/gen/annot_gate.py" . netlist_split.v netlist_split.v.class.tsv > annotate.log 2>&1 || true
   ANN=" | annotate $(grep -q ANNOTATE_DONE annotate.log && echo DONE || echo MISSING) sdf-warn/err $(grep -ciE 'SDF (WARNING|ERROR)' annotate.log || true)"
 fi
+[ "$BENCH_P" = 12000 ] || ANN="$ANN | bench period $BENCH_P ps ($(fvb setup_fail) bench pin(s) miss 12 ns at this corner, worst $(fvb worst_setup_ps) ps: bench_sta.txt)"
+[ "$BENCH_HF" = 0 ] || ANN="$ANN | BENCH HOLD FAIL $BENCH_HF pin(s), worst $(fvb worst_hold_ps) ps (bench_sta.txt): no period fixes it; simulated as routed (gsplit gate level)"
 # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
 # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
 # run.log is the simulator's stdout, as vvp's (whose stderr is empty on a normal run); the generator's own stderr (its
 # "gensim: N events ..." summary, a refusal's reason) goes to gensim.err
 # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
 # shellcheck disable=SC2206
-PA=(+FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"})
+PA=(+FCLK_PS=$BENCH_P +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"})
 STOPA=(); if [ "${GATE_STOP_FIRST:-0}" = 1 ]; then STOPA=("+STOPEXP=$EXP"); [ -n "${GATE_MEMEXP:-}" ] && STOPA+=("+STOPMEMEXP=$(readlink -f "$GATE_MEMEXP")"); fi
 export GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v
 TRPS=3000000; TRMAX=40000000   # the shadow's trace window (ps) and its change budget (gs_task.sh's GS_TRACE_PS / GS_TRACE_MAXCH)
@@ -353,6 +378,8 @@ elif [ "${SHSEL:-0}" != 0 ]; then
 fi
 rm -f delays.bin gensim.bin run_baked.vvp
 python3 "$G/ps/kwin_sum.py" run.log --tsv kwin.tsv > kwin.txt 2>&1 || true   # the kernel window of the final run.log (whichever simulator wrote it)
+BADP=$(grep '^BENCHRES ' run.log | grep -vc " fclk_ps=$BENCH_P " || true)   # the run at the period the split was checked at
+[ "$BADP" = 0 ] || { echo "GENSIM-FAILED run.log: $BADP BENCHRES line(s) not at the bench period $BENCH_P ps"; exit 3; }
 [[ $SHW == DIFFERS* ]] && mv shadow "$W/$CD.shadow"
 echo "$SIM shadow=$SHW" > "$W/$CD.simstamp.txt"
 python3 - "$EXP" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' fid/equiv.txt | head -1)" "${GATE_MEMEXP:-}" "$ANN" \

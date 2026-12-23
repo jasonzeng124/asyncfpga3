@@ -286,6 +286,24 @@ static int rows_build(Rows *R, PyObject *D)
     return 0;
 }
 
+/* `d` (an arc's pin as a row holds it) is the pin `nm` (names' entry for the kept arc): the same object, or an exact
+ * str with the same text -- what str's == compares: the length, the storage kind (always the narrowest that fits)
+ * and the code points.  node_id() keys pins by text (`ids` is a dict), so re-reading the arc would give d nm's id,
+ * and (src, d) in feed exactly when (src, nm) is (rule_dict: a forked run's graphs hold other str objects for many
+ * pins than the ones names[] kept -- 13-29 k of a horner x8 graph's 62 k rows a scan, read again from scratch only
+ * for that). */
+static inline int same_pin(PyObject *d, PyObject *nm)
+{
+    if (d == nm)
+        return 1;
+    if (!PyUnicode_CheckExact(d))
+        return 0;
+    Py_ssize_t n = PyUnicode_GET_LENGTH(d);
+    if (n != PyUnicode_GET_LENGTH(nm) || PyUnicode_KIND(d) != PyUnicode_KIND(nm))
+        return 0;
+    return memcmp(PyUnicode_DATA(d), PyUnicode_DATA(nm), (size_t)n * PyUnicode_KIND(d)) == 0;
+}
+
 /* row i's arcs as kept == the arcs of list v (same pins, same weights, in order)? */
 static int row_same(Rows *R, Py_ssize_t i, PyObject *v)
 {
@@ -301,7 +319,7 @@ static int row_same(Rows *R, Py_ssize_t i, PyObject *v)
         if (!PyTuple_CheckExact(it) || PyTuple_GET_SIZE(it) != 2)
             return 0;
         PyObject *d = PyTuple_GET_ITEM(it, 0), *w = PyTuple_GET_ITEM(it, 1);
-        if (d != PyList_GET_ITEM(names, R->A.dst[a]) || !PyLong_CheckExact(w))
+        if (!same_pin(d, PyList_GET_ITEM(names, R->A.dst[a])) || !PyLong_CheckExact(w))
             return 0;
         int ovf = 0;
         long long wv = PyLong_AsLongLongAndOverflow(w, &ovf);
@@ -420,8 +438,9 @@ static int rows_clone(Rows *dst, Rows *src)
     return 0;
 }
 
-/* the kept graph to start dict D's rows from: of those with as many keys, the one whose rows equal D's at the most of
- * ~64 positions spread over D (the same key there, and the same list or the same arcs); ties go to the latest used */
+/* the kept graph to start dict D's rows from: of those with as many keys, the one whose rows are D's own list objects
+ * at the most of ~64 positions spread over D (the same key there), then the one whose rows have the same arcs there at
+ * the most; ties go to the latest used (rule_dict: rows found by identity cost nothing to sync) */
 static Rows *pick_base(PyObject *D)
 {
     Py_ssize_t n = PyDict_GET_SIZE(D);
@@ -443,7 +462,7 @@ static Rows *pick_base(PyObject *D)
                 for (int c = 0; c < nc; c++) {
                     Rows *r = cand[c];
                     if (r->key[i] == k && (r->lst[i] == v || row_same(r, i, v)))
-                        score[c]++;
+                        score[c] += r->lst[i] == v ? 1025 : 1;
                 }
             i++;
         }
@@ -500,6 +519,32 @@ static Rows *rows_for(PyObject *D, PyObject *feed, PyObject *fsrc)
     return R;
 }
 
+/* prime(D): keep dict D's rows now (rows_for, as a walk on D would), with the feed / fsrc of the latest used kept
+ * graph; nothing when none is kept yet.  research/tools/ca_fast.py calls it in the parent, before it forks, on the
+ * base run's graphs a forked run copies its walked graphs from, so the forked run's sync finds those rows by
+ * identity (rule_dict).  What a walk reads is unchanged: every kept row is still made to equal its dict's row. */
+static PyObject *w_prime(PyObject *self, PyObject *args)
+{
+    PyObject *D;
+    if (!PyArg_ParseTuple(args, "O", &D))
+        return NULL;
+    if (!PyDict_Check(D))
+        Py_RETURN_NONE;
+    Rows *last = NULL;
+    for (int i = 0; i < NROWS; i++)
+        if (rows[i].d && rows[i].feed && rows[i].fsrc && (!last || rows[i].used > last->used))
+            last = &rows[i];
+    if (!last)
+        Py_RETURN_NONE;
+    PyObject *feed = last->feed, *fsrc = last->fsrc;
+    Py_INCREF(feed); Py_INCREF(fsrc);
+    Rows *R = rows_for(D, feed, fsrc);
+    Py_DECREF(feed); Py_DECREF(fsrc);
+    if (!R)
+        return NULL;
+    Py_RETURN_NONE;
+}
+
 /* ------------------------------------------------------------------ the storage nodes and their inputs (binc) */
 typedef struct {
     PyObject *f_c_stops, *f_c_and;          /* stops (identity), a frozenset copy of and_nodes */
@@ -514,10 +559,14 @@ typedef struct {
     int f_b_bad, f_b_valid;
     Py_ssize_t f_b_built;
     int f_b_watched, f_b_dirty;           /* binc is watched; binc changed since the last sync (rule6w) */
+    uint64_t used;                        /* the call that last took this slot (rule_dict) */
 } SB;
-#define NSB 2
+/* rule_dict: slots s and s + NSB0 serve the callers' slot s (0 skew.walk, 1 walk_floor) -- two bincs each */
+#define NSB0 2
+#define NSB (2 * NSB0)
 static SB sbs[NSB];
 static SB *sb = &sbs[0];                /* the call's slot */
+static uint64_t sbtick;
 #define c_stops (sb->f_c_stops)
 #define c_and (sb->f_c_and)
 #define c_nstops (sb->f_c_nstops)
@@ -754,11 +803,15 @@ static PyObject *w_walk(PyObject *self, PyObject *args)
     if (!PyArg_ParseTuple(args, "OOOOOOOpOOOOin|Oi", &E, &stops, &binc, &feed, &fsrc, &andn, &launch, &longest, &term,
                           &floor, &fhit, &resume, &K, &capn, &reqo, &slot))
         return NULL;
-    if (slot < 0 || slot >= NSB) {
+    if (slot < 0 || slot >= NSB0) {
         PyErr_SetString(PyExc_ValueError, "_walkc.walk: slot out of range");
         return NULL;
     }
-    sb = &sbs[slot];
+    {
+        SB *a = &sbs[slot], *b = &sbs[slot + NSB0];
+        sb = a->f_b_binc == binc ? a : b->f_b_binc == binc ? b : a->used <= b->used ? a : b;
+        sb->used = ++sbtick;
+    }
     int use_req = !longest && reqo != Py_None && PyObject_IsTrue(reqo);
     if (use_req < 0)
         return NULL;
@@ -1030,8 +1083,369 @@ fail:
     return NULL;
 }
 
+/* ------------------------------------------------------------------ tighten.walk() (rulefast8) */
+/* twalk(edges, start, stops, longest, confine) -> cells/verify/tighten.py walk()'s table, exactly: the same FIFO
+ * label-correcting loop over the same rows in the same order, so the same arrivals, inserted in the same order (the
+ * table is a dict, and its order is read); or None when this code cannot represent the input (a row that is not a list
+ * or tuple of (str, int) pairs, an int out of range, a confine that is not None / a str / a tuple of str, a
+ * dict whose get() is not dict.get) or the loop does not settle within tighten's 100000 passes: tighten.py then runs
+ * its Python loop, which gives the table or raises itself.
+ * A row is read from `edges` at each expansion, as the Python loop does (edges.get(pin, ())), and its arcs are kept per
+ * pin, up to TSLOT rows a pin (the walk's graphs -- edges, early_edges, fall_edges, a fork's copies -- hold different
+ * tuples for one pin).  A kept row is used only when the list holds the very same tuple objects, element for element;
+ * the kept rows hold a reference to each tuple, and tuples (and the str / int in them) are immutable, so a kept row
+ * equals the list's row whenever it is used, whatever was assigned or edited in place.  `confine`'s inside() test
+ * (pin_split(pin)[0] == prefix or startswith(prefix + ".")) is made once per pin per call, as tighten.py's `ins`;
+ * pin_split is pin.rpartition("/")[0], made here from the last '/'. */
+#define TSLOT 4
+#define VMAX ((int64_t)1 << 62)
+typedef struct { PyObject **tup; int32_t *dst; int64_t *w; Py_ssize_t n; long pid; } TRow;
+static TRow *trow;                      /* trow[id * TSLOT + s] */
+static uint8_t *tnext;                  /* the slot a pin's next new row replaces */
+static int64_t *tval, *tdv;
+static uint32_t *tbs, *tds, *tis, *tss; /* stamps: in the table / expanded at tdv / inside known / stop known */
+static uint8_t *tiv, *tsv;              /* inside / stop, when known */
+static int32_t *tsl;                    /* 1 + index of the last '/' (0 when none), 0 unknown -> stored as k + 1 */
+static uint8_t *tslk;                   /* tsl known */
+static Py_ssize_t tcap;
+static uint32_t TT;
+static IV tord, tfr, tnx;
+static long tpid;
+static PyTypeObject *tget_ok;           /* the last dict type whose get() was checked to be dict.get */
+
+static int tgrow(Py_ssize_t need)
+{
+    if (need <= tcap)
+        return 0;
+    Py_ssize_t c = tcap ? tcap : 1024;
+    while (c < need)
+        c *= 2;
+#define RE(p, t, k) do { void *q = PyMem_Realloc(p, (size_t)c * (k) * sizeof(t)); if (!q) { PyErr_NoMemory(); return -1; } \
+                      p = q; memset((char *)p + tcap * (k) * sizeof(t), 0, (size_t)(c - tcap) * (k) * sizeof(t)); } while (0)
+    RE(trow, TRow, TSLOT); RE(tnext, uint8_t, 1); RE(tval, int64_t, 1); RE(tdv, int64_t, 1);
+    RE(tbs, uint32_t, 1); RE(tds, uint32_t, 1); RE(tis, uint32_t, 1); RE(tss, uint32_t, 1);
+    RE(tiv, uint8_t, 1); RE(tsv, uint8_t, 1); RE(tsl, int32_t, 1); RE(tslk, uint8_t, 1);
+#undef RE
+    tcap = c;
+    return 0;
+}
+
+static uint32_t tw_stamp(void)
+{
+    if (TT >= 0xFFFFFFF0u) {
+        memset(tbs, 0, (size_t)tcap * sizeof(uint32_t));
+        memset(tds, 0, (size_t)tcap * sizeof(uint32_t));
+        memset(tis, 0, (size_t)tcap * sizeof(uint32_t));
+        memset(tss, 0, (size_t)tcap * sizeof(uint32_t));
+        TT = 0;
+    }
+    return ++TT;
+}
+
+static void trow_drop(TRow *R)
+{
+    if (R->tup && R->pid == tpid) {         /* a row the parent kept: its references are let go with the fork */
+        for (Py_ssize_t i = 0; i < R->n; i++)
+            Py_DECREF(R->tup[i]);
+        PyMem_Free(R->tup); PyMem_Free(R->dst); PyMem_Free(R->w);
+    }
+    R->tup = NULL; R->dst = NULL; R->w = NULL; R->n = 0;
+}
+
+/* the kept row of pin p equal to `seq` (n > 0 items), reading it when none is; *out NULL: not representable.
+ * -1 error */
+static int trow_get(int32_t p, PyObject *seq, Py_ssize_t n, TRow **out)
+{
+    PyObject **it = PySequence_Fast_ITEMS(seq);
+    TRow *S = &trow[(Py_ssize_t)p * TSLOT];
+    for (int s = 0; s < TSLOT; s++) {
+        TRow *R = &S[s];
+        if (R->n != n || R->tup[0] != it[0])
+            continue;
+        Py_ssize_t i = 1;
+        while (i < n && R->tup[i] == it[i])
+            i++;
+        if (i == n) { *out = R; return 0; }
+    }
+    *out = NULL;
+    PyObject **tup = PyMem_Malloc((size_t)n * sizeof(PyObject *));
+    int32_t *dst = PyMem_Malloc((size_t)n * sizeof(int32_t));
+    int64_t *w = PyMem_Malloc((size_t)n * sizeof(int64_t));
+    if (!tup || !dst || !w) { PyMem_Free(tup); PyMem_Free(dst); PyMem_Free(w); PyErr_NoMemory(); return -1; }
+    Py_ssize_t got = 0;                     /* tuples held so far (node_id() allocates: hold each before going on) */
+    for (Py_ssize_t i = 0; i < n; i++) {
+        if (PySequence_Fast_GET_SIZE(seq) != n)
+            goto norep;
+        PyObject *t = PySequence_Fast_ITEMS(seq)[i];
+        if (!PyTuple_CheckExact(t) || PyTuple_GET_SIZE(t) != 2)
+            goto norep;
+        PyObject *d = PyTuple_GET_ITEM(t, 0), *wo = PyTuple_GET_ITEM(t, 1);
+        if (!PyLong_CheckExact(wo))
+            goto norep;
+        int ovf = 0;
+        long long wv = PyLong_AsLongLongAndOverflow(wo, &ovf);
+        if (ovf || wv >= WMAX || wv <= -WMAX)
+            goto norep;
+        int32_t did = node_id(d);
+        if (did == -2)
+            goto norep;
+        if (did < 0)
+            goto err;
+        dst[i] = did; w[i] = wv; tup[i] = t;
+        Py_INCREF(t);
+        got++;
+    }
+    if (tgrow(nn) < 0)                      /* node_id() may have added pins */
+        goto err;
+    S = &trow[(Py_ssize_t)p * TSLOT];       /* tgrow() may have moved the rows */
+    TRow *R = &S[tnext[p]];
+    tnext[p] = (uint8_t)((tnext[p] + 1) % TSLOT);
+    trow_drop(R);
+    R->tup = tup; R->dst = dst; R->w = w; R->n = n; R->pid = tpid;
+    *out = R;
+    return 0;
+norep:
+    for (Py_ssize_t i = 0; i < got; i++)
+        Py_DECREF(tup[i]);
+    PyMem_Free(tup); PyMem_Free(dst); PyMem_Free(w);
+    return 0;
+err:
+    for (Py_ssize_t i = 0; i < got; i++)
+        Py_DECREF(tup[i]);
+    PyMem_Free(tup); PyMem_Free(dst); PyMem_Free(w);
+    return -1;
+}
+
+/* inside(pin p) for prefixes pf[0..npf): pin_split(pin)[0] == prefix or .startswith(prefix + "."); -1 error */
+static int t_inside(int32_t p, PyObject **pf, Py_ssize_t npf)
+{
+    PyObject *nm = PyList_GET_ITEM(names, p);
+    if (!tslk[p]) {
+        Py_ssize_t L = PyUnicode_GET_LENGTH(nm);
+        Py_ssize_t k = L ? PyUnicode_FindChar(nm, '/', 0, L, -1) : -1;
+        if (k == -2)
+            return -1;
+        tsl[p] = (int32_t)(k < 0 ? 0 : k);
+        tslk[p] = 1;
+    }
+    Py_ssize_t k = tsl[p];                  /* the instance is nm[0:k] */
+    for (Py_ssize_t j = 0; j < npf; j++) {
+        Py_ssize_t lp = PyUnicode_GET_LENGTH(pf[j]);
+        if (k < lp)
+            continue;
+        if (k > lp && PyUnicode_READ_CHAR(nm, lp) != '.')
+            continue;
+        Py_ssize_t m = PyUnicode_Tailmatch(nm, pf[j], 0, lp, -1);
+        if (m < 0)
+            return -1;
+        if (m)
+            return 1;
+    }
+    return 0;
+}
+
+static PyObject *w_twalk(PyObject *self, PyObject *args)
+{
+    PyObject *E, *start, *stops, *confine;
+    int longest;
+    if (!PyArg_ParseTuple(args, "OOOpO", &E, &start, &stops, &longest, &confine))
+        return NULL;
+    if (!PyDict_Check(E) || !PyUnicode_CheckExact(start))
+        Py_RETURN_NONE;
+    if (Py_TYPE(E) != &PyDict_Type && Py_TYPE(E) != tget_ok) {
+        PyObject *g1 = PyObject_GetAttrString((PyObject *)Py_TYPE(E), "get");
+        PyObject *g0 = g1 ? PyObject_GetAttrString((PyObject *)&PyDict_Type, "get") : NULL;
+        int same = g1 && g0 && g1 == g0;
+        Py_XDECREF(g1); Py_XDECREF(g0);
+        if (PyErr_Occurred())
+            return NULL;
+        if (!same)
+            Py_RETURN_NONE;
+        tget_ok = Py_TYPE(E);
+    }
+    PyObject *one[1], **pf = NULL;
+    Py_ssize_t npf = 0;
+    int conf = confine != Py_None;
+    if (conf) {
+        if (PyUnicode_CheckExact(confine)) {
+            one[0] = confine; pf = one; npf = 1;
+        } else if (PyTuple_CheckExact(confine)) {
+            pf = PySequence_Fast_ITEMS(confine); npf = PySequence_Fast_GET_SIZE(confine);
+            for (Py_ssize_t j = 0; j < npf; j++)
+                if (!PyUnicode_CheckExact(pf[j]))
+                    Py_RETURN_NONE;
+        } else
+            Py_RETURN_NONE;
+    }
+    tpid = (long)getpid();
+    int32_t sid = node_id(start);
+    if (sid < 0)
+        return NULL;
+    if (tgrow(nn) < 0)
+        return NULL;
+    uint32_t S = tw_stamp();
+    tord.n = tfr.n = tnx.n = 0;
+    if (iv_push(&tord, sid) < 0 || iv_push(&tfr, sid) < 0)
+        return NULL;
+    tbs[sid] = S; tval[sid] = 0;
+    long guard = 0;
+    while (tfr.n) {
+        if (++guard > 100000)
+            Py_RETURN_NONE;                 /* tighten.py raises its own error */
+        tnx.n = 0;
+        for (Py_ssize_t f = 0; f < tfr.n; f++) {
+            int32_t p = tfr.a[f];
+            int64_t t = tval[p];
+            if (tds[p] == S && tdv[p] == t)
+                continue;
+            tds[p] = S; tdv[p] = t;
+            PyObject *seq = PyDict_GetItemWithError(E, PyList_GET_ITEM(names, p));
+            if (!seq) {
+                if (PyErr_Occurred())
+                    return NULL;
+                continue;
+            }
+            if (!PyList_CheckExact(seq) && !PyTuple_CheckExact(seq))
+                Py_RETURN_NONE;
+            Py_ssize_t n = PySequence_Fast_GET_SIZE(seq);
+            if (!n)
+                continue;
+            Py_INCREF(seq);
+            TRow *R;
+            int rr = trow_get(p, seq, n, &R);
+            Py_DECREF(seq);
+            if (rr < 0)
+                return NULL;
+            if (!R)
+                Py_RETURN_NONE;
+            for (Py_ssize_t a = 0; a < R->n; a++) {
+                int32_t d = R->dst[a];
+                if (conf) {
+                    if (tis[d] != S) {
+                        int in = t_inside(d, pf, npf);
+                        if (in < 0)
+                            return NULL;
+                        tis[d] = S; tiv[d] = (uint8_t)in;
+                    }
+                    if (!tiv[d])
+                        continue;
+                }
+                int64_t v = t + R->w[a];
+                if (v >= VMAX || v <= -VMAX)
+                    Py_RETURN_NONE;
+                if (tbs[d] != S) {
+                    tbs[d] = S; tval[d] = v;
+                    if (iv_push(&tord, d) < 0)
+                        return NULL;
+                } else if (longest ? v > tval[d] : v < tval[d])
+                    tval[d] = v;
+                else
+                    continue;
+                if (tss[d] != S) {
+                    int c = PySequence_Contains(stops, PyList_GET_ITEM(names, d));
+                    if (c < 0)
+                        return NULL;
+                    tss[d] = S; tsv[d] = (uint8_t)c;
+                }
+                if (!tsv[d] && iv_push(&tnx, d) < 0)
+                    return NULL;
+            }
+        }
+        IV x = tfr; tfr = tnx; tnx = x;
+    }
+    PyObject *out = PyDict_New();
+    if (!out)
+        return NULL;
+    for (Py_ssize_t i = 0; i < tord.n; i++) {
+        int32_t p = tord.a[i];
+        PyObject *v = PyLong_FromLongLong(tval[p]);
+        if (!v || PyDict_SetItem(out, PyList_GET_ITEM(names, p), v) < 0) {
+            Py_XDECREF(v); Py_DECREF(out);
+            return NULL;
+        }
+        Py_DECREF(v);
+    }
+    return out;
+}
+
+/* ------------------------------------------------------------------ skew.path_to() on a level list (rulefast8) */
+/* path_lv(levels, level, node, top) -> skew.path_to(levels, level, node)'s result (the chain, launch first, or None on a
+ * predecessor cycle), reading levels[k].get(pin) hop by hop exactly as it does; NotImplemented when a hop needs what
+ * this does not do -- a level deeper than `top` (the caller has made levels 0..top readable: research/tools/ca_fast.py
+ * fine_path_to), a level out of range, a table that is not a dict, a predecessor that is not an (int, pin) pair -- and
+ * the caller then runs the Python loop from the start (nothing here has a side effect). */
+static PyObject *w_path_lv(PyObject *self, PyObject *args)
+{
+    PyObject *L, *level, *node;
+    Py_ssize_t top;
+    if (!PyArg_ParseTuple(args, "OOOn", &L, &level, &node, &top))
+        return NULL;
+    if (!PyList_Check(L) || !PyLong_CheckExact(level))
+        Py_RETURN_NOTIMPLEMENTED;
+    PyObject *first = PyTuple_Pack(2, level, node);
+    if (!first)
+        return NULL;
+    PyObject *chain = PyList_New(0), *seen = PySet_New(NULL);
+    if (!chain || !seen || PyList_Append(chain, first) < 0 || PySet_Add(seen, first) < 0)
+        goto fail;
+    Py_DECREF(first);
+    first = NULL;
+    PyObject *k = level, *pin = node;
+    for (;;) {
+        int ovf = 0;
+        long long kv = PyLong_AsLongLongAndOverflow(k, &ovf);
+        if (ovf || (kv == -1 && PyErr_Occurred())) {
+            PyErr_Clear();
+            goto notimpl;
+        }
+        Py_ssize_t n = PyList_GET_SIZE(L);
+        long long kk = kv >= 0 ? kv : n + kv;
+        if (kk > top || kk < 0 || kk >= n)
+            goto notimpl;
+        PyObject *tab = PyList_GET_ITEM(L, (Py_ssize_t)kk);
+        if (!PyDict_CheckExact(tab))
+            goto notimpl;
+        PyObject *p = PyDict_GetItemWithError(tab, pin);
+        if (!p) {
+            if (PyErr_Occurred())
+                goto fail;
+            break;
+        }
+        if (p == Py_None)
+            break;
+        int c = PySet_Contains(seen, p);
+        if (c < 0)
+            goto fail;
+        if (c) {
+            Py_DECREF(chain); Py_DECREF(seen);
+            Py_RETURN_NONE;
+        }
+        if (!PyTuple_CheckExact(p) || PyTuple_GET_SIZE(p) != 2 || !PyLong_CheckExact(PyTuple_GET_ITEM(p, 0)))
+            goto notimpl;
+        if (PySet_Add(seen, p) < 0 || PyList_Append(chain, p) < 0)
+            goto fail;
+        k = PyTuple_GET_ITEM(p, 0);         /* held by the chain */
+        pin = PyTuple_GET_ITEM(p, 1);
+    }
+    Py_DECREF(seen);
+    if (PyList_Reverse(chain) < 0) {
+        Py_DECREF(chain);
+        return NULL;
+    }
+    return chain;
+notimpl:
+    Py_XDECREF(chain); Py_XDECREF(seen);
+    Py_RETURN_NOTIMPLEMENTED;
+fail:
+    Py_XDECREF(first); Py_XDECREF(chain); Py_XDECREF(seen);
+    return NULL;
+}
+
 static PyMethodDef methods[] = {
     {"walk", w_walk, METH_VARARGS, "skew.walk()'s loop; None when the Python loop must run instead"},
+    {"twalk", w_twalk, METH_VARARGS, "tighten.walk()'s loop; None when the Python loop must run instead"},
+    {"path_lv", w_path_lv, METH_VARARGS, "skew.path_to() on a level list; NotImplemented when the Python loop must run"},
+    {"prime", w_prime, METH_VARARGS, "keep dict D's rows now (the parent, before it forks: rule_dict)"},
     {NULL, NULL, 0, NULL}
 };
 

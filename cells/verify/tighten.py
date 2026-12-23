@@ -648,6 +648,9 @@ def state_nodes(edges):
 # -------------------------------------------------------- longest / shortest
 
 _WALK_UNSET = object()
+# walk()'s loop compiled (cells/verify/_walkc.c twalk: the same loop over the same rows in the same order, so the same
+# table in the same order), set by skew.py when it has built and loaded _walkc; None: the loop below runs.
+_WALKC = None
 
 
 def walk(edges, start, stops, longest, confine=None):
@@ -666,6 +669,10 @@ def walk(edges, start, stops, longest, confine=None):
     # Speed, not semantics (2026-12-05, npnr's rule6t): `inside` is decided once per pin per walk (ins), and a pin
     # is expanded again only if its arrival changed since it was last expanded (done): expanding it at the same
     # value relaxes nothing, so the tables, their order and the pass count are those of the plain loop.
+    if _WALKC is not None:
+        r = _WALKC.twalk(edges, start, stops, longest, confine)
+        if r is not None:
+            return r
     prefixes = None if confine is None else ((confine,) if isinstance(confine, str) else confine)
     ins = {}
 
@@ -736,9 +743,11 @@ def hold_delta(edges, ack, ram, limit=200000):
     one path after the ack's rise.  -> (delta, pin): the shortest path from `ack` over EVERY arc of `edges` (no storage
     stops: tighten.walk would stop at the station's udone) to any ADDRARDADDR / DIADI / WEA pin of `ram`; a RAM clock
     pin is not walked through (the next access's edge, not this one's payload).  (None, None) if no pin is reached.
-    The corner sign-off (signoff_audit.py install_twin) runs it on the corner's MIN arcs.  `edges` is main's graph,
-    false arcs cut (as for every rule): on gather_s4 the raw arc set's shortest path enters the station's udone LUT6_2
-    site on a pin the LUT5 half's INIT ignores (udone$LUT5 A3 -> O5), 154-158 ps (FAST_MIN) shorter than any real one."""
+    The corner sign-off (signoff_audit.py install_twin) runs it on the corner's MIN arcs.  main hands it the RAW arcs
+    (formal A116): parse_sdf's graph before prune_dead.  The pruned graph (every other rule's) assumes a LUT does not
+    glitch when only a pin its function ignores changes; a glitch at the payload mux select is what would corrupt the
+    sampled payload, so delta does not lean on it.  On gather_s4 the raw path enters the station's udone LUT6_2 site on
+    a pin the LUT5 half ignores (udone$LUT5 A3 -> O5): 154-158 ps (FAST_MIN) shorter than the pruned graph's."""
     best, heap, n = {ack: 0}, [(0, ack)], 0
     while heap:
         t, pin = heapq.heappop(heap)
@@ -1945,6 +1954,7 @@ def main():
     edges, celltype, n_io, n_ic = parse_sdf(SDF)
 
     dead, jpath = false_arcs(edges)
+    raw = {s: list(lst) for s, lst in edges.items()}  # the RAW arcs, before prune_dead: rule Ch's delta (formal A116)
     if dead:
         before = len(storage_nodes(edges))
         cut = prune_dead(edges, dead)
@@ -2760,7 +2770,11 @@ def main():
         # from the ack to any payload pin of the same RAM (hold_delta).  Valid
         # on every line, fast-fall or not (1x is the case delta >= 0).  The
         # requirement is max(T_HOLD), as before (per pin it would be smaller).
-        delta, dpin = hold_delta(edges, tail, ram)
+        # delta is taken on the RAW arcs (formal A116), false arcs included:
+        # the pruned graph assumes a LUT does not glitch on a pin its function
+        # ignores, and a glitch at the payload mux select is exactly what
+        # would corrupt the sampled payload.
+        delta, dpin = hold_delta(raw, tail, ram)
         worst_hold = max(T_HOLD.values())
         if delta is None:
             problems += 1
@@ -2773,7 +2787,7 @@ def main():
             problems += 1
         print(f"  {'':<{len(base)}}  hold is bounded below by best + delta: "
               f"{hold_lb} ps vs {worst_hold} ps needed  {hstate}  (delta "
-              f"{delta} ps: ack -> {pin_split(dpin)[1]}, formal A115)")
+              f"{delta} ps on raw arcs: ack -> {pin_split(dpin)[1]}, formal A115 / A116)")
 
     # -------------------------------------------------- D: the select boundary
     print()

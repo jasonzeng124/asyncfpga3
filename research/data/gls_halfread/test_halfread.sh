@@ -17,6 +17,10 @@
 #      mism_st=2 (no mismatch, no hold_fallback).  fires => the NEG split must FAIL at least one batch (mism_st != 2 or
 #      odata != EXP): if it does not, this env cannot show the check's effect and the test says NO-CHECK.
 # Prints one line: TEST PASS | TEST FAIL <why> | TEST NO-CHECK <why>.
+# benchclk v2 (2026-12-23) added gsplit's edge read and half drive checks, which run in one fixed point with this one and
+# move cells on routes where nothing reads late at the half period (an interior flop reading an asynchronous source):
+# ENV's split predates them, so both arms here turn them off (GSPLIT_NEG takes a comma list) and this test still tests
+# the half-period read alone; the checks together are benchclk v2's test_bc2.sh.
 set -uo pipefail
 WT=$(cd "$1" && pwd); E=$(cd "$2" && pwd); J=$(readlink -f "$3"); O=$4; VEC=$(readlink -f "$5"); EXP=$(readlink -f "$6")
 X=${7:-fires}
@@ -24,8 +28,8 @@ G=$WT/cells/gls
 rm -rf "$O"; mkdir -p "$O/p" "$O/n"; O=$(cd "$O" && pwd)
 fail() { echo "TEST FAIL $*"; exit 1; }
 for d in p n; do for f in netlist_baked.v names.map nets.map kwin_mon.v ps_vec.hex; do ln -s "$E/$f" "$O/$d/"; done; done
-(cd "$O/p" && python3 "$G/ps/gsplit.py" . "$J" netlist_split.v kwin_mon.v > gsplit.log 2>&1) || fail "patched gsplit raised"
-(cd "$O/n" && GSPLIT_NEG=nohalf python3 "$G/ps/gsplit.py" . "$J" netlist_split.v kwin_mon.v > gsplit.log 2>&1) || fail "NEG gsplit raised"
+(cd "$O/p" && GSPLIT_NEG=noedge,nodrive python3 "$G/ps/gsplit.py" . "$J" netlist_split.v kwin_mon.v > gsplit.log 2>&1) || fail "patched gsplit raised"
+(cd "$O/n" && GSPLIT_NEG=nohalf,noedge,nodrive python3 "$G/ps/gsplit.py" . "$J" netlist_split.v kwin_mon.v > gsplit.log 2>&1) || fail "NEG gsplit raised"
 L=$(grep '^half-period read' "$O/p/netlist_split.v.split.txt") || fail "no half-period read line"
 NL=$(echo "$L" | sed -n 's/.*ps): \([0-9]*\) interior.*/\1/p'); NC=$(echo "$L" | sed -n 's/.*-> \([0-9]*\) cells.*/\1/p')
 echo "patched: $L"

@@ -2,7 +2,9 @@
 """collect_rejudge.py REQ=ROUTES ... > rejudge.tsv -- the static re-judge wave's verdicts per shipped route (helper reaudit
 2026-12-23; research/tools/static/rj_task.sh writes them): one row per task of each request REQ whose result.txt is on
 origin/claude/cluster (fetch first), its route from ROUTES (research/data/reaudit/routes_rj_*.tsv: n, set, kernel, seed,
-form, ...).  Columns: req task set kernel seed form status rows worst v020 v031 rule_code code_dirty nextpnr sdf bits reason.
+form, ...).  Columns: req task set kernel seed form status rows worst vslow vfast rule_code code_dirty nextpnr sdf bits reason
+(vslow / vfast: the verdict at each sign-off corner of the v34 rule; rows judged by the old bands carry v020= / v031= in
+their result.txt instead and show NA there -- their rule code is not the landed one, so kernel_table.py counts them stale).
 status is rj_task.sh's: CLEAN | NOT-CLEAN | RULE-FAILED | REBUILD-FAILED | NO-CHECK (a task with no result.txt is not a
 row: kernel_table.py counts its route as not re-judged).  --local DIR=ROUTES reads DIR/N/result.txt instead (a local run)."""
 import os
@@ -12,7 +14,7 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))   # routes rows' spec paths
 VERDICTS = ("CLEAN", "NOT-CLEAN", "RULE-FAILED")   # rj_task.sh statuses that judged a route
-COLS = ["req", "task", "set", "kernel", "seed", "form", "status", "rows", "worst", "v020", "v031", "rule_code", "code_dirty",
+COLS = ["req", "task", "set", "kernel", "seed", "form", "status", "rows", "worst", "vslow", "vfast", "rule_code", "code_dirty",
         "nextpnr", "sdf", "bits", "reason"]
 
 

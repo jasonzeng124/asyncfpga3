@@ -16,7 +16,8 @@ Prints ONE line (stdout):
        once acked.  The tail charged per call for throughput (owner 23:16 item 3) is Z with an environment that acks
        at once, T with this bench's.  kwin_tail_status: ok, or why T / Z are NA (a run-1 call with no KWTAIL line, or
        ack=none).
-    L  the bench-inclusive figure of the same run (sum of latmin x 12 ns, suite_one.sh's lat_call_sum_ns), for one table
+    L  the bench-inclusive figure of the same run (sum of latmin x the batch's fclk_ps, 12 ns unless the bench missed
+       12 ns at the run's corner; suite_one.sh's lat_call_sum_ns), for one table
     D  the number of batches whose latmin != latmax: there the bench-inclusive figure may be run 2's, not run 1's
   kwin_status: ok, or why S is not a whole call set (no-monitor: no KWIN line at all; batch J has K windows of N runs;
   req=none in batch J; a batch with no BENCHRES line) -- a consumer must not use S unless ok.
@@ -24,7 +25,7 @@ Prints ONE line (stdout):
   kwin=S                 (kwin_status ok)   or  kwin=NA(<kwin_status>)
   kwtail=T/Z             (kwin_tail_status ok) or  kwtail=NA(<kwin_tail_status>)
 --tsv OUT: one line per batch: batch n_runs windows(ps, comma, run order) kwin(run 1) tail(run 1) rtz(run 1)
-latmin_x12_ns latmax_x12_ns."""
+latmin_ns latmax_ns (x fclk_ps)."""
 import re, statistics as st, sys
 
 log = sys.argv[1]
@@ -49,8 +50,11 @@ for l in open(log, errors="replace"):
         ws = [x for x in w if x[1] is not None]
         if len(ws) != n or d.get("completed") != str(n):
             bad.append("batch-%d-has-%d-windows-of-%d-runs(completed=%s)" % (j, len(ws), n, d.get("completed")))
-        lat = int(d["latmin"]) * 12 if re.match(r"^\d+$", d.get("latmin", "")) else None
-        lax = int(d["latmax"]) * 12 if re.match(r"^\d+$", d.get("latmax", "")) else None
+        # the bench's period of this batch (BENCHRES fclk_ps: 12 ns, or longer where the bench misses 12 ns at the run's
+        # corner, research/tools/eventgraph/bench_gate.sh + cells/gls/ps/bench_sta.py); whole ns
+        fp = int(d["fclk_ps"]) if re.match(r"^\d+$", d.get("fclk_ps", "")) else 12000
+        lat = int(d["latmin"]) * fp // 1000 if re.match(r"^\d+$", d.get("latmin", "")) else None
+        lax = int(d["latmax"]) * fp // 1000 if re.match(r"^\d+$", d.get("latmax", "")) else None
         rows.append([j, n, ws, w[0] if w else None, lat, lax])
 if nk == 0:
     bad.insert(0, "no-monitor(no-KWIN-line)")
@@ -82,7 +86,7 @@ print("kwin_call_sum_ps=%s kwin_call_med_ps=%s kwin_tail_sum_ps=%s kwin_rtz_sum_
                                 "%d/%d" % (sum(tt), sum(rz)) if tok else "NA(%s)" % (cut(tbad) if not bad else "window-not-ok")))
 if tsv:
     with open(tsv, "w") as f:
-        f.write("# batch n_runs windows_ps kwin_run1_ps tail_run1_ps rtz_run1_ps latmin_x12_ns latmax_x12_ns (cells/gls/ps/kwin_sum.py %s)\n" % log)
+        f.write("# batch n_runs windows_ps kwin_run1_ps tail_run1_ps rtz_run1_ps latmin_ns latmax_ns (x fclk_ps; cells/gls/ps/kwin_sum.py %s)\n" % log)
         na = lambda v: "NA" if v is None else str(v)
         for j, n, ws, a, t, z, la, lx in out:
             f.write("%d\t%d\t%s\t%s\t%s\t%s\t%s\t%s\n" % (j, n, ",".join(map(str, ws)) or "-", na(a), na(t), na(z), na(la), na(lx)))

@@ -2,9 +2,9 @@
 # size_step.sh DIR ROUND -- one round of nextpnr's in-place delay-line sizing (NEXTPNR_SIZER=<this script>; nextpnr's
 # xilinx/line_size.cc).  nextpnr has written the routed design as it will ship to DIR (routed.json, nextpnr.sdf); this
 # runs the flow's sizing rule on it unchanged, as research/tools/auto/auto_size.sh's rule() and race_check() run it
-# (xray_delay.py's prjxray SDF; corner_audit.py CA_SIZERULE=1 at AUTO_RULE_CORNERS, default 0.20 and 0.31, merged by
-# merge_rules.py; on a clean route the latch-fed steer race check and race_pad.py), with the flow's environment knobs
-# passed through (AUTO_GUARD_E, CA_BENCHCAP, CA_CELL_BAND, CA_PAD_STALL_PS, CA_JOBS, AUTO_RACE_Z / _KAPPA / _KEEP, ...),
+# (xray_delay.py's four-value prjxray SDF; the corner sign-off as the rule, research/tools/signoff_size.py at SLOW and
+# FAST, merged by merge_rules.py; on a clean route the latch-fed steer race check and race_pad.py), with the flow's
+# environment knobs passed through (CA_BENCHCAP, CA_PAD_STALL_PS, CA_JOBS, AUTO_RACE_Z / _KAPPA / _KEEP, ...),
 # and writes DIR/chains.tsv ("<chain base> <elements>": the proposal per line, npnr/tools/size_io.py) and
 # DIR/status.txt ("clean 0", or "short <negative rows>").
 # Env: SZ_R a checkout of claude/research (the rule's code); SZ_START the sizes file the design was synthesised with;
@@ -21,18 +21,23 @@ python3 "$H/size_io.py" cur "$R" "$DIR/routed.json" "$START" "$DIR/sizes.vh" || 
 CA=$DIR/ca; rm -rf "$CA"; mkdir -p "$CA/seed1/pnr"
 ln -sf "$DIR/xray.sdf" "$CA/seed1/pnr/soak_xray.sdf"; ln -sf "$DIR/routed.json" "$CA/seed1/pnr/soak_routed.json"
 cp "$DIR/sizes.vh" "$CA/seed1/pnr/sizes.vh"
-GE=""; [ -n "${AUTO_GUARD_E:-}" ] && GE="--guard-lo ${AUTO_GUARD_E%,*} --guard-hi ${AUTO_GUARD_E#*,}"
-for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+RULE_CORNERS="slow fast"   # the sign-off's two prjxray corners, as auto_size.sh's rule()
+for c in $RULE_CORNERS; do
   BD_SKEW_MUXN=${BD_SKEW_MUXN-1} BD_SKEW_E_JOIN=${BD_SKEW_E_JOIN:-} BD_SKEW_E_JOIN_DEPTH=${BD_SKEW_E_JOIN_DEPTH:-1} \
-  PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=${CA_FAST:-1} BD_RAM_GUARD_PS=${BD_RAM_GUARD_PS:-400} \
+  PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
   BD_SKEW_STEER_SELF=${BD_SKEW_STEER_SELF:-1} CA_JOINAWARE=${CA_JOINAWARE:-1} BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
-    python3 "$R/research/tools/corner_audit.py" "$CA/seed1" --prefix bridge_i.udut. \
-      --band "$c" --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' $GE --out "$CA/rule_$c" > "$DIR/ca_$c.txt" 2>&1 &
+    python3 "$R/research/tools/signoff_size.py" "$CA/seed1" --corner "$c" --prefix bridge_i.udut. \
+      --out "$CA/rule_$c" $([ -s "$ST/dip.tsv" ] && echo --dip "$ST/dip.tsv") > "$DIR/ca_$c.txt" 2>&1 &
 done; wait
-dirs=(); for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+dirs=(); for c in $RULE_CORNERS; do
   [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || { echo "size_step: rule at $c FAILED"; exit 1; }
   dirs+=("$CA/rule_$c"); done
 python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" || exit 1
+# the join dip (formal A114 F2, A117 Q-SOS1b): B gates on (b) - dip, so the stop rule does too -- signoff_joindip on the two
+# corners' base runs; an A'j row short by its dip (or failing closed) is a short row; the dips are the next round's pad
+# targets ($ST/dip.tsv, signoff_size.py --dip)
+python3 "$R/research/tools/signoff_size.py" --dip-gate "$CA" "$CA/rule/negative_sized.tsv" "$ST/dip.tsv" > "$DIR/joindip.txt" 2>&1 \
+  || printf 'J!\t-1\tJ! the join dip gate did not run (see joindip.txt)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
 neg() { tail -n +2 "$CA/rule/negative_sized.tsv" | grep -c . ; }
 n=$(neg)
 if { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route; from round 3 (raise only) in every round, so its pads join the rule's raises

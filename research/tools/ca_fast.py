@@ -521,6 +521,52 @@ def fine_level_item(levels, k, pin):
 _ORIG_LEVEL = []
 
 
+def fine_path_to(orig):
+    """skew.path_to, the same reads in the same order (rulefast8): on a level walk's predecessor list (_Lv) each hop is
+    fine_level_get's read inlined (in C when no composite is open to note pins in: _walkc.c path_lv) -- _Walk.touch_quiet(k) made only when k is deeper than every level this call has
+    touched (touch_quiet(k) after touch_quiet(k' >= k) does nothing: either k' was within the base run's levels, so k
+    is, or the walk was made again and every level is this run's), the table read, the pin noted (_fine) when a
+    composite is open.  Any other list goes to skew's own path_to."""
+    C = getattr(getattr(sys.modules.get("skew"), "_WALKC", None), "path_lv", None)
+
+    def path_to(pred_out, level, node):
+        if not isinstance(pred_out, _Lv):
+            return orig(pred_out, level, node)
+        W = pred_out._w
+        top = -1
+        if C is not None and not (M.facc and W.key is not None) and type(level) is int:
+            # no pin to note (a forked run): levels 0..level made readable here, the hops in C (_walkc.c path_lv),
+            # which hands back NotImplemented for anything else -- the loop below then runs from the start
+            top = level if level >= 0 else list.__len__(pred_out) + level
+            W.touch_quiet(top)
+            r = C(pred_out, level, node, top)
+            if r is not NotImplemented:
+                return r
+        chain = [(level, node)]
+        seen = {(level, node)}
+        k, pin = level, node
+        while True:
+            kk = k if k >= 0 else list.__len__(pred_out) + k
+            if kk > top:
+                W.touch_quiet(kk)
+                top = kk
+            tab = list.__getitem__(pred_out, k)
+            if M.facc and W.key is not None:
+                _fine(W, kk, pin)
+            p = tab.get(pin)
+            if p is None:
+                break
+            if p in seen:
+                return None
+            seen.add(p)
+            chain.append(p)
+            k, pin = p
+        chain.reverse()
+        return chain
+    path_to.__wrapped__ = orig
+    return path_to
+
+
 def memo_levels(name, fn, keyf):
     """skew.walk / walk_floor: keyed like memo_weight; a base-run walk is reused in a forked run up to the level
     before the first one holding a changed pin (a level's tables are made from the levels before it and the arcs of
@@ -711,6 +757,7 @@ def install(T, skew, ca):
     # walk only through them is reused in a forked run while the walk gives those pins the same entries
     _ORIG_LEVEL[:] = [skew.level_at, skew.level_get, skew.level_item]
     skew.level_at, skew.level_get, skew.level_item = fine_level_at, fine_level_get, fine_level_item
+    skew.path_to = fine_path_to(skew.path_to)
 
     def check_memo(graph, fn, *gate):
         edges, stops = graph
@@ -718,6 +765,8 @@ def install(T, skew, ca):
                skew.GUARD_HI, skew.STRICT_LAPS, skew.STEER_SELF, skew.AND_JOIN) + gate
         return copy.deepcopy(call(key, fn, *gate, name="echeck"))
     skew._CHECK_MEMO = check_memo
+    skew.lap_cut_edges = lap_cut_fp(skew.lap_cut_edges)
+    T.median_hop = median_hop_inc(T.median_hop)
     skew.back_reach = memo_topo("back_reach", skew.back_reach,
                                 lambda pin, so, fd, bi, st: (fp_back(so), fp_set(fd), fp_graph(bi), fp_set(st), skew.K,
                                                              pin))
@@ -778,6 +827,28 @@ def install(T, skew, ca):
         lambda timing, back, confine, links, srcs: (_fp_timing(timing), fp_back(back), confine, tuple(links),
                                                     fp_small(srcs)), None, prints=True)
 
+    def guard_key(g):          # rulefast7: a guard function by what it computes -- its code, its closure's values
+        code = getattr(g, "__code__", None)
+        if code is None or getattr(g, "__defaults__", None) or getattr(g, "__kwdefaults__", None):
+            return None
+        try:
+            vals = tuple(c.cell_contents for c in (g.__closure__ or ()))
+            hash(vals)
+        except (TypeError, ValueError):
+            return None
+        return (code, vals, getattr(T, "SLACK", None))
+
+    def ck_key(timing, srcs, late_pins, early_pin, guard_of, confine=None):
+        gk = guard_key(guard_of)
+        if gk is None:
+            return None
+        return (_fp_timing(timing), fp_small(srcs), fp_small(late_pins), early_pin, gk, confine)
+    # rulefast7: rule A's pairing per site (tighten.main calls check / check_bundled by their module names): a
+    # composite of the walk tables it reads, as upstream_data_lag; a forked run reuses the base run's result while no
+    # table it read holds a changed pin
+    T.check = memo_weight("check", T.check, ck_key, None)
+    T.check_bundled = memo_weight("check_bundled", T.check_bundled, ck_key, None)
+
     def sw_key(we, stops, binc, feed, launch, longest, term=None, floor=None, fhit=None):
         if floor is not None or fhit is not None:
             return None
@@ -811,6 +882,81 @@ def side_pruned(edges, side):
             r[s] = [(x, w) for x, w in edges[s] if (s, x) not in side]
     _IDFP[id(r)] = (r, len(r), "g", fpr)
     return r
+
+
+def lap_cut_fp(orig):
+    """skew.lap_cut_edges, the same graph (rulefast8): a forked run's request graph (early_edges less the bd_steer select
+    pins' rows) has the base run's topology -- its early_edges has the base run's (the key) and the same pins are cut --
+    so it is handed the base run's fingerprint instead of fingerprinting every row again (skew.walk's memo key)."""
+    def lap_cut_edges(checks, early_edges):
+        r, sel = orig(checks, early_edges)
+        if r is early_edges:
+            return r, sel
+        k = ("lap_cut", fp_graph(early_edges), frozenset(sel))
+        d = _DER.get(k)
+        if M.gen == 0:
+            if d is None:
+                _DER[k] = fp_graph(r)
+        elif d is not None:
+            _IDFP[id(r)] = (r, len(r), "g", d)
+        return r, sel
+    lap_cut_edges.__wrapped__ = orig
+    return lap_cut_edges
+
+
+_MH = {}             # median_hop: fp_graph(edges) -> (its rows as the base run had them, their positive weights sorted)
+
+
+def median_hop_inc(orig):
+    """tighten.median_hop, the same value (rulefast8): the median positive arc weight.  The base run keeps its multiset
+    (sorted) and a copy of every row; a forked run on the same topology takes out the weights of the rows that differ
+    from the base run's (compared element for element) and puts in theirs, and selects the same order statistic,
+    len // 2 of the new multiset, by counting (bisect) -- the value sorted() would put there.  Only for int weights (the
+    value is then unique whatever the order); anything else runs tighten's own function."""
+    import bisect
+
+    def median_hop(edges):
+        if not isinstance(edges, dict):
+            return orig(edges)
+        k = fp_graph(edges)
+        if M.gen == 0:
+            if k not in _MH:
+                d = sorted(x for lst in edges.values() for _, x in lst if x > 0)
+                _MH[k] = ({p: list(v) for p, v in edges.items()}, d,
+                          all(type(x) is int for x in d)) if d else None
+            return orig(edges)
+        e = _MH.get(k)
+        if e is None or not e[2] or len(edges) != len(e[0]):
+            return orig(edges)
+        snap, d0, _ = e
+        rem, add = [], []
+        for p, v in edges.items():
+            b = snap.get(p)
+            if b is None:
+                return orig(edges)
+            if v != b:
+                rem.extend(x for _, x in b if x > 0)
+                add.extend(x for _, x in v if x > 0)
+        if not all(type(x) is int for x in add):
+            return orig(edges)
+        n = len(d0) - len(rem) + len(add)
+        if n <= 0:
+            return orig(edges)
+        rem.sort()
+        add.sort()
+        want = n // 2 + 1                         # the value at index n // 2: the least x with count(<= x) >= want
+        lo = d0[0] if not add else min(d0[0], add[0])
+        hi = d0[-1] if not add else max(d0[-1], add[-1])
+        br = bisect.bisect_right
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if br(d0, mid) - br(rem, mid) + br(add, mid) >= want:
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo
+    median_hop.__wrapped__ = orig
+    return median_hop
 
 
 def incoming(edges, stops):
@@ -1081,6 +1227,36 @@ def changed_pins(scale, RE_LINK, pin_split, prime=False):
 # ---------------------------------------------------------------- forked runs
 
 
+_PRIMED = {}         # rule_dict: the lap-cut graphs _prime made (kept: the compiled walk keeps them by identity)
+
+
+def _prime():
+    """rule_dict (speed, not semantics): hand skew's compiled walk (_walkc.prime) the base run's graphs a forked run
+    copies its walked graphs from -- the parse cache (install.raw: every run's edges before its false-arc cut),
+    routed_graph's and side_pruned's -- so that a forked run's sync of a walked graph finds its rows (the same list
+    objects) by identity instead of comparing every arc.  Each is kept as a walk on it would keep it."""
+    C = getattr(sys.modules.get("skew"), "_WALKC", None)
+    prime = getattr(C, "prime", None)
+    if prime is None:
+        return
+    gs = [v[0] for v in getattr(install, "raw", {}).values()]
+    sp = {}
+    for k, v in _DER.items():
+        if k[0] == "routed_graph":
+            gs.append(v[0])
+        elif k[0] == "side_pruned":
+            gs.append(v[0])
+            sp.setdefault(v[1], v[0])
+    for k in list(_DER):
+        if k[0] == "lap_cut" and k[1] in sp:     # skew.lap_cut_edges of that side-pruned graph, as a forked run makes it
+            g = _PRIMED.get(k)
+            if g is None:
+                g = _PRIMED[k] = {p: a for p, a in sp[k[1]].items() if p not in k[2]}
+            gs.append(g)
+    for g in gs:
+        prime(g)
+
+
 class Pool:
     """run(fn, specs, jobs): fn(spec) -> JSON-able, each in a fork of this process, at most `jobs` at a time."""
 
@@ -1094,6 +1270,7 @@ class Pool:
         res, running, todo = [None] * len(specs), {}, list(range(len(specs)))
         sys.stdout.flush()
         sys.stderr.flush()
+        _prime()
         import gc
         gc.freeze()
         while todo or running:

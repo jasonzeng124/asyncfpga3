@@ -134,13 +134,21 @@ D=${K}_bench_gen
 if [ "${AUTO_FINISH_SEEDS:-1}" -gt 1 ] || [ "${AUTO_PLACE_KEEP:-0}" = 1 ]; then
   echo "BUILD FAILED it=0 (AUTO_FINISH_SEEDS / AUTO_PLACE_KEEP: not supported with in-place sizing)" | tee -a "$O/result.txt"; exit 1
 fi
-rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built with SIZES
+RULE_CORNERS="slow fast"   # the sign-off's two prjxray corners (rule(); signoff_size.py)
+rule() {   # rule I SIZES: the sizing rule (signoff_size.py at SLOW and FAST) on route NAME_I as built with SIZES
   local i=$1 Z=$2 NI=${N}_$1; local HW=$RUNS/hw/$NI RD=$RUNS/r/$NI CA=$RUNS/ca/$NI
   rm -rf "$CA"; mkdir -p "$CA/seed1/pnr"
   ln -sf "$RD/xray.sdf" "$CA/seed1/pnr/soak_xray.sdf"; ln -sf "$HW/${D}_routed.json" "$CA/seed1/pnr/soak_routed.json"
   cp "$Z" "$CA/seed1/pnr/sizes.vh"
-  # The rule at the delay model's worst vertices (AUTO_RULE_CORNERS, default "0.20 0.31": the band of everything but the
-  # delay chains, the chains at 0.20, CARRY4 / F7F8 / FF at SLOW_MAX), merged per line by the max (merge_rules.py).
+  # THE RULE IS THE CORNER SIGN-OFF (PROGRAM 4.1 / 5 item 2: "make it the sizing rule's target: what ships is what is
+  # signed off"): research/tools/signoff_size.py at each prjxray corner, SLOW and FAST (RULE_CORNERS), merged per line by
+  # the max (merge_rules.py). At each corner the must-be-later leg of every constraint is on the corner's MIN arcs and
+  # the must-be-earlier leg on its MAX arcs (by side, never by cell class), no residual guard (0.97 / 1.03, 3 % + 50 ps,
+  # rule B's 400 ps and AUTO_GUARD_E are the within-die scatter the MIN / MAX spread now carries), rule C's clock-to-out at
+  # the corner, and every margin the sizer reads is variant (b), formal A113 Q-S2's sound form (signoff_audit.b_value,
+  # the verdict's own computation). The two bands 0.20 / 0.31 (chains at the band, CARRY4 / F7F8 / FF at SLOW_MAX,
+  # CA_CELL_BAND) are gone with it: they placed the board, not a corner. Until 2026-12-23 the history below applied to
+  # the bands:
   # Why two: bench_gate.sh's draws -- the judge -- take the chains and the rest independently from [0.20, 0.31]; a
   # race's margin is linear in the two bands, the chains sit on the request side (worst at 0.20), the rest on both
   # sides (worst at either end).  One band for both (CA_SIZERULE's own default, 0.21) sized xorshift seed 8's entry
@@ -170,21 +178,24 @@ rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built w
   # BD_SKEW_MUXN=1 (default ON in this loop since 2026-11-19 05:47 UTC; BD_SKEW_MUXN= turns it off; research/data/muxsel/notes.txt): rule E also checks every bdc_muxnN's select decode
   # sel[k] = ctl_req & (s == k) (its ctl_req pin against each index pin), which no rule measured, so the select link's DELAY
   # that guards it was "on no measured constraint: kept" (cmpchain: shrunk to 1, runts on the decode outputs in GLS).
-  # AUTO_GUARD_E=LO,HI (opt-in, 2026-11-21; unset: corner_audit's own 0.97 / 1.03, the rule byte-identical): rule E / J's
-  # guard (the request x LO against the select x HI at every steer / select gate). Why: formal's B24 steer screen calls a
-  # route fine only with no pulses at a path error of x <= 0.10; flow v10's collatz64 s1 (rule CLEAN) had them at 0.08
-  # (research/JOURNAL.md 2026-11-21 04:17). 0.90,1.10 makes the rule check that tolerance itself, on its own bands.
-  local GE=""; [ -n "${AUTO_GUARD_E:-}" ] && GE="--guard-lo ${AUTO_GUARD_E%,*} --guard-hi ${AUTO_GUARD_E#*,}"
-  local c; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+  # AUTO_GUARD_E (the band rule's opt-in rule E / J guard, 2026-11-21) is NOT read by this rule since v34 (12-23): the
+  # corners' MIN / MAX spread carries the within-die scatter it stood for.  A flow that still exports it gets a warning on
+  # stderr, so a knob A/B cannot straddle the landing unnoticed (land34 F6 / sec. 7).
+  [ -n "${AUTO_GUARD_E:-}" ] && echo "rule: AUTO_GUARD_E=$AUTO_GUARD_E is set but the v34 corner rule does not read it" >&2
+  local c; for c in $RULE_CORNERS; do
     BD_SKEW_MUXN=${BD_SKEW_MUXN-1} BD_SKEW_E_JOIN=${BD_SKEW_E_JOIN:-} BD_SKEW_E_JOIN_DEPTH=${BD_SKEW_E_JOIN_DEPTH:-1} \
-    PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=${CA_FAST:-1} BD_RAM_GUARD_PS=${BD_RAM_GUARD_PS:-400} \
+    PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
     BD_SKEW_STEER_SELF=${BD_SKEW_STEER_SELF:-1} CA_JOINAWARE=${CA_JOINAWARE:-1} BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
-      python3 "$R/research/tools/corner_audit.py" "$CA/seed1" --prefix bridge_i.udut. \
-        --band "$c" --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' $GE --out "$CA/rule_$c" > "$O/ca_${i}_$c.txt" 2>&1 &
+      python3 "$R/research/tools/signoff_size.py" "$CA/seed1" --corner "$c" --prefix bridge_i.udut. \
+        --out "$CA/rule_$c" > "$O/ca_${i}_$c.txt" 2>&1 &
   done; wait
-  local dirs=(); for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+  local dirs=(); for c in $RULE_CORNERS; do
     [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || return 1; dirs+=("$CA/rule_$c"); done
   python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" && grep -h '^proposal' "$O/ca_${i}_"*.txt > "$O/ca_$i.txt"
+  # the join dip gates here as in size_step.sh (B gates on (b) - dip); the pad target is carried only by the in-place loop
+  [ -f "$CA/rule/negative_sized.tsv" ] && { python3 "$R/research/tools/signoff_size.py" --dip-gate "$CA" \
+      "$CA/rule/negative_sized.tsv" "$CA/rule/dip.tsv" > "$O/joindip_$i.txt" 2>&1 \
+    || printf 'J!\t-1\tJ! the join dip gate did not run\tunfixable\n' >> "$CA/rule/negative_sized.tsv"; }
   [ -f "$CA/rule/sizes.vh" ] && [ -f "$CA/rule/negative_sized.tsv" ] || return 1
   # a route the C-element return gate KEPT with a return below 0 guarded (build()) is NOT CLEAN: one gating row Q
   # (PROGRAM 2026-12-22 23:16 item 4; the route a trim step re-times, I tK, is route I)
@@ -193,11 +204,11 @@ rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built w
     "$(sed -n 's/.*worst_guarded=\(-*[0-9]*\).*/\1/p' "$cq" | head -1 | grep . || echo -1)" "$(head -c 200 "$cq")" \
     >> "$CA/rule/negative_sized.tsv"
   cp "$CA/rule/sizes.vh" "$O/rule_$i.vh"; cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"   # for AUTO_RESUME
-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
+  for c in $RULE_CORNERS; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
 }
 near_args() {  # near_args I: AUTO_NEAR_PS (opt-in): the finish phase also pads every line with < AUTO_NEAR_PS ps left
   [ -n "${AUTO_NEAR_PS:-}" ] || return 0
-  local c l=""; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do l="$l${l:+,}$O/lines_${1}_$c.txt"; done
+  local c l=""; for c in $RULE_CORNERS; do l="$l${l:+,}$O/lines_${1}_$c.txt"; done
   echo "--near $AUTO_NEAR_PS $l"
 }
 place_dump() {  # place_dump I: route I's placement, one "cell<TAB>bel" per line (AUTO_PLACE_KEEP)
@@ -373,7 +384,7 @@ mkbit() {  # mkbit HWDIR: the bitstream from HWDIR/D.fasm, as cells/hw/build_ben
 #     recorded) and the stack tools' committed git ids; stk_KEY_{line,cyc,bench,equiv}.txt. Only a stack that ended
 #     with a numeric P and a bits verdict is kept (one cut short, e.g. by an out-of-memory kill, runs again);
 #   * a trim step's rule run (rule_memo) -- key: md5 of the routed JSON, the SDF, the sizes it reads, every CA_ / BD_ /
-#     AUTO_GUARD_E / AUTO_RULE_CORNERS / PYTHONHASHSEED variable of the environment and the rule's committed git ids;
+#     PYTHONHASHSEED variable of the environment and the rule's committed git ids;
 #     rck_KEY_{rule,neg}.txt and rck_KEY_dep_<corner>.txt (the reports' constraint / "depends on" line pairs, all the
 #     step's partial retry reads).
 # research/tools/suite/suite_one.sh does the same for each draw (dck_*.txt). A resumed final() re-derives the same trims
@@ -453,8 +464,11 @@ pm_lower() {  # pm_lower NEWTAG BASETAG PNEW PBASE WHAT: 0 if the new route is l
 rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N_I with SIZES
   local H=$RUNS/hw/${N}_$1
   { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
-    env | grep -E '^(CA_|BD_|AUTO_GUARD_E=|AUTO_RULE_CORNERS=|PYTHONHASHSEED=)' | sort
-    ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify
+    env | grep -E '^(CA_|BD_|PYTHONHASHSEED=)' | sort
+    ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify \
+      research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py \
+      research/tools/signoff_joindip.py
+    echo "RULE_CORNERS=$RULE_CORNERS"   # read by rule(), set outside it: `declare -f rule` prints only its name (land34 F4)
     declare -f rule; } \
     | md5sum | cut -c1-16
 }
@@ -463,12 +477,12 @@ rule_memo() {  # rule_memo I SIZES: rule() for a trim step; AUTO_CKPT=1: memoize
   local i=$1 key c CA=$RUNS/ca/${N}_$1; key=$(rck_key "$i" "$2")
   if [ -s "$O/rck_${key}_rule.txt" ] && [ -s "$O/rck_${key}_neg.txt" ]; then
     cp "$O/rck_${key}_rule.txt" "$O/rule_$i.vh"; cp "$O/rck_${key}_neg.txt" "$O/neg_$i.txt"
-    rm -rf "$CA"; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do mkdir -p "$CA/rule_$c"
+    rm -rf "$CA"; for c in $RULE_CORNERS; do mkdir -p "$CA/rule_$c"
       cp "$O/rck_${key}_dep_$c.txt" "$CA/rule_$c/report.txt" 2>/dev/null; done
     echo "ckpt: rule $i from memo $key" >> "$O/log.txt"; return 0
   fi
   rule "$@" || return 1
-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do   # the line pairs the partial retry reads: a row, then its "depends on:"
+  for c in $RULE_CORNERS; do   # the line pairs the partial retry reads: a row, then its "depends on:"
     awk 'NR > 1 && /depends on:/ {print prev; print} {prev = $0}' "$CA/rule_$c/report.txt" > "$O/.dep.$$" 2>/dev/null
     ck_put "$O/.dep.$$" "$O/rck_${key}_dep_$c.txt"; rm -f "$O/.dep.$$"
   done
@@ -892,7 +906,7 @@ adopt() {  # adopt I J SEED (AUTO_FINISH_SEEDS): route N_IsJ becomes route N_I; 
   for f in it_$i.txt it_$i.log seed_$i.txt ca_$i.txt rule_$i.vh neg_$i.txt; do
     [ -f "$O/$f" ] && mv "$O/$f" "$O/${f/_$i./_${i}s0.}"
   done
-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+  for c in $RULE_CORNERS; do
     for f in ca lines; do [ -f "$O/${f}_${i}_$c.txt" ] && mv "$O/${f}_${i}_$c.txt" "$O/${f}_${i}s0_$c.txt"
       cp "$O/${f}_${i}s${j}_$c.txt" "$O/${f}_${i}_$c.txt" 2>/dev/null; done
   done
