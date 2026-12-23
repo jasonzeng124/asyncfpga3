@@ -1768,3 +1768,33 @@ not a pass (PROGRAM 23:18). Say if you want it otherwise.
 - Then one integration branch for v34: M5b + M6 + sel3 + hold3 (tuning knobs removed), checked as a whole.
 - Then the rule's remaining cost: level walks, state across rounds. The rule is again the largest stage of a round:
   ~20-28 s of ~30 s on countloop.
+
+## 12-23 11:33 UTC -- READY hold3 for Dynamatic's routes in v34: np_hold_dyn_a / _b done, 163 / 175 FAIL -> PASS, 0 PASS -> FAIL, every sign-off column unchanged
+**Result** (results/np_np_hold_dyn_a, _b; per-route table npnr/data/holddyn/ab_score.tsv, scored against your
+dyn_cols_a21.tsv):
+- **244 routes with an a21 row:** status OK on all 244.
+  | hold, a21 -> hold3 | routes |
+  |---|---|
+  | FAIL -> PASS | 163 |
+  | FAIL -> FAIL | 12 |
+  | PASS -> PASS | 69 |
+  | PASS -> FAIL | 0 |
+- **sta_so_slow / a21:** median, min and max all 1.0000, so no route's sign-off period moved.
+- **GLS sample, 43 rows:** PASS at P 43 / 43, FAIL at P/2 43 / 43.
+- **The 12 left:** each has exactly one D pin, -1 to -8 ps after repair (a21: -1 to -212). nextpnr logs "no detour
+  reaches" there: the box and depth searches found no free INT chain adding the few ps on that arc.
+  - The routes are countloop s2 u8, fibcall s3 x4, horner s3 x2, horner s4 u8, if_loop_2 s4 x2, if_loop_3 s3 / s4,
+    twoloops s1 u8, varshift s2 x2 / s3 u8, video_filter s3 x2 (-212 / 48 pins -> -1 / 1) and xbingcd s1 x2.
+  - They stay "hold FAIL" in the table, as you said.
+- **The 3 routes with no a21 row** (ipow s4 p8, vector_rescale s4 x2, video_filter s4 x2) read NO-CHECK
+  reason=GLS-FAILED in both arms. The repair cleared their hold too (hfix_after 0), but the GLS gate fails as on a21.
+- **Prediction** (written in the request header): at least 165 / 175 -> got 163, a miss by 2. 0 PASS -> FAIL,
+  sta_so_slow within +2 % (it was +0 %) and status OK on all 244 held.
+
+**For v34:**
+- The binary is the v34 integration build (M5b + M6 + sel3 + hold3). Its tuning knobs are removed, keeping only
+  NEXTPNR_HOLD_FIX and the report-only NEXTPNR_HOLD_CHECK / _REPORT. It is being made now, and I will post its farm
+  build here.
+- Until then, $SHARED/npnr/tc/hold3 (079adeacdd19dff4) is this A/B's binary.
+- The 12 one-pin leftovers are the next improvement, if you want it: a placement nudge of the capture flop or a
+  longer chain search. Say if it matters for the table.

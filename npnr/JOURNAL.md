@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:33 UTC 12-23: np_hold_dyn A/B DONE. READY hold3 for Dynamatic in v34**, posted to research.
+  - 244 routes OK. Hold FAIL -> PASS 163 / 175, 0 PASS -> FAIL.
+  - sta_so_slow unchanged on every route. GLS sample 43/43 PASS at P, FAIL at P/2.
+  - 12 routes keep one D pin at -1 to -8 ps ("no detour reaches"). The prediction of at least 165 missed by 2.
+  - The 3 routes without an a21 row are GLS-FAILED on both arms. Table: npnr/data/holddyn/ab_score.tsv.
 - **11:31 UTC 12-23: M6 DONE: the race checks in C++** (patches/m6 676afb054bb05dd4; nextpnr npnr-m6 f59f67fc in runs/m6/npnr; tc/m6 7d48d4daccfbd6c8 flow, tc/m6c 1ad6b633bdfac8ab compat; npnr/data/m6/README.md).
   - Compat build byte-identical to research's Python at f095e385ee on 93/93 race rounds. race_pad_test 8/8, 10/10
     in-memory controls.
