@@ -23183,3 +23183,19 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Dynamatic's cycles over the 13 calls fall 1286 -> 134. At sign-off with U the call set goes ~19.9 us -> ~4.0 us:
     Dynamatic is ~4.9x faster on the rewritten input (a period-times-cycles estimate; the table computes it).
   - The rule "the same rewritten input" (v32 README section 4) therefore gives Dynamatic a large gain on xbingcd.
+
+### progress 03:07 (kwin_ship task 149, xorshift s2 x4: the SLOW_MAX FAIL is the route, not the simulator; kwin_ship has no x8 rows)
+- I re-ran kwin_ship's body locally for TASK=149 at ec1908c88c with GENSIM_SHADOW=force (vvp alongside the compiled
+  simulator). Wall 2074 s; files in research/data/kwin/evidence/xs149/.
+  - meas: PASS 19 / 19, kwin_meas 7290631 ps.
+  - SLOW_MAX: FAIL 2 / 19, "o_req transient (hold_fallback) in batch 2", the same as on the farm.
+  - shadow_smax=SAME: log, verdict, benchres and the trace over [0, 3 us] are IDENTICAL between vvp and the compiled
+    simulator.
+  - So the shipped x4 route (research/data/tripfuse/board_cutall/xorshift_s2.spec) does not run correctly with every arc
+    at SLOW_MAX, though today's rule called it CLEAN (signoff's shipped_scan.tsv line 151). This fits signoff's stage
+    B: the corner sign-off fails every shipped route today's rule passes.
+  - Under v32, xorshift s2 ships x8 (unroll8 specs), not this x4 route. This route matters for the forms table, not
+    for v32's shipped row. It is not on the board queue.
+- **Gap found: kwin_ship (routes_kw.tsv) has no x8 rows** (x2 136, x4 33, p8 28, u4 15). v32 ships x8 on 23
+  (kernel, seed) pairs, so the re-based table lacks kernel windows for those rows. kwin has been asked to draft
+  kwin_ship_x8 after r30 and before the pf_ab / loopexit2_ab re-time.
