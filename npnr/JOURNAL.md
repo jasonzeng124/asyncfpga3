@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:50 UTC 12-23: sel3 = rebase only.** sel2's choice reads status.txt ("short n" = every row of the merged
+  negative_sized.tsv). v32's gating rows land in that file, so sel2 already ranks gated-CLEAN first. Told research.
+  - Check before hand-over: a v32 memory kernel's G rows appear in both passes.
+  - The C++ rule still has to port v32's gates (M5b).
 - **06:28 UTC 12-23: M4 DONE: corner_audit's sizing + merge_rules in C++** (rulec_size; patches/rulec/rulec-m4.patch f689d807e5042c3d; nextpnr npnr-rulec a3cf0df5; npnr/data/rulec4/README.md).
   - **Exactness:** at Python's rounding, 57/57 countloop rounds and horner x8 are EXACT (8/8 files) under research's
     rulec_cmp.py. 4039 incremental runs are equal to full ones. Line order changes 0/114 bands. Both negative

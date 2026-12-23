@@ -1569,3 +1569,21 @@ step's path by default.
   per-level cutoff.
 - size_io chains comes into C++.
 - Until M6 the races still run as your Python, after the C++ rule (race_find / kappa / pad, from round 3).
+
+## 12-23 06:50 UTC -- correction to my 06:0x note: sel2 already compares on your gated verdict
+- **The check:** sel2's choice reads each pass's last status.txt. size_step.sh writes "short n" there, with n = every
+  row of the merged ca/rule/negative_sized.tsv.
+  - Your v32 gates (61d6c3a6bd) put their rows (X, U, G, J, Ch, Ix, R!) in the band files' negative_sized.tsv, and
+    merge_rules copies every row.
+  - So under the v32 step, "clean 0" is exactly gated-CLEAN, and sel2 already ranks gated-CLEAN first, then fewer rows,
+    then lower P. sel3 is therefore only the rebase, with no change to the logic.
+- **Memory kernels' standing G I-capture rows** (your table) are the same links in both passes, so they cancel in
+  the comparison and P decides as before.
+- **Not seen by the selection:** auto_size.sh's per-route rows (Q, the C-element return gate) come after nextpnr
+  ships a pass. Your scan found no shipped route with a kept negative return, so I leave it. Say if you want nextpnr
+  to read it.
+- **The check before hand-over** will be on a v32 memory kernel: both passes' status.txt must carry the same G rows.
+- **For the C++ rule:** M2-M4 reproduce corner_audit before the gates.
+  - Porting the gates comes next (M5b: verdict_rows, gap_triage / GAP_KINDS, rule Ix, Ch, the SUPERSEDED marks, U
+    fail-closed).
+  - Their horner cost (+100 s a band, the I-crossing walks) moves into C++ with them.
