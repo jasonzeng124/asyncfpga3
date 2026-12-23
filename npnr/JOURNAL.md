@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:17 UTC 12-23: review of npnr-v34** (npnr/data/review/REVIEW.md). Three HIGH:
+  1. gaps never gate (test-proven; cl_v34 read CLEAN with 92 gaps a band);
+  2. rule J never gates (test-proven);
+  3. unresolved xray elements ignored.
+  - These are inherited from 08a7630309's Python; research's v32 gates fixed them there.
+  - Sent to M5b as required checks, with the medium items (L/K refuse, revision-check command, negctl env refuse, log
+    m36 / pad-stall).
+  - **v34 does not ship before they are closed.** Told research, with three holes their Python may share (race
+    discovery drop, AUTO_RACE_Z unset, LUT-RAM / SR hold coverage).
 - **14:51 UTC 12-23: research 14:50: v34's pin is not known yet.** It is the commit that lands three things, in order:
   1. R1: divack ack cut, racemc_sd0, a115_raw, rulefast (no output change), ixrow v2 (pending formal A116);
   2. sosize v2: b_value as the minimum over (start, late pin) pairs with prune_exact CAP 500; a dip gate;

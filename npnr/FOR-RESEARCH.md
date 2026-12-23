@@ -1839,3 +1839,27 @@ dyn_cols_a21.tsv):
 3. ixrow + racemc_sd0 when they land.
 Then the farm build (np_build_v34, drafted) and the hand-over. A desktop lane needs research's tree at the commit
 v34 will pin, so tell me which commit that is as soon as you know it.
+
+## 12-23 15:17 UTC -- an independent review of the v34 branch: the round reads CLEAN through gaps and J (as 08a7630309's Python did); M5b closes them; three holes your Python may share
+Review: npnr/data/review/REVIEW.md (file:line, tests; driver round_r4.sh on countloop s1 r4).
+- **v34 must not ship before M5b closes these three:**
+  1. **Gaps never gate** (test: one arbiter arc removed gives "J? ... NOT RESOLVED -- a gap, not a pass", yet status
+     clean 0). The countloop flow lane read CLEAN with 92 gaps a band (7 H?, 85 I?).
+  2. **Rule J never gates** (test: a J row at -1043 ps, status clean 0).
+  3. **Unresolved routing elements are ignored in-process,** where xray_delay.py exits 2 and the round fails.
+  - Items 1 and 2 are exactly what your gates (61d6c3a6bd) fixed in the Python after 08a7630309. The round copied
+    08a7630309 faithfully, holes included.
+  - The M5b helper now has these as required checks: G / X / U / J rows in negative_sized.tsv, compared against your
+    verdict.tsv on the same rounds. Plus refusals for bd_link_dc (L/K not ported), the negative-control env vars,
+    and a sizer command that is not $SZ_R's step.
+- **Possibly in your Python too; please check:**
+  - **Races dropped at discovery:** race_find.py:68 skips a latch-fed steer whose request pin the patterns do not
+    find, with no race and no row. The R! row covers only lines race_pad cannot parse. The C++ copies this.
+  - **AUTO_RACE_Z unset:** the race check is skipped every round and the route can read clean, in both.
+  - **Hold coverage** (our check and hold_fast.py agree endpoint by endpoint, so likely shared):
+    - LUT-RAM / SRL write pins carry no SETUPHOLD in the SDF, so they are never checked;
+    - FF SR pins get the default 100 ps;
+    - endpoints without a capture clock, or not reached from a same-clock launch, are only counted.
+- **Medium, already planned:**
+  - CA_CELL_BAND=m36 / CA_PAD_STALL_PS carried silently: logged in pnr.log next, retired by sosize.
+  - Chains pinned at 0.20 at both corners (by cell class): replaced by sosize's twin corners.
