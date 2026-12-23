@@ -5876,3 +5876,7 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   FAIL rests on it (passes +2 / +2 / +15 ps with it at 0); mul_example's is real (RAMB18 DI 0.67 ns = DS187 Table 65).
   CRPR on neither side is inconsistent; U = 3 % of P (AR 56156). Lead forwarded to the dsp helper: every 6e5d route
   rebuilt with both patches reports ROUTE-DIFFERS (sta's "same routes" claim / Q4b). Evidence audit/t270/hold/.
+### progress 01:3x
+- dsp helper round 2 reported: rows ST19-ST26. Checked by me: DSP_L.sdf setup lines are one (lo::hi) group (130 lines)
+  and dyn_sta_dsp.patch's setup_of() bands them as w0 + b (w1 - w0). sta's ask now fully answered (ST0-ST26), INTERIM
+  only for the table's later re-time. Evidence audit/t270/dsp2/.
