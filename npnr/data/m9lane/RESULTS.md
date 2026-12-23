@@ -33,3 +33,32 @@ race_pad.txt, specs/, race_lines.txt and summary.txt equal on every round. Its 1
 ## What it does not show
 One route, one seed, one kernel, compat build. There was no A'j sibling credit on this route, the flow build was not laned, and horner
 (the owner's "about a minute" target) has not been run under the sign-off.
+
+# The horner lane: the owner's "about a minute or less" round, met (12-23 22:25-22:35Z)
+horner x8 s2 (research's u8s1/horner_s2.spec), research c100d8aad5 (runs/m9/res1a), tc/m9 ff2ee9e35fb32808 (the FLOW build: full precision,
+canonical order; its first routed design), NEXTPNR_SIZER_INPROC=1; script run_m9hn.sh, log hn.log.
+- **rc 0, 5 ok in-process, 0 fell back.** Rounds: short 60 / 17 / 22 / 2 / clean 0. The final round's verdict is CLEAN at both corners;
+  the earlier rounds' NOT CLEAN verdicts are the sized rows those rounds then lengthened.
+- **The in-process round:**
+
+| round | total | rule (both corners at once) | slow corner (engine cpu) | fast corner (engine cpu) | xray SDF | race |
+|---|---|---|---|---|---|---|
+| 1 | 57.1 s | 56.6 s (cpu 109.8) | 52.0 s (41.1) | 55.2 s (43.7) | 2.9 s | - |
+| 2 | 46.2 s | 45.6 s | 42.8 s (32.4) | 44.3 s (32.6) | 2.3 s | - |
+| 3 | 46.0 s | 43.7 s | 42.5 s (31.5) | 42.1 s (31.6) | 1.8 s | 1.7 s |
+| 4 | 47.2 s | 44.9 s | 43.6 s (33.0) | 43.2 s (32.1) | 1.7 s | 1.8 s |
+| 5 | 47.7 s | 45.3 s | 43.6 s (32.5) | 44.0 s (32.6) | 1.6 s | 1.8 s |
+
+- **The lane:** 567 s wall (871 s user) for synthesis, five place-and-route passes and five rounds. Final sdf 2b433cc1, fasm d8fe3629,
+  bench clock 83.47 MHz.
+- **For scale:** M7b's band round (research a3cb05fa07, one corner rule, tc/m7bc) on the same spec took 32-51 s a round. The sign-off,
+  with two corners and C / Ch / S, adds about 25 %. Research's Python sign-off step was not run on horner; on countloop it takes about
+  800 s a corner.
+- **Where the time goes:** per corner about 32 s of engine CPU (sensitivities 28 s) and about 11 s outside the engine. The two corners
+  run on two cores; on one core the round would take about 90 s.
+- **Predictions:**
+  - H1 held.
+  - H2 held: 46-57 s, inside 30-90 s.
+  - H3: no sized row below slack in the final round, as predicted. The residue count does not apply: m9 does not have v34b's tolerance yet
+    (it comes with the v34b merge).
+- **Not shown:** no Python reference on this route at c100d8aad5, so its sizes are judged only by its own verdicts. One seed.

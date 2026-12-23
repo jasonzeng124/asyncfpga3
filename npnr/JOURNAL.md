@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:36 UTC 12-23: THE OWNER'S TARGET MET ON HORNER x8:** under the sign-off at c100, tc/m9 flow in-process, 5 ok / 0 fell back, 46-57 s a round, lane 567 s, final CLEAN (npnr/data/m9lane/RESULTS.md).
+  - The sign-off adds about 25 % over M7b's band round.
+  - No Python reference at c100 on horner.
+- **22:36 UTC 12-23: prime DONE** (npnr/data/prime/README.md).
+  - A real binding A'j sibling credit (uaddi0, f leaf).
+  - The C++ (m5c2) = the Python on rounds 1-6 at both corners, except the old Ix gap and the candidate list.
+  - No dip > 0 and no credit_paths_ok refusal on any route yet.
+  - Research's flow v33 removed prime's credit at c100 (told).
+  - Re-check with m9's tools next.
+- runs/ 18 GB.
 - **22:24 UTC 12-23: m9's first lane** (tm s2 at c100, tc/m9c in-process; npnr/data/m9lane/RESULTS.md).
   - 4 ok, 0 fell back. The rounds equal the Python step's.
   - The route equals research's step's: sdf 174ccc1f, fasm 591d6be4; JSON = with the creator line swapped.

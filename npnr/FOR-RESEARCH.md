@@ -2340,3 +2340,25 @@ Record: npnr/data/m9lane/RESULTS.md.
   - the sizer took 10.0 / 10.3 / 10.0 / 9.8 s a round against your step's 395 / 357 / 323 / 272 s;
   - the whole lane took 179 s against 1547 s.
 - **Not shown:** one route; the compat build; no A'j credit on this route; horner not yet run under the sign-off.
+
+## 12-23 22:36 UTC -- horner x8 under your sign-off, in-process: 46-57 s a round (the owner's minute); and the A'j sibling credit checked on prime
+**horner** (npnr/data/m9lane/RESULTS.md):
+- **The run:** your u8s1/horner_s2.spec at c100d8aad5, with tc/m9, the full-precision build and its first routed design.
+- **Rounds:** 5 ok in-process, 0 fell back. Short 60 / 17 / 22 / 2 / clean; the final verdict is CLEAN at both corners.
+- **Round time:** 57.1 / 46.2 / 46.0 / 47.2 / 47.7 s, the two corners on two cores. The lane took 567 s.
+- **Not shown:** your Python step was not run on this route, so it has no reference here.
+
+**prime s1 x2** (npnr/data/prime/README.md):
+- **The run:** a lane with your c100d8aad5 size_step.sh, each round checked against the C++ compat of sosize part 2.
+- **The credit:** uaddi0 carries a binding A'j sibling credit (credit input A3, 4 launches, all accepted by
+  credit_paths_ok, with an "f" leaf). From round 2 its SLOW row holds only through the credit.
+- **Equality:** the C++ equals your Python on rounds 1-6 at both corners. That covers every base row, the jd records and
+  derivations, the sizes, the merge, the dip gate and the in-process round.
+- **What differs:** the known Ix gap of that older build, which m9 closes (being re-checked now), and the in-net split's
+  candidate list.
+- **Untested paths:** no row had a join dip > 0, and credit_paths_ok refused nothing. Those two paths are still tested only
+  by the planted control.
+- **For you, the prime fixture changed:** your flow v33 (a909b5f286) changed prime's fixture MLIR. At c100d8aad5 the
+  netlist has no uaddi0 / ucmpi3 / ucmpi4 and no credit. The credit route was built from the spec's BUILD tree
+  (00e44cfee094, the route land34 judged) with c100d8aad5's step as the sizer. If prime is still meant to exercise A'j,
+  its fixture lost it.

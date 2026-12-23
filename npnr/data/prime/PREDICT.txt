@@ -1,0 +1,41 @@
+Predictions for the prime s1 x2 check (helper run 2026-12-23 evening), written before any prime round existed
+(20:58 UTC; the lane was waiting for scratch/arm.lock behind two other helpers' lanes).
+
+Route: prime_s1.spec (research/data/validation/specs/x2), research c100d8aad5 (v34.1a; its size_step.sh = the corner
+sign-off, size_step md5 bde3089c), toolchain tc/a21 (nextpnr sha256 10a41c442f07c798), the spec's ENV (CA_JOBS=2,
+CA_BENCHCAP=1, AUTO_RACE_Z=4.5, AUTO_RACE_KAPPA=0.13, AUTO_RACE_KEEP=1, ...).  The C++: M5c-2's standalone builds of
+npnr-m5c2 2fac8901 (the source of tc/soc, 836973ab), compat flags, as cmp34.sh / round34.sh run them.
+
+What research's judge already showed on prime s1 x2 (the shipped farm route, land34 rj/s11/210, report_slow.txt): one
+A'j row with a sibling credit, uaddi0: "join ucond_br15_j...: sibling from ucmpi4.udly.chain.g[514].u credited +220863
+ps (worst of 4 launches ...)", margin +218031.  My rounds are a rebuild with a21 and the in-place sizer, not that
+route, but the credit is structural (a join whose other input comes from a long delay chain).
+
+Q1. Does prime really have a sibling credit on my rounds?  Yes, on uaddi0 at both corners, with an "f" leaf (the
+    floor as a level -1 leaf of the AND node ucond_br15_j) in the credit derivation of the launch(es) it applies to.
+    85 %.  Possibly a second row with a credit (25 %).
+Q2. Does prime really have a join dip > 0 here?  No: I expect dip 0 on every A'j row of round 1 (70 %).
+    Why: signoff_joindip's D grows only at a join whose latest input differs between FAST and SLOW (chord_join_cross);
+    first arrivals never raise D from 0.  At uaddi0's join the credit (~220 ns, a delay chain) dominates the own input
+    (a few ns) at both corners, so the floor leads at both: D = the credit's own D, which is a minimum over 4 launches of
+    shortest walks (first arrivals) -> 0 unless a C-tree join inside crosses.  No route research ran (lfsr, mul, collatz,
+    gather, tm, countloop) has had a nonzero dip.  If a dip > 0 appears, it is more likely on a row without a credit
+    whose request walk crosses a near-tied C-tree join.
+    So the dip gate fires (appends a row) only for an A'j row whose (b) is already < 0 and not in negative_sized: none
+    on round 1 (75 %).
+Q3. credit_paths_ok refuses at least one sibling credit (dip["refused"] non-empty) somewhere on round 1: 40 %.
+    (The Python's own path conditions run first; credit_paths_ok refuses only what passes those but fails on another
+    path of the derivation.)
+Q4. Row equality, C++ against the lane's Python, per corner:
+    - base-run rows (signoff_rows.tsv vs the C++ base dump) equal in (a), (b) and how, every family: 60 % per corner
+      (the credit path is new to a route; tm and countloop had none);
+    - jd records (cmp_jd: pairs, floors, credit inputs with their derivations, refusals, failed derivations) equal,
+      including uaddi0's floor and f leaf: 55 %;
+    - each corner's sizes.vh equal: 65 %; negative_sized equal except rule Ix rows: 60 %.
+Q5. Rule Ix differs (known gap until npnr-m5d's part 4 is merged): prime has Ix rows (n_index_29 / 31 negative under
+    ixrow v2, n46 COVERED under v2).  The C++ (a3cb05fa07's rule_i_cross) will differ on at least one Ix row in
+    negative_sized at some corner, the C++ the stricter (an extra or more negative Ix row, e.g. n46): 70 %.
+Q6. The compat round (rulec_round_compat --signoff) on round 1: equal to the lane's step in per-corner sizes.vh,
+    jd and joindip.tsv; different in the in-net split candidate list (C++ a subset, as on tm and countloop: 85 %) and,
+    through Ix, in negative_sized / status.  Overall "equal but Ix and the candidate list": 45 %.
+Q7. Timing: the C++ sizer 10-60 s per corner; the Python step 3-10 min per round (both corners at once, 2 cores).
