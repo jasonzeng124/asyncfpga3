@@ -24,6 +24,8 @@
 #      passing META 0; FIRST_FAIL = the rung below it, whose failing run is the task's demonstrated failure (the
 #      negative control: the judge must be seen to fail on this route). No failing rung down to all1: EDGE-AT-FLOOR
 #      (the edge is a bound: the trimmable lines are not what limits this route).
+# Step 1's route comes from the routed-file cache when the route has an entry (board_rebuild.sh; research/tools/rcache/
+# README.md), and the compiled simulators of the rungs are kept in that entry (restored before step 5, added at the end).
 # result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED|GENSIM-REFUSED, then
 #   kernel seed edge first_fail removed (kernel elements edge removes against ship) lat_ship lat_edge (suite_one.sh's
 #   lat_call_sum_ns: per call latmin x 12 ns, summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
@@ -53,7 +55,11 @@ esac
 J=${OE_J:-2}
 NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
 log() { echo "$(date -u +%FT%TZ) $*" >> "$O/log.txt"; }
-res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP ${KWT:+$KWT }$(awk -F'\t' '{print $1 "_m" $2 "\t" $6}' "$O/rows.tsv" 2>/dev/null | "$R/research/tools/eventgraph/simagg.sh")" > "$O/result.txt"
+RC=$R/research/tools/rcache/rcache.py; RCN=""; RCS=none
+res() {
+  # the compiled simulators this task made go into the route's cache entry (when the route has one) before they are deleted
+  [ -n "$RCN" ] && [ -d "$O/gensim_cache" ] && python3 "$RC" addbin "$RCN" "$O/gensim_cache" >> "$O/rcache_bin.txt" 2>&1
+  echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP rcache=$RCS ${KWT:+$KWT }$(awk -F'\t' '{print $1 "_m" $2 "\t" $6}' "$O/rows.tsv" 2>/dev/null | "$R/research/tools/eventgraph/simagg.sh")" > "$O/result.txt"
   log "RESULT $(cat "$O/result.txt")"; rm -rf "$O/gensim_cache"; exit 0; }
 # The rungs' runs are the compiled simulator's (bench_gate.sh -> research/tools/eventgraph/gensim.sh): one binary per route
 # structure, shared by the task's rungs and META seeds here. A run the generator refuses BY NAME is run by vvp instead
@@ -92,6 +98,14 @@ export OE_Z=$Z
 XS=$BQ/r/bq_${K}_$S/xray.sdf
 [ -s "$XS" ] || res FLOW-FAILED "(no prjxray SDF at $XS)"
 log "rebuilt: $(tail -1 "$O/rebuild.txt" | cut -c1-150)"
+# the routed-file cache (research/tools/rcache/README.md): board_rebuild.sh's route came from the route's entry (hit) or
+# filled it; the compiled simulators kept in it go into GENSIM_CACHE (gensim.sh reuses one only for its own key)
+RL=$(grep '^board_rebuild: rcache ' "$O/rebuild.txt" | tail -1)
+case "$RL" in *"rcache hit "*) RCS=hit;; *"NOT filled"*) RCS=notfilled;; *filled*) RCS=filled;; *"not cached"*) RCS=nokey;; *) RCS=none;; esac
+grep -q '^board_rebuild: rcache .*REFUSED' "$O/rebuild.txt" && RCS=refused+$RCS
+log "rcache: ${RL#board_rebuild: rcache }"
+RCN=$(python3 "$RC" key-ours "$SPEC" 2>/dev/null) || RCN=""
+[ -n "$RCN" ] && [ -n "${GENSIM_CACHE:-}" ] && python3 "$RC" getbin "$RCN" "$GENSIM_CACHE" > "$O/rcache_bin.txt" 2>&1
 
 # 2. vectors and expected values (measband.sh's)
 CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")

@@ -49,7 +49,7 @@ echo "v32_route e1 task $TASK ($PT): $SPEC set $SET form $F, arm sdf $WS (flow v
 python3 research/tools/prof/phase_prof.py $$ "$OUT/phases.txt" 2 & PP=$!
 BQ=$RUNS/bq; mkdir -p "$BQ"
 if grep -q '^INPLACE=1' "$SPEC"; then
-  BQ_RUNS=$BQ BQ_LANE=v32r research/tools/suite/board_rebuild.sh "$SPEC" > "$OUT/rebuild.log" 2>&1 < /dev/null
+  BQ_RUNS=$BQ BQ_LANE=v32r research/tools/suite/board_rebuild.sh --fresh "$SPEC" > "$OUT/rebuild.log" 2>&1 < /dev/null
 else
   research/tools/rebuild_prefix.sh "$SPEC" "$BQ" v32r > "$OUT/rebuild.log" 2>&1 < /dev/null
 fi

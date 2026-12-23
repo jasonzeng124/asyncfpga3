@@ -55,6 +55,12 @@
 #   (default 40000000: cmp_trace.py holds ~0.23 kB per change per side, ~9 GB at the default; noted when it cuts).  Route
 #   status, first match: DIFFERS (anything compared differs) > FAILED (the generator or its build) > TOOL-FAILED >
 #   REF-CUT-SHORT > NO-CHECK (a refusal, a rung whose bits differ, an incomplete edge, nothing compared) > SAME.
+# THE ROUTED-FILE CACHE (owner 2026-12-22 22:05 UTC; research/tools/rcache/README.md): step 1 is board_rebuild.sh, whose
+#   route comes from the route's packed entry when one exists (checked by the spec's SDF / trimmed-fasm md5 as a build is;
+#   rebuild.txt's "board_rebuild: rcache ..." line says hit / filled / refused).  The compiled simulators (gensim.sh's
+#   cache, one per rung structure) are kept in the same entry: restored into $O/bin before the rungs (gensim.sh then
+#   reuses a binary only when its key -- net_gen.c, the runtime, gcc, the options -- is the same) and added after them.
+#   result.txt: rcache= (hit / filled / ...), bins_reused= (cost.tsv: rcache_getbin / rcache_addbin).
 # GS_NEG=1 (negative control): the first trace rung's delay table gets +1 ps on the ICBUF driving the net with the most
 #   changes in its window (perturb.py) BEFORE any of its runs; the task must then come out DIFFERS.
 # result.txt: status=SAME|DIFFERS|FAILED|TOOL-FAILED|REF-CUT-SHORT|NO-CHECK kernel seed level=full ref=file|fresh-vvp
@@ -91,7 +97,7 @@ tm() {   # tm ITEM CMD... : run CMD, append "ITEM wall user sys rc" (children in
 }
 LAD=${GS_LADDER:-0}; RSRC=file; [ "$LAD" = 1 ] && RSRC=fresh-vvp
 fin() {   # fin STATUS EXTRA: result.txt, clean the big files, exit 0
-  echo "status=$1 kernel=$K seed=$S $2 gen=$(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode=$GM gen_md5=$GMD5 gen_path=$GP opt=$OPT gcc=\"$GC\" nextpnr=$NP gs_task=v2" > "$O/result.txt"
+  echo "status=$1 kernel=$K seed=$S $2 gen=$(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode=$GM gen_md5=$GMD5 gen_path=$GP opt=$OPT gcc=\"$GC\" nextpnr=$NP gs_task=v2 rcache=${RCS:-none}" > "$O/result.txt"
   log "RESULT $(cat "$O/result.txt")"
   # a failed rebuild: keep why (gensuite_c/2's 6 h REBUILD-FAILED left nothing to read)
   case "$1 $2" in *REBUILD-FAILED*) tail -40 "$O"/bq/hw/*/build.log > "$O/build_tail.txt" 2>/dev/null;; esac
@@ -130,6 +136,13 @@ tm rebuild rebuild
 grep -q "board_rebuild: $K seed $S OK" "$O/rebuild.txt" && [ "$(md5sum < "$HW/$D.sdf" | cut -c1-8)" = "$WS" ] \
   || fin NO-CHECK "reason=REBUILD-FAILED($(tail -1 "$O/rebuild.txt" | tr ' ' '_' | cut -c1-120))"
 log "rebuilt: $(tail -1 "$O/rebuild.txt" | cut -c1-150)"
+# the route's cache entry (board_rebuild.sh's): its compiled simulators into gensim.sh's cache before the rungs
+RC=$R/research/tools/rcache/rcache.py; RCN=$(python3 "$RC" key-ours "$SPEC" 2>/dev/null) || RCN=""
+RL=$(grep '^board_rebuild: rcache ' "$O/rebuild.txt" | tail -1)
+case "$RL" in *"rcache hit "*) RCS=hit;; *"NOT filled"*) RCS=notfilled;; *filled*) RCS=filled;; *"not cached"*) RCS=nokey;; *) RCS=none;; esac
+grep -q '^board_rebuild: rcache .*REFUSED' "$O/rebuild.txt" && RCS=refused+$RCS
+log "rcache: ${RL#board_rebuild: rcache }"
+if [ -n "$RCN" ] && [ "$GP" = gensim.sh ]; then tm rcache_getbin python3 "$RC" getbin "$RCN" "$O/bin" > "$O/rcache_bin.txt" 2>&1; fi
 
 # 2. vectors and expected values (edge_task.sh step 2, verbatim in effect)
 CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")
@@ -295,6 +308,8 @@ for r in "${RUNGS[@]}"; do
   [ -f "$O/g/$r/failed.txt" ] && { note "rung $r FAILED: $(cat "$O/g/$r/failed.txt")"; NCF=$((NCF + 1)); }
 done
 log "rungs built: $(ls -d "$O"/g/*/ok 2>/dev/null | wc -l) of ${#RUNGS[@]}; binaries $(ls -d "$O"/bin/*/ 2>/dev/null | wc -l)"
+BRU=$(cat "$O"/g/*/timing.tsv 2>/dev/null | grep -c '^gcc-cached')
+if [ -n "$RCN" ] && [ "$GP" = gensim.sh ]; then tm rcache_addbin python3 "$RC" addbin "$RCN" "$O/bin" >> "$O/rcache_bin.txt" 2>&1; fi
 
 # 6a. the trace rungs, chosen now (GS_NEG edits the first one's delay table before any of its runs)
 FF=$(sed -n 's/^result .* first_fail=\([^ ]*\).*/\1/p' "$REF"); ED=$(sed -n 's/^result .* edge=\([^ ]*\).*/\1/p' "$REF")
@@ -611,7 +626,7 @@ done
 CPU=$(awk -F'\t' '{u += $3 + $4} END {printf "%.0f", u}' "$O/cost.tsv")
 ph() { awk -F'\t' -v p="$1" 'index($1, p) == 1 {u += $3 + $4} END {printf "%.0f", u}' "$O/cost.tsv"; }
 NALL=$((NS + ND + NN + NF + NX + NT))
-SUM="level=full ref=$RSRC runs=$NS/$NALL differ=$ND refused=$NN failed=$NF toolfail=$NT refcut=$NX skipped=$NK rungs_nocheck=$NC rungs_failed=$NCF edge_same=$ES$SR traces=$TI/${#TRR[@]}$TRL bins=$(ls -d "$O"/bin/*/ 2>/dev/null | wc -l) cpu_s=$CPU rebuild_s=$(ph rebuild) mkrung_s=$(ph mkrung) env_s=$(ph env) gen_s=$(ph gen) gcc_s=$(ph gcc) runs_s=$(ph run:) vvp_s=$(ph vvp:) trace_vvp_s=$(ph trace-vvp) trace_gen_s=$(ph trace-gen) ke_iter_s=$(ph ke_iter)"
+SUM="level=full ref=$RSRC runs=$NS/$NALL differ=$ND refused=$NN failed=$NF toolfail=$NT refcut=$NX skipped=$NK bins_reused=${BRU:-0} rungs_nocheck=$NC rungs_failed=$NCF edge_same=$ES$SR traces=$TI/${#TRR[@]}$TRL bins=$(ls -d "$O"/bin/*/ 2>/dev/null | wc -l) cpu_s=$CPU rebuild_s=$(ph rebuild) mkrung_s=$(ph mkrung) env_s=$(ph env) gen_s=$(ph gen) gcc_s=$(ph gcc) runs_s=$(ph run:) vvp_s=$(ph vvp:) trace_vvp_s=$(ph trace-vvp) trace_gen_s=$(ph trace-gen) ke_iter_s=$(ph ke_iter)"
 SUM="$SUM trace_gen_faithful_s=$(ph trace-faithful) gen_mode=$GM${SEL:+ runsel=${SEL// /,}} tbatch=${TB:-none}"
 if [ "$ND" -gt 0 ] || [ "$TD" -gt 0 ] || [ "$ES" = no ]; then ST=DIFFERS
 elif [ "$NF" -gt 0 ] || [ "$NCF" -gt 0 ]; then ST=FAILED

@@ -36,6 +36,15 @@
 #      failing call (EDGE's run from 0 when there is none): iverilog with suite/zz_dump2.v against the binary's -trace,
 #      cmp_trace.py (end-of-step values).  A row that differs from the reference gets one more fresh vvp at the first
 #      such (period, META), which says whether the generator or the reference's older GLS version differs.
+# THE ROUTED-FILE CACHE (owner 2026-12-22 22:05 UTC; research/tools/rcache/README.md): step 1's build dir (build38.sh +
+#   gls38.sh: the route, the netlist decoded from its bits, the delays, the annotation gate, gls38's compiled simulator) is
+#   ONE packed file per route on scratch, named by rcache.py key-dyn (nextpnr, the staged export's manifest lines, front,
+#   env, and the reference's route identity: route.txt without bit, sta.txt, the provenance lines compared below).  An
+#   entry is unpacked into B (its members' md5s checked; the filler's B path in text files replaced by this task's), and
+#   THE ROUTE CHECK below runs on it exactly as on a build; an entry that fails it is refused (moved aside), the route
+#   built, checked, and the entry replaced.  A route built here that passes the check fills its entry; step 2's binary is
+#   added to it.  result.txt: rcache=hit|filled|refused+filled|miss... (cost.tsv: rcache_get / rcache_put).  No setting
+#   turns it off.
 # DG_NEG=1 (negative control): +1 ps on the ICBUF driving the net with the most changes in the trace window, in the
 #   binary's delay table, BEFORE any run; the task must then come out DIFFERS.
 # v2 (helper gsx, 2026-12-22; audit T268 Q4's weaknesses, as found in gs_task.sh, checked here): every generator run keeps
@@ -79,7 +88,7 @@ tm() {   # tm ITEM CMD... : run CMD, append "ITEM wall user sys rc" (children in
 }
 IFS=$'\t' read -r _ PART K S F FR MF ENV RSRC RC _ REDGE RFF RRUNS RWALL < <(grep -v '^#' "$DY/routes_dyn.tsv" | awk -F'\t' -v n="$N" -v p="$PT" '$1 == n && $2 == p')
 fin() {   # fin STATUS EXTRA: result.txt, clean the big files, exit 0
-  echo "status=$1 kernel=${K:-?} seed=${S:-?} form=${F:-?} part=${PART:-?} $2 gen=$(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode=$GM gen_md5=$GMD5 opt=$OPT gcc=\"$GC\" nextpnr=$NP ref=${RSRC:-?}" > "$O/result.txt"
+  echo "status=$1 kernel=${K:-?} seed=${S:-?} form=${F:-?} part=${PART:-?} $2 gen=$(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode=$GM gen_md5=$GMD5 opt=$OPT gcc=\"$GC\" nextpnr=$NP ref=${RSRC:-?} rcache=${RCS:-none}" > "$O/result.txt"
   log "RESULT $(cat "$O/result.txt")"
   find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name '*.bit' \
     -o -name '*.vcd' -o -name '*.trace' -o -name 'delays*.bin' -o -name 'gensim' -o -name 'net_gen.c' -o -name '*.frames' \) -delete 2>/dev/null
@@ -130,11 +139,25 @@ fi
 # the build dir as the references' run38.sh laid it out (ROOT/dyn38/K_sS): yosys keeps the source path in some cell
 # names (".../K_sS/v/handshake_cmpi_0.v:33$2537..."), and sta.txt prints their last ~70 characters
 B=$O/dyn38/${K}_s$S; rm -rf "$B"; mkdir -p "$O/dyn38"
-tm build "$D38/build38.sh" "$FK" "$K" "$B" "$S" > "$O/build.log" 2>&1 \
-  || fin NO-CHECK "reason=REBUILD-FAILED($(tail -1 "$O/build.log" | tr ' ' '_' | cut -c1-120))"
-tm gls "$D38/gls38.sh" "$B" "$B/gls" > "$O/gls.log" 2>&1 \
-  || fin NO-CHECK "reason=GLS-FAILED($(tail -1 "$O/gls.log" | tr ' ' '_' | cut -c1-120))"
-cp "$B/route/route.txt" "$O/route.txt"; cp "$B/gls/provenance.txt" "$O/gls_provenance.txt"
+RC=$R/research/tools/rcache/rcache.py; SRC=build; RCN=""; RCS=""
+RCK=$(python3 "$RC" key-dyn "$PT" "$N" 2>&1) && RCN=$RCK || { RCS=nokey; note "rcache: not cached ($(echo "$RCK" | tail -1 | cut -c1-160))"; }
+if [ -n "$RCN" ]; then
+  if tm rcache_get python3 "$RC" get "$RCN" --relocate "$B" "b/=$B/" > "$O/rcache.txt" 2>&1; then SRC=cache; RCS=hit
+    # gls38's "sim:" provenance line names the FILLER's gls38 build of the simulator; this task's is step 2's (gbuild)
+    [ -f "$B/gls/provenance.txt" ] && echo "rcache:    this build dir is the routed-file cache entry $RCN ($(sed -n 's/.*; \(filled [^;]*\);.*/\1/p' "$O/rcache.txt" | head -1)); a sim: line above is the filler's gls38 build, the runs use step 2's binary" >> "$B/gls/provenance.txt"
+  else
+    RCS=$(head -1 "$O/rcache.txt" | awk '{print tolower($2)}'); rm -rf "$B"; mkdir -p "$O/dyn38"
+    [ "$RCS" = refused ] && python3 "$RC" refuse "$RCN" "$(head -1 "$O/rcache.txt" | cut -c1-200)" > /dev/null 2>&1
+  fi
+  log "$(head -2 "$O/rcache.txt" | tr '\n' ' ' | cut -c1-240)"
+fi
+build() {
+  tm build "$D38/build38.sh" "$FK" "$K" "$B" "$S" > "$O/build.log" 2>&1 \
+    || fin NO-CHECK "reason=REBUILD-FAILED($(tail -1 "$O/build.log" | tr ' ' '_' | cut -c1-120))"
+  tm gls "$D38/gls38.sh" "$B" "$B/gls" > "$O/gls.log" 2>&1 \
+    || fin NO-CHECK "reason=GLS-FAILED($(tail -1 "$O/gls.log" | tr ' ' '_' | cut -c1-120))"
+}
+[ "$SRC" = build ] && build
 # the route check (STA as edge38.sh computes it: the same commands)
 sta() {
   local STA=$R/research/tools/suite/dyn_sta.py F0 pn sn sm ma mb
@@ -148,33 +171,52 @@ sta() {
   mb=$(grep -oP '(?<=period_ps )\S+' "$O/sta.txt" | head -1)
   echo "nextpnr $pn ps; dyn_sta: nextpnr SDF $sn, prjxray SLOW_MAX $sm, meas (dyn_corner) $ma, meas (GLS band) $mb" >> "$O/sta.txt"
 }
-tm sta sta
 nobit() { sed -E 's/; bit [0-9a-f]{8}$//' "$1"; }
 provl() { grep -E '^(names|netlist|delays|memories|annotate): ' "$1"; }
-rchk=""
-if [ -s "$O/ref/route.txt" ]; then cmp -s <(nobit "$O/route.txt") <(nobit "$O/ref/route.txt") || rchk="$rchk route.txt"
-else note "the reference kept no route.txt: route.txt is not compared"; fi
-RCK=ok
-stamask() { awk '/^ +[0-9]/ && NF >= 5 {$(NF - 1) = "NAME"} {print}' "$1"; }   # a path hop's cell / pin name -> NAME
-if [ -s "$O/ref/sta.txt" ]; then
-  if ! cmp -s "$O/sta.txt" "$O/ref/sta.txt"; then
-    # equal but for names: every hop's delay, arrival, kind and cell type, the header and the summary line identical;
-    # the names differ where they carry the build path (a reference built under another ROOT). Kept as route=ok-names.
-    if cmp -s <(stamask "$O/sta.txt") <(stamask "$O/ref/sta.txt"); then RCK=ok-names
-      note "sta.txt equal to the reference's except $(diff "$O/sta.txt" "$O/ref/sta.txt" | grep -c '^<') hop names (path-derived): route=ok-names"
-    else rchk="$rchk sta.txt"; fi
+routecheck() {   # route.txt without bit, sta.txt, gls provenance against the reference's -> rchk (empty: the same), RCK
+  cp "$B/route/route.txt" "$O/route.txt"; cp "$B/gls/provenance.txt" "$O/gls_provenance.txt"
+  : > "$NOTE.rc"
+  tm sta sta
+  rchk=""
+  if [ -s "$O/ref/route.txt" ]; then cmp -s <(nobit "$O/route.txt") <(nobit "$O/ref/route.txt") || rchk="$rchk route.txt"
+  else rnote "the reference kept no route.txt: route.txt is not compared"; fi
+  RCK=ok
+  stamask() { awk '/^ +[0-9]/ && NF >= 5 {$(NF - 1) = "NAME"} {print}' "$1"; }   # a path hop's cell / pin name -> NAME
+  if [ -s "$O/ref/sta.txt" ]; then
+    if ! cmp -s "$O/sta.txt" "$O/ref/sta.txt"; then
+      # equal but for names: every hop's delay, arrival, kind and cell type, the header and the summary line identical;
+      # the names differ where they carry the build path (a reference built under another ROOT). Kept as route=ok-names.
+      if cmp -s <(stamask "$O/sta.txt") <(stamask "$O/ref/sta.txt"); then RCK=ok-names
+        rnote "sta.txt equal to the reference's except $(diff "$O/sta.txt" "$O/ref/sta.txt" | grep -c '^<') hop names (path-derived): route=ok-names"
+      else rchk="$rchk sta.txt"; fi
+    fi
+  else
+    # result line only: its nextpnr / STA numbers against this route's (edge38.sh's own values, from sta.txt's last line)
+    sl=$(tail -1 "$O/sta.txt")
+    [ "$(grep -oP '^nextpnr \K\S+' <<< "$sl")" = "$(rkv nextpnr_ps)" ] && [ "$(grep -oP 'meas \(GLS band\) \K\S+' <<< "$sl")" = "$(rkv sta_gls_ps)" ] \
+      && [ "$(grep -oP 'meas \(dyn_corner\) \K[^,]+' <<< "$sl")" = "$(rkv sta_meas_ps)" ] || rchk="$rchk sta-values"
+    rnote "the reference kept no sta.txt: the route check is its nextpnr_ps / sta_meas_ps / sta_gls_ps only"
   fi
-else
-  # result line only: its nextpnr / STA numbers against this route's (edge38.sh's own values, from sta.txt's last line)
-  sl=$(tail -1 "$O/sta.txt")
-  [ "$(grep -oP '^nextpnr \K\S+' <<< "$sl")" = "$(rkv nextpnr_ps)" ] && [ "$(grep -oP 'meas \(GLS band\) \K\S+' <<< "$sl")" = "$(rkv sta_gls_ps)" ] \
-    && [ "$(grep -oP 'meas \(dyn_corner\) \K[^,]+' <<< "$sl")" = "$(rkv sta_meas_ps)" ] || rchk="$rchk sta-values"
-  note "the reference kept no sta.txt: the route check is its nextpnr_ps / sta_meas_ps / sta_gls_ps only"
+  if [ -s "$O/ref/gls_provenance.txt" ]; then cmp -s <(provl "$O/gls_provenance.txt") <(provl "$O/ref/gls_provenance.txt") || rchk="$rchk gls_provenance"
+  else rnote "the reference kept no gls_provenance.txt: the GLS lines are not compared"; fi
+}
+rnote() { echo "$*" >> "$NOTE.rc"; }
+routecheck
+if [ -n "$rchk" ] && [ "$SRC" = cache ]; then
+  # the entry is not the reference's route: refused (the check failing on it is logged), moved aside, the route built
+  log "rcache: entry $RCN REFUSED by the route check (REBUILD-DIFFERS(${rchk# })): rebuilding"
+  note "rcache: entry $RCN REFUSED by the route check (differs in${rchk}); the route was built instead"
+  python3 "$RC" refuse "$RCN" "route check: differs in${rchk}" > /dev/null 2>&1
+  RCS=refused; SRC=build; rm -rf "$B"; mkdir -p "$O/dyn38"; build; routecheck
 fi
-if [ -s "$O/ref/gls_provenance.txt" ]; then cmp -s <(provl "$O/gls_provenance.txt") <(provl "$O/ref/gls_provenance.txt") || rchk="$rchk gls_provenance"
-else note "the reference kept no gls_provenance.txt: the GLS lines are not compared"; fi
+while IFS= read -r l; do note "$l"; done < "$NOTE.rc"; rm -f "$NOTE.rc"
 [ -z "$rchk" ] || fin NO-CHECK "reason=REBUILD-DIFFERS(${rchk# })"
 log "route = the reference's ($RCK: route.txt without bit, sta.txt, gls provenance): $(head -1 "$O/route.txt" | cut -c1-140)"
+if [ "$SRC" = build ] && [ -n "$RCN" ]; then   # fill: the build dir as build38 + gls38 left it (rtl/: the RTL harness run)
+  tm rcache_put python3 "$RC" put "$RCN" --kind dyn --root "$B" --meta "route=$PT $N" "b/=$B/" > "$O/rcache_put.txt" 2>&1 \
+    && RCS=${RCS:+$RCS+}filled || { RCS=${RCS:+$RCS+}notfilled; note "rcache: $(tail -1 "$O/rcache_put.txt" | cut -c1-200)"; }
+  log "rcache: $(tail -1 "$O/rcache_put.txt" | cut -c1-200)"
+fi
 
 # 2. the generator, once (gen_sim.py + gcc; gensim.sh's recipe and key, its cache is OUTDIR/gc)
 SIM=$O/sim; mkdir -p "$SIM"
@@ -182,7 +224,19 @@ gbuild() {
   GENSIM_HOST=dyn38 GENSIM_DYN_HOST=$B/host/dynsil_ps7.v GENSIM_DYN_MEM=$B/gls/dyn38_mem.v \
     python3 -I "$GEN/gen_sim.py" code "$B/gls/netlist_baked.v" "$SIM" > "$O/gen.log" 2>&1 || { grep -q '^Traceback' "$O/gen.log" && return 5; return 3; }
   for f in rt.c rt_ext.c bench.c bench_dyn.c; do cp "$GEN/$f" "$SIM/"; done
+  # gensim.sh's binary key (structure hash + md5 of net_gen.c, the runtime, gcc --version, the options): a binary of the
+  # same key in B/gensim_cache (gls38's, or this step's from an earlier task, restored with the route) is the same
+  # compile; else gcc, and the binary goes into the route's entry
+  GH=$(sed -n 's/^hash \([0-9a-f]*\) .*/\1/p' "$O/gen.log" | head -1)
+  GK=$( { cat "$SIM/net_gen.c"; for f in rt.c rt_ext.c bench.c bench_dyn.c; do cat "$GEN/$f"; done
+          gcc --version 2>&1 | head -1; echo "$OPT"; } | md5sum | cut -c1-12)
+  GB=$B/gensim_cache/${GH}_$GK/gensim
+  if [ -n "$GH" ] && [ -x "$GB" ]; then cp "$GB" "$SIM/gensim"; echo "binary ${GH}_$GK reused (B/gensim_cache)" > "$O/gcc.log"; return 0; fi
   gcc $OPT -w -o "$SIM/gensim" "$SIM/rt.c" -lm > "$O/gcc.log" 2>&1 || return 4
+  if [ -n "$GH" ] && [ -n "$RCN" ] && [ "$RCS" != nokey ]; then
+    python3 "$RC" addfile "$RCN" "b/gensim_cache/${GH}_$GK/gensim=$SIM/gensim" >> "$O/rcache_put.txt" 2>&1
+  fi
+  return 0
 }
 tm gen_gcc gbuild; rc=$?
 [ $rc = 3 ] && fin NO-CHECK "reason=GENSIM-REFUSED-generate($(grep -v '^\s*$' "$O/gen.log" | tail -1 | tr ' ' '_' | cut -c1-200))"

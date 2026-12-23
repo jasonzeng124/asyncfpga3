@@ -23236,3 +23236,41 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   selinit.patch's tighten / corner_audit hunks touch memo keys; landing waits for an A/B result.
 - Left running unattended: the digitsum x2 s1 build (reset-1 case), /tmp/bot/tmp/selfork/out/digitsum_sel. It is lost
   at job end unless read.
+
+### progress 03:16 (rcache LANDED: the routed-file cache for ours and Dynamatic; v32r's rebuild check passes --fresh)
+- Helper rcache (PROGRAM 5 item 6) finished. rcache.patch (md5 97dbe53a), cut at 63b6bca298, applies at HEAD. It
+  changes board_rebuild.sh, gs_task.sh, dyn/dg_task.sh, ouredge/edge_task.sh and racefind/rf_task.sh (--fresh), and
+  adds research/tools/rcache/ and research/data/rcache/.
+- Design:
+  - One zstd-packed file per route in $SHARED/rcache. Ours is keyed by kernel, seed, sdf, fasm, the nextpnr sha and
+    the inputs; Dynamatic by part, row, nextpnr and code.
+  - A hit is checked by the cache and then by the spec's own check. A refused entry triggers a rebuild that replaces
+    it. Any cache failure degrades to a normal rebuild ("not cached" / "NOT filled").
+  - There is no off knob. --fresh rebuilds anyway.
+- Checks here after applying: test_rcache.sh 21 PASS / 0 FAIL; bash -n on the five bodies; `rcache.py current` = 461
+  names; toolchain.sh on npnr_a18 ok (8eb763d9512916cd).
+- rcache's measurements (CPU user+sys with children, node load 60-110, +-25 % scatter; research/data/rcache/evidence/):
+  - gensuite_a task 86 (dot2 s4 x2): 1715.9 -> 460.1 CPU s on a hit (-73 %), still SAME (differ=0, edge_same=yes).
+  - Dynamatic a136 (lfsrfind s1): 218.8 -> 123.2 (-44 %).
+  - A u8 hit costs 48 CPU s, against 11187 for the same rebuild in farm history.
+  - NEGs: a wrong-SDF or wrong-LUT entry passes the cache's checks and is refused by the spec's check, then
+    rebuilt. A flipped byte is refused by the cache itself. 0 FAIL in 5 runs.
+- **v32r passes --fresh now** (research/data/v32/v32_route.sh). v32r checks that this checkout rebuilds each route
+  (SAME-ROUTE), which a cache hit cannot answer.
+  - The cache key carries nextpnr, so an a18 entry would not have hit an a21 rebuild anyway. --fresh also rules out an
+    a21 entry made by another request.
+  - v32r is not yet submitted, so it takes this commit. v32_route.sh is not in v32's fingerprints.txt; no rcache file
+    is.
+- Not shown:
+  - no farm run (farm-scale write concurrency on $SHARED/rcache; only 4 concurrent local fills);
+  - edge_task and the corner callers were not run with the cache (syntax checks only);
+  - x4 / p8 / u4 entry sizes.
+  - Fill requests (rcache_fill_a / u8 / v) are drafts, NOT filed: the farm queue is full, and filling happens as
+    tasks rebuild.
+- Seen by rcache, outside the cache:
+  - The Dynamatic image's yosys 0.62 hung in its first ABC pass in 13 of 19 local builds, 00:59-02:48 UTC, with TMPDIR
+    on /tmp and in both trees. Cause not found (evidence/landed/yosys_hang/README.txt).
+  - My local Dynamatic builds after 02:48 (dynsta start-tests, 3 builds) finished, and the farm's 124 dynsta_a21a
+    builds were all OK.
+  - if_convert s1 does not rebuild to its spec's SDF at 0d4af59b0d. This fits ifconv changing its input; v32r re-routes
+    it.

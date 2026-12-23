@@ -1,0 +1,41 @@
+# keep/ -- helper rcache (2026-12-22/23): the routed-file cache, owner research/PROGRAM.md 2026-12-22 22:05 UTC.
+# Nothing committed, pushed or filed. The research agent commits.
+
+## The change
+keep/rcache.patch   on HEAD 63b6bca298 (switch landed ea374ddf62; kwin a9a2960867 and boardtool's BITCFG landed)   md5 97dbe53a
+  Apply at the repo root:   git apply --check keep/rcache.patch && git apply --index keep/rcache.patch
+  On a later HEAD: git apply --3way keep/rcache.patch. Conflicts met so far, both mechanical:
+   - research/tools/ouredge/edge_task.sh res(): keep the landed res() line, insert `rcache=$RCS ` after `nextpnr=$NP `,
+     put the RC/RCN/RCS line and the addbin line above it (keep/scripts/resolve_edge.py does exactly this, refuses other).
+   - research/tools/suite/board_rebuild.sh last lines: the cache's hit/fill block and its "board_rebuild: rcache ..."
+     line go just before the landed "board_rebuild: $K seed $S OK ..." line (keep the landed line, e.g. its BITCFG).
+  Checks after applying (run here on 63b6bca298 unless marked):
+   1. research/tools/rcache/test_rcache.sh                          -> "# 21 PASS, 0 FAIL"
+   2. bash -n research/tools/suite/board_rebuild.sh research/data/speed/gen/suite/gs_task.sh \
+        research/data/speed/gen/suite/dyn/dg_task.sh research/tools/ouredge/edge_task.sh
+   3. TC=$SHARED/research_tc/npnr_a18 cells/verify/toolchain.sh (8eb763d9512916cd); Dynamatic: cells/verify/toolchain.sh
+      (6e5d224472232d5d)
+   4. python3 research/tools/rcache/rcache.py current research/data/rcache/current.txt | wc -l   -> 461 (235 o_, 226 d_)
+   5. NEGs on real routes (one rebuild each; RCACHE_DIR=<scratch dir> keeps them off the real cache), e.g.
+      RCACHE_DIR=/tmp/x TC=$SHARED/research_tc/npnr_a18 BQ_FASM_REPORT=1 research/tools/rcache/test_board_rebuild_negctl.sh \
+        sdf research/data/tripfuse/board_cutall/dot2_s4.spec /tmp/x/w      (after a fill of that spec; also fasm on dot2_s1, flip)
+      research/tools/rcache/test_dg_negctl.sh route a 136 /tmp/x/d       (after a Dynamatic fill; see the yosys hang note)
+  The cache directory is $SHARED/rcache (rcache.py makes it). Farm bodies need $SHARED set (gensuite / gendyn use it).
+  Files (16): research/tools/rcache/{rcache.py,README.md,seed.sh,test_rcache.sh,test_board_rebuild_negctl.sh,test_dg_negctl.sh}
+    research/data/rcache/{current.txt,fill_routes.tsv,requests_NOT_FILED/rcache_fill_{a,u8,v}.sh}   (drafts: NOT filed)
+    research/tools/suite/board_rebuild.sh, research/data/speed/gen/suite/gs_task.sh, research/data/speed/gen/suite/dyn/
+    dg_task.sh, research/tools/ouredge/edge_task.sh, research/data/speed/unseen/racefind/rf_task.sh (passes --fresh)
+
+## Evidence and tools (copy with the commit)
+keep/evidence/landed/      -> research/data/rcache/evidence/landed/      on the landed switch (0d4af59b0d) and on 63b6bca298
+                              (H_*): time.txt (CPU user+sys incl. children, wall, load), result/cost/rebuild/log files,
+                              NEG outputs (L_neg_*.txt, H_neg_*.txt), yosys_hang/ (the Dynamatic yosys hang, README.txt),
+                              ifc_norebuild/ (if_convert s1 does not rebuild to its spec's SDF here)
+keep/evidence/prelanding/  -> research/data/rcache/evidence/prelanding/  the same on the chain staged at 75f45feba9
+keep/evidence/*.txt|tsv    -> research/data/rcache/evidence/             farm history (farmcost.tsv, farm_repeats.txt),
+                              prune dry run, unit tests
+keep/current_names.txt     -> research/data/rcache/evidence/current_names.txt   the 461 names current.txt keeps
+keep/scripts/              -> research/data/rcache/scripts/              runtask.sh / runreq.sh / runbq.sh (the runners),
+                              farmcost.py, farmrepeat.py, fillroutes.py (makes fill_routes.tsv), mkpatch4.sh,
+                              resolve_edge.py, negdg_retry.sh, lanes_*.sh (the schedules run here)
+keep/old/                  NOT for the repo: cuts on the chain before it landed and on 0d4af59b0d (superseded)

@@ -41,7 +41,9 @@ echo "rf task $TASK: $SPEC, TC $TCN ($(sha256sum "$TC/openxc7/bin/nextpnr-xilinx
 BQ=$RUNS/bq; N=bq_${K}_$S; D=${K}_bench_gen; H=$BQ/hw/$N; SDZ=$BQ/sizer/$N
 if [ ! -s "$BQ/rebuild.rc" ]; then   # (a local rerun on the same RUNS reuses the rebuild)
   t0=$(date +%s); mkdir -p "$BQ"
-  BQ_RUNS=$BQ BQ_LANE=rf research/tools/suite/board_rebuild.sh "$SPEC" > "$BQ/rebuild.txt" 2>&1 < /dev/null
+  # --fresh: part A reads every round of nextpnr's sizer (race.txt / routed.json / arcs.tsv), which the routed-file cache
+  # does not keep (research/tools/rcache/README.md)
+  BQ_RUNS=$BQ BQ_LANE=rf research/tools/suite/board_rebuild.sh --fresh "$SPEC" > "$BQ/rebuild.txt" 2>&1 < /dev/null
   echo "$? $(( $(date +%s) - t0 ))" > "$BQ/rebuild.rc"
 fi
 cp "$BQ/rebuild.txt" "$OUT/" 2>/dev/null
