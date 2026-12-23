@@ -24146,3 +24146,16 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - expint BUILD-FAILED / PNR-TIMEOUT on 3-4;
   - v33 / v32 lat_call_sum: binary_search 0.78-0.88, ns_search 0.80-0.92, prime 0.86-0.96.
 - build/frontend/binary_search here refreshed to v33's fixture (8bd857b7).
+
+### progress 09:06 (helper dynbuf2 finished: dynbuf_milp's slowest task 22.4 min locally, so time=150 holds 6.7x; step 4 recipe and pre-filing checks kept)
+- research/data/dynbuf/helper_dynbuf2/ (REPORT.md = its final message; start_test/, post_sweep_reference.sh,
+  yosys_hang_tmpdir.txt).
+- Task 1 (branchloop@front_v20 fpga20, 10 CPs; CPUs 22-24 shared, load 60-79): OK, 10 / 10 arms, 0 infeasible, CBC
+  time limit on 7, 22.4 min, 78 MB. No re-file.
+  - cycles_sum falls from 1434 at CP 2 to 172 at CP 32; CP 32 and CP 100 give the same placement.
+  - Against PREDICTION_milp: OK, wall under 50 min and maxrss under 1 GB hold. CBC time limit on 7 / 7 arms with CP
+    <= 16 is above its "35-60 % at CP <= 8".
+- Hang table: TMPDIR 30-35 characters finish, 38 / 42 / 44 hang; 44 + COLUMNS=1000 finishes with the same netlist.
+- Caveat for the pick: CBC incumbents depend on the machine (CP 3 arms local, the rest farm). The fair figure stays the
+  held-out routed mean of each pick, which is the rule in PREDICTION_all.
+- Next (me): step 4 when dynbuf_milp is done, with its 7 checks before filing f20 / f22.

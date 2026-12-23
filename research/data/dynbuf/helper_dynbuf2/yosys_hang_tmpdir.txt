@@ -1,0 +1,20 @@
+yosys 0.62 ABC hang on the local node = TMPDIR length (helper dynbuf2, 2026-12-23 08:23-08:34Z)
+Same design (the if_loop_1 fpga20 CP 3 export of a start-test; also bit_count p8), build38.sh's exact yosys command
+(TC=npnr_a21, synth_xilinx -flatten -nosrl -nolutram -nobram -noclkbuf), timeout 120 s, run in the foreground one at a
+time, load 50-75; only TMPDIR changes:
+  TMPDIR length 30 (/tmp/bot/tmp/dynbuf2/ytest3/tL)             -> done in 5 s, json md5 8bcffa7f
+  TMPDIR length 34-35 (ytest2/tmp_fg1, tmp_tB .. tmp_tF; 6 runs) -> done in 14-16 s, md5 d79860fe (bit_count design)
+  TMPDIR length 38 (ytest3/tmM_abcdef)                          -> HANG (rc 124)
+  TMPDIR length 42 (the start-test's st_dynbuf_f20b_32/tmp)     -> HANG
+  TMPDIR length 44 (ytest3/tmpK_abcdefghijk)                    -> HANG
+  TMPDIR length 44 + COLUMNS=1000                               -> done in 7 s, md5 8bcffa7f (same netlist)
+setsid / nohup / </dev/null / & / /usr/bin/time -v / taskset / the worktree as cwd: no effect (each tested alone).
+Mechanism (inferred, not traced: no ptrace here): yosys-abc runs ABC's interactive loop through readline (TERM=dumb, no
+tty: 80 columns); yosys sends "source <TMPDIR>/yosys-abc-XXXXXX/abc.script"; with the prompt "abc 01> " the echoed line
+passes the line width (80, or 79 usable) when TMPDIR >= 36-37 characters (8 + 7 + TMPDIR + 28), readline redraws it, and yosys never matches "YOSYS_ABC_DONE" (both
+then sleep: abc in select() on stdin, yosys reading an empty pipe; abc had written output.blif). Explains
+research/data/rcache/evidence/landed/yosys_hang (13 of 19 local hangs), the memory note "yosys hangs with TMPDIR on
+scratch" ($SHARED paths are long), my 7 of 7 start-test hangs (TMPDIR 42), and earlier runs whose tag set TMPDIR=ytest2/tmp_<tag>: tags of 3 characters
+(35) finished, longer tags (36-40) hung. A readline-prompt shim (LD_PRELOAD) did not
+help (3 of 3 hung, TMPDIR 39) -- its loading into abc was not verified.
+FIX for local builds: TMPDIR of at most 35 characters (e.g. /tmp/bot/tmp/x) or COLUMNS=1000 exported.
