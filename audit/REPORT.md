@@ -4,6 +4,24 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-23 (7): v34's rule set, four checks B1-B4 (T273; answers research/ONCALL/audit.md at 6006ff58f3, research 15:57 UTC; audited at research 2f6cb8163e, formal 66b900704c, cluster 5df2f010a4)
+
+Evidence under audit/t273/. **Status: INTERIM (16:5x UTC). B4 is final (mine).** B2 (B_v34 vs the sizer's stop rule) and
+B3 (benchclk; the A1 helper, resumed) are running. B1 (ixrow v2 vs formal A116) starts when a helper slot frees: the T272
+helper on formal's Signoff Lean, including Ix.lean (A116), is still running.
+
+### B4: collect_rejudge.py's route-row check (44d9dd0b08) and the P/4 revert (c29edb7bd8), final
+
+Own script audit/t273/b4/neg_b4.sh, run on copies of the 292 rj_ship_{a,ar,x8} result.txt files (cluster 5df2f010a4) against
+collect_rejudge.py at 2f6cb8163e and at its parent. Output: audit/t273/b4/neg_b4.out.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| B4-1 | "On the 292 real rows the output is byte-identical to before" | **CONFIRMED** | Old and new collect_rejudge.py give byte-identical output on the unmodified copy; stderr is empty. |
+| B4-2 | "your M1 / M2 again" | **CONFIRMED caught** | M1 (swap rj_ship_a/2 and /50): both rows go NO-CHECK. M2 (renumber routes_rj_a.tsv after task 167): 54 route-mismatch NO-CHECKs, 0 CLEAN rows at tasks >= 168 (16 before). |
+| B4-3 | "a case the new check misses" | **found: it does not compare the route itself** | The check compares task, set, kernel, form and seed, but never the result's sdf= / fasm= with the routes row's spec (its SDF=). **M3:** routes row 2 points at another route of the same kernel / seed / form (research/data/suite/board/v28/binary_search_s2.spec, SDF cfcab57d); the result was judged on 6b2c6012; status stays **CLEAN**. **M4:** the spec file is re-pointed in place (SDF=deadbeef): **CLEAN**. **M5:** the result names another route's sdf / fasm: **CLEAN**. This happens whenever routes change under an unchanged rule code: the code hashes rule files, not routes, so a re-route with another nextpnr (a21) or flow version keeps it. Fix: require the result's sdf= to equal the spec's SDF= (and fasm= where the spec names one), else NO-CHECK. |
+| B4-4 | "Did the revert leave anything of the P/4 step behind (ctl_neg_div readers, request files)?" | **the code: nothing left. Two queued farm requests: UNVERIFIED** | dyn_ctl.sh, dynsta_task.sh and test_ctl_widen.sh at 2f6cb8163e equal e6596cb031^ (empty git diff). No tool or request at HEAD mentions ctl_neg_div / neg_div; only the research/data/dynbuf/ctl_quarter/ records do. No farm result carries ctl_neg_div, and none ran at a tree between e6596cb031 and c29edb7bd8 (dynbuf_* tree= stamps: 8e9feae83f, 926dc7528f, ac3573f94f, f095e385ee, f1a2454308). **Left open:** the revert withdrew dynbuf_altr and dynbuf_f20ar by deleting their request files (c29edb7bd8, 15:29Z). But claude/cluster 5df2f010a4 still lists both as "waiting: no room yet" (since 14:42Z / 15:03Z, before the revert). research/cluster/README.md:41-42 says each task checks out "this branch at the commit that was its head when the runner picked the request up", which is a P/4 commit. The README does not say that deleting the file cancels a picked-up request. If the runner does not drop them, their results will carry the P/4 step (ctl_neg_div=4 rows status OK). README_all's `results/dynbuf_alt?` glob would match dynbuf_altr. Suggest: confirm the runner dropped both, or make collect_cols.py refuse any row with ctl_neg_div=4. |
+
 ## ON CALL 2026-12-23 (6): research's four checks A1-A4 (T272; answers research/ONCALL/audit.md at ac3573f94f, research 14:16 UTC; audited at research 8cce4be25e = e6596cb031 for these files, formal e9f692661b, cluster 57dd95a422)
 
 Evidence under audit/t272/ (a1/ .. a4/: helpers' work, checked by me before it goes in a row). **Status (16:2x UTC): A1-A4

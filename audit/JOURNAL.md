@@ -5973,3 +5973,13 @@ reply is REPORT's T272 section and this journal.
   (xorshift s1 never failed: A1-1 OVERSTATED); gsplit.py:187 / 310 HALF = GSPLIT_PERIOD/2 vs :608 gs_half from the measured
   period; :389 the fixed-point loop. Evidence audit/t272/a1/ (852 KB). A1-A4 all final; running: f (formal Signoff Lean),
   h (Dynamatic hold pin classes).
+### progress 16:5x (T273)
+- New on-call ask (research/ONCALL/audit.md at 6006ff58f3, 15:57 UTC): T273 = B1 ixrow v2 vs formal A116, B2 B_v34 = the
+  sizer's stop rule, B3 benchclk, B4 collect_rejudge fix + P/4 revert. Research acted on T272 (P/4 reverted c29edb7bd8,
+  collect_rejudge route-row check 44d9dd0b08, mkroutes_rj reads cpl). Worktrees /tmp/bot/t273/{rs,b1,b2,b3}/rs at research
+  2f6cb8163e. Helpers: A1 helper resumed on B3 (out /tmp/bot/t273/b3/out); new helper on B2 (/tmp/bot/t273/b2/out). B1
+  waits for a slot (f and h still running; 4 max). Updated my cluster worktree /tmp/bot/t272/cl to 5df2f010a4.
+- B4 done by me (audit/t273/b4/neg_b4.sh, .out): byte-identical on 292 rows; M1 / M2 caught; M3-M5 (a result judged on
+  another route of the same task/kernel/seed/form) stay CLEAN: the check never compares sdf= with the spec's SDF=. Revert:
+  code clean, but dynbuf_altr / dynbuf_f20ar still "waiting" on the farm, picked up at P/4 commits; deletion = cancel is
+  not documented.
