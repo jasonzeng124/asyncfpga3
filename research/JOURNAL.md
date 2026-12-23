@@ -26493,3 +26493,30 @@ Toolchain: not run by main (no build here yet); every helper runs cells/verify/t
   findings 1 and 2 are fixed and one start-test per arm has run. Dynamatic A1 via build38_abc9.patch.
 - Does NOT show: no sized route, no kernel-only time, plain form only, GLS on seed 1 only, no DSP / RAM kernel under
   abc9, no Dynamatic route.
+
+### progress 20:33 (divack4 FINAL: divack3's cut is landable with formal A119's checks J / X / R / A in ack_cut(), failing closed; main + D12 join v34.1b as its last parts)
+- Record: research/data/signoff/v34p1/divack4/ (README.md, MANIFEST.txt, PREDICTION.txt stamped 19:07:12Z + a 19:52Z
+  addendum, divack4_main.patch md5 6add8ca1, divack4_d12.patch md5 3b80f9b0, tests/, scripts/, results.tar.xz).
+- main = the R1 rebase (no knob) + J / X / R / A in ack_cut() at their MIN / MAX sides + the v33 fingerprints update + a
+  fix of a latent fail-open in R1 (a duplicated H label kept the LAST row; now the worst: +20 vs -50 on
+  results/hdup_check.txt; no NEG inside the patch for that one). D12 = Ix's data leg takes the cut (A119).
+- Tests: constructed 16 cases (one NEG per check) 16 / 16 on n7+main and n7+main+D12; R1's rebase without the checks
+  3 / 16; 8 mutants each fail their NEG; ix_d12_test passes with D12, fails without; injected R / J / X / A defects on
+  il3 slow / fast and pr slow refused by the named check. run_unit 45 / 45 = unit_v341a; v33_check rc 0, NEG rc 1.
+  Codes: n7 3d6a352b4c89 -> +main fc29d9507b16 -> +D12 aa79ea668453.
+- Emission (bdc/compute.py) changes 8 kernels: digitdiv, digitsum, divmods, divmodu, expint, if_loop_3, prime, test_divui.
+- Static re-judge (npnr_a18 8eb763d9512916cd; rulefast's routes_R1 at START sizes, so every arm is NOT-CLEAN; SDF with
+  carrydi's DI arcs: with the old SDF, X refuses every cut):
+  | route / divider | corner | R margin ps | rule A at divider vs max(0, bound) | decision |
+  |---|---|---|---|---|
+  | if_loop_3 udivsi0 | slow | +3516 | 9690 vs -429 | CUT |
+  | if_loop_3 udivsi0 | fast | +1732 | 1335 vs -256 | CUT |
+  | prime udivui0 | slow | +4078 | 1959 vs +512 | CUT |
+  | prime udivui0 | fast | +2134 | -1617 vs +402 | REFUSED by A |
+  Gating rows / worst: if_loop_3 22 / -187977 (n7) -> 21 / -180785 (+main) -> 17 / -488 (+D12); prime 35 / -165582 ->
+  26 / -165582 -> 26 / -72276.
+- PREDICTION vs result: predicted A refusing at >= 3 of 4 points: wrong (1 of 4); prime's bound positive (the 19:52Z
+  addendum had it). Inferred, not measured: prime's divack3 gain (0.519) is likely lost where A refuses (a positive bound
+  the sizer cannot pad); if_loop_3's (0.188) should stay. The v34 refresh measures both.
+- Decision: main + D12 go into v34.1b as its last parts (sent to land341b); final code and landing md5 from land341b
+  ~22:00Z.
