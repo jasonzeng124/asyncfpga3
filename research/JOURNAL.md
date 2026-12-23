@@ -22771,3 +22771,13 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     research/data/boardtool/docs_corrections_WHY.txt).
     - The ring window is timed by the host's clock, so "the operating point moved" is not shown.
     - Items 71 (5 / 16) and 75 (35 / 35) did run.
+
+### progress 01:47 (owner's usage steer 01:46: about 6 helpers; read and applied)
+- PROGRAM (dae431972c): run about 6 helpers until the next usage reading (03:10). The account rose ~6 points an hour
+  22:35-01:45; what is left needs about 3.
+- Helpers now: 8 running (dctl, rcache, gendport, dynbuf, signoff, selfork, genfast, sta); rulepar and boardtool finished.
+  - rcache ends its checks ~02:10 and lands.
+  - gendport is told to wrap up now: its census / harness results are final (253 SAME / 7 REFUSED / 0 DIFF; stage 7
+    425 / 425 OK). It delivers and stops.
+  - That leaves 6. No new helper starts until the 03:10 reading. Items waiting for a head stay queued: MUSTFAIL,
+    pipelining across calls, 4h's landing.
