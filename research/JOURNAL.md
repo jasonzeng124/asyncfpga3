@@ -24683,3 +24683,15 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   rj_ship_a finishes.
 - NOT-CLEAN rows so far (rj_ship_a + x8): Ix 47, Q 16, C 9, G 4, S 2 (fir s1-4 Ix -3589..-4901; iir s1-4 C/G/Ix). Ix is
   the row helper ixrow is checking (ixrow v1 found a fail-open; v2 pending), so these Ix counts are under today's Ix.
+
+### 12:31Z sm_u8s1_hr FILED (stage monitor on twoloops s1 / xorshift s1 / iterative_sqrt s2); u8s1 specs pinned; item 77 draft status
+- kwin_hr's start-test task 1 finished: status=OK, gs=SAME, controls ctl_fail=ok ctl_flip=ok, smax PASS 11/11,
+  kwin_smax 5237111 ps.
+- research/data/suite/board/u8s1/xorshift_s1.spec and iterative_sqrt_s2.spec now carry the BUILD 5582a3614d / PIN lines of
+  their research/data/unroll8/specs twins. The two files are otherwise identical except for FASM (checked with diff).
+  This is why sm_u8s1/5 and /7 were REBUILD-FAILED.
+- sm_u8s1_hr: sm_u8s1's body on list lines 3, 5 and 7, behind a nohalf check. The prediction is in its header. The local
+  start-test of task 2 reached board_rebuild's BUILD worktree with PIN checked; the full rebuild (rcache miss) was still
+  running at filing.
+- Item 77's draft gained a STATUS block: twoloops s1 stays, its kwin figure is 5237111 ps, its old stage rows are void,
+  and the item is filed only after sm_u8s1_hr reads PASS on all three routes.

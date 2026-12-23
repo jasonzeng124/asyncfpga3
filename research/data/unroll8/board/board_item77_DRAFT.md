@@ -4,6 +4,16 @@
 (sc_u8s1 / bp_u8s1 / sm_u8s1, 7 tasks each) have passed on all 7 routes. The headline (0.782) rests on x8 routes that
 have never been on silicon.**
 -->
+<!-- STATUS (research, 2026-12-23 12:4xZ; still a DRAFT, not filed):
+- twoloops s1 STAYS. Its SLOW_MAX failures (kwin_ship_x8/12 FAIL_1/11, sm_u8s1/3 bench max FAIL 7/11 hold_fallback) were a
+  GLS-harness artifact: gsplit's half-period read (research/data/gls_halfread/, fix landed ed1103290f). The whole netlist
+  PASSes 11/11 at 12 ns. kwin_hr's local start-test at the fix: smax PASS 11/11, kwin_smax 5237111 ps over 22 calls
+  (tail 538977 / rtz 124737); replace any 308703 ps (4 calls, the broken run) with it.
+- The stage-monitor rows for twoloops s1 at max (late on 6 stages, ulink_n46 open 766 ps) came from the broken run, so they
+  are void. xorshift s1 and iterative_sqrt s2 had none (sm_u8s1/5 and /7 REBUILD-FAILED, specs unpinned; both specs now
+  carry the unroll8 specs' BUILD 5582a3614d / PIN). All three are re-measured by sm_u8s1_hr. File this item only after
+  it reads PASS with no hold_fallback on all three.
+-->
 ## 2026-12-22: item 77 -- the x8 unroll form (u8m) on silicon: countloop / quadrec / twoloops / varshift / xorshift s1, horner s2, iterative_sqrt s2 (7 routes), one unattended run
 
 **Why:** the x8 form was adopted on 2026-12-22 (research/data/unroll8/README.md, "u8m RESULT"). suite_x4.sh tries
