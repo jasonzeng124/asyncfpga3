@@ -22430,3 +22430,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - The commit files nothing and does not switch the toolchain. v32r refuses to run until a21 is at
   $SHARED/research_tc/npnr_a21. That switch is next: copy $SHARED/npnr/tc/a21, put the a21 patch in patches/, check
   the opt-in fingerprint BD_NPNR_REQUIRE=a21 (a18 rc=1 MISSING, a21 rc=0).
+
+### progress 00:09 (a21 installed for flow v32; x8land done)
+- npnr a21 is installed at $SHARED/research_tc/npnr_a21, copied from $SHARED/npnr/tc/a21. nextpnr-xilinx sha256
+  e5015ac1c00ecc25 in both places; a18 is unchanged (8eb763d9512916cd).
+  - patches/nextpnr-xilinx-async-timing-a21.patch is claude/npnr's a21 patch byte for byte (sha256 5d2a2f956ffb4977),
+    with a README section.
+  - cells/verify/toolchain.sh gets x8land's opt-in pinned fingerprint, BD_NPNR_REQUIRE=a18 / a21. CHECKED here:
+    - a18 with a21 required: rc=1, MISSING;
+    - a21: rc=0;
+    - the image binary with a21 required: rc=1;
+    - unset: all three rc=0 as before;
+    - an unknown name: rc=2.
+  - Only flow v32 pins a21 (v32_code.sh). Every other flow stays on a18.
+- v32's requests can now run. v32r (32 a21 rebuilds of the reused arm routes) and v32dr (Dynamatic's 8 routes with
+  STA columns) are to be filed after the switch chain lands, so that their results carry the simulator stamp and the
+  kernel window.
+- x8land finished; its work is all landed or committed. Helpers: 9 (genbar, dctl, rcache, rulepar, gendport, kwin, sta,
+  dynbuf, signoff). The free slot goes to the board tooling (owner 23:16 item 7).

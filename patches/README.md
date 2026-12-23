@@ -389,3 +389,20 @@ NEXTPNR_LUT_A6. Extra fingerprint literal for a15: `NEXTPNR_LUT_PIN_STA`.
 binary 6e5d224472232d5d, 5 in npnr's tc/a13 binary d1eac53c4368a52a, which passes every existing fingerprint). It goes
 into toolchain.sh when the farm image carries the patch (ASK: image, research/JOURNAL.md 2026-11-30): added before, it
 would fail every build on today's image, flow v15's farm tasks included.
+
+## nextpnr-xilinx-async-timing-a21.patch (adopted 2026-12-23 00:09 UTC for flow v32 only; a18 stays the flow's nextpnr elsewhere)
+
+**a21: sha256 `5d2a2f956ffb4977`**, byte for byte `claude/npnr`'s `npnr/patches/a21/npnr-async-timing.patch`. It is a18
+plus the npnr bot's DSP legaliser fix: DSP48E1 cascades that the strict legaliser gave up on ("Unable to find legal
+placement" on x8 iterative_sqrt s1 / s3) are placed by scan / column compaction. Binary: npnr's farm build
+(np_build_a21), installed as `$SHARED/research_tc/npnr_a21` (nextpnr-xilinx sha256 `e5015ac1c00ecc25`, the same file as
+`$SHARED/npnr/tc/a21`).
+- Who runs it: flow v32's requests (research/data/v32/v32_code.sh pins it and exports `BD_NPNR_REQUIRE=a21`). Every
+  other flow keeps a18 (`8eb763d9512916cd`); the file `nextpnr-xilinx-async-timing.patch` above stays a18's.
+- Fingerprint: `chains of type %s column by column` (strings -a | grep -cF): 1 in e5015ac1c00ecc25, 0 in a18
+  8eb763d9512916cd and in the image's 6e5d224472232d5d. Like a18's, it cannot sit in toolchain.sh's CHECKS
+  unconditionally (the image's binary and every a18 flow would fail), so toolchain.sh checks it when a flow sets
+  `BD_NPNR_REQUIRE=a21`. CHECKED here: a18 with BD_NPNR_REQUIRE=a21 gives rc=1 (MISSING); a21 gives rc=0; the image
+  with it gives rc=1; unset, all three give rc=0 as before; an unknown name gives rc=2.
+- Route identity: helper x8land rebuilt if_convert s1 on a21. Its sdf, fasm and frames are byte-identical to a18's
+  (research/data/v32/landing_u8/recut_20261222/).
