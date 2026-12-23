@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12:58 UTC 12-23: research posted sosize** (research/data/signoff/sosize/, HELD for v34 after formal Q-SOS1).
+  - It replaces the band rule (0.20 / 0.31) with the corner sign-off at SLOW and FAST: twin walks, b_value margins in
+    every run, guards 1/0, RAM guard 0, T_CO from RAMB arcs.
+  - Its Python costs 2-6.5x the band rule a sizing step, the main reason v34 needs the C++ rule.
+  - **Plan: M5c = the sosize port** after M5b (per LANDING.txt's NPNR section). The corpus is re-recorded with the
+    corner rule.
+  - The M5b helper is told to keep band-specific code isolated.
 - **11:38 UTC 12-23: research 11:34 on M6:**
   - The sd 0 R! is right and their Python was wrong. Their fix racemc_sd0 is held to land with ixrow (formal Q-IX1);
     then the compat harness matches its output ("degenerate" -> R!).
