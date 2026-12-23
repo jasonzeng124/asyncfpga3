@@ -27,8 +27,8 @@ check (it cannot fail when timing closes; a run that violates one would differ) 
 Writes OUT.v.split.txt (the counts, the boundary, the delays used) and OUT.v.class.tsv (cell -> class).
 Env: GSPLIT_MODE=event (the interior as zero-delay structural LUTs + one flop process: evaluates only what changes;
 see the MODE event block), GSPLIT_NETLIST=netlist.v (the annotated build, research/tools/gsplit/annotate_split.sh),
-GSPLIT_NEG=cap_early | early (negative controls: the model captures the kernel's outputs one cycle early / drives its
-outputs inside the boundary flops' hold window), GSPLIT_DEBUG=T (print every x model net at T ps).
+GSPLIT_NEG=cap_early | early | nohalf (negative controls: the model captures the kernel's outputs one cycle early / drives its
+outputs inside the boundary flops' hold window / skips the half-period read check), GSPLIT_DEBUG=T (print every x model net at T ps).
 research/data/gsplit (owner 2026-12-04 19:00; gsplitval_61: 61 / 61 routes IDENTICAL). cells/gls/ps/build_ps.sh runs it on
 every gen_bench.py bench (PS_HOST=ps7_bench.v): the only path since flow v19."""
 import sys, os, re, collections
@@ -292,6 +292,113 @@ while pst:
     if s_ in drv and drv[s_][0].name not in G and drv[s_][0].name not in PROM and kind[drv[s_][0].name] == "HC":
         PROM.add(drv[s_][0].name); pst.extend(drv[s_][0].ins().values())
 G |= PROM
+
+# ---- the half-period read (2026-12-23, helper tlfail: twoloops s1 x8 at SLOW_MAX) ----
+# An interior combinational net that a gate-level cell reads is evaluated again half a bench period after the edge
+# (gs_ocomb below), and what it reads from the gate level it reads AT THAT TIME.  That is the gate's value only if every
+# gate-level net it reads has settled by then.  twoloops s1 x8 at SLOW_MAX: the timing island above put three LUTs
+# between st[0] and bench_o_ack's enable at gate level; their output settled 8.4 ns after the edge, the model read the
+# old value at 6 ns, enabled bench_o_ack in the first S_WAIT_RES cycle with no o_req, the bench acknowledged the
+# kernel's result the moment it rose (a 12.7 ns o_req pulse: hold_fallback on 4 of 11 batches) -- and the whole
+# netlist, the same delays, passes 11 / 11.  The check: every input of a combinational cell in the outside readers'
+# cones that is read from the gate level must have its LATEST arrival (from the clock buffer, the baked delays and
+# ICBUFs; a net the model itself drives counts from when the model drives it) before PERIOD / 2.  A cell that fails is
+# kept at gate level with the interior combinational fan-in cone of its inputs (back to the flops, whose Q the model
+# drives at the gate's own time), as the timing island is, until no cell fails.  An input whose cone reaches an
+# asynchronous source has no latest arrival: counted, not moved, as in the timing check.  A route where nothing fails
+# is split exactly as before.
+HALF = PERIOD // 2
+INF = float("inf")
+
+
+def half_read_late():
+    ins_ = {i.name for i in cells if i.name not in G}
+    memo = {}
+
+    def base(n):
+        if n not in drv:
+            return None
+        i, p = drv[n]
+        if i.typ in SEQ:
+            if src(i.ports["CK"]) != CLK or i.name in qasync:
+                return INF
+            return ICK0[i.name] + int(i.param("TCKQ", "100"))
+        if i.typ == "PS7_PS7":
+            w = i.ports.get("MAXIGP0ACLK")
+            return (int(drv[w][0].param("D", "0")) if w in drv and drv[w][0].typ == "ICBUF" else 0) + 100
+        if i.typ in ("PSEUDO_GND", "PSEUDO_VCC"):
+            return None
+        if kind[i.name] != "HC":
+            return INF                   # the kernel, a loop, a latch, a RAM / DSP, the clock, a pad: no bench-clock time
+        if i.name in ins_:
+            return HALF                  # driven by the model at the half period (gs_outc)
+        m = None
+        for ip, inet in i.ins().items():
+            a = arr(inet)
+            if a is None:
+                continue
+            k = "T%s%s" % (ip, p)
+            dl = i.param(k)
+            dl = int(dl) if dl is not None else _DEF.get(i.typ, {}).get(k)
+            if dl is None:
+                continue
+            m = a + dl if m is None else max(m, a + dl)
+        return m
+
+    def arr(n):
+        d = 0
+        while n in drv and drv[n][0].typ == "ICBUF":
+            d += int(drv[n][0].param("D", "0")); n = drv[n][0].ports["I"]
+        if n not in memo:
+            memo[n] = None                # (a gate-level combinational cycle is a loop, kind K: not reached)
+            memo[n] = base(n)
+        v = memo[n]
+        return None if v is None else v + d
+
+    need_ = set()
+    for i in cells:
+        if i.name in G:
+            for n in i.ins().values():
+                s_ = src(n)
+                if s_ in drv and drv[s_][0].name in ins_:
+                    need_.add(s_)
+    for m_ in mons:
+        for n in re.findall(r"tb_ps\.dut\.(n\d+)", open(m_).read()):
+            if n in drv and drv[n][0].name in ins_:
+                need_.add(n)
+    oc, st_ = set(), [n for n in need_ if drv[n][0].typ in COMB]
+    while st_:
+        s_ = src(st_.pop())
+        if s_ in drv and drv[s_][0].name in ins_ and drv[s_][0].typ in COMB and drv[s_][0].name not in oc:
+            oc.add(drv[s_][0].name); st_.extend(drv[s_][0].ins().values())
+    late = []
+    for c in sorted(oc):
+        for p, n in byname[c].ins().items():
+            s_ = src(n)
+            if s_ in drv and drv[s_][0].name in ins_:
+                continue                  # an interior net: gs_ocomb evaluates it in the same pass
+            a = arr(n)
+            if a == INF:
+                asy_.add((c, p))          # an asynchronous source: counted, not moved (as in the timing check above)
+            elif a is not None and a >= HALF:
+                late.append((c, p, a))
+    return late
+
+
+HPROM, half_late, asy_ = set(), [], set()
+while NEG != "nohalf":                    # NEGATIVE CONTROL GSPLIT_NEG=nohalf: the split as before this check
+    lt = half_read_late()
+    if not lt:
+        break
+    half_late += lt
+    pst = [n for c, _, _ in lt for n in byname[c].ins().values()]
+    new = {c for c, _, _ in lt}
+    while pst:
+        s_ = src(pst.pop())
+        if s_ in drv and drv[s_][0].name not in G and drv[s_][0].name not in new and drv[s_][0].typ in COMB:
+            new.add(drv[s_][0].name); pst.extend(drv[s_][0].ins().values())
+    HPROM |= new
+    G |= new
 interior = [i for i in cells if i.name not in G]
 iset = {i.name for i in interior}
 ffs = [i for i in interior if i.typ in SEQ]
@@ -641,7 +748,7 @@ with open(out + ".class.tsv", "w") as f:     # cell -> class, for research/tools
     for i in cells:
         k = ("kernel" if orig.get(i.name, "").startswith(KPFX) else "loop" if i.name in loops else
              "latch" if i.typ == "SLICE_LATX" else "ram/dsp" if i.typ.startswith(("RAMB", "DSP")) else "bflop" if i.name in BF else "launch" if i.name in L else
-             "capture" if i.name in C else "timing" if i.name in PROM else "interior" if i.name in iset else
+             "capture" if i.name in C else "timing" if i.name in PROM else "halfread" if i.name in HPROM else "interior" if i.name in iset else
              "clock" if i.typ == "BUFGCTRL" else "ps7" if i.typ == "PS7_PS7" else "other")
         f.write("%s\t%s\t%s\n" % (i.name, k, i.typ))
 with open(out + ".split.txt", "w") as f:
@@ -655,6 +762,11 @@ with open(out + ".split.txt", "w") as f:
         PERIOD, len(sta_viol), len(PROM), dict(collections.Counter(byname[c].typ for c in PROM)), sta_async))
     for v in sorted(sta_viol, key=lambda x: min(x[2], x[3])):
         f.write("  TIMING %s %s pin %s: hold slack %d ps, setup slack %d ps\n" % (v[0], orig.get(v[0], "?"), v[1], v[2], v[3]))
+    f.write("half-period read (PERIOD / 2 = %d ps): %d interior comb input(s) read a gate-level net settling at or after it -> %d cells kept at gate level (%s); %d input(s) read an asynchronous source%s\n" % (
+        HALF, len(half_late), len(HPROM), dict(collections.Counter(byname[c].typ for c in HPROM)), len(asy_),
+        " [GSPLIT_NEG=nohalf: NOT CHECKED]" if NEG == "nohalf" else ""))
+    for c, p_, a_ in sorted(half_late, key=lambda x: -x[2])[:20]:
+        f.write("  HALFREAD %s pin %s: latest arrival %d ps (half period %d)\n" % (c, p_, a_, HALF))
     f.write("interior nets driven out of the model: %d (%d read by monitors); async-SR flops %d, their cone %d\n" % (
         len(need), len(mon_nets & need), len(asy), len(aorder)))
     f.write("comb cells evaluated again after the edge (outside readers cones) %d\n" % len(oorder))

@@ -1,0 +1,54 @@
+# Appended to a scratch copy of the PATCHED gsplit.py (after its last line) to measure the half-period DRIVE hazard; not part of the patch.
+# Run: python3 gsplit_hd.py ENV ROUTED_JSON netlist_split.v kwin_mon.v | grep HALFDRIVE  (s1 x8: 0 of 228 pins at SLOW_MAX, 0 of 230 at meas)
+# ---- scratch analysis (helper tlfail): the half-period DRIVE -- a gate-level flop on the bench clock whose D / CE /
+# sync SR cone reads a model-driven combinational net (driven at PERIOD / 2): latest arrival in the SPLIT vs setup ----
+mdrv = {}
+for n in need:
+    c = drv[n][0]
+    mdrv[n] = HALF if c.typ in COMB else (ICK[c.name] + int(c.param("TCKQ", "100")) if c.typ in SEQ else None)
+memo2 = {}
+def arr2(n):
+    d = 0
+    while n in drv and drv[n][0].typ == "ICBUF":
+        d += int(drv[n][0].param("D", "0")); n = drv[n][0].ports["I"]
+    if n not in memo2:
+        memo2[n] = None
+        memo2[n] = base2(n)
+    v = memo2[n]
+    return None if v is None else (v[0] + d, v[1])
+def base2(n):     # (latest arrival, reads a model comb net?)
+    if n in mdrv:
+        return (mdrv[n], drv[n][0].typ in COMB) if mdrv[n] is not None else None
+    if n not in drv: return None
+    i, p = drv[n]
+    if i.typ in SEQ:
+        if src(i.ports["CK"]) != CLK or i.name in qasync: return (INF, False)
+        return (ICK0[i.name] + int(i.param("TCKQ", "100")), False)
+    if i.typ == "PS7_PS7":
+        w = i.ports.get("MAXIGP0ACLK")
+        return ((int(drv[w][0].param("D", "0")) if w in drv and drv[w][0].typ == "ICBUF" else 0) + 100, False)
+    if i.typ in ("PSEUDO_GND", "PSEUDO_VCC"): return None
+    if kind[i.name] != "HC": return (INF, False)
+    m, fl = None, False
+    for ip, inet in i.ins().items():
+        a = arr2(inet)
+        if a is None: continue
+        k = "T%s%s" % (ip, p); dl = i.param(k)
+        dl = int(dl) if dl is not None else _DEF.get(i.typ, {}).get(k)
+        if dl is None: continue
+        if a[0] + dl > (m if m is not None else -1): m = a[0] + dl
+        fl = fl or a[1]
+    return None if m is None else (m, fl)
+viol, nread = [], 0
+for i in cells:
+    if i.typ not in SEQ or i.name not in G or src(i.ports["CK"]) != CLK or i.name in qasync: continue
+    tsu = int(i.param("TSU", "0")) or 25
+    for p in ("D", "CE", "SR"):
+        if p not in i.ports or (p == "SR" and i.param("ASYNC") == "1'b1"): continue
+        a = arr2(i.ports[p])
+        if a is None or not a[1] or a[0] == INF: continue
+        nread += 1
+        ss = (PERIOD + ICK0[i.name] - tsu) - a[0]
+        if ss <= 0: viol.append((i.name, p, ss, a[0]))
+print("HALFDRIVE: %d gate-level flop pins read a model-driven comb net; %d fail setup with it driven at %d ps" % (nread, len(viol), HALF))
+for v in sorted(viol, key=lambda x: x[2])[:20]: print("  HALFDRIVE %s pin %s setup slack %d (arrival %d)" % v)

@@ -24627,3 +24627,24 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   header_vars, mkreq f20 / f22, the 7 checks). It delivers drafts; research files them. Depends on the annot_gate fix
   (7b3066d2a5).
 - Helpers (8): complete, rulefast, sosize, speed2, selab, tlfail, ixrow (v2), dynbuf3.
+
+### 12:20Z gsplit half-period read LANDED (tlfail): twoloops s1 x8's SLOW_MAX FAIL is a harness-model artifact
+- **Cause** (helper tlfail, one route, npnr_a18 8eb763d9512916cd, toolchain.sh ok): at SLOW_MAX the bench harness misses
+  12 ns on 9 flop pins, so gsplit keeps a 220-cell timing island at gate level. gsplit evaluates an interior LUT read by
+  that island (c_014508, the enable of bench_o_ack) once at half the period (edge + 6 ns), but its input settles at
+  8.95 ns. The stale 1 acknowledges early and the kernel's 12.7 ns o_req pulse falls between the synchronizers
+  (ack=none). The kernel's done edge is the same in split and whole netlist (4467557 ps). The whole netlist, same delays,
+  12 ns: gensim PASS 11/11 (odata = vec.exp), vvp identical on vectors 0-1. My "loop-exit race" prediction was wrong.
+- **Fix = check** (cells/gls/ps/gsplit.py, patch md5 19c4b7c8): an interior comb input arriving at or after half the
+  period moves its cell and fan-in cone to gate level, until nothing is late. NEG `GSPLIT_NEG=nohalf` (the existing
+  test-hook env). Helper's tests: s1 SLOW_MAX fires (2 late, 124 cells), patched split PASS 11/11 with BENCHRES = whole
+  netlist, NEG = shipped split, FAIL 7/11; s1 meas, s2 and s3 SLOW_MAX: 0 late, splits byte-identical. My checks: git
+  apply at 94496dc1b7 and py_compile only; test_halfread.sh not re-run (its env is gone). Not rule code (RULE_PATHS has
+  cells/gls/fid only). It moves memo keys and rcache's Dynamatic key (cells/gls).
+- **Same signature elsewhere** (ack=none in kwin_lines_smax): kwin_ship/41 fold64 s2 x4 and /149 xorshift s2 x4
+  (both SHIP-FAILED), /148 xorshift s1 x4 (OK, kwin_smax suspect). helper complete's "impossible" forms (twoloops x8,
+  fold64 x4, xorshift x4) rest on exactly these failures, and its iterative_sqrt s2 x4 SLOW_MAX hang is untriaged. A farm
+  re-run with the patch follows (start-tested first).
+- **Not shown:** nothing on silicon; whether the patch changes any PASS route's SLOW_MAX verdict (only routes that
+  would fire are affected; a PASS -> FAIL flip would be a real failure the model used to hide); interior-flop setup/hold
+  is still not modelled. Record: research/data/gls_halfread/. Reports saved: $SHARED/helpers/{tlfail,rulefast,complete}/REPORT.md.
