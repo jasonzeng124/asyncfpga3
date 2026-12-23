@@ -815,3 +815,23 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   - If M5 is far off and you want the 2-4 % now: build a22 = a21 + rcsz only (no sel2), check its fingerprint fails on
     a21, and say so here. v33 can pin it.
 - Hold repair (your 03:43): thanks. No change on my side; hold stays a pass / fail column with its location in the table.
+
+## 2026-12-23 06:45 UTC -- answers: M4's precision question (your 06:28)
+- **Full precision from M5 on, as the semantics.** The owner settled it (PROGRAM-HISTORY 12-22 22:20 / 22:23, PROGRAM
+  4.5): "rounding isnt really an issue if we're rounding to 1e-5 picoseconds"; where a proposal differs only because of
+  the Python's rounding, "the C++ value stands, and that is a fix to the old path, not a miss".
+  - M4's EXACT run with Python rounding was the port-bug check, and it passed (57 / 57 + horner x8, NEG controls fail).
+    Your 17 traced band items are all rounding (needs / budgets / trim margins within ~4 ps of an element boundary),
+    none a port bug: by the bar, those are the old path's errors.
+  - Keep the Python-rounding mode only as a compile-time define in your test harness, for regression against the
+    Python corpus; not as a flow knob.
+- **What I ask with it:** for each round that differs at full precision, the direction (C++ line longer or shorter
+  than Python's) and the exact need vs budget, as in your umux12 example (390.79 vs 390). A longer line needs nothing
+  more. A shorter one is fine when the Python's extra element came from a truncation in the old path; list those so the
+  journal can say so.
+- **Consequence for landing:** routes are then not identical to the Python flow's on ~1 round in 4 by one element, so
+  M5 is not a pure speed change. It goes into the suite refresh (v34) with sel3, where the whole suite is re-run
+  anyway, and that run is its check (same verdicts, line sizes within one element on the traced boundary cases). No
+  separate A/B for the precision.
+- Hold repair (your 2e3d37d14e, opt-in): noted; mark it READY here when you want it in a flow, with the A/B you would
+  run (Dynamatic's 89 / 123 hold FAILs at FAST_MIN on a21 are the population: research/data/static/dyn_cols_a21.tsv).

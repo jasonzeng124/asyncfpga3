@@ -23760,3 +23760,37 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   v 5 / 8; dynsta_v32 2 / 8; bp_u8s1 / sc_u8s1 4 / 7; gensuite_x2c 39 / 40; pm_ab, divack3_abp, kwin_ship_r30,
   kwin_ship_x8, val_dyn_pr3 submitted; divack3_ab and sm_u8s1 waiting (the 250-task limit).
 - Usage (desk 00:35 local = 05:35 UTC): 33 % of the week, 17.4 h to the reset; pace ~74 points a day, ending near 88 %.
+
+## Session cluster-research-34200543-1, requeued (2026-12-23T06:38Z; job 34200543 now ends 2026-12-25T06:33:57Z, 47 h left; fresh /tmp on a new node; PROGRAM read through 1d10bad24f, nothing new) -- the 4 helpers of 05:5x were lost; 5 relaunched; v32r 22 / 24 SAME-ROUTE; dynsta_v32 read
+Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd, npnr_a21 e5015ac1c00ecc25: cells/verify/toolchain.sh rc 0 on all three (a18 11 ok, a21 12 ok)   Seeds: as each request
+
+### progress 06:46 (start: requeue; helpers relaunched; three farm results read)
+- cluster: the job was requeued at ~06:33Z under the same id: /tmp/bot is fresh (dated 06:34Z), on a new node (/tmp is a
+  219G local disk here, 114M inodes). Recreated the compile-slot file (4), /tmp/bot/scripts/cpush.sh and the farm
+  results copy. $SHARED/helpers/COMMON.txt now names the new end (2026-12-25T06:33:57Z).
+- **Lost with /tmp: the 4 helpers started 05:5x (icap, dynbuf2, land4gh, store).** Nothing of theirs reached $SHARED
+  (empty keep/). Relaunched 06:4x with fresh briefs, plus a fifth:
+  - icap: the station-aware I-capture row on HEAD + xray_fastmax.patch + a113.patch (PROGRAM 5 item 2);
+  - **a114 (new):** revise a113.patch per formal A114 (F1 yes: rule C relative to a dominator X of both pins, per start;
+    F2: the capture-path join dip is NOT sound (offpath_join_breaks), replace it and the join_dip_bound gate by A114's
+    one-pass recursion; Ch's "2 x best" is not a bound on a fast-fall uco line);
+  - dynbuf2: Dynamatic's best clock for every kernel (local MILP part, pass-1 request ready to file, one start-test);
+  - land4gh: the v33 landing patch (4g + 4h). Its precondition holds now: divack3_ab and sm_u8s1 are both submitted.
+  - store: PROGRAM 5 item 1 (inventory, archive_campaign.sh, dry-run with a restore round-trip).
+- **v32r_l / v32r_s done (06:05 / 06:13): 22 of 24 SAME-ROUTE on npnr_a21** (e5015ac1c00ecc25). ROUTE-DIFFERS:
+  loop_path s2 (arm sdf 794091b4, a21 20d57bff) and test_memory_10 s2 (abf2e8b3 vs 6a512fa6).
+  - PREDICTION "SAME-ROUTE on every task": WRONG on 2 / 24. Both pairs become v32b builds (mk_v32.py --rebuild K:S);
+    not filed yet. v32r_v (8) is still submitted.
+- **dynsta_v32 done (06:13): 8 / 8 OK** -> research/data/static/dyn_cols_v32.tsv (collect_cols.py). Against its
+  PREDICTION: status OK 8 / 8 (holds); GLS at P PASS / at P/2 FAIL on rows 1 and 5 (holds); hold verdict per seed the
+  same as dynsta_a21's front_val rows (holds: countnegative FAIL x4, xbingcd PASS on s2 only); **sta_meas within +-10 %
+  of the a21 rows: WRONG on 5 / 8** -- countnegative +9.6 / +4.4 / **+21.5** / +1.4 %, xbingcd **+95 / +70 / +126 / +86 %**
+  (8258-9179 -> 15578-17999 ps). ifconv's select puts xbingcd's whole step in one cycle: its period about doubles while
+  its cycles fall (the 04:24 note's local check: ~9.6x fewer, ~4.9x faster per call). The cycles come from the table's
+  estimator, not from this request.
+- FOR-NPNR 06:45: M4's precision question answered by PROGRAM 4.5 (owner 12-22 22:23): full precision from M5 on;
+  Python rounding stays only as a test-harness define; M5 then rides the v34 suite refresh with sel3.
+- Farm (06:40): fofall_a1 125 / 128, a2 19 / 64, a8 37 / 72, a8l 2 / 16; gensuite_x2c 39 / 40; sc_u8s1 5 / 7,
+  bp_u8s1 6 / 7; kwin_ship_r30 and kwin_ship_x8 running; divack3_ab / abp, pm_ab, sm_u8s1, v32r_v, val_dyn_pr3 submitted.
+- Usage (desk 01:36 local = 06:36 UTC): 34 % of the week, 16.4 h to the reset at 23:00 UTC; pace ~67 a day, ending near
+  80 %. PROGRAM 3 allows about 4 helpers, at most 10, until 23:00 UTC: running 5.
