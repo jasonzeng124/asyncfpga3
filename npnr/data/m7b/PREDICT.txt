@@ -1,0 +1,36 @@
+M7b predictions, written 2026-12-23 18:50 UTC, after the merge commits (ff5d4b2e merge, de2d5fef R1 item 2 in the C++
+race check = v34b's a4c6e9c9 cherry-picked, 5986d284 the missing-JSON fix) and before any check result.
+
+What I know before checking: npnr-m5b is on npnr-m5, not npnr-m6, so the merge brings M6's C++ race check too (the
+round's default; NEXTPNR_SIZER_INPROC_RACE=script keeps research's Python).  Without R1 item 2 in C++ every round at
+resR1 that runs the races would fall back (check_race_rev knew only f095e385ee / 08a7630309).  Most of M5b's check-1
+inputs are gone from disk (runs/cyc, runs/cyc4, the corner SDFs of runs/m5b/ref*, the horner route); what is left with a
+route: runs/m5b/in/{tm_r1, tm_r4, tm_r1_dead, rv_t0..t3} (+ tm_r3_sneg's xray SDF without its JSON).  So check 1
+compares M7b with M5b's own binaries (fa4b9d09) on those inputs, and with research's reference rows where they survive
+(refRV, refR1x, ref/refR1 tm_r1).
+
+P1a  rulec_size, compat semantics (--py-round, CPython orders, --mode check --check-every 8, 1 thread), M7b vs M5b on
+     the 7 inputs, both bands + merge: every output file byte-identical (sizes.vh, lines.tsv, negative_sized.tsv,
+     verify.txt, report.txt, verdict.tsv, sens.tsv), CHECK's INCR-vs-FULL comparisons all equal; and EXACT against
+     research's rows where they exist, as M5b was.  85 %.  The risk: M7's lazy walks / ED target lookup under M5b's new
+     code (rule S's ed_to_f now passes {target}; the triage's starts_reaching through the shared cone cache).
+P1b  INCR = FULL (byte for byte) and threads 1 = 2 on rv_t0 and tm_r4, both bands.  90 %.
+P1c  negctl_m5b.sh on tm_r4 r4 at resR1 with M7b's rulec_round_test: with NEXTPNR_SIZER_INPROC_RACE=script all 12
+     faults PASS with negctlF.txt's rows, the 3 controls as there.  90 %.  With the default C++ races the 9 rule faults
+     give the same rows; the 3 race faults (a research tree whose race script exits 1) are refused by
+     check_race_rev (rc 3, RoundUnsupported -> in the flow the step runs that script and gates): fail-closed, not the
+     same rows.  80 %.  review_m5b.sh: 6 / 6 PASS.  90 %.
+P1d  offline compat round (rulec_round_compat), M7b (C++ races) vs M5b (research's Python races), on tm_r4 r4 and
+     rv_t0 r4 with the lane's environment: every file the same but for timing texts (inproc.txt, ca_*.txt, sizer.log).
+     75 % (the C++ race text at R1 2 vs the Python is the risk; M6/M7 matched it at f095e385ee).
+P1e  the missing-JSON fix: rulec_size / rulec_cli exit 2 (already seen while building: both rc 2); rulec_round --fail
+     nojson: RoundUnsupported "routed JSON ... missing".  95 %.
+P2   speed, offline rounds (flow builds rulec_round, the same inputs):
+     countloop rv_t0 r4: M5b rule stage ~30-45 s wall at 1 thread per band -> M7b ~15-20 s; races M5b (Python by bash)
+     ~20-25 s -> M7b (C++) ~1-2 s; whole round 2-3x faster at 1 thread per band, 2.5-3.5x at 2.  If a horner input can
+     be made (none is on disk): rule ~170-200 s -> 40-50 s at 1 thread per band (~4x).  Where the time goes in M7b:
+     sensitivity runs ~60-70 % of a band's rule wall, base + verify ~20-30 %, corner SDF + parse ~5 %.
+P3   one lane, test_memory_10 s2 at resR1 with tc/m7bc: 4 rounds in-process, 0 fallbacks, every round file (TSVs,
+     status, chains) and the final route / sdf / fasm md5s equal tm_cR1f's (fa4b9d09 compat lane).  85 % (risk: the
+     C++ race text in rounds 3-4 at R1 2).
+P4   both builds succeed; toolchain.sh prints all 10 fingerprints ok for tc/m7b and tc/m7bc.  95 %.

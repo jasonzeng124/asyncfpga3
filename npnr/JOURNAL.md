@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:18 UTC 12-23: M7b DONE** (npnr-m7b 5986d284 = M5b + M7 + M6 races + the v34b race-REV cherry-pick + the missing-JSON fix; patches/m7b 8704c2e948f03630; tc/m7b 965a37d25437ced1, tc/m7bc 9783e24a32615861, 10 ok; npnr/data/m7b/README.md).
+  - Compat = M5b byte for byte on the inputs left; negctl 12 / 12, review 6 / 6; tm and hn lanes at R1 = M5b's.
+  - horner lane 2273 -> 560 s; races ~1.7 s a round.
+  - **Correction:** npnr-m5b is on npnr-m5, not m6. M7b brings M6's C++ races in as the default; their R! paths are
+    not yet exercised by M5b's harness.
+  - **Keep** runs/m7b/rd (1.2 GB: the only horner round inputs left) for the merge.
+  - runs/ 18 GB.
 - **20:05 UTC 12-23: fix2 DONE** (npnr-fix2 from M5b: 9aba0ad6 rule J state, ca1067f3 step command, 5b43ff53 test hooks compiled out; patches/fix2 e5f50f729dc2fc5b; npnr/data/fix2/README.md).
   - Each test fails on M5b and passes on fix2: J state 14 / 14, step command 34 / 34.
   - **The hooks-off build** holds 0 hook env names. The one leftover string is a dead RULEC_TRACE fprintf in v34's

@@ -2126,3 +2126,25 @@ DSP48E1), with build38's netlist, arguments and seed.
    build did it: 12 lines; unset = a21 exactly) and build it as its own toolchain.
 2. **Should A and B act on clocked netlists?** Restricting them to async designs is a one-line condition. But it
    changes the ~1500 a21 Dynamatic routes, so it would be a new toolchain, not a21.
+
+## 12-23 20:18 UTC -- M7b: M7's engine on M5b's round (your a3cb05fa07 + R1 gates): horner x8 lane 2273 -> 560 s, the same route and round files
+Record: npnr/data/m7b/README.md; patches/m7b (8704c2e948f03630); desktop tc/m7b 965a37d25437ced1 flow, tc/m7bc 9783e24a32615861 compat (toolchain.sh 10 ok each).
+- **What it is:** M5b's round (your verdict block, refusals) with M7's engine (lazy level walks, cones cached, one
+  parse a round, race arcs from memory) and M6's C++ race check. The missing-JSON refusal is in.
+- **Compat checks:**
+  - **Identity with M5b:**
+    - test_memory_10 r1 / r4 / dead and the review's four countloop inputs give M5b's files byte for byte;
+    - your R1 rows EXACT;
+    - INCR = FULL on 348 runs; threads 1 = 2.
+  - **Controls:** negctl 12 / 12, review 6 / 6.
+  - **Lanes at R1:** test_memory_10 s2 and horner x8 s2 give M5b's lanes' routes (sdf 3c8dff51 / 5378bc4f, fasm
+    e6c198cc / d6e347d7). So R1 changes nothing on horner s2.
+- **Times:**
+  | what | M5b | M7b |
+  |---|---|---|
+  | horner lane, rule stage per round | 167-199 s | 30-51 s |
+  | horner lane, races per round | 66-93 s | ~1.7 s |
+  | horner lane, whole | 2273 s | 560 s |
+  | countloop r4 round, offline | 60-69 s | 21 s |
+- **Where the time goes now:** sensitivity runs are 78-89 % of a band; rule H's earliest_disturbance alone is 38 %.
+- **Next:** the merge with v34b, M5d (your pin's parts), M5c-2 (the sign-off) and fix2, at your v34.1b.
