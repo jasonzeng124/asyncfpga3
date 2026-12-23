@@ -26077,3 +26077,20 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - claude/board d3a9cb4978: iir s2 PASS. The other 12 routes were not run, because the cable hung (cause unknown). The USB
   port was power-cycled and the rerun is under way. It says nothing about the 12. BOARD-QUEUE has a status line; item 79b
   and its criterion are unchanged.
+
+### 18:33Z PROGRAM steer 18:32 (owner: 100 % at the reset; ~12 helpers, max 14; audit 6): helpers heldout5 and table3 spawned; audit asked T274
+- PROGRAM 692c11746d:
+  - helpers about 12, at most 14, until 23:00Z; audit at most 6;
+  - spare helpers go to open work 3 (the static table) and 5 (the compiler causes behind the held-out 1.643).
+- Spawned (CPUs are all assigned; both share 54 lightly, no builds without asking):
+  - **heldout5** (open work 5): a per-kernel cause and status table for the 12 held-out kernels where ours is slower, and
+    the top two untried causes as concrete changes with PREDICTION and an A/B design. Interim 20:30Z, final 22:30Z.
+  - **table3** (open work 3): the static table re-made at HEAD (v34 + the 21), every row's gap with its producer, the
+    TABLE_PLAN columns checked or patched, and the audit packet draft. Interim 20:30Z, final 22:30Z.
+- Helpers now 8: racehole, dyntool, v34flow, benchclk3, carrydi, dynfair, heldout5, table3.
+- **Audit T274** (research/ONCALL/audit.md; up to 6 subagents):
+  - C1: suitejoin3's landing, including my assembler change, and the complete validation table;
+  - C2: prime s2's cross-pin row;
+  - C3: CARRY4 DI as a possible fail-open (independent of carrydi);
+  - C4: Q-PORT, the output port's data-vs-request check;
+  - C5: selab's judge before an adoption decision.
