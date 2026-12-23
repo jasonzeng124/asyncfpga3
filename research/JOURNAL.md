@@ -24744,3 +24744,9 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   fasms are byte-identical per seed: one circuit), sqrtsub p8 -15..-19 ns, varshift x4 / x8 -9..-21 ns. Margins of tens of
   ns on routes that pass GLS cannot be real timing; the row is probably comparing across laps. Sent to helper ixrow as its
   v2 corpus (cause per route, HEAD vs v2). The table counts these routes NOT-CLEAN until Ix is settled.
+
+### 13:11Z suitejoin3 ready (helper joinrecut3), NOT applied: waits for val_dyn_pr3 (prime's Dynamatic row) and the held-out table
+- research/data/validation/merge/suitejoin3.patch (c6619221, 104 files) applies at ec2773e5e1; checks with failing controls in
+  recut3/; assembler unchanged (37: 0.830 / 0.841; validation 1.741 / 1.817; full 1.006 / 1.027 over 50, prime pending), as
+  predicted at 12:40:07Z (the prediction missed table38.py's extra column; bodycmp.py handles it, a looser-than-line check).
+- Landing steps in the merge README ("RE-CUT 3"). Open: v33 fingerprints for the cloud copies (after v33b).

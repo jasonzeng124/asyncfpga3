@@ -47,3 +47,29 @@ matvec and test_constant_array have fixtures but no memo row (their refusal rows
   root from its own path. After the join it reproduces the full-suite table on v30's self-test rows. v32_check,
   mk_v32.py and mk_v32_specs.sh are unchanged by the join.
 - Not shown: no timing; emission only under today's bdc; dry runs stop at the flow step.
+
+## RE-CUT 3 (helper joinrecut3, 2026-12-23; committed by research, NOT applied): suitejoin3.patch replaces all earlier patches
+- **suitejoin3.patch** (md5 c6619221, 104 files): the join after the x8 landing AND v33, with suitejoin2_abguards and
+  u8val_after_both folded in (one patch, no apply order). `git apply --check` rc 0 at e755f19a1d (helper) and ec2773e5e1
+  (research). Changes against suitejoin2_after_x8: cache_v11.tsv and headline38/README.md conflicts re-cut; the 18 fixture
+  files of expint / ns_search / prime are v33's; cache_v11.tsv = cache_val.tsv (168 rows), so no cache_pf re-make; the
+  fofall_ab / divack3_ab guard fix re-made on their v32 text; crcu8 / fibcall / usqrt x8 copies; a new
+  research/tools/headline38/bodycmp.py (see below).
+- **bodycmp.py (needs a reviewer's eye):** since the kwin landing (a9a2960867) table38.py prints one more column ("ours with
+  the bench's handshake"), so the old line-for-line assembler check fails on all 4 groups with every figure identical.
+  bodycmp drops that column only after checking it equals the headline ratio on every row (plus its geomean line). It is
+  the one place the check is looser than line for line.
+- **Checks** (recut3/checks/, each control shown to fail): emission 28/28 SAME (25 kit fixtures + 3 x8); lists PASS
+  (run_suite 83, suite_full 59, local_part 59/59, x8 on exactly crcu8 / fibcall / usqrt); ordercheck3.sh 8/8; assembler 4/4
+  SAME (the 37 0.830 / 0.841, validation 1.741 / 1.817 over 13, full 1.006 / 1.027 over 50, prime pending); v33_check rc 0
+  with and without; the kwin / rj bodies' fixture-copy steps identical on 16 validation (kernel, form) pairs.
+- **Dry runs:** without the guard fix, all 11 sampled validation tasks of fofall_ab / divack3_ab FLOW-FAIL; with it, records
+  equal HEAD's. No unfinished request FLOW-FAILs or changes because of the join (as of 13:06Z).
+- **To land, after val_dyn_pr3 is recorded:** (1) `git apply research/data/validation/merge/suitejoin3.patch` (on a
+  validation/README.md conflict use --3way; on a cache_v11.tsv conflict apply with --exclude for it, then cp
+  research/data/validation/autorw/cache_val.tsv research/data/autorw/cache_v11.tsv); (2) no memo re-make; (3)
+  research/tools/headline38/assemble_full_v30.sh, expect rc 0 and 4 SAME in full_v30/CHECKS.txt; (4) re-run emitcheck3.sh,
+  listcheck2.sh + listverify2.sh (WANT_U8=1), v33_check; ordercheck3.sh before step 1; (5) one commit.
+- Open (not in the patch): fingerprint lines in research/data/v33/fingerprints.txt for the cloud copies of ns_search /
+  prime / expint and the 3 x8 files (v33_check passes today on stale cloud copies); left until v33b finishes.
+- Not shown: no timing; emission under today's bdc only; dry runs stop at the per-kernel step.
