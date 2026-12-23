@@ -1,0 +1,68 @@
+# formal A104: ackpath_route.py on prime s3 x2 (formal's rebuild, board_rebuild.sh on research/data/validation/specs/x2/prime_s3.spec at research e77100a821; sdf 23c64706, spec SDF=23c64706; nextpnr npnr_a18 8eb763d9512916cd, toolchain.sh OK)
+# UCMPI4 at its final sizer round (r3) sizes.vh: 525 elements
+# select pins of cond_br12-15 on this route (the pins that read n49_data, ucmpi4's result, mapped by net from s1's rule E rows): ucond_br12.u$LUT5/A4,ucond_br12.u$LUT6/A4,ucond_br13.u$LUT5/A4,ucond_br13.u$LUT6/A4,ucond_br14.u$LUT5/A5,ucond_br14.u$LUT6/A5,ucond_br15.u$LUT5/A5,ucond_br15.u$LUT6/A5
+# corners: research/tools/corner_sdf.py on xray_delay.py's SDF: band 0 (FAST_MIN), meas (0.2305; CARRY4 0.365, SELMUX2_1 0.32, SLICE_FFX 0.40), 1 (SLOW_MAX)
+# args: --link ulink_n46 --senders ulink_n38__2,ulink_n36__2 --uhold udivui0.uhold --join udivui0.ujoin --peer-pins (above)
+
+######## band 0
+1. links whose own acknowledge reaches their own latch D pins without crossing storage
+   ulink_n46.ctl.u.u                                             64 /  96 D pins, earliest   1994 ps after the ack; ack enters through udivui0.uhold
+   1 of 47 link controllers
+
+2. the uhold race at udivui0.uhold  (corner SDF c_0.sdf)
+   z_ack source ulink_n46.uack.chain.g[1].u/O6 (uack line, 2 links)
+   wire  z_ack -> udivui0.uhold/A5                         late    720 ps (early 720)
+   loop  z_ack -> ulink_n38__2.ctl.u.u                                438 ps, -> the join node    630 ps
+   loop  z_ack -> ulink_n36__2.ctl.u.u                                290 ps, -> the join node    390 ps
+   join node udivui0.ujoin.u.genblk1.g2.u.u/O6 -> udivui0.uhold/A6 early 703 ps
+   t_loop (joined falls after BOTH requests) 1771 ps; through the faster sender alone 1383 ps
+   UHOLD margin = 0.772 * 1771 - 1.155 * 720 = +536 ps   (faster sender alone: +236 ps)
+
+3. rule H at ulink_n46: 32 latch LUTs, 96 D pins
+   enable reach t_en 926 ps; earliest disturbance 2226 ps; guard 200; margin +1100 ps
+   through the uack line and uhold alone (the falling half's zeroing path): 2596 ps, margin +1470 ps
+   uack line: 2 links
+
+4. latest data at the pins ucond_br12.u$LUT5/A4,ucond_br12.u$LUT6/A4,ucond_br13.u$LUT5/A4,ucond_br13.u$LUT6/A4,ucond_br14.u$LUT5/A5,ucond_br14.u$LUT6/A5,ucond_br15.u$LUT5/A5,ucond_br15.u$LUT6/A5 * from ulink_n46's node: every arc 72788 ps; the node's uack line cut 5566 ps
+
+######## band 0.2305
+1. links whose own acknowledge reaches their own latch D pins without crossing storage
+   ulink_n46.ctl.u.u                                             64 /  96 D pins, earliest   2702 ps after the ack; ack enters through udivui0.uhold
+   1 of 47 link controllers
+
+2. the uhold race at udivui0.uhold  (corner SDF c_0.2305.sdf)
+   z_ack source ulink_n46.uack.chain.g[1].u/O6 (uack line, 2 links)
+   wire  z_ack -> udivui0.uhold/A5                         late    971 ps (early 971)
+   loop  z_ack -> ulink_n38__2.ctl.u.u                                595 ps, -> the join node    868 ps
+   loop  z_ack -> ulink_n36__2.ctl.u.u                                408 ps, -> the join node    523 ps
+   join node udivui0.ujoin.u.genblk1.g2.u.u/O6 -> udivui0.uhold/A6 early 891 ps
+   t_loop (joined falls after BOTH requests) 2354 ps; through the faster sender alone 1822 ps
+   UHOLD margin = 0.772 * 2354 - 1.155 * 971 = +696 ps   (faster sender alone: +285 ps)
+
+3. rule H at ulink_n46: 32 latch LUTs, 96 D pins
+   enable reach t_en 1189 ps; earliest disturbance 2983 ps; guard 237; margin +1557 ps
+   through the uack line and uhold alone (the falling half's zeroing path): 3525 ps, margin +2099 ps
+   uack line: 2 links
+
+4. latest data at the pins ucond_br12.u$LUT5/A4,ucond_br12.u$LUT6/A4,ucond_br13.u$LUT5/A4,ucond_br13.u$LUT6/A4,ucond_br14.u$LUT5/A5,ucond_br14.u$LUT6/A5,ucond_br15.u$LUT5/A5,ucond_br15.u$LUT6/A5 * from ulink_n46's node: every arc 101291 ps; the node's uack line cut 8572 ps
+
+######## band 1
+1. links whose own acknowledge reaches their own latch D pins without crossing storage
+   ulink_n46.ctl.u.u                                             64 /  96 D pins, earliest   5065 ps after the ack; ack enters through udivui0.uhold
+   1 of 47 link controllers
+
+2. the uhold race at udivui0.uhold  (corner SDF c_1.sdf)
+   z_ack source ulink_n46.uack.chain.g[1].u/O6 (uack line, 2 links)
+   wire  z_ack -> udivui0.uhold/A5                         late   1810 ps (early 1810)
+   loop  z_ack -> ulink_n38__2.ctl.u.u                               1120 ps, -> the join node   1663 ps
+   loop  z_ack -> ulink_n36__2.ctl.u.u                                803 ps, -> the join node    968 ps
+   join node udivui0.ujoin.u.genblk1.g2.u.u/O6 -> udivui0.uhold/A6 early 1517 ps
+   t_loop (joined falls after BOTH requests) 4300 ps; through the faster sender alone 3288 ps
+   UHOLD margin = 0.772 * 4300 - 1.155 * 1810 = +1229 ps   (faster sender alone: +448 ps)
+
+3. rule H at ulink_n46: 32 latch LUTs, 96 D pins
+   enable reach t_en 2072 ps; earliest disturbance 5517 ps; guard 414; margin +3031 ps
+   through the uack line and uhold alone (the falling half's zeroing path): 6629 ps, margin +4143 ps
+   uack line: 2 links
+
+4. latest data at the pins ucond_br12.u$LUT5/A4,ucond_br12.u$LUT6/A4,ucond_br13.u$LUT5/A4,ucond_br13.u$LUT6/A4,ucond_br14.u$LUT5/A5,ucond_br14.u$LUT6/A5,ucond_br15.u$LUT5/A5,ucond_br15.u$LUT6/A5 * from ulink_n46's node: every arc 196331 ps; the node's uack line cut 18255 ps
