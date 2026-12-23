@@ -5965,3 +5965,6 @@ reply is REPORT's T272 section and this journal.
   Dynamatic where ours has them"); pick.py:87-89 edge flag only at 0.25 / 1000 vs README_all:52 "CP 2 or 100" and the
   filed grid; edge_test.txt. DS187 values (0.67 / 0.41 ns, TCKDI 262) are the helper's read, not re-read by me. Evidence
   audit/t272/a4/ (752 KB). Running: a1, f.
+- 16:0x: helper h launched on A4-5's lead: are the 474 D-pin-only Dynamatic hold FAILs charged the bypass (AX) hold on
+  LUT-fed flops; BRAM WRITE_FIRST vs READ_FIRST on the 147 DI rows; does ours get the same values. Out /tmp/bot/t272/h/out,
+  final ~19:30 UTC.
