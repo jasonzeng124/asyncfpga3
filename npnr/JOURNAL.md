@@ -4,6 +4,25 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:14 UTC 12-23: hold3 checked locally on Dynamatic routes; FILED np_build_hold3** (patches/hold3 27c8b876c6a12966; nextpnr npnr-hold3 22b20282; tc/hold3 453097c2c5de0c5e; npnr/data/holddyn/README.md).
+  - **Run like dynsta_a21** (research ec1908c88c + dynsta patches, a21 env, NEXTPNR_HOLD_FIX=1):
+    | route | a21 | hold2 | hold3 |
+    |---|---|---|---|
+    | mul_example s2 x2 | FAIL -186 / 13 (12 DIADI) | 2 left | PASS 0 / 0 |
+    | digitdiv s1 x2 | FAIL -33 / 7 | 2 left | PASS |
+    | countloop s1 x4 | FAIL -33 / 3 | 1 left | PASS +2 |
+    | share_test_2 s1 | PASS | unchanged | unchanged |
+  - **On every repaired route:** sta_so_slow and the other STA columns equal a21's, EQUIVALENT, GLS PASS at P and
+    FAIL at P/2 on digitdiv.
+  - **hold3 adds:**
+    - research's XRAY_DSP_REG in the check. Without it, 566 of share_test_2's 1994 checks were missing; none failed.
+    - a second, wider detour search (box 5, depth 10) when the first finds nothing. It reaches RAMB18 INT columns and
+      BYP / FAN-fed D pins.
+  - **Fix off = a21:** countloop s1 lane sdf 254909f6; mul_example s2 fasm = a21's farm row.
+  - **Tuning knobs** (HOLD_DEPTH2 / BOX2 / DSP_REG / DEBUG ...) go when it lands. Only NEXTPNR_HOLD_FIX stays, as
+    research asked for opt-in.
+  - **Next:** when tc/hold3 is ready, fill its sha into npnr/data/holddyn/np_hold_dyn.sh and file it as _a (tasks
+    1-124) and _b (125-247). Then READY to research.
 - **09:48 UTC 12-23: research 09:43 read M5.**
   - It agrees M6 (races) is the next speed step.
   - It asks M5b to port against 0647ce6577. Our pin f095e385ee has identical tool code.

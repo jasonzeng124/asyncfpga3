@@ -1,0 +1,31 @@
+holddyn: the hold repair (tc/hold2 98f599d9970042e9, NEXTPNR_HOLD_FIX=1) on Dynamatic's routes, run as
+research's dynsta_a21 runs a task (research tree ec1908c88c + the 9 dynsta patches, dynsta_task.sh N OUT).
+Written 2026-12-23 ~02:50 UTC, before any run. "a21" = the farm's dynsta_a21a/b result.txt for the same task
+(claude/cluster results/dynsta_a21{a,b}/N), whose fasm_md5 is the reference route (dyn_cols_a21.tsv carries no md5).
+
+P0 staging. The local Dynamatic reproduces the staged exports: every manifest line of the 4 kernels checks
+    (front: digitdiv, share_test_2; front_v22: mul_example; front_u4: countloop), as the hold helper's branchloop did.
+P1 fix off on tc/hold2 (mul_example s2, task 152): status=OK and fasm_md5 = a21's e71f3953af2f; every column of the
+    result equal to a21's (hold FAIL -186.0 / same -171.0 / crpr -219.0, nfail 13 / 51, sta_so_slow 9680.0).
+P2 the "before" line nextpnr logs with the fix on equals a21's exact figures on every route (same worst slack, same
+    count): mul_example s2 -186.0 / 13; digitdiv s1 -33.0 / 7; countloop x4 s1 -33.0 / 3. share_test_2 s1: the same
+    worst (+2.0 at slice$4358/D <- slice$4386/Q) but FEWER checks timed than research's 1994: our model has no
+    registered-DSP arcs (XRAY_DSP_REG), so DSP input pins are not capture checks and DSP P outputs launch nothing.
+P3 FF -> FF routes repaired completely: digitdiv s1 7 -> 0 FAIL, countloop x4 s1 3 -> 0 FAIL, research's own
+    hold_fast.py in the task then reads PASS, worst exact +1 .. +40 ps; one 3-5 pip detour per failing (net, sink),
+    each +110-150 ps FAST_MIN, +290-450 ps SLOW_MAX on its arc; fewer detours than endpoints where endpoints share
+    a last arc. Repair time < 30 s each.
+P4 mul_example s2 (RAMB18 DIADI, hold 667 ps, needs up to 186 ps): NOT repaired completely by hold2: the D pin and
+    the DIADI pins needing <= ~140 ps are; the worst 2-5 DIADI pins (needs ~150-186 ps) get "no detour reaches" at
+    depth 5 / box 3 (and their earlier arc, Q -> LUT, cannot carry the whole need either). After: FAIL, worst
+    about -40 .. -190 ps, 2-5 of 13 left. This is the case hold3 must fix.
+P5 share_test_2 s1: "nothing to repair" (no pair < 0 in our model either); route = a21's (fasm b5eb1f6247fe);
+    hold PASS +2.0 before and after; the check misses DSP pairs, so a FAIL there would go unseen (none here: research's
+    check, which has them, also reads PASS).
+P6 setup: sta_so_slow unchanged (to the 0.1 ps) on digitdiv and countloop x4; on mul_example within +0 .. +1 %.
+    sta_meas / sta_rule likewise.
+P7 equivalence: every repaired route passes gls38's gates (fasm2net + fasm_equiv EQUIVALENT) -> status=OK; the GLS
+    sample routes (digitdiv s1, share_test_2 s1) PASS at P and FAIL at P/2 as a21's did.
+P8 hold3, if made: with a wider / deeper search for large needs (RAMB18), mul_example s2 -> 0 FAIL; the fix-off route
+    and every FF -> FF result unchanged byte for byte; countloop s1 (our bench, in-place lane) fix off still gives
+    a21's route (sdf 254909f6).
