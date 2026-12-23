@@ -25629,3 +25629,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - The flip-at-P and GLS-FAILED rows went to dynbuf4 (addendum 2), to be classified with the f22 rows.
 - ASK OWNER count: 69 Dynamatic placements pass the GLS at 0.5x STA (51 + 18 in f20b).
 - Still running: dynbuf_f20c (submitted at 926dc7528f). selab_ab / ab8 are submitted at 2f6cb8163e.
+
+### 16:50Z land34 interim 3: stack v3 (parts 1-5, 5b, 6-10) at 26ab27ce75; LANDING.md by ~18:00Z
+- landing.patch d84ec212 (37 files); rule_code c52cb4fbabec (part 10's station_row.py is in RULE_PATHS; HEAD is still
+  6ad3ba5224b9). Part 8 re-cut as rejudge_corners_v2.patch c57fb217 against 82f02dd95a's collect_rejudge.py; its added and
+  removed lines are byte-identical to v1.
+- Passed on v3:
+  - test_halfread.sh: PASS 11/11, NEG FAIL 7/11.
+  - 45 / 45 unit and constructed tests keep 1-8's exit codes.
+  - HEAD's new test_collect_rejudge.sh: 8 / 8 with the vslow / vfast columns.
+  - mul_example's re-judge is SAME as on 1-9 (14 files).
+- Still running: test_bc2.sh on v3, the part-10 field-only check, and the v3 re-judge of all 7 routes.
+- Hold question (land34 proposed adding selab_ab / ab8 next to fofall_*): no hold is needed for farm requests already
+  submitted. Every task runs at its request's commit (selab at 2f6cb8163e, fofall at 63b6bca298), and none of them files
+  resume parts. The precondition for the landing is: no local AUTO_CKPT flow on a worktree tracking HEAD, and no pending
+  resume part.
