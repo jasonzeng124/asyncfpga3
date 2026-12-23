@@ -23794,3 +23794,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   bp_u8s1 6 / 7; kwin_ship_r30 and kwin_ship_x8 running; divack3_ab / abp, pm_ab, sm_u8s1, v32r_v, val_dyn_pr3 submitted.
 - Usage (desk 01:36 local = 06:36 UTC): 34 % of the week, 16.4 h to the reset at 23:00 UTC; pace ~67 a day, ending near
   80 %. PROGRAM 3 allows about 4 helpers, at most 10, until 23:00 UTC: running 5.
+
+### progress 06:51 (FILED v32b: the 2 pairs a21 routes differently; a stamp bug in its never-filed body fixed)
+- research/cluster/requests/v32b.sh (2 tasks, 2 cores, 16G, 350 min), from `mk_v32.py --rebuild loop_path:2,test_memory_10:2`
+  (tasks_build.txt and plan.txt regenerated; changed.tsv, fingerprints.txt, dyn_tasks.txt, reuse_counts.tsv unchanged).
+  - PREDICTION (in the file, before filing): loop_path s2 PASS, rule CLEAN, bits EQUIVALENT, cycles = the so_ab arm's,
+    kernel time within the arm s1 / s3 / s4 range +-10 %; test_memory_10 s2 sim PASS, NOT-CLEAN on G I-capture rows only.
+- **Bug fixed in research/data/v32/v32_build.sh:** task.txt's nextpnr stamp read `$NT`, which only exists inside
+  v32_tc, so under `set -u` the stamp was empty ("nextpnr )"; the build itself used TC = npnr_a21). It now reads $TC.
+  The body had never run on the farm (tasks_build.txt was empty for ifconv,storeonly), and neither had v31's.
+- Start-tests, farm-like, in worktrees with the request committed (06:5x-07:0x): task 2 (test_memory_10 s2, set v) and
+  task 1 (loop_path s2, set h) both passed v32_check, v32_tc (toolchain.sh on a21) and the emission check, stamped
+  nextpnr e5015ac1c00ecc25, and are building (CPUs 52-55). Their results are a check, not the farm's.
+- cluster: this node's job cpuset is 16-25, 32, 47, 52-55 (`taskset -c 14,15` fails "Invalid argument"); COMMON.txt
+  says so and splits the CPUs between the helpers.
