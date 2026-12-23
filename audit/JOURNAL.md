@@ -6057,3 +6057,9 @@ reply is REPORT's T272 section and this journal.
 - Mine: ceret_gate.py (research 9f82a687d8) band vs --signoff on the v34 helper's 8 shipped routes: band stricter on 8 / 8
   (worst guarded 139-285 vs 286-460 ps; share_test_2 s3 band NEG -77 at slow_max vs corner +174). V-14 = label only,
   fail-safe. Evidence audit/t273/v34/ceret/. Running: c2, c3, c5, v34. Watcher re-armed.
+### progress 20:36 (V34 final)
+- v34 helper final: 8 routes J + S SAME, B on mul / prime SAME 77 / 77; CPU S n=8 mean 0.80; its V-17 (Q gate band form,
+  band stricter by 141-252 ps) = my V-14 measurement. T273 complete (B1-B4, F2, RR, V34 final). Evidence audit/t273/v34/.
+  The helper ran M	audit/REPORT.md
+D	audit/t273/v34/README_interim.md
+Your branch is up to date with 'origin/claude/audit'. on two of its own scratch worktrees (restored, nothing committed). Running: c2, c3, c5.

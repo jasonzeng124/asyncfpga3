@@ -1,4 +1,4 @@
-# T273 v34 rule-set audit (auditor helper "v34"; INTERIM, written as I go)
+# T273 v34 rule-set audit (auditor helper "v34"; FINAL)
 
 Scope: research 5b6a08845e "v34 RULE SET LANDED" (landing.patch d84ec212, 11 parts + F4-F6), parts NOT covered by the
 other helpers (B1 ixrow_v2, B2 sosize, B3 benchclk). Everything below is my own scripts / runs / code reads; research's
@@ -6,11 +6,14 @@ tests were not used as evidence. Scripts: out/scripts/ (copied at the end). Tree
 - `post` = 5b6a08845e (the landed tree), `pre` = 9a1333c2b2 (its parent);
 - `qw`   = 5b6a08845e with part 3 (rulefast combined_at_a3cb.patch d15e2a76) reversed (`git apply -R`, clean);
 - `qa`   = 5b6a08845e with part 2 (a115_raw.patch 1955e5b6) reversed (clean).
+- NEG / trace trees (5b6a08845e + one edit each, never committed): ng1 _walkc.c twalk +1 ps when dst % 997 == 13;
+  ng2 ca_fast ck_key without early_pin; ng3 lap_cut_fp registers the wrong graph's fp in a fork; ng4 median_hop_inc +1 in
+  a fork; ng5 hit counters only. Also f4 / pl (RULE_CORNERS flips; pl = 9a1333c2b2 + landing.patch) and farmhead (77c406cf8e).
 Routes: shipped seed routes taken read-only from $SHARED/rcache (no board_rebuild), own md5 checks (scripts/mkroute.sh;
 out/mkroute_*.log): sdf = spec SDF on all; trimmed fasm = spec FASM where the spec has one; xray SDF made fresh by the
 post tree's xray_delay.py from the untrimmed route (TC = npnr_a18 8eb763d9512916cd, the routes' own).
 
-(status: INTERIM 18:45 UTC; verdict table at the end; runs still going: J+S on xorshift, share_test_2, edn_fir; B on mul, prime; fork-only NEGs in S)
+(status: FINAL 20:35 UTC. Verdict table, could-not-check list and bottom line at the end.)
 
 ## (1) Composition
 - Every committed part patch has the md5 land34 lists (stack_parts_v3.txt): racemc_sd0 b1fa0f6f, a115_raw 1955e5b6,
@@ -77,7 +80,7 @@ post tree's xray_delay.py from the untrimmed route (TC = npnr_a18 8eb763d9512916
   Also: ck_tools (rck_key) hashes the COMMITTED blob ids (git rev-parse HEAD:path), not the working files, so an
   uncommitted tool patch does not move the AUTO_CKPT memo key (rule_code.sh hashes working files).
 
-## (2) rulefast (part 3) exactness on the LANDED stack under the corner rule (main item; in progress)
+## (2) rulefast (part 3) exactness on the LANDED stack under the corner rule (main item)
 What research's evidence covers (read from R1/rulefast/EXACTNESS_R1.txt and $SHARED/helpers/rulefast/keep): the band
 rule (mode S = rule() at 0.20 + 0.31), J = the then rejudge_rule.sh (bands), K = ke_rule.sh, on stack R1 = base +
 divack_recut (NOT landed) + racemc_sd0 + a115_raw, with combined_at_R1.patch (same +/- lines as the landed
@@ -102,7 +105,10 @@ Results so far (out/diff/<MODE>_<route>.txt):
 | prime s1 (control_merge arbiter, divider, Ix) | arbiter / divider; SHIPPED route (research used an R1 rebuild) | SAME 84/84 | SAME 86/86 |
 | test_memory_12 s1 (RAM-heavy) | not tested by research | SAME 87/87 | SAME 89/89 |
 | sumi3_mem s1 (RAM-heavy) | not tested by research | SAME 90/90 | SAME 92/92 |
-| digitdiv s1, xorshift s1 x4, share_test_2 s3 (shared-op arbiter), edn_fir s1 u4 (RAM) | not tested by research | queued | queued |
+| digitdiv s1 (divider) | shipped route (land34 task 136) | SAME 86/86 | SAME 88/88 |
+| xorshift s1 x4 (H row) | shipped route (land34 task 190) | SAME 101/101 | SAME 103/103 |
+| share_test_2 s3 (shared-op arbiter / station, Q row) | not tested by research | SAME 91/91 | SAME 93/93 |
+| edn_fir s1 u4 (RAM FIR) | not tested by research | SAME (final table) | SAME (final table) |
 Fork coverage of S (runs/S_<route>_post/ca/*/rule_{slow,fast}/lines.tsv): every line gets its c_rm_ps sensitivity,
 i.e. one forked rule run per line per corner (mul 65, prime 68, tm12 20, sumi 37, digitdiv 58 lines), and the sizer
 proposes changes on 5..13 lines a corner; lines.tsv / sizes.vh / negative_sized.tsv are among the SAME files.
@@ -113,14 +119,34 @@ out/diff/NEG_J_mul_s1_ng{1,2}.txt):
 - ng2: ca_fast ck_key drops early_pin (the check() memo can serve one early pin's result for another): DIFFERENT 10 of
   88 files; rule D bridge_i.udut.umux0 goes +395 -> +516 (FAST) and +890 -> +1198 (SLOW), i.e. a wrong memo key fails
   OPEN (margin overstated), and the J differential sees it. So the check() memo IS exercised in the base run of a J re-judge.
+Fork-only NEGs in S mode on mul_s1 (out/diff/NEG_S_mul_s1_ng{3,4}.txt): ng3 = lap_cut_fp registers the WRONG graph's
+fingerprint in a fork; ng4 = median_hop_inc off by one in a fork. Both SAME 90/90: on mul these two fork-only branches
+either do not run or do not reach any output, so the S differential has NOT shown power over them (median_hop_inc is
+covered by the fuzz, 200000 cases; see the trace run below for which branches run at all).
+Trace run (my tree ng5 = post + hit counters in those two branches, no behaviour change; out/diff/trace_ng5.txt): S on
+tm12: 48 forks, every one takes lap_cut_fp's fork branch (base entry found) and median_hop_inc's incremental path;
+prime: 150 forks, the same. ng5's outputs are SAME as post (89/89, 86/86). ng3 / ng4 on tm12 are SAME too
+(out/diff/NEG_S_tm12_s1_ng{3,4}.txt). So these branches RUN in every fork, but an error of the kind I planted does not
+reach any output: hop (median) is only rule B's fallback price when a line has no chain cost, and the lap-cut request
+graph's walks evidently do not depend on the select pins the cut removes. For these two, the evidence is the code read
+(+ the fuzz for median_hop_inc), not the differential. The memo (ng2) and twalk (ng1) errors DO reach outputs and are caught.
 My J outputs at 8775aff33888 also equal land34's committed v3 re-judge (c52cb4fbabec) byte for byte: gating.tsv and
-verdict_{slow,fast}.tsv of mul_example (task 49) and prime (task 210).
+verdict_{slow,fast}.tsv of mul_example (task 49), prime (210), digitdiv (136), xorshift (190): 12 / 12 files (out/diff/vs_land34.txt).
 (cmp.py note: the first S-prime and J-tm12 compares showed 1 DIFFERENT file each, runs/.../race_0/xray.log, whose only
 difference is xray_delay's own wall-seconds field ('11132 nets, 12 s' vs '11 s'); I added that field to the
 normalisation and re-ran every compare: all SAME.)
-CPU new/old (post/qw, user+sys of the whole arm, contended node, n=1 per cell): J mul 0.95, J prime 0.49; S mul 0.94.
+B mode (signoff_verdict.sh, the suite's verdict: signoff_audit at slow + fast x min / max / cmin_wmax / cmax_wmin /
+twin, CA_FAST dropped there, so this exercises part 3's twalk / path_lv / corner_audit caches without ca_fast) on mul s1 and
+prime s1: SAME 77/77 each. The first compare showed 13 DIFFERENT files per route: the *.time files (wall/cpu) and every
+result.json, whose ONLY differing key is "code" (signoff_audit's hash of its own tools: 35eeacb849e2ecd6 vs
+da6214ca19a138a8, different by design); I checked every result.json key by key, then normalised that field and skipped *.time.
+cmp.py coverage check: os.walk does not descend into symlinked directories; every symlinked dir in work/ and runs/ points
+either into the same arm's own tree (jd/slow -> rule_slow/jd/slow etc., compared under its real path) or at the
+read-only input route (hw/, r/: identical for both arms), so no output file escaped the compare.
+CPU new/old (post/qw, user+sys of the whole arm, contended node, n=1 per cell): out/diff/cpu.txt (final numbers in the
+V-9 row). The gain is concentrated on prime and digitdiv (about 0.5); mul, tm12, sumi and xorshift are at 0.8-1.0.
 Research's "S 0.60 (0.44-0.73), J 0.78, K 0.68" was measured under the bands; under the corner rule the sizer gains far
-less on mul (0.94).
+less on mul (0.94, against 0.73 under the bands).
 
 ## (3) racemc_sd0 (own test, out/racemc/own_test.txt; scripts/test_racemc_own.py)
 Constructed inputs that are not research's (theirs: two zero-delay arcs): (negarc) both sides' arcs have NEGATIVE
@@ -187,10 +213,10 @@ guard in Python and the run timed out. I killed it; fuzz2.py fixes the generator
 | V-3 | "Rule code: 8775aff33888" | CONFIRMED (under C collation) | scripts/mycode.py (own reimplementation): C/C.UTF-8 8775aff33888; en_US.UTF-8 75f79d396f02 | locale-dependent until 1aa177f1d4; farm sorts like C (rj_ship_a/49 code.txt order = my LC_ALL=C detail); mismatch is fail-closed (kernel_table refuses) |
 | V-4 | the rule code covers what the re-judge runs | CONFIRMED for the static re-judge; it does NOT identify the suite verdict / sizer | out/comp/part_files_hashed.txt; import read of every hashed .py | unhashed but verdict-relevant: signoff_verdict.sh, corner_tri.py, size_step.sh, suite_one.sh, bench_gate.sh, gsplit/bench_sta/kwin_sum, collect_rejudge.py |
 | V-5 | rulefast "EXACT: no verdict, gating or report line HEAD -> parts 1-5 on 7 routes x 2 bands is attributable to it" (LANDING part 3) | CONFIRMED as stated, but the evidence was under the BANDS and --no-size only | scripts/attrib.py, attrib2.py; out/tally/attrib*_head_s5.txt (row-level: only Ix rows move HEAD -> 1-5; part 3's only trace is the _walkc .so tag) | the corner rule (parts 6/8) and the sizer's forks were not in research's comparison |
-| V-6 | (implied by landing it in the corner rule) rulefast is exact on the LANDED stack | CONFIRMED on 7 shipped routes, both corners, J (static verdict) and S (sizer) | scripts/drive.sh, run_arm.sh, cmp.py; out/diff/{J,S}_*.txt: every regular file of OUT + RUNS + stdout SAME, post vs post-minus-part-3 | NEGs ng1 (1 ps on 0.1% of arcs) and ng2 (memo key w/o early_pin) are caught (out/diff/NEG_J_*); routes include DSP + RAM (mul), RAM-heavy (tm12, sumi, edn), arbiter/divider (prime), shared-op arbiter (share_test_2) |
+| V-6 | (implied by landing it in the corner rule) rulefast is exact on the LANDED stack | CONFIRMED on 8 shipped routes, both corners, J (static verdict) and S (sizer, one fork per line), plus B (suite verdict) on mul + prime | scripts/drive.sh, run_arm.sh, cmp.py; out/diff/{J,S,B}_*.txt: every regular file of OUT + RUNS + stdout SAME, post vs post-minus-part-3 (B after masking signoff_audit's own tool hash) | NEGs ng1 (1 ps on 0.1% of arcs) and ng2 (memo key w/o early_pin, fails OPEN +395 -> +516) are caught (out/diff/NEG_J_*); fork-only NEGs ng3 (lap_cut_fp wrong fp) / ng4 (median_hop_inc +1) are NOT seen on mul or tm12 although a trace shows both branches run in every fork (48 / 150 forks): for those two the evidence is code read + fuzz; routes include DSP + RAM (mul), RAM-heavy (tm12, sumi, edn), arbiter/divider (prime), shared-op arbiter (share_test_2) |
 | V-7 | part 3's compiled / incremental code gives "the same value" / "the same table" (ca_fast, _walkc docstrings) | CONFIRMED (fuzz) | scripts/fuzz2.py; out/fuzz/fuzz2_post_50k.txt: twalk 131170, path_lv 35618, median_hop_inc 200000 compared, 0 mismatches; NEG tree ng1: 11 mismatches in 500 | random graphs incl. in-place row edits (row cache), confine edge cases, fallback inputs |
 | V-8 | check() memo: "a guard function by what it computes -- its code, its closure's values" (ca_fast guard_key, rulefast7) | OVERSTATED (not exact in general; unreachable in the landed flow) | scripts/neg_guardkey.py; out/neg/neg_guardkey.txt: closure (0,200) vs (0,200.0) -> memo returns -370 for -370.0; a mutable closure object changed 0 -> 50 -> memo returns stale -170 for -220; qw (no part 3) SAME | landed guards are corner_audit's req_guard lambda over one spec's a_frac / a_min (+ T.SLACK in the key) and the memo is per process (one spec): no reachable case found. The memo hit also skips signoff_audit's CR["check"].append; b_value counts identical records once, so no row changes (code read) |
-| V-9 | rulefast CPU, R1: "S: n=5 mean 0.60, range 0.44-0.73" (band rule) | OVERSTATED for the landed corner rule | scripts/cpu.py -> out/diff/cpu.txt (post vs qw, user+sys, contended, n=1 per cell) | J dd_s1 105 /    223 = 0.47; J mul_s1 79 /     84 = 0.95; J prime_s1 112 /    231 = 0.49; J sumi_s1 84 /     88 = 0.96; J tm12_s1 40 /     40 = 1.00; J xs_s1 95 /     99 = 0.96; J pooled    wall 0.72 cpu 0.67; S dd_s1 458 /   1192 = 0.38; S mul_s1 879 /    935 = 0.94; S prime_s1 589 /   1225 = 0.48; S sumi_s1 459 /    479 = 0.96; S tm12_s1 102 /    105 = 0.97; S xs_s1 389 /    473 = 0.82; S pooled    wall 0.66 cpu 0.65 |
+| V-9 | rulefast CPU, R1: "S: n=5 mean 0.60, range 0.44-0.73" (band rule) | OVERSTATED for the landed corner rule | scripts/cpu.py -> out/diff/cpu.txt (post vs qw, user+sys, contended, n=1 per cell) | new/old CPU under the corner rule: S: n=8 mean 0.80 range 0.38-0.97 pooled 0.77 (dd 0.38, edn 0.97, mul 0.94, prime 0.48, st2 0.90, sumi 0.96, tm12 0.97, xs 0.82); J: n=8 mean 0.84 range 0.47-1.00 pooled 0.74 (dd 0.47, edn 0.98, mul 0.95, prime 0.49, st2 0.92, sumi 0.96, tm12 1.00, xs 0.96). Research (bands): S mean 0.60, range 0.44-0.73, pooled 0.52; mul 0.73 there vs 0.94 here. The gain is real on dividers (dd, prime), small elsewhere |
 | V-10 | racemc_sd0: "R1 constructed: PASS on the stack, FAIL at HEAD" | CONFIRMED (own constructed cases) | scripts/test_racemc_own.py; out/racemc/own_test.txt: negative arcs clipped to 0 (sd 0, mean 0) and N=1 with mean -1150 ps: pre z "inf" -> PASS; post z "degenerate" -> R! gating row; control (N=2000) line byte-identical, z 7.09 | fail-closed by code read (sd 0 and mean <= 0 -> degenerate). sd 0 with mean > 0 still prints inf/passes by design; reachable only with N = 1 (race_find uses 20000). race_mc's corner lines do not clip negative delays (the model points do); real arcs.tsv have zero-delay arcs but no negative ones |
 | V-11 | a115_raw: delta on raw arcs; "Ch rows on the 2 RAM routes move (mul_example 0.20: +5119/+5012 to +4818/+4711, matching its README)" | CONFIRMED (fail-closed) | code read (tighten.py 1957/2777, install_twin 160); out/diff/A115_J_*.txt + a115_rows.txt: post vs qa on 4 RAM routes under the CORNER rule: only Ch rows move, all DOWN (mul -179..-504 ps, edn -147..-787 ps), tm12/sumi text only; no gating/verdict file changes | the band numbers (+5119 -> +4818) are land34's; I checked the corner-rule equivalent. The twin's WMIN covers the raw (dead) arcs too; twin misses 0 |
 | V-12 | F4: "a change of RULE_CORNERS alone moved neither the rule code nor the memo key" (before) and does now | CONFIRMED | out/f45/f4_rulecode.txt, f4_rckkey.txt: post "slow fast"/"slow"/"fast slow" -> 8775aff33888 / f5610edb4b1f / 6c0331e1a984; pre-F4 c52cb4fbabec x3; rck_key 1832aec8... vs 2b972d18... (pre-F4 a345250b... both) | research's 800ac9215629 / 5eae85a7e3ac reproduce with my script on the pre-F6 tree; their "HEAD 782ee5c78773" I could not reproduce (tree state unstated); the property holds either way |
@@ -204,9 +230,10 @@ Differential (post vs post-minus-part-3, every output file; out/diff/<MODE>_<rou
 | route | J (static verdict) | S (sizer, forks) | B (signoff_verdict) |
 |---|---|---|---|
 | dd_s1 | SAME 86/86 | SAME 88/88 | - |
-| mul_s1 | SAME 88/88 | SAME 90/90 | - |
-| prime_s1 | SAME 84/84 | SAME 86/86 | - |
-| st2_s3 | SAME 91/91 | - | - |
+| edn_s1 | SAME 96/96 | SAME 98/98 | - |
+| mul_s1 | SAME 88/88 | SAME 90/90 | SAME 77/77 |
+| prime_s1 | SAME 84/84 | SAME 86/86 | SAME 77/77 |
+| st2_s3 | SAME 91/91 | SAME 93/93 | - |
 | sumi_s1 | SAME 90/90 | SAME 92/92 | - |
 | tm12_s1 | SAME 87/87 | SAME 89/89 | - |
 | xs_s1 | SAME 101/101 | SAME 103/103 | - |
@@ -215,6 +242,9 @@ Differential (post vs post-minus-part-3, every output file; out/diff/<MODE>_<rou
 - Routes: only the 8 shipped seed routes I could take from $SHARED/rcache (video_filter s1 and share_test_1 s1 were rcache
   misses; no x8 route; no board_rebuild run: the routes are rcache copies whose sdf / trimmed fasm md5s I checked against
   the specs). Exactness on the other ~240 routes is inferred, not shown.
+- Two fork-only branches of part 3 (lap_cut_fp's fingerprint reuse, median_hop_inc's value): a trace shows both run in
+  every fork, but errors I planted in them (ng3, ng4) reach no output on mul or tm12, so the differential cannot vouch for
+  them; their exactness rests on the code read (and on the fuzz for median_hop_inc).
 - Mode K (ke_rule.sh, research's third mode) not run: it is a knife-edge band tool, not on the v34 verdict path.
 - The farm itself: no farm access. "Farm sorts like C" is inferred from the farm's committed code.txt file order;
   "HEAD reproduces the farm" is a comparison of committed outputs (land34 head arm vs rj_ship_a), not my own HEAD run.
@@ -233,7 +263,7 @@ Differential (post vs post-minus-part-3, every output file; out/diff/<MODE>_<rou
 
 ## Bottom line
 1. The landed tree is exactly the 11 parts plus F4-F6 (identical trees at both bases). Rule code 8775aff33888 reproduces under C collation. Before 1aa177f1d4 it was locale-dependent, and a mismatch fails closed.
-2. rulefast (part 3) is exact under the landed corner rule. On 7 shipped routes (DSP, RAM-heavy, arbiter, divider), both corners, the J verdict and S sizer runs are byte-identical with and without part 3. A fuzz of 366k comparisons found 0 mismatches. Both NEGs were caught. Research's own evidence covered only the bands and no-size runs.
+2. rulefast (part 3) is exact under the landed corner rule. On 8 shipped routes (DSP, RAM-heavy, arbiter, divider), both corners, the J verdict and S sizer runs are byte-identical with and without part 3, and so is the B suite verdict on 2 routes. A fuzz of 366k comparisons found 0 mismatches, and the twalk and memo NEGs are caught. Two fork-only branches rest on code read and fuzz only. Research's own evidence covered only the bands and no-size runs.
 3. The check() memo is not exact in general. My constructed NEG (int vs float closure, mutable closure) returns stale or mistyped results. I found no reachable case in the landed flow. A wrong memo key fails OPEN (NEG ng2: +395 became +516), so any future change to the guards needs care.
 4. racemc_sd0 and a115_raw do what they claim and fail closed. In my own tests the degenerate cases become R! gating rows, and Ch margins only fall (by 147-787 ps), with no verdict change on 4 RAM routes.
 5. F4 works. F5 refuses, but the case it closes already aborted loudly. 7 NOT-CLEAN, 83 (a) / 4 (b) / 0 (c) recomputes at c52cb4fbabec. CERET_SIGNOFF and other env knobs are outside the rule code. v34's re-judge still runs the band-form Q gate, which was stricter on all 8 routes I measured; on share_test_2 s3 it alone adds an unfixable Q row (-77 ps band vs +174 ps corner).

@@ -1,0 +1,49 @@
+--- landing_9a1333c2b2/research/tools/auto/auto_size.sh	2026-12-23 12:45:53.418067059 -0500
++++ post/research/tools/auto/auto_size.sh	2026-12-23 12:08:29.000000000 -0500
+@@ -178,10 +178,10 @@
+   # BD_SKEW_MUXN=1 (default ON in this loop since 2026-11-19 05:47 UTC; BD_SKEW_MUXN= turns it off; research/data/muxsel/notes.txt): rule E also checks every bdc_muxnN's select decode
+   # sel[k] = ctl_req & (s == k) (its ctl_req pin against each index pin), which no rule measured, so the select link's DELAY
+   # that guards it was "on no measured constraint: kept" (cmpchain: shrunk to 1, runts on the decode outputs in GLS).
+-  # AUTO_GUARD_E=LO,HI (opt-in, 2026-11-21; unset: corner_audit's own 0.97 / 1.03, the rule byte-identical): rule E / J's
+-  # guard (the request x LO against the select x HI at every steer / select gate). Why: formal's B24 steer screen calls a
+-  # route fine only with no pulses at a path error of x <= 0.10; flow v10's collatz64 s1 (rule CLEAN) had them at 0.08
+-  # (research/JOURNAL.md 2026-11-21 04:17). 0.90,1.10 makes the rule check that tolerance itself, on its own bands.
++  # AUTO_GUARD_E (the band rule's opt-in rule E / J guard, 2026-11-21) is NOT read by this rule since v34 (12-23): the
++  # corners' MIN / MAX spread carries the within-die scatter it stood for.  A flow that still exports it gets a warning on
++  # stderr, so a knob A/B cannot straddle the landing unnoticed (land34 F6 / sec. 7).
++  [ -n "${AUTO_GUARD_E:-}" ] && echo "rule: AUTO_GUARD_E=$AUTO_GUARD_E is set but the v34 corner rule does not read it" >&2
+   local c; for c in $RULE_CORNERS; do
+     BD_SKEW_MUXN=${BD_SKEW_MUXN-1} BD_SKEW_E_JOIN=${BD_SKEW_E_JOIN:-} BD_SKEW_E_JOIN_DEPTH=${BD_SKEW_E_JOIN_DEPTH:-1} \
+     PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
+@@ -468,6 +468,7 @@
+     ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify \
+       research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py \
+       research/tools/signoff_joindip.py
++    echo "RULE_CORNERS=$RULE_CORNERS"   # read by rule(), set outside it: `declare -f rule` prints only its name (land34 F4)
+     declare -f rule; } \
+     | md5sum | cut -c1-16
+ }
+--- landing_9a1333c2b2/research/tools/corner/rule_static.sh	2026-12-23 12:02:29.000000000 -0500
++++ post/research/tools/corner/rule_static.sh	2026-12-23 12:08:29.000000000 -0500
+@@ -23,6 +23,9 @@
+ ln -sfn "$XS" "$RUNS/r/${N}_0/xray.sdf"
+ RULE=$(sed -n '/^rule() {/,/^}/p' "$R/research/tools/auto/auto_size.sh")
+ [ -n "$RULE" ] || { echo "rule_static: no rule() in auto_size.sh"; exit 2; }
++# the v34 rule (sign-off at the prjxray corners) reads RULE_CORNERS and helpers set outside rule(), and no longer reads
++# AUTO_RULE_CORNERS / AUTO_GUARD_E: evaluated alone here it would run no corner or ignore its knobs (land34 F5, 12-23)
++grep -q '^RULE_CORNERS=' "$R/research/tools/auto/auto_size.sh" && { echo "rule_static: auto_size.sh's rule() is the v34 corner rule (RULE_CORNERS=), which this tool cannot evaluate alone: refusing. Judge a route with research/tools/verdict/signoff_verdict.sh or research/tools/static/rejudge_rule.sh"; exit 2; }
+ eval "$RULE"
+ rule 0 "$Z" || { echo "rule_static: the rule failed (logs: $O/ca_0_*.txt)"; exit 1; }
+ echo "rule_static: $K: proposal $O/rule_0.vh ($(grep -c '^`define' "$O/rule_0.vh") lines) env: AUTO_GUARD_E=${AUTO_GUARD_E:-} AUTO_RULE_CORNERS=${AUTO_RULE_CORNERS:-0.20 0.31} CA_CELL_BAND=${CA_CELL_BAND:-} CA_CHAIN_BAND_REL=${CA_CHAIN_BAND_REL:-}"
+--- landing_9a1333c2b2/research/tools/static/rule_code.sh	2026-12-23 12:45:53.419067060 -0500
++++ post/research/tools/static/rule_code.sh	2026-12-23 12:08:29.000000000 -0500
+@@ -27,7 +27,8 @@
+      done | sort -u | while read -r f x; do
+        if [ -n "${x:-}" ]; then echo "$f MISSING"; else echo "$f $(git hash-object "$f")"; fi
+      done )
+-FN=$(sed -n '/^rule() {/,/^}/p; /^race_check() {/,/^}/p' research/tools/auto/auto_size.sh | md5sum | cut -c1-16)
++# RULE_CORNERS= (v34: the sign-off's corners, set outside rule() and read by it) is part of the rule (land34 F4, 12-23)
++FN=$(sed -n '/^RULE_CORNERS=/p; /^rule() {/,/^}/p; /^race_check() {/,/^}/p' research/tools/auto/auto_size.sh | md5sum | cut -c1-16)
+ ID=$( { echo "$L"; echo "rule()+race_check() $FN"; } | sha1sum | cut -c1-12)
+ DIRTY=0; git diff --quiet HEAD -- $RULE_PATHS research/tools/auto/auto_size.sh 2>/dev/null || DIRTY=1
+ [ -n "$(git ls-files --others --exclude-standard -- $RULE_PATHS 2>/dev/null)" ] && DIRTY=1
