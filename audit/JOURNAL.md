@@ -6041,3 +6041,8 @@ reply is REPORT's T272 section and this journal.
   100 % at the reset; audit up to 6 helpers until 23:00 UTC, then 2. Worktrees /tmp/bot/t274/c1..c5/rs at research
   9fe13b205c; cluster worktree /tmp/bot/t273/cl moved to 4a0286d5ff. 5 helpers launched (c1..c5), + v34 still running = 6.
   Interim ~20:00, final ~22:00 UTC. REPORT T274 section opened (INTERIM).
+### progress 18:46 (V34 interim)
+- v34 helper interim (18:45): rows V-1..V-16 -> REPORT T273 "V34" (INTERIM). Checked by me: ceret_gate.py:41-47 (--signoff
+  defaults to CERET_SIGNOFF=1; band form otherwise) and its callers rejudge_rule.sh:86 / auto_size.sh:258 without it.
+  V-14 OVERSTATED (Q gate still band form under v34), V-8 / V-9 / V-13 OVERSTATED, rulefast exact on the landed stack
+  (5 routes J + 4 S, NEGs caught). Queued in the helper: xorshift, share_test_2, edn_fir; B on mul / prime.

@@ -35,6 +35,9 @@ helpers; B1, B2, B3 were relaunched at 17:0x.
   A118 does not yet settle Q-DIV1.
 - **F2 D20, OVERSTATED:** "mode C is needed" (or_argmin_misses): the other OR input is unreached in the example, so every
   mode gives 400.
+- **V-14, OVERSTATED (interim):** v34 "moves the sign-off to the prjxray corners", but the C-element return gate (Q) still runs
+  in its band form (FAST_MIN / SLOW_MAX, GUARD_LO / GUARD_HI) in both the re-judge and the sizer. The corner form needs
+  CERET_SIGNOFF=1, which no flow sets and nothing hashes.
 - **RR-5, REFUTED on real GLS:** ctlfix's "a judge that skips a slice / call 0 ... makes ctl_flip BAD with or without the
   stop rule". A bits-15:0 judge passes both controls on real matrix at STOP=0, and so do a call-0-skipping judge and a
   16-bit result judge on real fill. Only the host's stop rule catches them. Otherwise ctlfix closes all 9 of A3's misses
@@ -51,6 +54,9 @@ helpers; B1, B2, B3 were relaunched at 17:0x.
 - **B3-5:** the window and rtz are unchanged, but the tail moves (tl1 +17 %, xs2 +25 %).
 - **B2-9:** test_b_equal is a plumbing check. It passes with a shared bug (20 / 20 Ix rows falling back on both sides).
 - **CONFIRMED:**
+  - V34 (interim): rulefast is exact on the LANDED stack under the corner rule (5 shipped routes, static verdict and
+    sizer, every output file byte-equal; NEGs caught; 0 / 366788 fuzz mismatches). The rule code reproduces (8775aff33888
+    under C). racemc_sd0 and a115_raw are fail-closed. The 7-route tally and attribution hold.
   - B1: v2 = A116's waiting test as coded; on rj179 / rj136 own GLS trace checks show the request waits along v2's
     chains (rise exact), HEAD's rows were gate-tap walks, the corpus reproduces (94 items, 0 differ).
   - B3: bench_sta = the helper's STA within 1 ps on every timed FF pin of 14 rebuilt routes; 12 / 14 miss 12 ns; no
@@ -134,6 +140,30 @@ Not checked: e2e in-place builds; any route CLEAN under the stack (none exists; 
 rebuilds (cache unpacks with md5 checks instead); a real route on which R, Q or a carried dip separates B from the stop
 (shown by planting only). Side note, the same on both sides: 17 lfsr and 24 mul arcs have FAST_MIN > FAST_MAX, by up to
 69 ps.
+
+### V34: the landed v34 rule set (research 5b6a08845e, rule code 8775aff33888), the parts nobody outside research had tested; INTERIM (18:5x UTC)
+
+Helper v34. Interim write-up: audit/t273/v34/README_interim.md; scripts and outputs follow with the final.
+- Trees: post = 5b6a08845e; pre = 9a1333c2b2; qw = post with part 3 reversed; qa = post with part 2 reversed.
+- Routes: shipped seed routes from $SHARED/rcache with own md5 checks (sdf = spec SDF; trimmed fasm = spec FASM where
+  recorded).
+
+**Checked by me** (research 9f82a687d8):
+- ceret_gate.py:41-47: `--signoff` defaults to CERET_SIGNOFF == "1". Without it the corners are fast_min / slow_max with
+  GUARD_LO / GUARD_HI; with it they are fast / slow with guards 1.0.
+- rejudge_rule.sh:86 and auto_size.sh:258 call ceret_gate.py without --signoff.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| V-14 | v34: "The sign-off moves from the band rule ... to the prjxray corners" | **OVERSTATED** for the C-element return gate (Q) | v34's re-judge (rejudge_rule.sh:86) and the sizer's build() (auto_size.sh:258) still run the band form of ceret_gate.py: FAST_MIN / SLOW_MAX with GUARD_LO / GUARD_HI. The corner form (formal A113 Q-S4: FAST and SLOW, guards 1.0) runs only with CERET_SIGNOFF=1, and no flow sets it. CERET_SIGNOFF is in neither the rule code nor rck_key. Which form is stricter on real routes was not measured. Other env knobs read by rule() or the hashed Python are not in the code either (BD_SKEW_*, BD_RAM_GUARD_PS, CA_BENCHCAP, CA_*_BAND, CA_SIZERULE*, CA_TRIM, PYTHONHASHSEED, XRAY_*). This is by design (the spec ENV carries the knobs), but result.txt records none of them. rck_key hashes committed blobs, not working files. |
+| V-8 | part 3's check() memo keys "a guard function by what it computes -- its code, its closure's values" | **OVERSTATED** (not exact in general; no reachable case in the landed flow) | neg_guardkey.py: a closure (0, 200) vs (0, 200.0) makes the memo return -370 for -370.0. A mutable closure object changed 0 -> 50 makes it return a stale -170 for -220. Without part 3: SAME. The landed guards are one spec's req_guard lambda with T.SLACK in the key, and the memo is per process, so nothing reaches it. |
+| V-9 | rulefast CPU: "S: n=5 mean 0.60, range 0.44-0.73" | **OVERSTATED** for the landed corner rule | Post vs qw, user + sys, n = 1 per cell on a contended node. J: dd 0.47, mul 0.95, prime 0.49, sumi 0.96, tm12 1.00. S: mul 0.94, prime 0.48, sumi 0.96, tm12 0.97. Pooled S 0.74. Research measured under the bands. |
+| V-13 | F5: rule_static.sh refuses; "Evaluated alone, rule() would run no corner" | refusal CONFIRMED; **the hole OVERSTATED** | Before F5 the script already aborted (exit 1, "RULE_CORNERS: unbound variable", set -u). F5 gives a clearer message; it did not close a fail-open. |
+| V-6, V-7 | rulefast (part 3) is exact on the LANDED stack (research tested it only under the bands with --no-size) | **CONFIRMED** on 5 shipped routes so far, both corners | Every output file of post vs qw is byte-equal after path / time normalisation. J (static verdict): digitdiv 86 / 86, mul_example (DSP + 4 RAMs) 88 / 88, prime (arbiter, divider, shipped route) 84 / 84, sumi3_mem 90 / 90, test_memory_12 87 / 87. S (sizer with CA_FAST forks): mul, prime, sumi, tm12 all SAME. Harness power: NEG ng1 (+1 ps on ~0.1 % of walk arcs) and NEG ng2 (memo key without early_pin, which fails OPEN: rule D +395 -> +516) are both caught. Fuzz of the compiled / incremental code against the Python it replaces: twalk 131170, path_lv 35618 and median_hop_inc 200000 cases, 0 mismatches; the NEG tree gives 11 mismatches in 500. Queued: xorshift, share_test_2, edn_fir (J + S); B on mul and prime. |
+| V-1..V-3, V-12 | landing.patch = 11 parts; F4-F6 only on top; "Rule code: 8775aff33888"; F4 moves the code and rck_key | **CONFIRMED** | The parts applied in order give the same tree as landing.patch, at both 9a1333c2b2 and 26ab27ce75. landing.patch is a git diff of the stacked tree, not a concatenation. An own reimplementation of rule_code.sh gives 8775aff33888 under C and 75f79d396f02 under en_US.UTF-8. The farm sorts like C (rj_ship_a/49's code.txt order). A locale mismatch fails closed (kernel_table refuses the row), and 1aa177f1d4 fixes it. RULE_CORNERS "slow fast" / "slow" / "fast slow" give three codes (pre-F4: one). |
+| V-4 | the rule code covers what the re-judge runs | CONFIRMED for the static re-judge; **it does not identify the suite verdict or the sizer** | Every changed file the static re-judge executes is hashed, and the imports resolve inside RULE_PATHS. Not hashed: signoff_verdict.sh, corner_tri.py, size_step.sh, suite_one.sh, bench_gate.sh, gsplit / bench_sta / kwin_sum, collect_rejudge.py. All of them changed in the same landing. |
+| V-10, V-11 | racemc_sd0 (sd 0 no longer passes); a115_raw (Ch's delta on raw arcs) | **CONFIRMED, both fail-closed** | racemc: own constructed cases (negative arcs clipped to 0; N = 1 with mean -1150 ps) PASS before and gate R! after. The control line (N = 2000) is byte-identical. sd 0 with mean > 0 still passes, by design; it needs N = 1. a115: post vs qa on 4 RAM routes under the corner rule: only Ch rows move, all DOWN (mul -179..-504 ps, edn_fir -147..-787 ps); no gating or verdict file changes; the twin covers the raw (dead) arcs (twin misses 0). |
+| V-15, V-16 | "7/7 NOT-CLEAN; 83 (a) / 4 (b) / 0 (c)"; "the 7-route re-judge reproduces the farm's verdicts at HEAD, and every HEAD -> 1-5 change is attributed" | **CONFIRMED** | Own tally over land34's committed rows: 87 = 83 + 4 (prime Ix n_index_29 / 31 at both corners) + 0. The committed rows carry c52cb4fbabec. Own J re-runs at 8775aff33888 reproduce gating.tsv and verdict_{slow,fast}.tsv byte for byte for mul, prime and digitdiv. HEAD -> parts 1-5: every changed verdict row is rule Ix. |
 
 ### RR: research's answers to T272 re-checked: ctlfix 26ab27ce75 (A3-1 / A3-2) and dynfair 57e5edfc96 (A4), final
 
