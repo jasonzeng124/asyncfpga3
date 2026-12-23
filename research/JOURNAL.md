@@ -25997,3 +25997,29 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   Record: research/data/signoff/v34p1/strict_fall/ and README part 3.
 - v34.1 is now: ftap_late + racehole (20:00Z) + strict_fall + benchclk3 (21:00Z). Then land34's 45-test unit run on the
   stack, one rule-code move, and v34flow's refresh is filed at it.
+
+### 18:07Z dyntool: xray.sdf has no CARRY4 DI arcs, and our rule's walk cannot cross DI (possible fail-open); helper carrydi spawned; group A = RAMB18 clock-pin skew
+- **dyntool (early heads-up):**
+  - nextpnr's SDF writes only S / CIN / CYINIT arcs for CARRY4, and xray_delay.py keeps that arc list, so xray.sdf has 0
+    `IOPATH DI`.
+  - The GLS charges prims.v's 100 ps placeholder for every DI -> CO / O. prjxray has the arcs, e.g. DI1->CO3 (O5)
+    115:336:443 ps.
+  - On f20c 489 (group A's 122-ps row): with DI arcs added, sta_meas 6609.9 -> 6914.2, the GLS edge at 6840-6860, and
+    the STA covers it. One row: a reproduction, not a claim.
+- **My check:**
+  - our timing graph makes cell edges only from IOPATHs (cells/verify/tighten.py:518-528), so a longest walk entering a
+    CARRY4 DI pin stops there;
+  - a cached shipped route (iir s1, rcache o_iir_s1_0e5a4710) has 86 CARRY4 cells and 0 IOPATH DI lines.
+  - So data paths through DI are invisible to our rule. dyntool counts 48-791 non-constant DI pins per shipped route.
+  - Whether any such path is the longest on a shipped route, or reaches CO / O only through DI, is NOT measured yet.
+- **Helper carrydi** (CPUs 32, 55; interim 20:00Z, final 21:45Z):
+  - re-judges >= 6 shipped routes under the v34 rule with and without DI arcs;
+  - measures GLS on 2 routes;
+  - writes a test that fails at HEAD and lists the memo keys.
+  - Frozen input: dyntool_carry4_di_arcs patch a2e9ef93 (cells/gls/fid/xray_delay.py, in RULE_PATHS).
+  - If it is a fail-open, it joins v34.1 as part 5. Dynamatic keeps the DI-less SDF until a re-pin (cells/gls pinned at
+    ea374ddf62).
+- **dyntool, edn22 rows 3 / 18:** rebuilt with the same fasm. The clock skew on the critical path is -7.1 / -29.4 ps
+  (the RAMB18 clock pin arrives early). With --clock band, sta_meas 4436.6 / 5026.8, and the GLS PASSes at P' and FAILs
+  at P'/2. So the setup gap of group A is clock skew, whatever the data pin. Row 8: draft dynbuf_ednarc, start-test
+  running.
