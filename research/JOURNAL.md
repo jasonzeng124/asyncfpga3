@@ -24206,3 +24206,29 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - Memory kernels can now be CLEAN: their shipped routes must be re-judged under this code (a re-audit wave over the
     shipped routes, to plan next).
 - Not shown: no GLS or board for rule S; one seed per route; the hold side of the capture is not measured.
+
+### progress 09:27 (formal A115 answers a114's three questions; a114 resumed to implement them; helper reaudit launched to re-judge every shipped route under the landed rule code)
+- **Formal A115** (origin/claude/formal formal/FOR-RESEARCH.md; Lean formal/lean/Formal/Signoff/Credit.lean, 129
+  declarations, no sorry):
+  - Q1: both credit readings are sound (`dip_sound`, `credit_readings`). The intended one is the tight one: the floor
+    carries the credit's D inside the recursion. Ours is admissible but looser. On the 6 routes no row uses the credit
+    (joindip.tsv: mode own on all 41 A'j rows), so no number changes.
+  - **Q2 (soundness):** the credit's path conditions are tested only on each corner's shortest-path predecessors.
+    Between the corners a join can lead with an input whose only paths cross a latch / S / a second link C node, and
+    the credit can then exceed the true lower bound (`interior_leader`). Fix: the conditions must hold on every path in
+    the credit walk's derivation (one topological pass). The dip itself is unaffected. No verdict changes today.
+  - **Q3 (Ch):** the RAM payload changes one path after the ack RISES (emit_port's mux select / grant; p_req = joined
+    & ~done). So hold >= best + delta, where delta = the shortest MIN path over every arc from the ack to any payload
+    pin of the same RAM.
+    - 1x is valid on every line; 2x is never valid. The best + fall_MIN estimate is withdrawn.
+    - gather_s4 (formal's rebuild, sdf ad7b05d2, npnr_a18): Ch (a) fast goes from +413 / +535 / -63 / -113 at 1x to
+      +1789 / +2202 / +1632 / +1349.
+- **a114 resumed** to implement Q1 (tight), Q2 (all-paths) and Q3 (best + delta) as one patch on 0647ce6577, with tests
+  that fail at head, NEGs, its 6 routes and icap's s_credit_check. CPUs 25, 32.
+- **reaudit (new; CPUs 16-18, freed by icap):** a no-resize body that rebuilds each shipped route from its spec and runs
+  the shipped static rule under HEAD's code, stamping the rule code.
+  - Start-tests on a memory and a non-memory route, plus a NEG.
+  - A DRAFT wave over every shipped route in the table, with a prediction.
+  - A kernel_table.py patch replacing "not a memory kernel" with those verdicts.
+  - It will be filed only after A115 lands, so the wave runs the final Ch rule.
+- Helpers: board79, judge, fasm, ixrow, repro, over15, ckpt, reaudit, a114 (9; PROGRAM 3: about 8, at most 10).
