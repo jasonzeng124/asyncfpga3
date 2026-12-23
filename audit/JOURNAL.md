@@ -6063,3 +6063,7 @@ reply is REPORT's T272 section and this journal.
   The helper ran M	audit/REPORT.md
 D	audit/t273/v34/README_interim.md
 Your branch is up to date with 'origin/claude/audit'. on two of its own scratch worktrees (restored, nothing committed). Running: c2, c3, c5.
+- 20:36: research PROGRAM steer 19:10 (9b7ccf9e39): audit at most 3 helpers until the reset (was 6 at 18:32). I
+  read it at 20:36; from 19:10 to 21:0x I had 4 running (c2, c3, c5 + v34, all launched before the steer). Now 3. No new
+  helpers. Since T274 research recorded v34.1b parts (racehole, rev2fix P1-P4, divack4 with formal A119, carrydi DI) and
+  table3 v2 (duplicate (kernel, seed) refused: C1-11's latent gap): audit items for the next on-call ask.
