@@ -36,9 +36,19 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    of the sha256sum -c of fronts_manifest.sha256 from $SHARED/dyn38) and stops on any unfilled placeholder.
    Waves: f20 / f22 = seed 1 of every rep (GLS sample per kernel: its placement with the most FIFO_BREAK_NONE
    buffers, PASS at P / FAIL at P/2); alt (optional) = seed 1 of every alt.
+   Late arms (helper dynbuf4, 2026-12-23): after a wave is filed, its routes file and requests are never regenerated
+   (parts still in the queue check out the head). Arms that arrive later (edn_fir's 20 fpl22 arms, dynbuf_milp_edn) are
+   staged by the same stage2.py run (it only adds dirs; refuses to rewrite one), then
+       python3 research/tools/dynbuf/mkreq.py f22+edn22 research/data/dynbuf/scope_all.tsv \
+           research/data/dynbuf/placements.tsv research/data/dynbuf research/cluster/requests
+   writes the rows wave f22 has now that the filed routes_f22.tsv lacks (routes_edn22.tsv, request dynbuf_edn22,
+   tables tag dynbuf_f22:...; header req/header_supp.txt, header_vars_edn22.txt, part_times.tsv line dynbuf_edn22),
+   and only after checking that every filed row is still a row of the wave, column for column.
 5. Pass 2:
        python3 research/tools/static/collect_cols.py results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? \
-           --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
+           results/dynbuf_edn22 results/dynbuf_f20cr --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
+   (dynbuf_f20cr re-runs f20c's tasks 457 / 458, which died at launch with no result.txt: their f20c dirs count only
+   as "without result.txt". The dynbuf_f20? glob does not match it, so it is named.)
        python3 research/tools/dynbuf/pick.py pick research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
            --refused research/data/dynbuf/refused_p1.tsv --arms research/data/dynbuf/arms_all.tsv \
            --next research/data/dynbuf/next_p1.tsv > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt

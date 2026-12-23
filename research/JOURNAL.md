@@ -25733,3 +25733,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   bench_gate / kwin_sum); its rows are not to be mixed with post-landing kwin rows.
 - Not shown: a116_q3_gather, test_rejudge_neg.sh, the x8 re-judge body start-test; nothing is GLS or board.
 - land34 is done. Its CPUs 19-21 are free.
+
+### 17:14Z dynbuf4 done: FILED dynbuf_edn22 (20 rows); lost arc = a fasm2net decoder bug (fix not landed yet); every failed f20 / f22 row classified
+- research/data/dynbuf/dynbuf4/README.md.
+- FILED dynbuf_edn22: edn_fir's fpl22 rows staged after routes_f22 was filed, tagged as wave f22 rows.
+  - dynbuf4_edn22_data and mkreq_supp patches landed with it; the four filed routes files are cmp-identical.
+  - My start-test at 5b6a08845e (v34 landed, my collect_cols re-cut): row 15 OK; row 4 OK, GLS PASS at P / FAIL at P/2;
+    ctl ok / ok. Same fasm md5 as dynbuf4's runs. time=15 (edn_fir's slowest farm row 149 s).
+  - README_all's pass-2 collect line now names results/dynbuf_f20cr (the dynbuf_f20? glob misses it).
+- Classification of the failed rows (judge38 is not the cause anywhere):
+  - Group A, 8 rows (f22c 342 / 347 / 462 / 531, f20b 204 / 205 / 220, f20c 489): real fail at P. The GLS needs 4-29 ps
+    more than sta_meas at a RAMB18 address pin (122 ps on f20c 489); 8 of 119 rows with that STA endpoint. Our STA for
+    Dynamatic is short there, so those rows are refused for a tool error of ours: a tilt toward ours. Follow-up below.
+  - Group B, 6 rows (video_filter x2 front_v22, f22d 652 / 663 / 667 / 672, f20d 572 / 573): hold on port B's data pin
+    under OUR wrapper's WRITE_FIRST (prjxray hold 667 ps; data changes at 647-652 ps). Fails at any period. A harness
+    choice of ours, so again a tilt. Follow-up below.
+  - 20 lost-arc rows are the fasm2net bug. The fix (dynbuf4_fasm2net_constlut.patch: test FAILS at HEAD / PASSES
+    patched on 4 rebuilt rows; NEGs refuse) touches cells/gls/fid/fasm2net.py, which our GLS uses too, so it lands only
+    with a check on our routes.
+  - f22c 321: unknown (a wrong value with no x and no timing message).
+- dynbuf4's own collect_cols rebase was not used (mine from 3b2977bb53 is in). Its process slips: a stage2 dry run wrote
+  936 same-content files into $SHARED/dyn38/front_milp, and one failed git apply --check ran in /tmp/bot/repo. Both
+  were harmless.
+- Next: dynfair rebases item1 / item5 onto this commit (both touch mkreq.py / README_all.md / header_common.txt). A
+  helper takes the three Dynamatic-side tool faults: the fasm2net fix on our routes, the RAMB18 address-setup gap in
+  dyn_sta, and the port-B write mode.
