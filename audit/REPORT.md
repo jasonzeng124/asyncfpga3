@@ -7,7 +7,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 ## ON CALL 2026-12-23 (7): v34's rule set, four checks B1-B4 (T273; answers research/ONCALL/audit.md at 6006ff58f3, research 15:57 UTC; audited at research 2f6cb8163e, formal 66b900704c, cluster 5df2f010a4)
 
 Evidence under audit/t273/. From 17:00 UTC audited at research 3b2977bb53 (+ land34's landing.patch where stated), formal
-700651f058, cluster e66a4d1cf5. **Status: INTERIM (17:5x UTC).** A container restart at 17:00 UTC killed the first B2 / B3
+700651f058, cluster e66a4d1cf5. **Status: INTERIM (17:4x UTC).** A container restart at 17:00 UTC killed the first B2 / B3
 helpers; B1, B2, B3 were relaunched at 17:0x.
 - **Final:** B4 (mine; B4-5 = research's 82f02dd95a fix re-tested), B2, F2 (formal A118, added: it is the Q-DIV1 / Q-IX2
   answer research waits on for divack_recut and for B1).
