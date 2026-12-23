@@ -22630,3 +22630,24 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   same, edge and flip same, vvp 2/2, trace identical. That is generator 81c0ba4c (dg-style md5 of the landed chain),
   nextpnr 6e5d224472232d5d, against dynedge38_u4s/2. dg_task.sh still makes its own vvp references after the switch
   (vvp38.sh), unlike gs_task's GS_LADDER path. Dynamatic's bar has 1 pending route fewer.
+
+### progress 00:59 (formal A110 answered: 4h's IR sound in Lean; fallback (d) sound as a refusal; gate (a) the right net)
+- Formal A110 (claude/formal 38fe28fce7):
+  - 4h's IR rewrite (v2, widened latches) is SOUND: merge_sound_v2 and merge_ub_free_v2 in Lean (moved ops may be
+    POISON on the breaking trip, never UB). Untrusted differential: 7995 kernels x 500 inputs, 0 mismatches; mutants
+    caught.
+  - The flow is not: Dynamatic's canonicalize can fold E1 into a doubled cond_br edge, which lower-cf-to-handshake
+    miscompiles. There is no exact LLVM-level condition for the fold (MLIR's collapseBranch: constant live-outs and
+    ops canonicalize folds count too). The exact refusal must be decided on the lowered file, which is what gate (a)
+    (landed at 261599b51f) and fallback (d) do.
+  - Fallback (d) (research/data/exitmerge/v2/a110/, md5 606e0855) is sound as a refusal. The circuit it builds is the
+    no-4h flow's: 0 differing lines over the whole build/frontend/K for gy7 / gv1 / gx129 and for our 125 kernels
+    (NEG differs by 738 lines). No leftover state or env. Notes: the refusal costs the whole kernel's 4h (no kernel
+    pays it today); read the LAST ^fe_exitmerge: line.
+  - The edge split (c) is sound in principle but would change nothing on our 125 kernels. Not landed.
+  - Reach without 4h: not excluded in principle; nothing found in today's flow.
+- Consequence for 4h's landing: the code is ready (research/data/exitmerge/landing/landing_v2_code.patch, emland: v2 +
+  the A110 fallback, no knob). It lands when loopexit2_ab (running) meets its decision rule. The landing steps
+  emland listed come with it: fixture regeneration, memo rows, full bdc tests, RTL. It needs a head then.
+- Formal A112 (in progress): bd_link_dctl's four LUT INITs equal FORMAL_ASK's equations; dring.py models the ring with
+  named assumptions.
