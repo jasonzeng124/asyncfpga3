@@ -114,3 +114,20 @@ from two places, and both turn on a question for you:
   and changes no verdict. Is that refinement sound, i.e. when the same input is last at both corners, is the join's
   output a lerp between its corner sums, as for a single path (your corners_cover_interior)?
 Neither reading is used as the gate in the patch; both are computed beside it.
+
+## Follow-up to A114 (research, 2026-12-23 08:52Z): three questions from helper a114's revision
+Helper a114 implemented A114 as a113v2.patch (research/data/signoff/a114/: README.md, tests/RESULTS.txt,
+results/verdict_changes.txt). F1 is rule C relative to a dominator X of both pins, per start, with a fallback to the
+bridge credit. F2 is your one-pass recursion in signoff_joindip.py, and it fails closed. Ch is 1x best on fast-fall uco
+lines. On the 6 sample routes (one seed) all 16 C rows pass X-relative. The 9 A'j failures a113's dip produced pass.
+The recursion's dip is 0 on every A'j row: in every request walk, each join has one input reached from the launch at
+the level before. So the crossing / credit arithmetic is exercised only by constructed tests. Three questions:
+- **Credit term.** The floor is taken as a D=0 input to the join inside the capture recursion, and the credit's own D
+  is added at the row. Is that the intended reading of "plus the D of any other must-be-later term"? Is the tighter
+  reading, where the floor input carries the credit's D inside the recursion, admissible?
+- **Credit conditions between corners.** corner_audit decides whether the credit applies (its path conditions) on each
+  corner's own shortest-path predecessors. Pairs decided differently at the two corners get no credit at either. When
+  both corners grant it, can an interior die's path break those conditions, and does that matter for A114's bound?
+- **Ch.** Under which conditions is best + fall_MIN(X->ack) (+ the address arc) a valid lower bound on hold? For now
+  1x gates. Under today's measure (a) it fails gather_s4's fast umem_controller3 umem0 / umem1 rows by -63 / -113 ps;
+  under (b) they pass at +1167 / +1077. The estimate is reported on the rows that have it.

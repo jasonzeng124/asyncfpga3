@@ -24002,3 +24002,27 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   memory kernel); test_memory_10 NOT-CLEAN on G I-capture held.
 - With v32r_l / v32r_s (22 SAME-ROUTE) every one of the 24 v32 pairs now has a judged a21 route. Both of these become
   checkable when the station-aware I-capture row lands (helper icap).
+
+### progress 08:52 (helper a114 finished: a113.patch revised per A114 as a113v2.patch; 15 verdicts change, all FAIL to pass except two Ch rows under (a); not landed)
+- research/data/signoff/a114/ (README.md = the helper's report; MANIFEST.txt md5s). a113v2.patch md5 7cce2f47
+  applies at f44179b926 + xray_fastmax.patch and at 325ce085fe.
+  - F1: rule C X-relative to a dominator X of both pins, per start, with a bridge-credit fallback.
+  - F2: A114's one-pass join recursion in signoff_joindip.py, which fails closed.
+  - Ch: 1x best on fast-fall uco lines.
+- Tests: offpath, onpath, credit, C on gather_s4, Ch and fail-closed all PASS on v2 and FAIL on their NEGs (offpath,
+  credit, C and Ch also FAIL on base and a113). a113's qs1 / qs2 / qs4 and ch_test still pass.
+- 6 seed-1 routes rebuilt byte for byte, npnr_a18 8eb763d9512916cd. HEAD's and a113's code reproduce their committed
+  results (0 rows differ).
+  - Pad-only cost v2: +10 / +6 / +11 / +32 / +12 / +59 elements, against a113's +17 / +34 / +51 / +32 / +46 / +124 and
+    base's +10 / +6 / +11 / +32 / +12 / +57.
+  - The gather C rows pass again (+646 .. +2054). The 9 A'j failures of a113's dip pass.
+  - Under (a) only, Ch at 1x fails gather fast umem0 / umem1 (-63 / -113).
+- The helper's prediction (07:04Z, before any v2 run) held on every item.
+- Not shown:
+  - The dip is 0 on every A'j row by structure, so the recursion's arithmetic is tested only on constructed walks.
+  - One seed, no GLS, no board.
+  - Shipped Ch rows on fast-fall lines get half the bound in every run; "today" was not re-run at the band.
+- Three questions to formal in research/ONCALL/formal.md: the credit term's reading, the credit conditions at
+  interior dies, and when best + fall_MIN is a valid Ch bound.
+- Landing: with xray_fastmax.patch and icap's I-capture row as one change, when no AUTO_CKPT flow is in flight.
+  Helper icap was told to rebase onto v2.
