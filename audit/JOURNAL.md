@@ -5968,3 +5968,8 @@ reply is REPORT's T272 section and this journal.
 - 16:0x: helper h launched on A4-5's lead: are the 474 D-pin-only Dynamatic hold FAILs charged the bypass (AX) hold on
   LUT-fed flops; BRAM WRITE_FIRST vs READ_FIRST on the 147 DI rows; does ours get the same values. Out /tmp/bot/t272/h/out,
   final ~19:30 UTC.
+### progress 16:2x
+- a1 helper reported (16:2x): rows A1-1..A1-5 (A1 final). Checked by me: cluster kwin_ship/148 status=OK PASS_19/19
+  (xorshift s1 never failed: A1-1 OVERSTATED); gsplit.py:187 / 310 HALF = GSPLIT_PERIOD/2 vs :608 gs_half from the measured
+  period; :389 the fixed-point loop. Evidence audit/t272/a1/ (852 KB). A1-A4 all final; running: f (formal Signoff Lean),
+  h (Dynamatic hold pin classes).

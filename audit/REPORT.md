@@ -7,9 +7,34 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 ## ON CALL 2026-12-23 (6): research's four checks A1-A4 (T272; answers research/ONCALL/audit.md at ac3573f94f, research 14:16 UTC; audited at research 8cce4be25e = e6596cb031 for these files, formal e9f692661b, cluster 57dd95a422)
 
 Evidence under audit/t272/ (a1/ .. a4/: helpers' work, checked by me before it goes in a row). **Status: INTERIM
-(15:5x UTC). A2, A3 and A4 are final; A1 is still running; helper f audits formal's Signoff Lean (A113-A117)** (the 14:5x helpers died with a container restart at 14:57; relaunched
+(15:5x UTC). A1-A4 are final; helper f audits formal's Signoff Lean (A113-A117)** (the 14:5x helpers died with a container restart at 14:57; relaunched
 15:0x). Research asked for replies in research/ONCALL/audit_reply.md on claude/audit. Audit writes only under audit/, so the
 answers are in this section and in the journal.
+
+### A1: the gsplit half-period read fix (ed1103290f; farm kwin_hr) and what research concluded from it, final
+
+gsplit.py md5 f80add53, identical at ed1103290f, 94f45315d6 (kwin_hr's commit) and 8cce4be25e. Every check is my helper's own
+script (audit/t272/a1/scripts/). Research's flow was used only to build each GLS environment. Oracles are its own C drivers
+around the verbatim kernel bodies, equal to vec.exp / gs_exp.txt, with a NEG. Routes: tl1 = twoloops s1 x8 (route 12), xs2 =
+xorshift s2 x4 (149), f64 = fold64 s2 x4 (41), xs1 = xorshift s1 x4 (148). All runs at SLOW_MAX.
+**Mechanism:** gsplit keeps the clocked bench harness as a cycle model and runs the kernel and its boundary cones at gate
+level. For interior harness comb nets that a gate-level cell reads, the model waits half the bench period, re-evaluates the
+cone and drives the nets out, reading gate-level nets at that instant. The bug: a gate-level net in that cone that settled
+after the half period was read stale (tl1: n16655 settles at 8433 ps and is read at 6000), so the bench acked early. The fix
+moves such cells to gate level, iterating to a fixed point (gsplit.py:389).
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| A1-1 | "twoloops s1 x8, fold64 s2 x4 and xorshift s1/s2 x4 failed at SLOW_MAX only because [gsplit read an interior LUT at half period] ... With the fix they PASS" | **OVERSTATED** | Against the helper's C oracle, tl1, xs2 and f64 FAIL under NEG and PASS patched and on the whole netlist. **xorshift s1 x4 never failed**: cluster kwin_ship/148 is status=OK, verdict_smax=PASS_19/19 (checked by me); only its kernel-window tail was affected. On all 4 routes the patched result lines equal the whole netlist's byte for byte. Nothing here speaks to silicon. |
+| A1-2 | "The NEG (GSPLIT_NEG=nohalf) reproduces the old failure byte for byte" | **CONFIRMED** (also on the 3 x4 routes) | tl1 NEG = runs.txt section A (8ad1d608); stop-at-first-failure runs equal kwin_ship_x8/12, kwin_hr/2, kwin_ship/149 and /41; xs1 equals kwin_ship/148. |
+| A1-3a | "Is one pass enough, or does it need a fixed point?" | **a fixed point is needed** (3 of 4 routes), **and the code iterates** | Late cells per pass: tl1 2 -> 0, xs2 4 -> 1 -> 0, f64 2 -> 1 -> 0, xs1 2 -> 3 -> 0. Stopped after one pass, real late reads remain (f64 n15594 read at 7012 ps; xs1 n2713 at 7880 ps). |
+| A1-3b | "Is the fix complete? A cell moved to gate level feeds cells that stay in the split: can one of those now read a late value?" | **NOT COMPLETE in principle; no violation on the 4 routes** | The helper's checker (aud_readtime.py: own parser and arrival code) finds 0 late edge reads, 0 late half reads and 0 half-drive misses on the 4 patched splits; on the NEG splits it finds exactly the bug's reads. **Hole:** the fix checks only half-period reads. A gate-level net read by a kept cell AT THE EDGE must settle before the edge, but gsplit's timing check lets that path run to PERIOD + ICK - TSU. Planted (pert2: one ICBUF +3708 ps, n671 settles at 12300): gsplit flags nothing; the checker flags LATE n671 12300; in gensim n672 rises one cycle late in the split (1748336 vs 1736336 in the whole netlist) and a 1-cycle pulse becomes 2 cycles. BENCHRES is unchanged. Least margins on the real routes: 2.1 / 0.38 / 2.1 / 1.8 ns (xs2 is tight). |
+| A1-3c | other latent holes | noted; none changes a result here | (a) The check uses HALF = GSPLIT_PERIOD/2 (gsplit.py:187, 310; env, default 12000), while the model waits the MEASURED half period (gsplit.py:608; both checked by me). At FCLK_PS=10000, tl1's patched split has a late half read (5004 >= 5000 ps); bench_gate pins 12000, so it is latent. (b) gs_async reads are one cycle stale, but every such cone sources only the PS7 reset (toggled once). (d) 81 LUTs without per-pin arcs run at prims.v's 124 ps (other SLOW_MAX LUT arcs 117-153 ps). |
+| A1-4 | "harness artifact" (journal 14:05Z: "the gsplit half-read artifact is confirmed on all 4 routes") | **OVERSTATED as "harness artifact"; CONFIRMED as "an artifact of the split, relative to the whole-netlist GLS"** | Under iverilog (independent of gensim), a boundary monitor printed every change of every net crossing the kernel boundary. Whole vs patched are identical on tl1 (3,883,672 lines), xs2 (3619) and f64 (486,693); the NEG differs (f64: the bench's ack reaches the kernel 2 cycles early, n1381 at 4305150 instead of 4329150). So the patched split equals the whole netlist on the handshake timing, to the ps. But the reference itself is not a faithful 12 ns harness: interior bench flop pins fail setup on all 4 routes (tl1 worst -1095 ps), and 81 LUTs use a default delay. It shows the kernel is right given the whole netlist's bench behaviour, not that silicon cannot fail. |
+| A1-5 | farm kwin_hr tallies | **CONFIRMED** | Fix 5/5 OK with controls ok; NEG 1/1 SHIP-FAILED (FAIL 1/11). |
+
+Not checked: silicon; iterative_sqrt s2 (farm tally only); the untriaged memory kernels (iir s1, image_resize s3, video_filter
+s3 / s4, test_memory_12 s3); an edge-read defect that changes the result lines (pert2 shows only an internal one-cycle shift).
 
 ### A4: the Dynamatic timing-driven buffering waves (filed 8e9feae83f), checked against PROGRAM 4.2 before their results; final
 
