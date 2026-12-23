@@ -26443,3 +26443,22 @@ Toolchain: not run by main (no build here yet); every helper runs cells/verify/t
   else in flight. Usage 79 % at 19:01Z (the report's last write; target just under 100 % at the 23:00Z reset).
 - cluster: on this node the job cpuset has 32 logical CPUs (16 cores, siblings at +64) where JOBS=16; helpers are given
   CPU lists by core.
+
+### progress 20:04 (rev2fix FINAL: npnr review2's four shared findings fixed, each fails closed; all four go to v34.1b)
+- Record: research/data/signoff/v34p1/rev2fix/ (README.md, MANIFEST.txt, PREDICTION.txt stamped 19:08:53Z, patches/,
+  tests/, results/ with runs.tar.xz). Routes: rcache tm12 s1, digitdiv s1, countloop s1, npnr_a18 8eb763d9512916cd,
+  toolchain.sh rc 0; xray.sdf remade with HEAD's xray_delay.py; signoff_size.py --no-size at SLOW and FAST, one route per
+  kernel (6 runs per arm). No GLS. Each patch applies at 8cca605118d and on land341b's n6, alone and stacked.
+  | patch (md5) | files | test / NEG at HEAD -> patched | shipped-route rows |
+  |---|---|---|---|
+  | P1 unread arc line / cut cone gate (1e19f9f4) | tighten.py, corner_audit.py | one (-1:-1:-1) line on tm12: HEAD A'j -176 -> +77 SLOW, NOT CLEAN -> CLEAN, silent -> "G G-sdf sdf" gate both corners; cone limit 20: HEAD rule B FAST -208 -> +483 silent -> 4 "G S-cut" gates | byte-identical 6 / 6 |
+  | P2 rule_i_cross close at EARLY (37d2481b) | corner_audit.py:816 | test_ixclose HEAD FAIL -> PASS | Ix only, 176 / 176 down: SLOW -69..-177 ps, FAST -29..-74; all stay COVERED; band rule identical |
+  | P3 FAST_MIN > FAST_MAX sorted + counted (56fffed1) | signoff_audit.py, signoff_size.py | test_twin_order FAST: HEAD 3 / 7 / 4 arcs credit < 0 (worst -53 / -57 / -61) -> 0 | 0 margins move; tm12 FAST rule B replays 2 more pairs, same values |
+  | P4 MIN-map miss gates (c46763b1) | corner_audit.py, signoff_size.py, signoff_audit.py | 12 MIN lines dropped (78 misses): HEAD A'j -176 -> -61 silent -> "X signoff twin" gate | 0 misses, identical |
+  - P3's source is prjxray-db, not our model: all 14 BRKH_INT pips carry FAST [0.202, 0.105] ns; each inverted arc on
+    the three routes holds one of them.
+  - run_unit.sh: 45 / 45 exit codes = unit_v341a at HEAD and on the P1-P4 stack.
+- Does NOT show: no real route has an unreadable line or a > 20000-pin cone, so P1's gates are shown on injected defects
+  only; three routes, one seed each (a sample, not a census); npnr's C++ round is untouched (it needs the new row keys,
+  listed in the README: posted with the landing).
+- land341b stacks them (it polls the MANIFEST); divack4 still due 21:30Z.

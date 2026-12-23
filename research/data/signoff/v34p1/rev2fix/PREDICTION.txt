@@ -1,0 +1,31 @@
+rev2fix predictions, written before any routed / measured result they predict (stamp below from date -u).
+Routes: test_memory_12 s1 (tm12), digitdiv s1 (dd1), countloop s1 (cl1): rcache entries (npnr_a18 8eb763d9512916cd),
+xray.sdf remade with HEAD's xray_delay.py; signoff_size.py --no-size at SLOW and FAST, rule()'s knobs. HEAD 89df47d649.
+P1 (unread arc line / cut cone gate): 0 unread lines and 0 cut cones on all 3 routes -> no verdict row changes.
+   NEG (2 arc lines of a rule I / Ix row's latest bit written (-1:-1:-1)): HEAD's row margin RISES (by the arc, 100-400 ps)
+   with no gate row; patched: a GATE row "G G-sdf sdf". Cone NEG (limit forced to 200): HEAD silent, patched GATE "S-cut".
+   Decision: any row change on the unmodified routes = a bug in P1.
+P2 (rule_i_cross close at EARLY): only Ix (MEASURED gap) margins move, all DOWN, by the enable arc + latch LUT arc's
+   MAX - MIN (about 30-150 ps at SLOW, 20-100 at FAST); rule S, I, A, E, J... rows byte-identical. Any non-Ix change = bug.
+P3 (FAST_MIN > FAST_MAX sorted + counted): counted arcs tm12 3 / dd1 7 / cl1 4 at FAST, 0 at SLOW; 0-2 rows move per
+   route, by <= 60 ps, all down; credit() >= 0 on every arc afterwards (some arcs < 0 at HEAD).
+P4 (MIN-map misses gate): misses 0 on all 3 routes at both corners -> no change; NEG (a MIN map missing arcs): HEAD
+   silent, patched a GATE row.
+stamp 2026-12-23T19:08:53Z
+
+OUTCOME (appended after the restart; the predictions above are unchanged). Base 8cca605118d (not 89df47d649: the files
+the patches touch are identical in both and in land341b's n6 base a3d7f8da28). rcache routes, nextpnr a18 8eb763d9512916cd;
+xray.sdf remade with 8cca605's cells/gls/fid (4d515ddf1a17e92b).
+P1: unmodified routes: verdict / negative_sized / signoff_rows byte-identical to HEAD (6/6). As predicted.
+    NEG unread line (tm12, 1 line (-1:-1:-1)): HEAD A'j ucmpi0 -176 -> +77 at SLOW (verdict NOT CLEAN -> CLEAN), no gate;
+    P1: "G G-sdf sdf" GATE at both corners. As predicted (rise +253, inside 100-400).
+    Cone NEG: limit 200 cut nothing on tm12 (largest tighten cone 61 pins) -> NOT a NEG; rerun at limit 20: HEAD silent
+    (rule B FAST -208 -> +483, -95 -> +832; 3 -> 1 sized rows), P1 4 "G S-cut" GATE rows. Limit 200 prediction wrong.
+P2: only Ix rows move, all down, 186 / 186 (SLOW -69..-177, FAST -29..-74); every other row byte-identical; band rule
+    byte-identical. SLOW range up to 177 (predicted 30-150): slightly above; FAST inside 20-100.
+P3: counted 3 / 7 / 4 at FAST, 0 at SLOW (as predicted exactly). 0 rows move (predicted 0-2); credit >= 0 everywhere
+    after (HEAD: 3 / 7 / 4 arcs negative, worst -53 / -57 / -61). tm12 FAST rule B: 1 and 2 more pairs replayed, margins equal.
+P4: misses 0 on all routes (as predicted); NEG (12 MIN lines dropped, 78 misses): HEAD silent (A'j -176 -> -61 SLOW),
+    P4 "X signoff twin: 78 arc read(s) with no MIN value" GATE at both corners. As predicted.
+stamp 2026-12-23T20:01:54Z
+correction 2026-12-23T20:01:58Z: P2's count above is 176 / 176 Ix rows (4 + 15 + 69 per corner, x 2), not 186.
