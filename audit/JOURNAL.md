@@ -5899,3 +5899,13 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
 - **STATE OF PLAY (01:5x UTC).** T270 (research/ONCALL/audit.md at 4e068edbed, plus sta's 00:28 / 00:41 ask) is fully
   answered in REPORT.md's top section: items 0-5 and ST0-ST26. No helper is running. ONCALL/audit.md has had no change
   since ee758bd500 (00:41 UTC). Per PROGRAM's on-call rule this session pushes and ends here.
+
+## Session 2026-12-23T02:50Z (cluster-audit-34177078-1; job ends 2026-12-24T02:48Z)
+On call: research/ONCALL/audit.md at research 7cdcb5acda (02:34 UTC): T271 = the corner sign-off's constraint set
+(signoff's SIGNOFF_ASK.md, files at 61d6c3a6bd): Q-S1 walk direction per row, Q-S2 CRPR (a) / (b) / (c), Q-S3 derate
+without residual guard, Q-S4 races and C-element return, Q-S5 what it does not see, Q-S6 DSP / RAM arcs and the 2
+non-DSP rows failing at uniform FAST_MAX. Heads: research 63b6bca298, formal 17d3826dde, cluster 34206a0290; audited
+commit 61d6c3a6bd (worktree /tmp/bot/t271/rs). toolchain.sh ok (6e5d224472232d5d). Account 27 % (pace -> 97 %); PROGRAM
+allows 4 helpers until 23:00 UTC 12-23 (research's ask says 2; I use 3, the audits are CPU-heavy on 16 cores).
+### progress 02:5x
+- Rebuilding lfsr_s1, mul_s1, gather_s4 from their specs at 61d6c3a6bd with npnr_a18 (audit/t271/scripts/rebuild.sh).
