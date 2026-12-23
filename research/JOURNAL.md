@@ -24898,3 +24898,14 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Mine: test_ctl_widen.sh, patched 10/10 PASS (rc 0); HEAD's dyn_ctl.sh fails c3-c6 and n1 (rc 1); git apply + bash -n.
 - Not shown: one real route; the rows that came back CONTROL-FAILED before this are not re-run here (f20 / f22 carry
   the patch).
+
+### 14:05Z kwin_hr done (6/6): fold64 s2 x4 PASS at smax too; the gsplit half-read artifact is confirmed on all 4 routes
+- Task 3, fold64 s2 x4: OK, smax PASS 10/10 (was SHIP-FAILED FAIL_8/10, ack=none). kwin_smax 8155072 ps (the broken run
+  read 8001031: +1.9 %). 3 half-period reads -> 129 cells at gate level. latmin = latmax in every batch. Controls ok/ok.
+  Prediction (PASS, 70 %): right.
+- Totals against the 12:22Z header: right on 1, 2, 3, 5, 6. Task 4 wrong only on "kwin rises >= 5 %": it did not move.
+- Table (mk_kernel_table.sh as of a3dc6c2c5c, run to scratch, not snapshotted): fold64 x4 now has 3 measured seeds
+  (8186.2 ns mean; s4 still NO-CHECK), 1/3 CLEAN under 6ad3ba5224b9, still NOT-CLEAN. Counts unchanged (CLEAN 8,
+  NOT-CLEAN 26).
+- So the "impossible" forms (twoloops x8, fold64 x4, xorshift x4) were a harness artifact. These routes now count on
+  their kwin and their re-judge like any other.
