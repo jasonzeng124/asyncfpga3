@@ -25122,3 +25122,22 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   row 101 (e6596cb031).
 - dynbuf_milp_edn done 14:40Z (20 tasks, all exit 0). Staging its edn_fir fpl22 arms and a route request is next.
   It must not rewrite routes_f20/f22.tsv while parts of those waves can still check out the head.
+
+### 15:03Z archive round 2, tier A applied: 27 folders, 2,856 tracked files out of research/data (helper store2)
+- Helper store2 (finished 15:02Z) wrote research/data/archive/store2/archive_list.txt: 54 folders in three tiers, each
+  dry-run in a sparse worktree with the script's own VERIFIED line. Its re-check at 8cce4be25e dropped v31/specs (the
+  R1 rulefast scripts read it) and kept speed/speed2's restamp_fix / restamp_list (audit check A2 cites them).
+- Applied tier A only, all 27 folders: finished, and nothing reads a path in them. That is unroll_collatz, speed/held/
+  chaincut, validation/trace/am_scan, speed/speed2 (2 files kept), storeonly/pilot and 22 more (ARCHIVE.tsv rows).
+  - Each command was re-run here at 8ed08fa81c: VERIFIED, and the git rm count equals the dry run's on 27 of 27.
+  - 2,856 files out of git, plus 27 stubs and 27 .tar.xz with their .md5 lists in.
+  - speed/over15 re-extracted here and diff -r identical to git archive HEAD.
+- Held, with reasons:
+  - Tier B (12 folders, 776 files): outputs of campaigns still open. dynbuf/helper_dynbuf3 is being read by helper
+    dynbuf4 now; judge/results belongs to B, which lands with v34.
+  - Tier C (15 unroll8 folders, 2,442 files): store2 found that mk_board_specs.py cannot rebuild a board spec from
+    unroll8/local or the farm task dirs once they are archived, and lfsrfind s2-s4 x8 has no board spec yet. It is to
+    go in with store2's amendment (drop farm/u8b_t13 and u8b_t18, add -k u8b_t8): 5,848 files over both rounds.
+- Round 1 (1,669) plus this round's tier A (2,856) gives 4,525, short of PROGRAM 5 item 1's 5,000.
+- Not shown (store2's list): no full grep of origin/claude/cluster (1.33 M files); paths built at run time; requests
+  filed after about 15:00Z (dynbuf_f20ar reads what f20a read: routes_f20.tsv and the dynbuf fronts, none archived).
