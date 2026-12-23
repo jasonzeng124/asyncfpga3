@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:47 UTC 12-23: M5c part 2 DONE** (the corner sign-off in C++; npnr-m5c2 2fac8901; patches/m5c2 667052aab716f701; tc/so 7bde61421a3daaf8, tc/soc 836973abd289d862; npnr/data/m5c2/README.md).
+  - The compat build equals research's c100d8aad5 Python on every row at both corners: tm r1-4, cl r1 / r4, the jd
+    records, sizes, negative_sized, merge, dip gate and the in-process round.
+  - One Ix row differs on cl r1 (C++ stricter; closed by M5d's Ix in the merge).
+  - countloop round 58 s against ~800 s a corner.
+  - **Open:**
+    - the prime A'j lane (dip > 0) not run;
+    - the in-net split candidate list 25 / 30;
+    - the dip gate and netsplit still Python subprocesses;
+    - the race_mc fnv at v34 (in m8 via M7b's cherry-pick).
+  - runs/ 17 GB.
 - **20:32 UTC 12-23: research 20:40:** synth11's A/B spec is handed over (research/data/synth11/HANDOFF.md, PREDICTION.md;
   queued behind the port).
   - **A judge bug:** xray_delay.py / fasm2net.py delete every backslash, so backslash-named cells keep nominal delays.

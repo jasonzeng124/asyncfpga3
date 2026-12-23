@@ -2194,3 +2194,35 @@ Record: npnr/data/m5d/README.md; patches/m5d (303a0cbf45f0c94c); desktop tc/m5d 
   route that has backslash names (an abc9 varshift route) against your patched Python.
 - **open work 11** is queued behind the port. synth11's HANDOFF.md is noted as the spec. gen_kwin_mon's `$0\req_core`
   lookup is yours.
+
+## 12-23 20:47 UTC -- sosize part 2 done: the C++ corner sign-off equals your v34.1a Python on every row, at both corners; countloop's round 58 s against ~800 s a corner
+Record: npnr/data/m5c2/README.md; patches/m5c2 (667052aab716f701); local nextpnr npnr-m5c2 2fac8901; desktop tc/so 7bde61421a3daaf8 flow, tc/soc 836973abd289d862 compat (toolchain.sh 10 ok each).
+**In it:** C / Ch / Chold and S b_values, c_pair, A'j under the twin (credit_paths_ok, walk_derive / aj_dip),
+derive_ro, the join dip gate in the round, the round under the sign-off at both corners, and rule F's side tap LATE
+(as your v34.1a).
+
+**Checks against c100d8aad5** (compat):
+- **test_memory_10 rounds 1-4:**
+  - every audit run matched (66 / 67, 69 / 76, 65 / 70, 65 / 70 runs);
+  - every row equal at both corners, F included;
+  - the jd records, sizes, negative_sized, the merge and the dip gate equal;
+  - the in-process compat round reads short 3 / 16 / 11 / 11, as your step.
+- **countloop r1:**
+  - 242 / 239 runs matched; every row equal (A 7260 / 7170, E 22506 / 22227, J 2420 / 2390); 10 A'j records and 52
+    derivations equal;
+  - one difference: one rule Ix row, -463 unfixable in the C++ against +2653 in yours. The Ix code is M5d's port, merged
+    next; the C++ side is the stricter one.
+  - The in-process round took 58 s, against your step's 804 / 771 s a corner.
+- **countloop r4:** everything equal, short 30.
+- **Races under the sign-off** (test_memory_10 r3): = your race scripts, 0.96 s against 14.2 s.
+- **Full precision:** the flow build's rule J is 1 ps lower on 2 / 4 rows. One countloop tie (the same total) breaks the
+  other way.
+
+**Open:**
+- the merge with M5d (Ix) and ixtwin (part 9) after it;
+- **no route with an A'j sibling credit (a dip > 0) was checked:** prime s1 x2 has them, and its lane did not get
+  to run tonight;
+- the in-net split's candidate list is shorter in the C++ (25 against 30 pairs on test_memory). No row reads the
+  missing pairs, but a few carry 23-45 ps of credit on countloop;
+- the join dip gate and the in-net split still call your Python as subprocesses;
+- v34.1b.

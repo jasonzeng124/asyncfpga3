@@ -1,0 +1,71 @@
+# M5c part 2: predictions, written before each test (2026-12-23, helper run from 17:17 UTC)
+
+P0 (17:25 UTC, before the tm_ref lane): runs/m5c2/tm_ref, rebuilt with tc/m5 (844657a2) in runs/m5/res (08a7630309, clean,
+   the tree tm_p used) on the same spec and env, reproduces tm_p byte for byte: r1/routed.json be940e57, r1/xray.inproc.sdf
+   d85cd7ca, the final sdf 02b162cd, and every other line of runs/m5/tm_p/outputs.md5. Reason: same binary, same tree, pinned
+   seed, and the only absolute paths in routed.json are the toolchain's yosys share (the same path). Confidence 85 %; the
+   risk is a path-dependent byte (the sizer dir or the lane dir in a file) or thread-order nondeterminism in the sizer.
+
+P1 (17:27 UTC, before ref34.sh tm_r1): the v34 pin's xray_delay.py on the rebuilt r1 route gives soak_xray.sdf 5233d187
+   (ref2/inputs.md5): the SDF does not read the LUT INIT that M5b's tm_r1_dead edit changed. The pin's sign-off rows on
+   tm_r1 differ from ref2's (v2 on a3cb05fa07) only where the pin's extra parts touch a RAM route: a115_raw (Ch's delta on
+   raw arcs; on this route raw = pruned, so none) and, if ref2 read the edited json, the rows through that LUT's A6 pin
+   (Ch's delta). Expect C / Ch / S (b) values within 0-300 ps of ref2's and E / A / B / J identical. 70 %.
+
+P2 (17:33 UTC, before the first C++ check against the pin): npnr-m5c2 (merge + c_pair / dominates / X-relative, C / Ch /
+   S b_value, the false arcs twinned) compat build vs the v34 pin's Python on tm_r1, every run at SLOW and FAST:
+   E / A / B / J / C / Ch / S equal in (b) on every base and sensitivity run (C / Ch / S: 4 + 2 rows per run), verify
+   runs equal too; sizes.vh and negative_sized identical at both corners; the merge identical. Risks: rows the pin
+   changed outside my port (ixrow v2 / ixtwin are not in this branch -- tm has no Ix row I know of; A'j credit_paths_ok
+   not ported -- tm's 3 A'j rows may differ). 60 %.
+   SCORED 17:36: right, and better than predicted -- every row of every run equal in (b) AND in its how text, at both
+   corners (66 / 67 runs; C / Ch / S 132 / 134 rows each), sizes.vh, negative_sized and the merge identical.
+
+P3 (17:36 UTC, the negative control): rulec_size_test with RULEC_INJECT=so_c_plant (every c_pair record of
+   umem0.uco credited +100 ps) against the pin on tm_r1: exactly the C and Ch rows of umem0.uco differ, by +100 in (b), in
+   every run where they exist, at both corners; the S rows differ only where umem0's part binds: at FAST S
+   ulink_n_dataResult_5 (binds on umem0) by +100 or less (capped by the umem1 part); at SLOW no S row (both bind on umem1)
+   unless umem0's part is within 100 ps. No E / A / B / J / other row moves in the base run; later runs may move where the
+   sizes differ (the uco line padded less).
+
+P4 (18:10, item 4 A'j under the twin: walk_derive + credit_paths_ok + aj_dip, before running): on tm_r1-r4 the C++ jd
+(result.json aj_dip, <corner>.tsv) equals the pin's: 3 A'j records per corner, no floors (no credit), 0 dips; the pin's
+dip gate on the C++ jd gives the Python's joindip.tsv.  70% (the derivation's in-edge rules are re-read from the Python
+and must match the level engine's relaxation exactly).
+SCORED 18:20: right -- r1-r4, both corners: 3 records / 10 derivations each, 0 differences; joindip.tsv, dip.tsv and
+the gated negative_sized SAME.  tm exercises no credit floor and no refusal (J is None at every site).
+
+P5 (18:20, before running): countloop r1 (M5's cl_fk lane, round 1), the pin's Python at both corners vs C++ compat:
+countloop has sibling credits (floors) at some A'j sites, so it exercises credit_paths_ok and the 'f' leaf.  Prediction:
+base rows equal at both corners (60%: countloop was never compared at the pin); dip records equal where rows are
+(70%); at least one site with a floor (50%).
+
+P6 (18:40, items 5+6, before running): rulec_round_compat --signoff on tm_r1 (round 1, no races) against the pin's
+Python (ref34/tm_r1): cur sizes SAME; per corner sizes.vh / negative_sized SAME, netsplit candidates SAME (70%: the
+C++ collects them from its rows' records, the Python from every record of the base run), jd SAME; merged sizes and the
+gated negative_sized SAME; chains SAME.  Overall 55%.
+SCORED 18:30 (P6): right but for the in-net split's candidate list: the C++ lists 25 pairs, the Python 30 (5 E records
+the Python keeps for checks that make no row; all 5 credit 0 here, so nothing else moved).  Every other output identical,
+rounds 1-4.
+
+P7 (18:30, negative control for item 4/5, RULEC_INJECT=so_dip_plant, before running): one SLOW derivation node of
+uaddi3's record 200 ps late.  The pin's dip gate on the C++ jd fails that row closed ("a first arrival is not the
+minimum of its inputs"), appends one unfixable A'j row; the round (rulec_round_test --signoff) goes from short 3 to
+short 4; every other output unchanged.  90%.
+
+P8 (18:45, before running): prime s1 x2 (rebuilt lane runs/m5c2/pr_ref, tc/m5, NEXTPNR_SIZER_SDF=1), the pin's Python
+against the C++ (cmp34 rows + jd + dip gate, then the compat round) on its sizer rounds.  research's land34 shows A'j
+sibling credits on prime (rj/head/210), so this is the first route with floors, the credit path check and possibly
+refusals.  Correction to P5: cl_fk's report has no "sibling from" text, so countloop has no floors.  Prediction: rows
+equal at both corners (55%); jd records equal including floors and refusals (50%); the compat round equal (45%).  The
+lane may not finish before 21:45, when I stop it.
+
+P9 (18:50, before running): the --dip carry, the pin's Python (ref34.sh DIP=, tm_r1, 'A'j uaddi3 2000') against the C++
+round's diptest: each corner's negative_sized and sizes.vh, the merged negative_sized after the gate, and jd/*.tsv equal
+(75%: the C++ applies the dip in so_apply after (b), which I read off signoff_size.py; the jd a/b columns are the
+least sure part, 60%).
+
+P10 (18:58, before running): research c100d8aad5 (v34.1a) Python on tm_r1 against the C++ compat build at 2fac8901 (rule F
+compat LATE): every row equal at both corners including F (80%: ftap_late is the C++ flow read I wrote; the only doubt is
+whether arc_of's ABSENT-as-0 matches 'or 0'); the F rows move from the pin's by the same amounts the flow build moved
+(ucmpi0.udly 3698 -> 3509 at SLOW) (75%); sizes / negative_sized equal (70%: F rows could flip a size).
