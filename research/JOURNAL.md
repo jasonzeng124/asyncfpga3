@@ -24909,3 +24909,45 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   NOT-CLEAN 26).
 - So the "impossible" forms (twoloops x8, fold64 x4, xorshift x4) were a harness artifact. These routes now count on
   their kwin and their re-judge like any other.
+
+### 14:12Z helper dynbuf3 finished; its 3 patches LANDED; Dynamatic's timing-driven buffering waves FILED: f20 (625), f22 (719), alt (128), ompb (84), milp_edn (20)
+- research/data/dynbuf/helper_dynbuf3/ (REPORT.md = its final message, MANIFEST md5s, failures.tsv, expint_cycles.txt,
+  start-tests, tests); data files to research/data/dynbuf/: routes_{f20,f22,alt,ompb}.tsv, arms_all.tsv, placements.tsv,
+  rtl_scan.tsv, part_times.tsv, kernel_summary.tsv, refused.tsv, milp_tasks_edn.tsv, header_vars.txt, the two
+  PREDICTIONs, and fronts_manifest.sha256 (now 74630 lines = the old 3778 + 70852 staged MILP-front files). The
+  helper's front_milp_manifest.sha256 is not committed: it is a subset of that file and mkreq.py reads it from $SHARED.
+- **Patches, LANDED** (none touches rule code, memo keys or rcache's DYN_TOOLS key):
+  - dynsta_route_val (1307e116): dynsta_route.sh runs the VAL block for ENV "VAL,WRAP38_PORTB=1".
+    test_dynsta_env.sh: 4/4 patched, HEAD fails "VAL,WRAP38_PORTB=1" (mine).
+  - cbcwrap (8a81945d): research/tools/dynbuf/cbcwrap/cbc, a wrapper that stops CBC's LP reader choking on one
+    1024-character line (edn_fir's fpl22 hang). The model is unchanged.
+  - dynbuf_tools (80a850ff): mkreq.py (part_times.tsv, per-part limits), rtl_scan.py, summarize.py, headers.
+  - Mine: git apply, bash -n, py_compile, the env test. The front manifest at $SHARED/dyn38: sha256sum -c rc 0 over
+    74630 files; NEG (one hash char changed) FAILED rc 1.
+- **FILED** (PROGRAM 4.2 "Its best clock" and "port B where ours has it"; section 5 item 3). Dynamatic gets its own
+  fpga20 / fpl22 MILP buffer placement at CPs 2-100. One row per distinct placement: seed 1, npnr_a21 e5015ac1c00ecc25,
+  controls on every row, GLS sample 53 rows (f22).
+  - Parts (task arrays; time limit = 3x the slowest projected row; mem 32G for x8, 16G otherwise):
+    - dynbuf_f20a-d: 625 tasks, time 720 / 240 / 90 / 90;
+    - dynbuf_f22a-d: 719 tasks, same limits;
+    - dynbuf_alta/b: 128 tasks (equal-cost alternative placements), time 60 / 150;
+    - dynbuf_ompb: 84 tasks, time 45;
+    - dynbuf_milp_edn: 20 tasks, 1 core each, time 60 (edn_fir's 20 missing fpl22 arms, with cbcwrap).
+  - Projected 289 + 313 + 37 + 19 + 3 = ~660 farm core-hours. No x8 row has run with the controls, so x8 times are
+    projections (quadrec u8 ~5 h per GLS row).
+  - Start-tests by the helper:
+    - f22 row 670 (video_filter x2 port B, a GLS row): OK, GLS PASS at 10150 ps, FAIL at 5070 ps, controls ok, wall
+      12:39. Its body is identical to every f20 / f22 / alt / ompb part's; only the routes file differs.
+    - ompb task 37: OK with ctl_widen.
+    - milp_edn task 1: OK, 5:26.
+  - Prediction: research/data/dynbuf/PREDICTION_all.txt (07:17:18Z, before any route). Every row status OK except at
+    most 2 % NO-CHECK / FLOW-FAILED; GLS PASS at P and FAIL at P/2 on every GLS row; the factor distribution and the
+    decision rule are in that file. Plus PREDICTION_ompb.txt and PREDICTION_milp_edn.txt.
+  - Known before filing:
+    - expint rows (f20 8, f22 3): expect NO-CHECK on P&R capacity.
+    - edn_fir has no fpl22 row until milp_edn is staged and routed (a follow-up request).
+    - Not staged: countnegative v32 fpl22 CP 2 (CBC infeasible, deterministic), ipow fpl22 CP 32 (the estimator
+      deadlocks), expint fpl22 CP 8-100 (a combinational cycle in the buffered circuit).
+    - 752 of 1674 MILP arms used CBC's time-limited incumbent, as Dynamatic does.
+    - The f22 start-test route has hold=FAIL (hold_exact -137 ps). That is dyn_sta's hold column on Dynamatic's
+      clocked route, as in earlier dynsta rows; the table must state how it treats it.

@@ -28,7 +28,7 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
        for w in f20 f22 alt; do python3 research/tools/dynbuf/mkreq.py $w research/data/dynbuf/scope_all.tsv \
            research/data/dynbuf/placements.tsv research/data/dynbuf research/cluster/requests; done
    stage2.py stages every distinct placement (hw.mlir md5; a placement equal to on-merges is not staged) as
-   $SHARED/dyn38/front_milp/<front>__<arm>/K, writes arms.tsv (every arm, ok / infeasible / failed with reason),
+   $SHARED/dyn38/front_milp/<front>__<arm>/K, writes arms_all.tsv (every arm, ok / infeasible / failed with reason; NOT arms.tsv, the 5-kernel sample's, which kernel_table.py reads),
    placements.tsv (model-kind group = algorithm, cycles, census; rep = its smallest-CP member, alt = the rest),
    refused.tsv, front_milp_manifest.sha256; mkreq.py writes routes_<wave>.tsv, the request files and
    fronts_manifest.sha256 (MILP lines + the on-merges fronts' committed lines). mkreq.py needs

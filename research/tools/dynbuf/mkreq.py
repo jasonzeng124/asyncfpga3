@@ -10,17 +10,51 @@ WAVE alt:    seed 1 of every 'alt' placement (an equal-cost MILP optimum: the sa
              a rep solved at a smaller CP) -> routes_alt.tsv, dynbuf_alt<a..> (optional).
 WAVE pick:   seeds 2-5 of each kernel's seed-1 pick (PICKS: "kernel staged" lines, pick.py pick; on-merges picks need
              nothing), GLS on seed 2 of every pick -> routes_pick.tsv, dynbuf_pick<a..>.
-Rows are ordered x8 (u8) first, then the rest; requests of at most 240 tasks; mem 32G for x8 rows, 16G otherwise."""
+Rows are ordered x8 (u8) first, then the rest; requests of at most 240 tasks; mem 32G for x8 rows, 16G otherwise.
+WRAPPER PORTS (OUTDIR/rtl_scan.tsv, optional; written by rtl_scan.py from build38's zero-delay RTL check of every MILP
+front with a store memory, default wrapper against WRAP38_PORTB=1): decision 'portb' (the default single-port wrapper
+reports a load / store COLLISION, port B passes) -> the row's env gets WRAP38_PORTB=1 (Dynamatic's own BRAM has a read
+and a write port; image_resize's on-merges env is the precedent); 'refuse' (fails under both) -> no row, listed in
+the routes file's '# refused:' comment lines and never picked as a GLS sample; 'default' or absent -> env unchanged.
+(env VAL + port B -> "VAL,WRAP38_PORTB=1", which dynsta_route.sh reads as both.)
+PART TIMES (OUTDIR/part_times.tsv, optional: NAME<TAB>minutes<TAB>why, e.g. from a per-row projection of the same
+forms' history): when it names any part of this wave it must name every part (else nothing is written); each part's
+#CLUSTER time is its own and @TIME@ reads "<its minutes> (this part; parts: ...)". Absent: REQ_TIME / REQ_TIME_X8."""
 import os, sys
 
 PASS, SCOPE, PLC, OUTD, REQD = sys.argv[1:6]
 PICKS = sys.argv[6] if len(sys.argv) > 6 else None
 TIME = int(os.environ.get("REQ_TIME", "45" if PASS == "om" else "60"))
+TIME8 = int(os.environ.get("REQ_TIME_X8", TIME))   # the x8 part(s) of a wave (32G rows) may need a longer limit
 scope = [l.rstrip("\n").split("\t") for l in open(SCOPE) if l.strip() and not l.startswith("#")]
 plc = [l.rstrip("\n").split("\t") for l in open(PLC) if l.strip() and not l.startswith("#")]
 refused = {tuple(l.split("\t")[:2]): l.rstrip("\n").split("\t")[3] for l in open(os.path.join(os.path.dirname(PLC), "refused.tsv"))
            if l.strip() and not l.startswith("#")}
 rows = []   # (mclass, kernel, seed, form, front, manifest, env, tables)
+SCAN = {}   # (kernel, front_milp/<staged>) -> (decision, reason): OUTDIR/rtl_scan.tsv
+if os.path.exists(os.path.join(OUTD, "rtl_scan.tsv")):
+    for l in open(os.path.join(OUTD, "rtl_scan.tsv")):
+        if l.strip() and not l.startswith("#"):
+            x = l.rstrip("\n").split("\t")
+            SCAN[(x[0], x[2])] = (x[8], x[9])
+REFUSED_ROWS = []   # (kernel, front, reason)
+
+
+def scan_env(k, fr, env):
+    """the row's env after the RTL scan's decision, or None (refused)"""
+    d, why = SCAN.get((k, fr), ("default", "-"))
+    if d == "refuse":
+        REFUSED_ROWS.append((k, fr, why))
+        return None
+    if d == "portb" and "WRAP38_PORTB=1" not in env:
+        if env in ("-", ""):
+            return "WRAP38_PORTB=1"
+        if env == "VAL":
+            return "VAL,WRAP38_PORTB=1"   # dynsta_route.sh: the VAL block runs for "${ENV%%,*}" = VAL
+        sys.exit("mkreq: %s %s needs WRAP38_PORTB=1 but its env is %s" % (k, fr, env))
+    return env
+
+
 MILP = lambda staged: ("front_milp/" + staged, "-")
 if PASS == "om":
     for kf, k, form, front, fx, mf, env, st in scope:
@@ -33,7 +67,7 @@ elif PASS in ("f20", "f22"):
     best = {}
     for p in plc:
         k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
-        if rep != "rep" or alg != A:
+        if rep != "rep" or alg != A or SCAN.get((k, "front_milp/" + staged), ("",))[0] == "refuse":
             continue
         nfifo = sum(int(x.split(":")[1]) for x in census.split(",") if x.startswith("FIFO_BREAK_NONE:"))
         key = (-nfifo, -int(nbuf), float(cp), front)
@@ -43,18 +77,27 @@ elif PASS in ("f20", "f22"):
     for p in plc:
         k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
         if rep == "rep" and alg == A:
+            env = scan_env(k, "front_milp/" + staged, env)
+            if env is None:
+                continue
             rows.append((form == "u8", k, 1, form, "front_milp/" + staged, "-", env,
                          "dynbuf_%s:%s:%s" % (PASS, alg, cp) + (",gls" if (k, staged) in gls else "")))
 elif PASS == "alt":
     for p in plc:
         k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
         if rep == "alt":
+            env = scan_env(k, "front_milp/" + staged, env)
+            if env is None:
+                continue
             rows.append((form == "u8", k, 1, form, "front_milp/" + staged, "-", env, "dynbuf_alt:%s:%s" % (alg, cp)))
 elif PASS == "pick":
     pk = {tuple(l.split()[:2]) for l in open(PICKS) if l.strip() and not l.startswith("#")}
     for p in plc:
         k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
         if (k, staged) in pk and rep != "om":
+            env = scan_env(k, "front_milp/" + staged, env)
+            if env is None:
+                continue
             for s in range(2, 6):
                 rows.append((form == "u8", k, s, form, "front_milp/" + staged, "-", env,
                              "dynbuf_pick:%s:%s" % (alg, cp) + (",gls" if s == 2 else "")))
@@ -93,6 +136,11 @@ with open(rf, "w") as fo:
     fo.write("# n\tkernel\tseed\tform\tfront\tmanifest\tenv\tref_sta_ps\tref_edge_ps\ttables (helper dynbuf2 mkreq.py wave %s; "
              "front_milp/* = a staged MILP placement; manifest = derived by the request body from "
              "research/data/dynbuf/fronts_manifest.sha256)\n" % PASS)
+    for r in rows:
+        if SCAN.get((r[1], r[4]), ("",))[0] == "portb":
+            fo.write("# portb: %s %s: %s\n" % (r[1], r[4], SCAN[(r[1], r[4])][1]))
+    for k, fr, why in REFUSED_ROWS:
+        fo.write("# refused: %s %s: %s\n" % (k, fr, why))
     for i, r in enumerate(rows, 1):
         fo.write("\t".join(map(str, (i, r[1], r[2], r[3], r[4], r[5], r[6], "-", "-", r[7]))) + "\n")
 # requests: x8 rows, then chunks of <= 240
@@ -114,8 +162,33 @@ hdr = open(os.path.join(RQ, "header_%s.txt" % {"f20": "milp", "f22": "milp"}.get
 # the manifest check); a placeholder left unfilled stops here (no request goes out with one)
 import re, time
 okf = [x for x in scope if not refused.get((x[1], x[3]), "").startswith("on-merges")]
+
+
+def portb_summary():
+    """per kernel of this wave: rows the RTL scan covered, default PASS / port B (default collided) / refused"""
+    import collections
+    c = collections.defaultdict(collections.Counter)
+    for r in rows:
+        if (r[1], r[4]) in SCAN:
+            c[r[1]][SCAN[(r[1], r[4])][0]] += 1
+    for k, fr, why in REFUSED_ROWS:
+        c[k]["refuse"] += 1
+    if not c:
+        return "no row of this wave has a store memory"
+    items = ["%s %d: %d / %d / %d" % (k, sum(v.values()), v["default"], v["portb"], v["refuse"]) for k, v in sorted(c.items())]
+    out, line = [], ""
+    for it in items:   # comment lines of the header: wrapped, each continuation starts with "# "
+        if line and len(line) + len(it) > 105:
+            out.append(line + ";")
+            line = ""
+        line = (line + "; " if line else "") + it
+    return "\n# ".join(out + [line])
+ptf = os.path.join(OUTD, "part_times.tsv")
+PT = {l.split("\t")[0]: int(l.split("\t")[1]) for l in open(ptf) if l.strip() and not l.startswith("#")
+      and l.startswith(base)} if os.path.exists(ptf) else {}
+PT = {k: v for k, v in PT.items() if k[len(base):].isalpha() and len(k) == len(base) + 1}
 hv = dict(DATE=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), NKF=str(len(okf)), NK=str(len({x[1] for x in okf})),
-          NROWS=str(len(rows)), NGLS=str(sum(1 for r in rows if r[7].endswith(",gls"))), WAVE=PASS, TIME=str(TIME),
+          PORTB=portb_summary(), NROWS=str(len(rows)), NPORTB=str(sum(1 for r in rows if (r[1], r[4]) in SCAN and SCAN[(r[1], r[4])][0] == "portb")), NREFUSED=str(len(REFUSED_ROWS)), NGLS=str(sum(1 for r in rows if r[7].endswith(",gls"))), WAVE=PASS, TIME="@PART_TIME@" if PT else str(TIME) if TIME8 == TIME else "%d (x8 parts %d)" % (TIME, TIME8),
           ALG={"f20": "fpga20", "f22": "fpl22"}.get(PASS, "-"), PREDDATE="2026-12-23T07:17:18Z")
 vf = os.path.join(OUTD, "header_vars.txt")
 if os.path.exists(vf):
@@ -125,13 +198,16 @@ for kk, vv in hv.items():
 left = sorted(set(re.findall(r"@[A-Z]+@", hdr)))
 if left:
     sys.exit("mkreq: header placeholders not filled: " + " ".join(left) + " (OUTDIR/header_vars.txt)")
+miss = [base + "abcdefghijklmnopqrstuvwxyz"[j] for j in range(len(chunks)) if PT and base + "abcdefghijklmnopqrstuvwxyz"[j] not in PT]
+if miss:
+    sys.exit("mkreq: part_times.tsv names parts of %s but not %s: nothing written" % (base, " ".join(miss)))
 body = open(os.path.join(RQ, "route_body.sh")).read()
 names = []
 for j, (x8, ids) in enumerate(chunks):
     nm = base + "abcdefghijklmnopqrstuvwxyz"[j]
     names.append(nm)
     arr = "%d-%d" % (ids[0], ids[-1])
-    txt = "#!/bin/bash\n#CLUSTER array=%s cores=2 mem=%s time=%d\n" % (arr, "32G" if x8 else "16G", TIME)
+    txt = "#!/bin/bash\n#CLUSTER array=%s cores=2 mem=%s time=%d\n" % (arr, "32G" if x8 else "16G", PT[nm] if PT else TIME8 if x8 else TIME)
     txt += "# %s: tasks %s of %s (%d rows, %s); the other parts of this wave: @PARTS@\n" % (
         nm, arr, os.path.relpath(rf, os.path.dirname(os.path.dirname(OUTD))) if False else "research/data/dynbuf/routes_%s.tsv" % PASS,
         len(ids), "x8 forms, mem 32G" if x8 else "x2 / x4 / p8 forms, mem 16G")
@@ -140,6 +216,9 @@ for j, (x8, ids) in enumerate(chunks):
 for nm in names:
     p = os.path.join(REQD, nm + ".sh")
     s = open(p).read().replace("@PARTS@", " ".join(n for n in names if n != nm) or "none")
+    if PT:
+        s = s.replace("@PART_TIME@", "%d (this part; parts: %s)" % (PT[nm], ", ".join("%s %d" % (n[len(base):], PT[n]) for n in names)))
     open(p, "w").write(s)
-print("wave %s: %d rows (%d x8), requests %s" % (PASS, len(rows), sum(1 for r in rows if r[0]),
+print("wave %s: %d rows (%d x8; %d with WRAP38_PORTB=1 from rtl_scan.tsv, %d refused), requests %s" % (PASS, len(rows), sum(1 for r in rows if r[0]),
+      sum(1 for r in rows if (r[1], r[4]) in SCAN and SCAN[(r[1], r[4])][0] == "portb"), len(REFUSED_ROWS),
       ", ".join("%s=%d" % (n, len(c[1])) for n, c in zip(names, chunks))))

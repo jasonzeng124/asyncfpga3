@@ -8,7 +8,7 @@ frequencies then in milp_out's sibling milp_in/<kf>/freq_vec.csv):
     a MILP placement whose hw.mlir equals on-merges' is not staged (it IS on-merges: its route is the om row's);
   * OUTDIR/front_milp_manifest.sha256: sha256 of every staged file, paths ./front_milp/<front>__<arm>/<K>/... relative
     to DEST's parent ($SHARED/dyn38);
-  * OUTDIR/arms.tsv: every arm of the sweep (also refused / infeasible / failed ones, with the line's reason);
+  * OUTDIR/arms_all.tsv: every arm of the sweep (also refused / infeasible / failed ones, with the line's reason);
   * OUTDIR/placements.tsv: every distinct placement (kernel, front, name, arms that gave it, cycles, buffers, its
     model-kind group (algo, cycles, buffer census) and whether it is that group's smallest-CP member);
   * OUTDIR/refused.tsv: kernel/fronts with no MILP rows, and why.
@@ -149,7 +149,7 @@ for root, _, fs in os.walk(DEST):
 man.sort(key=lambda x: x[1])
 with open(os.path.join(OUT, "front_milp_manifest.sha256"), "w") as fo:
     fo.writelines("%s  %s\n" % m for m in man)
-with open(os.path.join(OUT, "arms.tsv"), "w") as fo:
+with open(os.path.join(OUT, "arms_all.tsv"), "w") as fo:
     fo.write("# kernel\tfront\tform\tarm\talgo\tCP\tstatus\tbuffers\tcensus\tcycles_sum\tmilp_wall_s\tcbc\tvsim\twall_s\thw_md5\tplacement\treason\n")
     fo.writelines("\t".join(map(str, r)) + "\n" for r in arms_rows)
 with open(os.path.join(OUT, "placements.tsv"), "w") as fo:

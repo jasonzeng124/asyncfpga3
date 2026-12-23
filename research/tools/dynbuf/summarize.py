@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""summarize.py OUTDIR -- per kernel/front, from stage2.py's arms.tsv / placements.tsv / refused.tsv: arms run, ok,
+"""summarize.py OUTDIR -- per kernel/front, from stage2.py's arms_all.tsv / placements.tsv / refused.tsv: arms run, ok,
 infeasible, failed (with the first reason), arms whose CBC hit the time limit (T: incumbent used), distinct placements,
 model-kind reps, lowest feasible CP per algorithm and where the low / high extension stopped, MILP wall time.
 Writes OUTDIR/kernel_summary.tsv and prints totals."""
 import collections, os, sys
 
 O = sys.argv[1]
-arms = [l.rstrip("\n").split("\t") for l in open(os.path.join(O, "arms.tsv")) if l.strip() and not l.startswith("#")]
+arms = [l.rstrip("\n").split("\t") for l in open(os.path.join(O, "arms_all.tsv")) if l.strip() and not l.startswith("#")]
 plc = [l.rstrip("\n").split("\t") for l in open(os.path.join(O, "placements.tsv")) if l.strip() and not l.startswith("#")]
 ref = {tuple(l.split("\t")[:2]): l.rstrip("\n").split("\t")[3] for l in open(os.path.join(O, "refused.tsv")) if l.strip() and not l.startswith("#")}
 by = collections.defaultdict(list)

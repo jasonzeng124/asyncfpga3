@@ -34,7 +34,7 @@ grep " \./$K/" "$R/$MF" > "$O/manifest_$K.sha256"
   || fin NO-CHECK "reason=staged-export-\$SHARED/dyn38/$FR/$K-differs-from-$MF"
 unset WRAP38_PORTB DYN38_WIDE_ARGS
 case "$ENV" in *WRAP38_PORTB=1*) export WRAP38_PORTB=1;; esac
-if [ "$ENV" = VAL ]; then   # dg_task.sh's VAL block, unchanged
+if [ "${ENV%%,*}" = VAL ]; then   # dg_task.sh's VAL block, unchanged (ENV "VAL,WRAP38_PORTB=1": VAL with port B)
   VF=$R/research/data/validation/fixtures; SUF=; [ "$F" = x2 ] || SUF=_$( [ "$F" = x4 ] && echo u4 || echo "$F" )
   mkdir -p "$R/build/frontend/$K/comp" && cp "$VF/frontend/$K/comp/"* "$R/build/frontend/$K/comp/" \
     && { [ -z "$SUF" ] || cp "$VF/frontend${SUF}/$K/comp/handshake_transformed.mlir" "$R/build/frontend/$K/comp/handshake_transformed.mlir"; } \
