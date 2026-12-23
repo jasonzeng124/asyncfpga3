@@ -25944,3 +25944,25 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Action: helper **benchclk3** (CPUs 16-17, interim 19:30Z, final 21:00Z) writes one patch closing B3-4 and B3-10, each
   with a test that fails at HEAD, plus the B3-5 note. It lands inside **v34.1** with ftap_late and racehole's patches:
   one memo-key move before the refresh is filed.
+
+### 17:58Z selab_ab done (BDC_SEL_INIT A/B, x2 / p8 part): 16 / 16 pairs keep PASS / EQUIVALENT / clean; kwin sel/ctl 0.90-0.97 per kernel; the decision waits for selab_ab8 (x8)
+- Farm at 2f6cb8163e (before v34: "clean" is under rule code 6ad3ba5224b9), npnr_a21 e5015ac1c00ecc25, 4 seeds per
+  kernel. Each row is a pair, sel against its same-checkout ctl.
+- research/data/selab/sel_judge.py gives, as the kwin geomean sel / ctl (range):
+
+  | kernel | geomean | range | predicted |
+  |---|---|---|---|
+  | fill x2 | 0.919 | 0.913-0.926 | 0.80-0.93 (inside) |
+  | collatz64 p8 | 0.973 | 0.912-1.006 | 0.88-0.96 (above: less gain) |
+  | binary_search x2 | 0.945 | 0.935-0.963 | 0.86-0.98 (inside) |
+  | loop_path x2 | 0.899 | 0.824-0.935 | 0.93-1.02 (below: more gain) |
+
+- Decision tests so far:
+  - (1) no pair loses PASS / EQUIVALENT / clean;
+  - (2) no kernel above 1.03;
+  - (3) every pair built as the census says.
+  - twoloops / countloop x8 (selab_ab8, 16 tasks, still "submitted") are UNDECIDED, so the VERDICT is NOT YET.
+- Output: research/data/selab/judge_selab_ab_part1.txt.
+- If selab_ab8 passes, BDC_SEL_INIT becomes the default, and that changes emission. v34's refresh re-routes everything, so
+  the default should be in place before the refresh is filed, or wait for the next one. v34flow is told to plan for
+  either. The v34 rule set is not involved: emission only. A sel arm is still judged by the flow's rule.
