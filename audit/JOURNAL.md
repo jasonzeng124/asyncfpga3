@@ -6086,3 +6086,18 @@ PROGRAM 21:40 allowance (4 helpers) ended at 23:00 UTC; from now on at most 1 he
   60 / 60 / 63 rows), s2's on val_dyn_pr5/19 (current pin). Launched research's vdyn.sh body uninterrupted (no
   DYN38_RESUME) at the current pin for s1 / s3 / s4 locally (audit/t274/c2/tools/run_newpin.sh, J=5 each), to compare
   EDGE / FIRST_FAIL and every shared (period, META) verdict with the old pin's: the cross-pin check on all 4 seeds, not 1.
+### progress 23:5x (C2)
+- New-pin rebuilds of prime s1 / s3 / s4: all five STA columns equal the old pin's farm rows (s1 14430.0 14431.0 18019.0
+  10279.7 10314.3; s3 ... 10757.1; s4 ... 9994.8), so same routes and same xray.sdf critical path; bit md5s differ (the bit
+  is not reproducible byte for byte: st5 8034cdfb vs farm pr5 04cf870b on one route id). Edge searches running (J=5).
+- Old pin finished by me: research's old body (vdyn.sh at 77c16037c9, worktree at 8acc13adfc, vvp) on prime s2 with the 61
+  saved rows as DYN38_SEED_ROWS (accepted only if the STA columns match); route id rebuilt = 523301d3 / 28487198, the saved
+  state's. It runs only the missing rows (9 META-2 rows at 6745-6940, the ones that decide EDGE), J=9, ~2-3 h of vvp.
+- Own xpin_cmp.py on s2 (vvp 61 rows vs farm val_dyn_pr5/19 = st5 in cols 1-12): 0 verdict differences; 7 FAIL rows differ in
+  the calls-run columns, all consistent with a stop at the first wrong call (same kind: cycles / hang / result+cycles, and
+  vvp's right count allows the same first wrong call); the vvp log p6510_m0 shows call 6 wrong (cycles 23236 vs 22459), the
+  call the generator stopped at. EDGE 6745 / FF 6720 from both tables, but 6745-6940 META 2 are generator-only.
+- Q3 NEG (audit/t274/c2/tools/neg_stop.sh, judge38.py at the pin): a vvp FAIL log cut at its first wrong call + stopped=1 ->
+  FAIL with the generator's exact row; cut at a right call (B) or a PASS log cut (C) + stopped=1 -> GENSIM-FAILED exit 2;
+  plain abort (D) -> FAIL; full log (E) -> FAIL ran=12. Shadow vvp checks never run on prime (every run > SHADOW_MAX_S:
+  shadow=skipped:6), so prime_s2_xpin is the only vvp cross-check on prime at this pin.
