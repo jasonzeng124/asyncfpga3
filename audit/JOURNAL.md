@@ -5373,7 +5373,7 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   x2 worst n54 late=3. Bench PASS each time. Their "late 0" holds on the 9 board_cut routes, not here.
 - REPORT.md T264 section rewritten with these (interim: image_resize enable run, share_test_2 route, iterative_sqrt x4
   held-out pending).
-### progress 01:3x
+### progress 01:2x
 - image_resize s3 (=3) enable-referenced, max / min / worst, own oracle 2 / 2 (arrays) each: stage-0 OPEN 0 at every corner;
   region outputs MIN / ENMIN 647 / 1097, 400 / 595, 47 / 194 ps. At worst the bd_pipe-fed region output n97 (not watched
   by regionmon) is late at the request pin 100+ times (+18 ps) and n96_folink 10+ (+73 ps), never in an open latch.
@@ -5876,7 +5876,7 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   FAIL rests on it (passes +2 / +2 / +15 ps with it at 0); mul_example's is real (RAMB18 DI 0.67 ns = DS187 Table 65).
   CRPR on neither side is inconsistent; U = 3 % of P (AR 56156). Lead forwarded to the dsp helper: every 6e5d route
   rebuilt with both patches reports ROUTE-DIFFERS (sta's "same routes" claim / Q4b). Evidence audit/t270/hold/.
-### progress 01:3x
+### progress 01:2x
 - dsp helper round 2 reported: rows ST19-ST26. Checked by me: DSP_L.sdf setup lines are one (lo::hi) group (130 lines)
   and dyn_sta_dsp.patch's setup_of() bands them as w0 + b (w1 - w0). sta's ask now fully answered (ST0-ST26), INTERIM
   only for the table's later re-time. Evidence audit/t270/dsp2/.
