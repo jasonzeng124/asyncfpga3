@@ -1,0 +1,30 @@
+hold2 predictions (written 2026-12-23 ~06:15 UTC, before any run; build of npnr-hold2 in progress)
+
+The change: npnr-hold2 = npnr-hold + one commit: xilinx/line_size.cc sizerWrite() writes <round>/nextpnr.sdf every
+round (after the in-process xray files, the order NEXTPNR_SIZER_SDF=1 had); the NEXTPNR_SIZER_SDF knob is gone. Comments
+in line_size.cc's header and arch.h's sizerWrite declaration updated. No other code changes.
+
+P0 build: incremental build in build/dev succeeds (arch.h touched -> most objects rebuilt, ~10-15 min at -j2 under load
+   ~8). tc/hold2's sha256 differs from tc/hold (656ac2a9). toolchain.sh from wt/v29: 10 ok, 0 MISSING, rc 0. The hold
+   literal "hold_fix: same-clock flop hold repaired by an INT-tile detour" found once in tc/hold2, 0 times in tc/a21
+   (10a41c44) and in the installed binary.
+
+P1 lane h2_off (countloop s1 spec, research 08a7630309 UNPATCHED size_step.sh, tc/hold2, no NEXTPNR_HOLD_*): completes,
+   rc 0. Same 5 rounds as cl_a (short 47, 9, 36, 2, clean 0; 509 elements; bench 91.15 MHz every round). Final sdf
+   254909f6, routed.untrimmed 02521783, fasm e4aa7797 (= cl_a = a21's route, the spec's SDF/FASM). Every r<N>/ has
+   nextpnr.sdf, xray.stamp (left by nextpnr, ignored by the unpatched step); every r<N>/sizer.log has no "in-process"
+   line (the unpatched step ran xray_delay.py). Wall ~30-40 min (cl_a 1851 s).
+
+P2 lane h2_fix (the same + NEXTPNR_HOLD_FIX=1, NEXTPNR_HOLD_REPORT): completes, rc 0. The same 5 sizer rounds. pnr.log:
+   "hold_fix: 1 failing endpoints before, 0 after; 1 detours on 1 nets", the failing pair slice$10491/D <-
+   slice$10490/Q at -33.0 ps; the detour on bridge_i.sync_o_reql[0] -> LUT A5, arc FAST_MIN 87 -> 228 ps; bench clock
+   91.15 -> 91.15 MHz. Final route = the hold helper's replay clA_fix2: sdf f3055d1b, routed.untrimmed 38a03805, fasm
+   7372a3a0. route_cmp.py h2_off vs h2_fix: 1 net differs as element sets (0 under bridge_i.udut.), 0 cells differ.
+   ref_hold.sh (hold_fast.py, XRAY_DB_ORDER=1, CRPR, U=0) on h2_fix: 0 FAIL, worst +14.0 ps; on h2_off: 1 FAIL, -33.0 ps.
+
+P3 lane h2_pat (if time; research 08a7630309 + npnr/patches/rc/size_step.patch, tc/hold2, fix off): completes, the same
+   route as h2_off (254909f6 / 02521783 / e4aa7797); every r<N>/sizer.log says "size_step: xray.sdf / arcs.tsv from
+   nextpnr in-process (stamp npnr-...)".
+
+P4 (extra, the farm request's gate run locally if time): board_rebuild.sh v14_1b/binary_search.spec with tc/hold2:
+   "sdf 27c6fabb, not 49bac850" (a18's route), bench clock 91.02 MHz.

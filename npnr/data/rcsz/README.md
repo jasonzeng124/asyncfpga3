@@ -223,3 +223,7 @@ f1581f16); `cl_rp_chk` / `cl_rp_prod` ran 605a82c5 (23574b2a: the same code but 
 - `runs/rcsz/` (15 GB, of it the four lanes' sizer dirs and worktrees): lanes cl_a, hn_a, cl_b, hn_b (each with its lane worktree `lane/wt/vb_lane`), worktrees `res`
   (research 08a7630309, unpatched) and `resb` (the same, size_step.sh patched), replays, negative controls,
   check_*.txt.  Delete when M1b lands or is dropped (`git worktree remove --force` for the worktrees).
+
+**Superseded detail (12-23, npnr/data/hold2):** from npnr-hold2 on, nextpnr.sdf is written in every sizer round and the
+NEXTPNR_SIZER_SDF knob is gone, so research's unpatched size_step.sh works with the binary (it runs xray_delay.py on
+nextpnr.sdf as before); with size_step.patch the step takes the in-process files.

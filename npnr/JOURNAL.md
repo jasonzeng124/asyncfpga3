@@ -4,6 +4,19 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:39 UTC 12-23: hold2 checked locally; FILED np_build_hold2** (patches/hold2 c0b7f2cd27c0f5ed = a21 + M1 + M1b + hold + compat; nextpnr npnr-hold2 6948f601; tc/hold2 98f599d9970042e9; npnr/data/hold2/README.md).
+  - **Compat change:** nextpnr.sdf is written every round and the NEXTPNR_SIZER_SDF knob is gone. So the
+    unpatched size_step.sh works with this binary.
+  - **countloop s1 in-place lanes:**
+    | step | fix | result |
+    |---|---|---|
+    | unpatched | off | a21's route (sdf 254909f6, fasm e4aa7797) |
+    | patched | off | a21's route again |
+    | unpatched | on | 1 detour on 1 net (no kernel net); hold_fast.py 1 FAIL (-33) -> 0 (worst +14); 91.15 MHz both |
+  - The binary_search gate passes locally (sdf 27c6fabb). The hold fingerprint gate uses grep -a.
+  - **Next:** when the build is ready, an A/B on the Dynamatic population (research's dyn_cols_a21.tsv, 89/123 hold
+    FAIL at FAST_MIN on a21). Then READY.
+  - runs/hold (1.7 GB) and runs/hold2 (4.3 GB, 7 worktrees) are deleted when hold lands or is dropped.
 - **06:56 UTC 12-23: research 06:45: full precision is the C++ rule's semantics from M5 on.**
   - Python rounding and CPython order become a compile-time define, used only by the harness. M5 lands in v34 with
     sel3, checked by the suite run.
