@@ -26241,3 +26241,24 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   post; V-14 passed on).
 - Helpers (12): racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11, store3, divack4,
   rev2fix.
+
+### progress 19:04 (carrydi interim: the CARRY4 DI gap is a FAIL-OPEN on 1 of 8 shipped routes; DI arcs go into v34.1b)
+- carrydi (19:03Z). Setup: 8 shipped routes (rcache copies), npnr_a18 8eb763d9512916cd, rule 8775aff33888 at e8a9c3e949.
+  The two arms differ only in xray_delay.py (HEAD vs DI patch); outside the added IOPATH DI lines both xray.sdf files
+  are byte-identical on all 8. Single routes, one seed each: a sample, not a census.
+  - fold64 s1: 7 / 7 rows worse, max -844 ps (uxori7 A'j 2112 -> 1268, SLOW). **uselect4 A'j +134 -> -45 at SLOW:
+    passing -> gating** (gating 59 -> 60; FAST worst -507 -> -586).
+  - fold64 s2: 6 / 7 rows worse, max -200 / -39 ps, no crossing. sqrtsub s1: rule H -377 / -280 ps.
+  - No change on iir s1, collatz s1, countloop s1 x8, binary_search s1, mul_example s1. Mean max change at SLOW over 8:
+    -178 ps (range -844..0); every change is worse.
+  - tighten's own STA (SLOW_MAX): DI paths are the latest arrival at up to 1108 CARRY4 outputs (fold64), max +1633 ps;
+    the shortest paths get up to 5533 ps earlier (sqrtsub), hence rule H. 106 / 86 / 6 upstream LUT outputs (fold64 /
+    sqrtsub / countloop) reach a carry chain ONLY through DI (e.g. uselect4's LUTs feeding the generate LUT).
+  - GLS fold64 s1 (SLOW_MAX and band) and sqrtsub s1 (SLOW_MAX): same verdicts (PASS 10/10, 13/13), windows identical
+    to the ps; TDI annotated on 192 / 212 and 90 / 217 CARRY4; ANNOTATE_DONE, 0 SDF warnings on both arms.
+- Patch: carrydi's (cells/gls/fid/xray_delay.py only, fail-closed, source from the route's CY0 pip, X bypass bounded
+  over its three prjxray variants); on these routes the same DI lines as dyntool's a2e9ef93. To land341b by ~20:15Z;
+  stack order racehole, DI, READ_FIRST + dynsta clock band, ceret_both, rev2fix, divack4 (separable). dynwave told
+  its Dynamatic wave must time with the DI arcs and refuse without them.
+- Side finding: rcache o_fold64_s2_ea8749cf's r/xray.sdf predates xray_fastmax (no FAST_MAX comments) yet carries
+  xray_tool ea6410d1; the v34 rule refuses it (RULE-FAILED: fails closed). The refresh rebuilds every route.
