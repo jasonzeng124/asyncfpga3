@@ -24159,3 +24159,16 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Caveat for the pick: CBC incumbents depend on the machine (CP 3 arms local, the rest farm). The fair figure stays the
   held-out routed mean of each pick, which is the rule in PREDICTION_all.
 - Next (me): step 4 when dynbuf_milp is done, with its 7 checks before filing f20 / f22.
+
+### progress 09:09 (PROGRAM steer 09:10: about 8 helpers; helper ckpt launched on in-run checkpoint / resume, the second tool speed-up)
+- PROGRAM read through 82062247a3. The only change is section 3: about 8 helpers, at most 10, until a usage steer
+  changes it. The bar read 40 % at 09:07 after 1.7 points an hour since 03:07; 3.6 an hour ends at 90 %; audit is off
+  call. The next usage reads are at about 14:10 and 19:10.
+- **ckpt (new; CPUs 22-24, freed by dynbuf2):** PROGRAM 5 item 7 / owner 22:10 item 5, "checkpoint and resume
+  exactly". The journal's 12-22 22:1x note had it "not started".
+  - Scope: inside a run, for Dynamatic's edge / sweep runs and the compiled simulator.
+  - Exactness: kill at 3+ points and resume, byte-identical to an uninterrupted run.
+  - NEG: a corrupt, stale or foreign checkpoint is refused.
+  - Told that rcache's Dynamatic key hashes dyn38 / dynsil / cells/gls / annot_gate.py, so touching them invalidates
+    the cache; it must say so if it does.
+- The 2 tool speed-up helpers are now fasm and ckpt. Running: icap, board79, judge, fasm, ixrow, repro, over15, ckpt.
