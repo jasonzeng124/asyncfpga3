@@ -23994,3 +23994,11 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Also: the COLUMNS=1000 check rebuild at 08:36 hung in yosys-abc (utime 3 over 370 s) because board_rebuild's lane
   worktree checks out HEAD, which lacks the uncommitted patch: an unplanned negative control at TMPDIR length 57.
   Rerun with the patch committed in the private test worktree only (detached 7261d95e6b, never pushed).
+
+### progress 08:49 (v32b done: the farm reproduces both local start-tests exactly)
+- **v32b done (08:47; 2 / 2 COMPLETED, 12-14 min each):** loop_path s2 x2 NOT-CLEAN sdf bb177cb0 kwin 4107791; test_memory_10
+  s2 x2 NOT-CLEAN sdf 4954666d kwin 602386 (shadow SAME:2): the same SDFs and kwin as my 07:13 local start-tests, so the
+  same gating rows (the G I-capture rows only). PREDICTION (06:47): loop_path CLEAN WRONG (known since 07:13: it is a
+  memory kernel); test_memory_10 NOT-CLEAN on G I-capture held.
+- With v32r_l / v32r_s (22 SAME-ROUTE) every one of the 24 v32 pairs now has a judged a21 route. Both of these become
+  checkable when the station-aware I-capture row lands (helper icap).
