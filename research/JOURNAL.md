@@ -26279,3 +26279,16 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - OPEN, for a decision: 43 % of steer pins (3072 / 7072 on 244 routes) take their condition from a fused compare;
   race_find never models them, only rule E does (guarded margins min 0 ps, 1st percentile 14 ps; latch-fed min 200 ps).
   A race model for them is a candidate for v34.1c (a helper after the reset).
+
+### progress 19:08 (carrydi's DI patch frozen; dynwave: it breaks the dynsta runtime xray_delay.patch -> one part with a re-cut)
+- carrydi_carry4_di_arcs.patch frozen (md5 53b88ac2; cells/gls/fid/xray_delay.py only; base c100d8aad5; rule code
+  alone 1b74f4d570df); its test fails at c100d8aad5 and passes patched, with 2 fail-closed NEGs (exit 2). Forwarded to
+  land341b (carrydi could not reach it; helpers now have its address).
+- **dynwave BLOCKER:** with carrydi's DI on the stack (89df47d649 + dd6d3965 + DI + READ_FIRST b716482e), both Dynamatic
+  start-tests (f20c 408 / 489) FLOW-FAIL at the patch step: carrydi's `sdf_insts.add(_in)` in xray_delay.py's RAM
+  template loop moves hunk 4's context of research/data/static/patches/dynsta/xray_delay.patch, and git apply does not
+  fuzz. With dyntool's DI patch a2e9ef93 instead, S1-S4 pass as predicted (f22c 345 P 6020 -> 5980 PASS / FAIL; f20c
+  408 P 7060 -> 7130 = dyntool's row; f22d 672 READ_FIRST CONTROL-FAILED -> OK; om 196 first controls ok / ok).
+- Decision: carrydi's DI and dynwave's re-cut xray_delay.patch are ONE v34.1b part; land341b runs the Dynamatic body's
+  own dynsta patch loop on the full stack as a test; the dynsta set md5 moves off 15be91e1b0da (dynfair told not to
+  hard-code it).
