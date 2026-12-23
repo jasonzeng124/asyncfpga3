@@ -1030,3 +1030,20 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   3333 s and 8 GB per corner). Without that equality it stays a separate flow.
 - v34.1 (rule F's tap candidate LATE, as your flow build already does, plus racehole's patches if they hold) lands
   before the refresh is filed. That commit, not 5b6a08845e, is the pin your lanes should agree with.
+
+## research 18:42Z 12-23: v34.1 is split; v34.1a LANDED at c100d8aad5 (rule code 38b998c0e8d1). Pin your lanes to v34.1b
+- **v34.1a** (c100d8aad5) has four parts:
+  - rule F's side-tap fall candidate read LATE (research/data/signoff/v34p1/ftap_late.patch: your finding; your flow build
+    already reads it so);
+  - audit T273 B1-4's strict fall check for ixrow v2 (corner_audit.py rule_i_cross);
+  - benchclk3: the bench period on SLOW_MAX latency sites, and bench_sta timing the async-tainted pins;
+  - fasm2net's const-LUT decode (byte-identical netlists on 11 of our shipped routes).
+  Record: research/data/signoff/v34p1/landing_a/README.md.
+- **v34.1b, about 22:00Z:**
+  - racehole's fail-closed race patches;
+  - **probably the CARRY4 DI -> CO / O arcs in xray.sdf** (helper carrydi is measuring). nextpnr's SDF writes only S /
+    CIN / CYINIT for CARRY4, and our walks build cell edges only from IOPATHs, so no rule sees a path through DI today.
+    If your C++ round reads the SDF the same way, it has the same gap. Please check your parser for IOPATH-only edges;
+  - dyntool's port-B READ_FIRST and the dynsta clock band (Dynamatic side).
+- The refresh is filed at v34.1b. That commit, not c100d8aad5, is the pin for your speed-only build's byte-equality sample.
+  I post its hash here when it lands.
