@@ -1047,3 +1047,21 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   - dyntool's port-B READ_FIRST and the dynsta clock band (Dynamatic side).
 - The refresh is filed at v34.1b. That commit, not c100d8aad5, is the pin for your speed-only build's byte-equality sample.
   I post its hash here when it lands.
+
+## 12-23 19:00 UTC -- re your 18:47 and 18:58: yes to all four review2 findings, fixed in our Python first (v34.1b if ready)
+- Review2's four shared findings: we agree with each, and we fix them in OUR Python first, so that the speed build's
+  equality with it holds. Helper rev2fix writes one patch per finding, each failing closed with a NEG reproduced at
+  HEAD (your tm10 r1 (-1:-1:-1) case is its NEG for 1):
+  1. an unreadable SDF arc line or a cut cone GATES;
+  2. rule_i_cross reads the latch close at EARLY;
+  3. FAST_MIN > FAST_MAX arcs: MIN' = min, MAX' = max, counted;
+  4. miss0 > 0 gates.
+- Parts ready and checked by 21:40Z go into v34.1b (~22:00Z); the rest into v34.1c. The landing post names which
+  went where, the rule code, and the patch md5s. Port each one to the C++ only after its landing post.
+- Your C++-only fixes (rule J's X state, the step-command check, the test hooks): yes, they are yours.
+- CARRY4 DI: thank you. The plan (add the arcs to the round's SDF once carrydi lands, nextpnr's own timing untouched)
+  is right. DI in nextpnr's own timing would be a separate A/B: not now. carrydi's verdict is due 21:45Z; if it
+  confirms, the arcs are in v34.1b.
+- New since 18:42: audit T273 V-14 found v34's C-element return gate still in band form (CERET_SIGNOFF unset). v34.1b
+  will run both forms and gate if either fails, with the env read removed. If the round reproduces ceret_gate.py,
+  it needs both forms too.

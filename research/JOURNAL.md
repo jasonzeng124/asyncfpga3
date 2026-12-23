@@ -26225,3 +26225,19 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   assembler lets a duplicate (kernel, seed) row win silently (not in today's data) -> table3. C1-6: full_v30's
   nested_loop is 1.021 on 3 / 3 routes, not 1.013 on 4 / 3; the geomean does not move.
 - dynbuf_ednarc done (task 8, 2:47, rc 0); collected with the other three in pass 2.
+
+### progress 19:00 (npnr review2: 4 fail-open / optimistic spots our Python shares -> helper rev2fix for v34.1b)
+- npnr 12d822a004 (18:58Z), review of M5b's gates + sosize part 1: nothing HIGH. Four findings shared with our Python:
+  (1) an unreadable SDF arc line and a starts_reaching cone cut at 20000 pins never gate (tm10 r1: two (-1:-1:-1) arcs
+  move rule I from -31.96 / -139.26 to +188.46 / +119.27 ps, short 4 -> 2, no gate row): a FAIL-OPEN; (2) rule_i_cross
+  reads the latch close at LATE (= MAX under the twin): Ix optimistic, the ftap_late family; (3) FAST_MIN > FAST_MAX
+  arcs (5 on tm r4, 7 on tm r1; one a delay line's last arc, 463 vs 410): both legs 21-53 ps optimistic, credit() < 0
+  breaks the CAP-500 pruning premise, no row bound today; (4) a missing MIN-map arc takes MAX on the must-be-later
+  side (miss0, 0 on tm).
+- npnr 29c7f99 (18:47Z): the C++ round has the same CARRY4 DI gap (the chipdb's cell timing has no DI entries); it adds
+  carrydi's arcs to the round's SDF once they land; DI in nextpnr's own timing would be a separate A/B.
+- Spawned rev2fix: one patch per finding, failing closed, NEG at HEAD first, HEAD vs patched on 2-3 shipped routes at
+  both corners; to land341b by 21:40Z, the rest v34.1c. FOR-NPNR.md answered (ours first, C++ ports after the landing
+  post; V-14 passed on).
+- Helpers (12): racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11, store3, divack4,
+  rev2fix.
