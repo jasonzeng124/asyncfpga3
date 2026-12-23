@@ -24502,3 +24502,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     or those waves' stamps go stale.
   - On landing, fofall A is re-decided: 48 routes carry Ix rows; prime 7 / fold64 2 were not sampled.
 - Prediction (prediction.txt) and NEGs: see the README.
+
+### progress 11:17 (A115 LANDED on the sign-off: Ch = best + delta, credit path conditions on every path, the tight credit; one graph question to formal)
+- research/data/signoff/a115/ (README = helper a114's report). a115.patch md5 59729307 touches tighten.py,
+  corner_audit.py, signoff_audit.py, signoff_joindip.py and inject_ca.py. a114_ch_test.py is retired.
+- Routes (6 seed-1, npnr_a18): only gather_s4's 2 FAST Ch (a) rows change, -63 / -113 -> +1786 / +1503. Non-RAM TSVs
+  are byte-identical; joindip byte-identical on 5. No route exercises the credit (offered on 54 inputs, granted 0).
+- **My checks** (git archive of cbd8e3ca47 +/- the patch): Q2, Q1 floorlow and Q3 delta FAIL at head and PASS patched;
+  Q2 NEG, Q1 NEG and both Q3 NEGs (2324 / 970 vs 1376) FAIL; a114 offpath / onpath and a113 qs2 / qs4 PASS with their
+  NEGs failing; 14 / 14 cells/verify tests rc 0; ixrow.patch still applies on top.
+- Q-A115-1 to formal: delta is taken on tighten's INIT-pruned graph (+154..+504 ps against formal's raw-arc table,
+  explained by a LUT pin O5's INIT ignores). This is consistent with every other rule; switching is one line and
+  changes no verdict here.
+- Rule code changed (RULE_PATHS), so re-judge stamps start from this commit. Next: start-test rj_ship_a at this HEAD,
+  then file rj_ship_a / rj_ship_x8. ixrow.patch (held for Q-IX1) will move the stamp again; with rcache filled by this
+  wave, a second wave costs mostly judge time.

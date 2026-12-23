@@ -199,8 +199,8 @@ SIZED_RULES = set("AEFHIKLBCS")  # D is a screen; J has no delay line; S: resear
 #       raising).  Exit 1 is decided by the rows: tighten exits 1 on D rows, on its own A rows and on F / L / K gaps;
 #       skew on an E row whose guarded margin is in (-1, 1) ("VIOLATED +0"); arb_fork on a J row <= 0.
 #   J   a rule J row below --slack (an arbiter's A0 fall), or an arbiter rule J could not resolve ("NOT RESOLVED").
-#   Ch  rule C's hold bound (2 x the clock-to-out line, 1 x on a fast-fall line: formal A114; vs the RAM's hold), below
-#       --slack: a row, no longer prose.
+#   Ch  rule C's hold bound (the clock-to-out line's best + delta, the shortest ack -> payload path: formal A115 Q3; vs
+#       the RAM's hold), below --slack: a row, no longer prose.
 #   U   a row below --slack whose rule is in none of SIZED_RULES, GATE_ONLY, SUPERSEDED (fail closed: a rule letter
 #       this file does not know gates until it is placed).
 #   G   a gap an audit reports ("not audited", "not checked", "cannot pair", "no path", "no common source", "NOT
@@ -1127,6 +1127,46 @@ def walk_derive(skew, walked_edges, stops, binc, feed, launch, and_nodes, levels
     return {"n": nodes, "t": tix}
 
 
+def credit_paths_ok(deriv, S, and_nodes, stops, is_link_c, entry_pin, target):
+    """formal A115 Q2: the sibling credit's path conditions on EVERY path from its launch L0 to the sibling input
+    `target` in the credit walk's derivation (walk_derive: every in-edge, not only that corner's predecessors), so the
+    decision holds at every die between the corners (the derivation's structure does not depend on the arcs).  The
+    conditions are rule_a_joined's: from L0 the path crosses only C-tree joins (`and_nodes`) and at most one link C node
+    (`is_link_c`), entered by `entry_pin(node)` (its request from a forward ancestor, its acknowledge from an
+    acknowledge source); never a latch or another storage node, never S.  One pass in topological order carries, per
+    node, "a bad crossing on some path", "the most link C nodes crossed on a path", "a link C node entered by another
+    pin on some path".  -> (ok, reason)."""
+    nodes = deriv["n"]
+    if target not in deriv["t"]:
+        return False, "no derivation of %s" % target
+    bad, nlc, wrong = [False] * len(nodes), [0] * len(nodes), [False] * len(nodes)
+    for i, (lvl, pin, kind, _a, ins) in enumerate(nodes):
+        b = any(bad[j] for j, _x in ins)
+        c = max([nlc[j] for j, _x in ins] or [0])
+        w = any(wrong[j] for j, _x in ins)
+        if kind in ("m", "j") and pin in stops and ins and all(nodes[j][0] == lvl - 1 for j, _x in ins):
+            if pin == S:                              # a storage node crossed (seeded from the level before)
+                b = True
+            elif pin in and_nodes:
+                pass
+            elif is_link_c(pin):
+                c += 1
+                e = entry_pin(pin)
+                if e is None or any(nodes[j][1] != e for j, _x in ins):
+                    w = True
+            else:
+                b = True
+        bad[i], nlc[i], wrong[i] = b, c, w
+    k = deriv["t"][target]
+    if bad[k]:
+        return False, "a path crosses a latch, S or another storage node"
+    if nlc[k] > 1:
+        return False, "a path crosses %d link C nodes" % nlc[k]
+    if wrong[k]:
+        return False, "a link C node entered by the other pin on some path"
+    return True, ""
+
+
 def rule_a_joined(T, skew, sdf, aprime):
     """CA_JOINAWARE=1: rule A' moved from the operator's own request to its data's CAPTURES (the comment at the top of
     this file; the argument in research/data/sizerule/joinaware.md).  `aprime`: the cells with an A' row.
@@ -1287,7 +1327,7 @@ def rule_a_joined(T, skew, sdf, aprime):
         J = rs[0] if len(rs) == 1 and rs[0] in and_nodes else None
         worst, notes = None, []
         meas = set()                                  # the verdict's gap triage: latches this row measured as captures
-        dip = {"pairs": [], "S": {}} if DIP_CAPTURE else None     # formal A114 F2: per (launch, capture) pair
+        dip = {"pairs": [], "S": {}, "refused": []} if DIP_CAPTURE else None   # A114 F2: per (launch, capture) pair
         del dfail[:]
         for S in srcs:
             lo, _ = wk(S, True)
@@ -1304,7 +1344,7 @@ def rule_a_joined(T, skew, sdf, aprime):
                 for ip, arc in binc.get(J, ()):
                     if (J, ip) in feed or ip in reach_tail or not anc or not ack:
                         continue
-                    cands, ok = [], True
+                    cands, ok, dvs = [], True, {}
                     for L0 in anc + ack:
                         e2, e2p = wk(L0, False, None, L0 in anc)    # an ack launch enters the sibling by its c_next
                         ri, rS = at(e2, ip), at(wk(L0, True)[0], S)
@@ -1322,11 +1362,19 @@ def rule_a_joined(T, skew, sdf, aprime):
                                     0 if L0 in anc else 1])):
                             ok = False
                             break
+                        if dip is not None:           # formal A115 Q2 (the sign-off): EVERY path of the credit walk
+                            dvs[L0] = derive(L0, (e2, e2p), None, L0 in anc, [ip])
+                            okp, whyp = credit_paths_ok(dvs[L0], S, and_nodes, stops, RE_LINK_C.search,
+                                                        lambda c_, a_=(L0 in anc): c_inputs(c_)[0 if a_ else 1], ip) \
+                                if dvs[L0] is not None else (False, "no derivation")
+                            if not okp:
+                                dip["refused"].append([S, ip, L0, whyp])
+                                ok = False
+                                break
                         cands.append((ri[0] - rS[0], L0, ri[1], " > ".join(short(n) for n in ps), rS[0]))
                     if dip is not None:
-                        cred_ips.append([ip, T.arc_later(ip, J, arc), [[q[1], q[0], derive(
-                            q[1], wk(q[1], False, None, q[1] in anc), None, q[1] in anc, [ip])] for q in cands]
-                            if ok else [], bool(ok and cands)])
+                        cred_ips.append([ip, T.arc_later(ip, J, arc), [[q[1], q[0], dvs[q[1]]] for q in cands]
+                                         if ok else [], bool(ok and cands)])
                     if ok and cands:
                         c = min(cands)
                         arc_l = T.arc_later(ip, J, arc)       # a direct read on the credit (must be LATER), A113
@@ -1469,13 +1517,14 @@ def parse_logs(out, f_rows, T):
             for nx in lines[i + 1:i + 4]:
                 if re.match(r"^  \S", nx) or not nx.strip():   # the next row, or the section's end
                     break
-                # 2x the clock-to-out line; 1x on a fast-fall line, whose ack falls on its side taps (formal A114)
-                mh = re.search(r"hold is bounded below by ([12])x that: (-?\d+) ps vs (-?\d+) ps needed", nx)
+                # best + delta: the line's best plus the shortest path ack -> the RAM's payload (formal A115 Q3)
+                mh = re.search(r"hold is bounded below by best \+ delta: (-?\d+) ps vs (-?\d+) ps needed.*\(delta "
+                               r"(-?\d+) ps", nx)
                 if mh:
-                    put("Ch %s" % label, {"rule": "Ch", "margin": int(mh.group(2)) - int(mh.group(3)), "knob": None,
-                                          "text": "%s RAM hold: bound %s ps vs %s ps needed (%s x the clock-to-out "
-                                                  "line; tighten.py rule C)" % (label, mh.group(2), mh.group(3),
-                                                                                mh.group(1))})
+                    put("Ch %s" % label, {"rule": "Ch", "margin": int(mh.group(1)) - int(mh.group(2)), "knob": None,
+                                          "text": "%s RAM hold: bound %s ps vs %s ps needed (best + delta %s ps: the "
+                                                  "clock-to-out line + the ack -> payload path; tighten.py rule C)" % (
+                                                      label, mh.group(1), mh.group(2), mh.group(3))})
                     break
     for base, n, t_flush, t_reuse, guard, margin in f_rows:
         if margin is None:

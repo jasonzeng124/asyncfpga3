@@ -16,9 +16,11 @@ between the corners iff (the smaller corner margin) - D >= 0 (margin_between_cor
     corners: that input's D (chord_join_lead); else, i last at FAST by u, j last at SLOW by v: max(D_i, D_j) +
     u v / (u + v) (chord_join_cross; with k inputs the FAST and SLOW leaders' pair, chord_weaken). With ties, the
     smallest such bound;
-  - the row: D at the capture plus the D of the sibling credit (corner_audit's join floor: its own shortest walks from
-    each launch L0 to the sibling input, minus a longest walk, which adds nothing), A114 "plus the D of any other
-    must-be-later term" (chord_add). The credit enters the capture's walk as a join input with D 0 there.
+  - the sibling credit (corner_audit's join floor: its own shortest walks from each launch L0 to the sibling input,
+    minus a longest walk, which adds nothing; a first arrival over the launches, a join over the credited inputs) is a
+    leaf of J's join carrying its OWN D inside the recursion (formal A115 Q1, Lean credit_readings (i), the tight
+    reading; a114's "D 0 inside, the credit's D added at the row" is valid but never tighter). The row: D at the
+    capture.
 Per (launch S, capture p) pair of the row (corner_audit records every pair at each corner: DIP_CAPTURE, set by the
 sign-off's twin): g = min(m_FAST, m_SLOW) - D; the row passes iff every pair's g >= 0, so its gate value is the minimum
 of g over pairs. A pair whose credit applies at one corner only is taken without it at both (its own-request margins and
@@ -104,12 +106,14 @@ def join_dip(ins, aF, aS):
     return best
 
 
-def walk_dips(merged):
-    """D of every node of a merged walk (the credit's leaf "f": 0, its D is added at the row: A114 chord_add)"""
+def walk_dips(merged, fD=0.0):
+    """D of every node of a merged walk; the credit's leaf "f" carries fD, the credit's own D (formal A115 Q1)"""
     D = {}
     for key, kind, aF, aS, ins in merged:
-        if kind in ("s", "f"):
+        if kind == "s":
             D[key] = 0.0
+        elif kind == "f":
+            D[key] = fD
         elif kind == "m":
             D[key] = first_dip([(D[k], f, s) for k, f, s in ins], aF, aS)
         elif kind == "j":
@@ -122,18 +126,18 @@ def walk_dips(merged):
 _WD = {}
 
 
-def walk_dips_of(dF, dS):
-    """merge + walk_dips, once per pair of derivation objects -> (D, arrivals, targets)"""
-    k = (id(dF), id(dS))
+def walk_dips_of(dF, dS, fD=0.0):
+    """merge + walk_dips, once per pair of derivation objects and credit D -> (D, arrivals, targets)"""
+    k = (id(dF), id(dS), fD)
     if k not in _WD or _WD[k][0] is not dF or _WD[k][1] is not dS:
         merged, tg = merge(dF, dS)
-        _WD[k] = (dF, dS, walk_dips(merged), {k_: (aF, aS) for k_, _, aF, aS, _ in merged}, tg)
+        _WD[k] = (dF, dS, walk_dips(merged, fD), {k_: (aF, aS) for k_, _, aF, aS, _ in merged}, tg)
     return _WD[k][2:]
 
 
-def capture_dip(dF, dS, evF, evS, tF, tS):
-    """the capture: the minimum over its events e of (e's arrival + its arc) -> D"""
-    D, arr, tg = walk_dips_of(dF, dS)
+def capture_dip(dF, dS, evF, evS, tF, tS, fD=0.0):
+    """the capture: the minimum over its events e of (e's arrival + its arc) -> D (the credit leaf at fD)"""
+    D, arr, tg = walk_dips_of(dF, dS, fD)
     if sorted(e for e, _ in evF) != sorted(e for e, _ in evS):
         raise Bad("capture events differ between the corners")
     aeS = dict((e, a) for e, a in evS)
@@ -179,11 +183,12 @@ def credit_dip(rF, rS):
 
 
 def pair_gate(pF, pS, sF, sS):
-    """one (S, p) pair at both corners -> (gate value, D, mode, D at the capture, D of the credit)"""
+    """one (S, p) pair at both corners -> (gate value, D, mode, D at the capture, D of the credit); the credit's D
+    rides on its leaf inside the capture's recursion (formal A115 Q1: the tight reading), so D = D at the capture"""
     dc = credit_dip(sF, sS)
     if dc is not None:
-        D0 = capture_dip(sF["cred"], sS["cred"], pF[7], pS[7], pF[5], pS[5])
-        D, mF, mS, mode = D0 + dc, pF[2], pS[2], "cred"
+        D0 = capture_dip(sF["cred"], sS["cred"], pF[7], pS[7], pF[5], pS[5], dc)
+        D, mF, mS, mode = D0, pF[2], pS[2], "cred"
     else:
         D0 = capture_dip(sF["own"], sS["own"], pF[8], pS[8], pF[6], pS[6])
         dc, D, mF, mS, mode = 0.0, D0, pF[3], pS[3], "own"

@@ -726,6 +726,38 @@ def shortest_to(edges, start, target, limit=200000):
     return None
 
 
+RE_PAYLOAD = re.compile(r"/(ADDRARDADDR|DIADI|WEA)\d*$")      # a RAMB18E1's port-A payload: address, write data, we
+
+
+def hold_delta(edges, ack, ram, limit=200000):
+    """formal A115 Q3 (rule C's hold bound): how soon after the acknowledge RISES can `ram`'s payload change.  The
+    emitted ports (bdc/mem.py emit_port) select the payload with an AND-OR mux on the slot request (plain port) or the
+    arbiter's grant, and the station drops its request at done, right after the ack rises -- so the payload can change
+    one path after the ack's rise.  -> (delta, pin): the shortest path from `ack` over EVERY arc of `edges` (no storage
+    stops: tighten.walk would stop at the station's udone) to any ADDRARDADDR / DIADI / WEA pin of `ram`; a RAM clock
+    pin is not walked through (the next access's edge, not this one's payload).  (None, None) if no pin is reached.
+    The corner sign-off (signoff_audit.py install_twin) runs it on the corner's MIN arcs.  `edges` is main's graph,
+    false arcs cut (as for every rule): on gather_s4 the raw arc set's shortest path enters the station's udone LUT6_2
+    site on a pin the LUT5 half's INIT ignores (udone$LUT5 A3 -> O5), 154-158 ps (FAST_MIN) shorter than any real one."""
+    best, heap, n = {ack: 0}, [(0, ack)], 0
+    while heap:
+        t, pin = heapq.heappop(heap)
+        if t > best.get(pin, t):
+            continue
+        if pin.startswith(ram + "/") and RE_PAYLOAD.search(pin):
+            return t, pin
+        n += 1
+        if n > limit:
+            return None, None
+        if pin.endswith("/CLKARDCLK"):
+            continue
+        for dst, d in edges.get(pin, ()):
+            if dst not in best or t + d < best[dst]:
+                best[dst] = t + d
+                heapq.heappush(heap, (t + d, dst))
+    return None, None
+
+
 def link_pins(edges, back):
     """Every delay-line element's (RE_LINK instance's) input pins and output pin, over the pins of `edges` and
     `back`: (inputs_of {inst: [pin, ...]}, output_of {inst: pin}).  A function of the pins alone, so corner_audit's
@@ -2647,8 +2679,6 @@ def main():
     print("C. clock-to-out: the acknowledge must trail the read data")
     print("-" * 78)
     co = [b for b in chains if b.endswith(".uco")]
-    ff_bases = {m_.group("base") for _s, d_ in fastfall_side_arcs(edges)     # the FASTFALL lines (Ch below, A114)
-                for m_ in [RE_LINK.match(pin_split(d_)[0])] if m_} if co else set()
     if not co:
         print("  no clock-to-out line in this design")
     for base in co:
@@ -2713,45 +2743,37 @@ def main():
         print(f"  {'':<{len(base)}}  sized for this route: {want} links "
               f"(one link is {per:.0f} ps here, {how})")
 
-        # The same number bounds HOLD, which nothing else here audits.
+        # The same number bounds HOLD, which nothing else here audits
+        # (formal A115 Q3; this replaces the "2x" bound, which assumed the
+        # payload is released after the ack FALLS, and A114's 1x on fast-fall
+        # lines).  The emitted ports (bdc/mem.py emit_port) select the RAM's
+        # address / write data / we with an AND-OR mux on the slot request
+        # (plain port) or the arbiter's grant, and the station drops its
+        # request p_req = joined & ~done as soon as done rises -- which needs
+        # this RAM's ack to RISE.  So the payload can change one path after
+        # the ack rises, before it falls:
         #
-        # The address is released one arc after `ack` falls, and `ack` is
-        # ram_clk delayed by this chain -- so
+        #   hold = t(payload changes) - t(ram_clk rises)
+        #       >= (t(ack rises) - t(ram_clk rises)) + delta >= best + delta
         #
-        #   hold = t(addr changes) - t(ram_clk rises)
-        #        = pulse_high + chain + arcs
-        #
-        # and pulse_high is itself at least `chain`, because the request
-        # cannot fall until the consumer has answered and the consumer cannot
-        # be asked until `ack` has risen.  So 2 x `best` is a lower bound that
-        # needs no new SDF walking and no assumption about the consumer.
-        #
-        # Stated rather than gated: the bound is 10-20x the requirement on
-        # every route measured so far, and tb/tb_bdc_mem.v checks the real
-        # value (2632 ps against 360) rather than the bound.  It is here so
-        # that anyone who shortens DCO sees what else they are shortening.
-        #
-        # A FASTFALL uco line (any link with a fast-fall side tap; formal
-        # A114's side finding, gather_s4: 11 of 12 links) breaks the second
-        # `chain`: its ack does not FALL through the line, it falls on the
-        # side taps (0.56-0.70 ns against a 6.5-8.3 ns rise), so the ack's
-        # fall after the request's is no longer bounded by `best`.  What is
-        # left without a fall path: the address changes after the ack falls,
-        # the ack falls after it rose, and it rose at least `best` after the
-        # clock -- so 1x `best`.  (best + the fast-fall path at MIN + the
-        # address arc is formal's estimate of the true bound; its conditions
-        # are not stated, so it is not used here.)
-        ff_line = base in ff_bases
-        hold_x = 1 if ff_line else 2
-        hold_lb = hold_x * best
+        # with delta the shortest path, over every arc and through storage,
+        # from the ack to any payload pin of the same RAM (hold_delta).  Valid
+        # on every line, fast-fall or not (1x is the case delta >= 0).  The
+        # requirement is max(T_HOLD), as before (per pin it would be smaller).
+        delta, dpin = hold_delta(edges, tail, ram)
         worst_hold = max(T_HOLD.values())
+        if delta is None:
+            problems += 1
+            print(f"  {base}: hold not checked: no path from the acknowledge "
+                  f"to a payload pin of {ram}")
+            continue
+        hold_lb = best + delta
         hstate = "ok" if hold_lb >= worst_hold else "TOO SHORT"
         if hold_lb < worst_hold:
             problems += 1
-        print(f"  {'':<{len(base)}}  hold is bounded below by {hold_x}x that: "
-              f"{hold_lb} ps vs {worst_hold} ps needed  {hstate}"
-              + ("  (a fast-fall line: its ack falls on the side taps, not through the line; formal A114)"
-                 if ff_line else ""))
+        print(f"  {'':<{len(base)}}  hold is bounded below by best + delta: "
+              f"{hold_lb} ps vs {worst_hold} ps needed  {hstate}  (delta "
+              f"{delta} ps: ack -> {pin_split(dpin)[1]}, formal A115)")
 
     # -------------------------------------------------- D: the select boundary
     print()

@@ -191,3 +191,13 @@ between two link controllers with combinational data between their latches? In p
     data in that handshake by construction?
  4. Is "every node fires at its first input" still the right lower bound when the walk crosses the SAME C-element twice
     (a loop through the join)? (Shipped and patched alike.)
+
+## Follow-up to A115 (research, 2026-12-23 11:17Z): LANDED; one question on the graph delta is taken on
+A115 is landed as research/data/signoff/a115/a115.patch (README there). One choice needs your ruling:
+- **Q-A115-1.** tighten.hold_delta takes delta on tighten's graph, the one every rule uses. That graph drops each LUT
+  input-to-output arc whose pin the routed INIT ignores. Your table's shortest paths (gather_s4, all 8 values reproduced
+  exactly on the raw arc set) enter the station's udone LUT6_2 on A2 / A3 / A4 and go straight to O5, a pin O5's INIT
+  ignores. The real path goes O6 -> A5 -> O5. On the pruned graph delta is +154..+315 ps (gather) and +179..+504 ps
+  (mul) larger. Is the INIT-pruned graph admissible for this lower bound? Could a transition on an ignored pin glitch
+  the LUT's output, so that the raw arc set is the right one? Switching is one line; no verdict on these routes changes
+  either way (least Ch (a) under your numbers +1349 ps).

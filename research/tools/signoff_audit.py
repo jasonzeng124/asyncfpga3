@@ -33,8 +33,11 @@ A113 Q-S1: the audits' DIRECT arc reads on a must-be-later term go through tight
 the corner's MIN; rule C reads the RAM clock (must be earlier) from the longest walk. Formal A114 F1: rule C's (b) is,
 per start, X-relative where a node X dominates both pins (c_pair checks the three conditions), else the bridge credit.
 A114 F2: the join dip on A'j rows is research/tools/signoff_joindip.py on this tool's output (each corner's twin run
-carries corner_audit's aj_dip: every (launch, capture) pair's margin and its request walk's derivation). (c) is
-reported, not a sign-off (A113 Q-S2).
+carries corner_audit's aj_dip: every (launch, capture) pair's margin and its request walk's derivation). Formal A115:
+the twin run (corner_audit.DIP_CAPTURE) grants an A'j row's sibling credit only if its path conditions hold on EVERY
+path of the credit walk's derivation (corner_audit.credit_paths_ok, Q2); the credit's D rides on its leaf inside the dip
+recursion (Q1); rule Ch is C's best + delta, delta = tighten.hold_delta (the ack -> the RAM's payload) at the corner's
+MIN (Q3). (c) is reported, not a sign-off (A113 Q-S2).
 
 Needs the prjxray SDF with all four values: cells/gls/fid/xray_delay.py writes FAST_MIN:SLOW_MIN:SLOW_MAX and, with
 the FAST_MAX patch, "/* FAST_MAX n */" after each arc (--xray names it if it is not ROUTE_DIR/pnr/soak_xray.sdf).
@@ -143,6 +146,9 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
     T.walk = lambda edges, start, stops, longest, confine=None: o_walk(twin(edges, longest), start, stops, longest,
                                                                         confine)
     T.shortest_to = lambda edges, start, target, limit=200000: o_short(twin(edges, False), start, target, limit)
+    # formal A115 Q3: rule C's hold bound, best + delta: delta (the ack -> the RAM's payload, every arc) at the corner's MIN
+    o_hd = T.hold_delta
+    T.hold_delta = lambda edges, ack, ram, limit=200000: o_hd(twin(edges, False), ack, ram, limit)
     o_skw = skew.walk
 
     def skw(walked_edges, stops, binc, feed, launch, longest, *a, **k):
@@ -386,8 +392,8 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
         # leg from X (pwalk, as tighten.walk, expands none; checked on the replayed chains anyway); (3) per start,
         # mixed with the bridge credit of other starts (main() takes the minimum over starts). X is the LAST node of
         # the shared prefix that dominates (a later dominator cancels more); X = s gives d itself (no delta).
-        # Also recorded (NOT a gate; formal gave no conditions): the falling walk from X to the tail at MIN, for rule
-        # Ch's best + fall estimate.
+        # (The tuple's `fall` slot stays, always None: A114's best + fall estimate for rule Ch was withdrawn by formal
+        # A115 Q3; Ch is now best + delta, tighten.hold_delta.)
         dom, xn, fall = None, None, None
         try:
             st = stops_() | set(timing.stops)
@@ -404,8 +410,6 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
                     if chain(pex, tail)[0][1] != x or chain(plx, clk)[0][1] != x or any(m in st for _, m in legs):
                         break
                     dom, xn = int(ex[tail] - lx[clk]) - int(d), x
-                    fx = pwalk(twin(timing.fall_edges, False), x, timing.stops, False, None)[0]
-                    fall = int(fx[tail]) if tail in fx else None
                     break
         except Exception as ex_:       # noqa: BLE001 -- fail closed: no X-relative value
             dom, xn, why = None, None, (why + " X-check failed: %s" % str(ex_)[:60]).strip()
@@ -653,13 +657,13 @@ def main():
                 # A113 Q-S1: the clock leg now comes from the longest walk; before, both legs came from one shortest
                 # table, which cancelled the shared path (and read the clock at MIN under the twin). (b), per start:
                 # the X-relative value where a node X dominates both pins (formal A114 F1, c_pair's three conditions),
-                # else the shared prefix's bridge credit (A113 Q-S2); the row's best start re-taken. Ch = hx x C's best:
-                # 2x, or 1x on a fast-fall uco line (formal A114's side finding; tighten.py rule C prints which)
+                # else the shared prefix's bridge credit (A113 Q-S2); the row's best start re-taken. Ch = C's best +
+                # delta (formal A115 Q3: the ack -> payload path, at MIN, the same in (a) and (b)), so Ch takes C's credit
+                # once; a Ch row whose text does not say best + delta gets none
                 cs = tw.get("crpr_C", {}).get(k.split(" ", 1)[1].split(" #")[0])
                 hx = 1
                 if rule == "Ch":
-                    mx_ = re.search(r"\((\d) x the clock-to-out", tw["cons"][k].get("text", ""))
-                    hx = int(mx_.group(1)) if mx_ else None
+                    hx = 1 if "(best + delta " in tw["cons"][k].get("text", "") else None
                 if BRIDGE and cs and hx is not None:
                     d0 = min(x[1] for x in cs)
                     per = [(x[1] + (x[5] if len(x) > 8 and x[5] is not None else x[2]), x) for x in cs]
@@ -672,14 +676,10 @@ def main():
                                len(cs), ("X-relative from %s (%+d ps)" % (str(sb[8]).replace(a.prefix, ""), sb[5]))
                                if len(sb) > 8 and sb[5] is not None else
                                ("%d of %d shared arc(s) bridges (%d ps)" % (sb[3], sb[4], sb[2])),
-                               nx_, len(cs), "; Ch = %dx" % hx if rule == "Ch" else ""))
-                    if rule == "Ch" and hx == 1:      # NOT the gate: best + the fall from X at MIN (formal's estimate)
-                        fl_ = [x[9] for _, x in per if len(x) > 9 and x[9] is not None]
-                        if len(fl_) == len(cs):
-                            how += "; best + X->ack fall %d ps (not the gate) -> %+d" % (min(fl_), vb + min(fl_))
-                elif rule == "Ch" and hx is None:     # a Ch row whose factor this code cannot read: no credit
+                               nx_, len(cs), "; Ch = best + delta" if rule == "Ch" else ""))
+                elif rule == "Ch" and hx is None:     # a Ch row whose bound this code cannot read: no credit
                     cred, vb = 0, va
-                    how = "Ch: the bound's factor is not in the row's text; (b) = (a), no credit"
+                    how = "Ch: the row's text does not say best + delta; (b) = (a), no credit"
                 else:
                     cred, vb = 0, va
                     how = "C: clock from the longest walk, ack from the shortest (A113); shared path not credited"
