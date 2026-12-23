@@ -1,0 +1,73 @@
+PREDICTION ixrow, written 2026-12-23T07:56:17Z, before any rebuilt-route or GLS result
+Route: sqrtsub s1 ctl arm (fofall_a1 task 106), rebuilt by running the task body at 63b6bca298 on npnr_a21 e5015ac1c00ecc25.
+P1 rebuild: it=1 route SDF md5 d6befad3 (the farm's); corner_audit --no-size in the flow's env gives Ix on
+   bridge_i.udut.ulink_n73_folink.ctl.u.u at -6746 (band 0.31) / -5729 (0.20), +-0 (deterministic). If the SDF differs,
+   the rebuild is not the route and nothing below is quoted for it.
+P2 the two legs (hypothesis, from reading rule_i_cross / earliest_disturbance only): the data leg is a real longest
+   combinational walk up-latch -> subi/cmpi/select chain -> n73_folink latch D (several ns). The request leg's
+   earliest walk is NOT a single-event path: after the first storage node earliest_disturbance switches to
+   early_any (both polarities, FASTFALL side taps allowed) and fires every C-element on its first input, so I expect
+   the rise leg (up -> ctl) to bypass the matched delay of the join/select op feeding n73_folink, either through a
+   FASTFALL side tap (a fall-only arc used for a rising request) or through an acknowledge/backward arc into a
+   neighbouring stage. Decision: if the dumped rise leg uses a fall-only arc, an ack arc against the handshake order,
+   or a C-element input whose other input is ordered after this request, the bound is loose at that step.
+P3 GLS at both sign-off vertices (chains MIN / rest MAX and reverse), monitor on n73_folink's latch (last D change
+   vs enable close, per capture): every capture positive (D settled before close), worst margin > 0 at both
+   vertices; I do not predict its size better than "positive, of the order of the matched delay's surplus" (0.3-3 ns).
+   Decision: any capture where D changes after close with the held value != the settled value = REAL race.
+P4 NEG: shortening the request line that feeds n73_folink (its DELAY / the op's line) to the minimum in the SDF
+   should make the monitor report D-after-close on some capture (if not, the monitor/vector cannot see this race and
+   P3's pass shows nothing).
+P5 fix (if loose): a polarity-aware rise walk (early() tables, no FASTFALL taps, at every node of the rise leg) or a
+   walk restricted to forward request arcs; expect it to move most of the 52 Ix tasks to >= 0 but cannot predict
+   which; sample chosen before re-running.
+
+ADDENDUM (sample for the "how many of the 52 change" re-run, chosen before any post-fix result; see the time stamp below)
+Sample: fofall_a1 ctl-arm tasks (no local commit of fofall.patch needed), lowest seed per kernel, structures covered:
+  106 sqrtsub s1 ctl (ulink_n73_folink: fork output after BDC_OP_FUSION cell uori2's bd_delay_gated line)
+  178 usqrt s1 ctl   (ulink_n76_folink)         66 ipow s1 ctl (ulink_n87_folink)
+  42 digitsum s1 ctl (ulink_n24__0_folink, ulink_n24__1, ulink_n24__2.many.stage[0]: NOT only fork outputs; farm 165 min,
+     run last and only if the budget allows; say so if dropped)
+Each rebuilt by running the task body at 63b6bca298 (sdf md5 must match the result line), then corner_audit --no-size on the
+shipped iteration at both bands, HEAD vs patched.
+Prediction: the rise leg of every *_folink Ix row bypasses the fused cell's gated line through its gate taps (FASTFALL side
+arcs, fall-only); with polarity-consistent rise/fall legs those rows move to >= 0 (106, 178, 66 -> CLEAN on Ix). digitsum's
+-66..-75 ns rows: not predicted (a different structure; possibly a second looseness, possibly real).
+addendum 2026-12-23T08:05:28Z
+
+ADDENDUM 2 (after the r1 SIZER-route dump only -- nominal nextpnr delays of su_sqrtsub_1_0/r1, not a corner SDF, not the
+shipped it_1 route; before any audit of the rebuilt it_1 route or of the sample)
+Measured on r1 (ulink_n73_folink, ups n10 / n13): shipped rise 2523 / 3134 ps through the gate tap into udly.chain.g[53];
+one-edge tables alone (P5's first form) 8720 / 4982 ps -- the walk then leaves the handshake: up's uack (FASTRISE, into
+an upstream link's INVERTING c_next) -> other links' controllers -> ulink_n77_folink's latch -> n73's controller through a
+select; margins -5971 / -10495 (still negative). One-edge AND no other link controller / latch crossed: 36063 / 36674 ps
+(the 54-element gated line, 112 arcs), margins +21372 / +21197.
+=> P5's first form is NOT enough. Delivered form: one-edge tables + no other link controller or latch crossed, falling
+back to one-edge-through-every-node where no such walk exists.
+Prediction for the it_1 audit (bands 0.20, 0.31) and the sample (106, 178, 66; 42 last): HEAD reproduces the shipped
+rows (106 it_1: -5729 / -6746); patched: every *_folink Ix row >= 0 (106, 178, 66 CLEAN on Ix); digitsum still not
+predicted. A row that stays negative under the patch is reported as such (real or a third looseness).
+addendum 2 written at:
+2026-12-23T09:06:16Z
+
+ADDENDUM 3 (GLS NEG, written after GLS v1 of the rebuilt it_1 route -- PASS 13/13, ixmon min margin 9400 ps at the latch
+pins, 0 late, 7040 closes -- and before any NEG run)
+NEG = the fused cell's gated line uori2.udly.chain.g[*] scaled in the xray SDF (IOPATH + INTERCONNECT into it), GLS at
+vertex v1 (chains 0.20, rest 0.31), same monitor. The line is ~10.7 ns at chains 0.20 (audit 0.31: one-edge-fwd rise
+12708 - tap rise 2006). Expected min margin ~ 9400 - (1-f) x 10700:
+  f = 0.3: ~ +1.9 ns, bench PASS, 0 late (the monitor tracks the line: margin falls by ~7.5 ns)
+  f = 0.0: ~ -1.3 ns: IXMON_LATE > 0 (D changes after the close); bench FAIL possible, not predicted
+If f = 0.0 shows no late change, the monitor / vectors cannot see this race at this route and v1/v2's PASS shows little.
+addendum 3 written at:
+2026-12-23T09:50:07Z
+
+ADDENDUM 4 (written after NEG f=0.3 and before the data-side NEG)
+Measured NEG f=0.3 (gated line at 0.3x, v1): batches 0-1 DONE and right, 2 tokens captured with min margin 3903 ps,
+0 late; then from t ~6.80 us n73_folink's latch enables toggle every ~60 ps (the controller oscillates; no
+upstream token), the run crawls: killed at sim t ~263 us; f=0.0 not run. A GLS failure, but NOT through the monitored
+race, so it does not show the monitor can see a late D.
+Data-side NEG (the defect on the other side of the same race): +12000 ps on each of the 96 D-pin wires into
+n73_folink's latch LUTs (sdf_add.py; EN and feedback wires untouched), v1. Expected: min margin ~ 9400 - 12000 =
+-2.6 ns, IXMON_LATE > 0; bench FAIL likely (a late bit is captured from the previous token), not certain.
+addendum 4 written at:
+2026-12-23T10:04:02Z

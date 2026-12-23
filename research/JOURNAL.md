@@ -24485,3 +24485,20 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - complete was told to add the 6 pinned x8 kwin NO-CHECK re-runs to its drafts.
 - Helpers (9): board79, ixrow, a114 (finishing), complete, rulefast, sosize, speed2, selab, tlfail. Job cgroup at
   59 of 68.7 GB (rulefast's corner_audit forks 5 x 6.5 GB); helpers told to check it before big runs.
+
+### progress 11:12 (helper ixrow finished: fofall's negative Ix rows are a loose bound, not a race; the patch is HELD for formal Q-IX1)
+- research/data/signoff/ixrow/ (README = report). On fofall_a1 task 106's shipped sqrtsub route (sdf d6befad3,
+  npnr_a21 e5015ac1c00ecc25), the shipped rise leg reaches the next link through a gated line's FASTFALL gate tap. That
+  tap carries only falls, so the leg skips the whole 37-element matched delay: 2006 ps against a real 12708 ps.
+- GLS with a monitor on n73's 32 latch halves: PASS 13/13 at two vertices, least margin 9400 ps. NEG +12 ns on the D
+  wires: FAIL 9/13 and 2934 late D changes caught.
+- ixrow.patch (rule_i_cross only: polarity tables, no crossing of another latch-enabling controller or latch, fallback
+  to every node): sample 4 / 4 (sqrtsub, usqrt, ipow, digitsum) NOT CLEAN -> CLEAN at both bands. Margins only rise.
+- **My check:** ix_onedge_test.py FAILs on HEAD (bypass walk; missing fallback) and PASSes patched. The patch applies
+  at 258fcc03cd.
+- **Held:** it loosens a gate, so it lands only after formal confirms Q-IX1 (added to research/ONCALL/formal.md; the
+  point is (d): no link stage on the request between two stages that share combinational data).
+  - It touches corner_audit.py (a memo key; rule code in rule_code.sh). It should land with A115 before the rj waves,
+    or those waves' stamps go stale.
+  - On landing, fofall A is re-decided: 48 routes carry Ix rows; prime 7 / fold64 2 were not sampled.
+- Prediction (prediction.txt) and NEGs: see the README.
