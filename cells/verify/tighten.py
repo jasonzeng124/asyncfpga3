@@ -417,6 +417,12 @@ def fastrise_side_arcs(edges):
 # to contain.
 SDF_OUT_PINS = set()
 SDF_IN_PINS = set()
+# What the graph does NOT hold (npnr review2 #1; PROGRAM 4.3: a check that cannot evaluate gates): the IOPATH /
+# INTERCONNECT lines parse_sdf could not read, per SDF path (their arcs are absent from every walk), and the pins whose
+# starts_reaching cone stopped at its pin limit (the start set it returned is partial).  corner_audit.gap_triage makes
+# each a gating row.
+UNREAD = {}
+CUT = set()
 
 
 def is_output(pin):
@@ -504,6 +510,7 @@ def parse_sdf(path):
     half = None                     # '5' / '6' inside a bd_c2n_split half's CELL block, else None
     io = defaultdict(dict)          # bd_c2n_split: (base, half) -> {input pin: IOPATH delay}
     held = []                       # (base, pin, delay): h's arcs, folded onto <base>/O6 below
+    bad = []
     for line in path.read_text().splitlines():
         m = RE_CELLTYPE.search(line)
         if m:
@@ -540,6 +547,10 @@ def parse_sdf(path):
                     continue
             edges[src].append((dst, d))
             n_ic += 1
+            continue
+        if "(IOPATH" in line or "(INTERCONNECT" in line:     # an arc line no regex above reads: no arc (UNREAD)
+            bad.append(line.strip())
+    UNREAD[str(path)] = bad
     for base, dst, d in held:
         lag = max([io[(base, "5")][a] - io[(base, "6")][a] for a in io[(base, "5")] if a in io[(base, "6")]] + [0])
         edges[f"{base}/O6"].append((dst, d + lag))
@@ -1000,6 +1011,8 @@ def starts_reaching(back, pin, stops, limit=20000):
                 out.add(s)
             elif s not in seen:
                 seen.add(s); work.append(s)
+    if work:                # stopped at `limit` with pins left to visit: the start set is partial (CUT)
+        CUT.add(pin)
     return {p for p in out if not is_const(p)}
 
 
@@ -2048,6 +2061,9 @@ def main():
               f"the margins below cannot be attributed to a nextpnr build")
 
     print(f"routed SDF   {n_io} cell arcs, {n_ic} routed nets")
+    if UNREAD.get(str(SDF)):
+        print(f"routed SDF   {len(UNREAD[str(SDF)])} IOPATH / INTERCONNECT line(s) with no readable delay -- their arcs "
+              f"are absent from the graph, NOT audited (e.g. {UNREAD[str(SDF)][0][:100]})")
     print(f"state nodes  {len(stops)} LUT feedback loops -- start and stop points")
     print(f"delay lines  {len(chains)}")
     if SLACK:

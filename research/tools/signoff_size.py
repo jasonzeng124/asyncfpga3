@@ -94,8 +94,8 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
     out_dir.mkdir(parents=True, exist_ok=True)
     lo, hi = SO.CORNERS[corner]
     smin, smax = out_dir / "signoff_min.sdf", out_dir / "signoff_max.sdf"
-    SO.write_corner(xsdf, smin, lo, lo)
-    SO.write_corner(xsdf, smax, hi, hi)
+    nw = SO.write_corner(xsdf, smin, lo, lo) + SO.write_corner(xsdf, smax, hi, hi)
+    ST["swapped"] = sum(v for k, v in nw.items() if k.startswith("swapped_")) // 2     # (counted in each of the 2 SDFs)
     t_co = SO.ram_tco(smax)
     jm = out_dir / "signoff_min_routed.json"        # arb_fork reads <sdf stem>_routed.json beside the SDF it is given
     if jm.is_symlink() or jm.exists():
@@ -145,6 +145,7 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
             net, ST["net_note"] = net_credits(pnr / "soak_routed.json", out_dir, prjxray)
             ST["ncr"] = {k: v[corner] for k, v in net.items() if v.get(corner)}
             ST["base"] = True
+            out["twin_miss"] = SO.CR["miss"]        # > 0 gates (corner_audit.verdict_rows' X row: npnr review2 #4)
             bset(out)
             jd = out_dir / "jd"
             (jd / corner / "twin").mkdir(parents=True, exist_ok=True)
@@ -165,8 +166,9 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
             (out_dir / "signoff.txt").write_text(
                 "corner %s: walks must-be-later at %s, must-be-earlier at %s; guards 0; variant (%s) (A113 Q-S2 sound "
                 "form, A114 F1); T_CO %s; rule B guard 0; twin arcs not in the MIN map %d; in-net split: %s; rule J at "
-                "MIN %d row(s), at MAX %d\n" % (corner, lo.upper(), hi.upper(), VARIANT, t_co, SO.CR["miss"],
-                                                ST["net_note"], len(ST["arb_min"]), len(ST["arb_max"])))
+                "MIN %d row(s), at MAX %d; arcs with MIN > MAX read as [min, max] %d (twin clamped %d)\n"
+                % (corner, lo.upper(), hi.upper(), VARIANT, t_co, SO.CR["miss"], ST["net_note"], len(ST["arb_min"]),
+                   len(ST["arb_max"]), ST.get("swapped", 0), SO.CR.get("inverted", 0)))
             return out
         bset(out)
         return out

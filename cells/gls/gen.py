@@ -347,7 +347,7 @@ PORT_ORDER[RAM_T] = (["CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "WEA0", "WEA1", "
 # (1) to the same 0 once it has proved ENBWREN is a constant 0.
 RAM_PARAMS = {"RAM_MODE": "TDP", "READ_WIDTH_A": 18, "WRITE_WIDTH_A": 18, "READ_WIDTH_B": None,
               "WRITE_WIDTH_B": None, "DOA_REG": 0, "DOB_REG": 0, "WRITE_MODE_A": "WRITE_FIRST",
-              "WRITE_MODE_B": "WRITE_FIRST", "SIM_DEVICE": None, "INIT_A": None, "SRVAL_A": None,
+              "WRITE_MODE_B": None, "SIM_DEVICE": None, "INIT_A": None, "SRVAL_A": None,
               "INIT_B": None, "SRVAL_B": None, "RDADDR_COLLISION_HWCONFIG": "DELAYED_WRITE",
               "RSTREG_PRIORITY_A": None, "RSTREG_PRIORITY_B": None}
 RAM_INV = ("CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "CLKBWRCLK", "ENBWREN", "RSTRAMB",
@@ -399,6 +399,13 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
     wb = (val(params.get("READ_WIDTH_B", 0)), val(params.get("WRITE_WIDTH_B", 0)))
     if wb not in ((0, 0), (18, 18)):
         refuse("READ/WRITE_WIDTH_B=%s/%s (modelled: 0/0, port B off, or 18/18, port B a write port)" % wb)
+    # WRITE_MODE_B (2026-12-23, helper dyntool): WRITE_FIRST, or READ_FIRST on a WRITE port B (research/tools/dyn38/
+    # wrap38.py's WRAP38_PORTB port). prims.v's PORTB block only writes (DOBDO is not a port of the model, and a read of
+    # it is refused below), so the mode changes nothing it simulates but DIBDI's window, which the SDF carries
+    # (fid/xray_delay.py writes the mode's).
+    wmb = str(params.get("WRITE_MODE_B", "WRITE_FIRST")).strip()
+    if wmb not in ("WRITE_FIRST", "READ_FIRST") or (wmb == "READ_FIRST" and not portb):
+        refuse("WRITE_MODE_B=%s (modelled: WRITE_FIRST, or READ_FIRST on a write port B)" % wmb)
 
     def const_of(pin):
         # by the net's DRIVER (PSEUDO_VCC/GND) or its packer name: fasm2net's

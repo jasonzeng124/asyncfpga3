@@ -22,7 +22,8 @@ $readmemh / $writememh on the routed RAMB18 cells' arrays while the kernel is he
 the kernel's address pins; a board version would need one (README.md).
 WRAP38_PORTB=1 (opt-in, 2026-12-07; unset, the output is byte for byte as before): loads on port A (EN = loadEn, WE 0,
 ADDR = loadAddr) and stores on port B (TDP x18 as cells/rtl/optin/bd_mem2p.v's, the port-B configuration the GLS and
-fasm2net.py model since flow v19: EN a constant 1 as there, WE = storeEn, ADDR = storeAddr, DI = storeData), so a cycle with a load and a store
+fasm2net.py model since flow v19: EN a constant 1 as there, WE = storeEn, ADDR = storeAddr, DI = storeData; port B
+READ_FIRST since 2026-12-23, helper dyntool: DIBDI hold 405 ps, not WRITE_FIRST's 667), so a cycle with a load and a store
 on one memref is served as Dynamatic's own two-port BRAM serves it. COLLISION (STATUS bit 8) then means a load and a store
 to the SAME word in one cycle, which a RAMB18 does not define across ports. Used where the shared port collides
 (image_resize's unrolled in-place form, dynedge38_v22s: 450 / 900 elements wrong); it also removes the address mux and the
@@ -189,7 +190,14 @@ def main():
                 # together with the kernel's whole store path (seen: mul_example lost both RAMB18 and its multiplier)
                 if PORTB:
                     e("  (* keep *) RAMB18E1 #(.RAM_MODE(\"TDP\"), .READ_WIDTH_A(18), .WRITE_WIDTH_A(18), .READ_WIDTH_B(18), .WRITE_WIDTH_B(18),")
-                    e("             .DOA_REG(0), .DOB_REG(0), .WRITE_MODE_A(\"WRITE_FIRST\"), .WRITE_MODE_B(\"WRITE_FIRST\"),")
+                    # port B READ_FIRST (helper dyntool, 2026-12-23): port B only writes and nothing reads DOBDO, so its
+                    # write mode changes no stored word and no value the kernel sees; what it changes is the data
+                    # window: prjxray (and DS187) give DIBDI hold 667 ps under WRITE_FIRST / NO_CHANGE, 405 ps under
+                    # READ_FIRST, and a store's data changing 647-652 ps after the write edge (dynbuf4: every
+                    # video_filter row) poisoned words under WRITE_FIRST. Across ports, READ_FIRST on the writing port
+                    # is also what Dynamatic's own two-port BRAM does (a load of the word being stored reads the old
+                    # word); the COLLISION flag still counts that case as a wrong call.
+                    e("             .DOA_REG(0), .DOB_REG(0), .WRITE_MODE_A(\"WRITE_FIRST\"), .WRITE_MODE_B(\"READ_FIRST\"),")
                     e("             .SIM_DEVICE(\"7SERIES\"))")
                     e("    mem_%s_%d (.CLKARDCLK(clk), .CLKBWRCLK(clk), .ENARDEN(%s_le), .ENBWREN(1'b1)," % (m, k, m))
                     e("      .REGCEAREGCE(1'b0), .REGCEB(1'b0), .RSTRAMARSTRAM(1'b0), .RSTRAMB(1'b0), .RSTREGARSTREG(1'b0),")

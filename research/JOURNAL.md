@@ -26520,3 +26520,26 @@ Toolchain: not run by main (no build here yet); every helper runs cells/verify/t
   the sizer cannot pad); if_loop_3's (0.188) should stay. The v34 refresh measures both.
 - Decision: main + D12 go into v34.1b as its last parts (sent to land341b); final code and landing md5 from land341b
   ~22:00Z.
+
+### progress 20:51 (v34.1b LANDED: 17 parts, rule code 38b998c0e8d1 -> 9e84d69e6af3; dynsta set 902edb1d502b)
+- landing.patch md5 9fefcf08 (36 files) applied with plain git apply at d3421c97375. My checks in a fresh worktree:
+  rule_code.sh -> 9e84d69e6af3; v33_check rc 0; land34's 45 unit tests IDENTICAL 45 / 45 to unit_v341a (20:50:09-20:50:20Z,
+  CPUs 16,80,18,82). land341b's checks at the final tree (research/data/signoff/v34p1/land341b/README.md, evidence.tar.xz):
+  racehole 3 / 3, carry4_di + pip, READ_FIRST, clock band, ceret_both, V-4 NEG, dynwave's guards 4 / 4, LC_ALL (NEG
+  FAILs), ackcut 16 / 16, ix_d12 (FAILs without D12), rev2fix's NEGs gate, test_sdf_unescape (HEAD FAIL, mutant FAIL);
+  every new test FAILs at HEAD; the Dynamatic patch loop 9 / 9 after every part; Dynamatic start-test f22clk 342
+  (npnr_a21 e5015ac1c00ecc25) = its n3 row field for field.
+- Parts and the code after each: racehole 095a98f12935; carrydi DI + dynwave re-cut + tests 4dd267b28a30; READ_FIRST +
+  test + clock band + LC_ALL dc87c9bcecf9; ceret_both 3274dc908f5d; V-4 size_step ff9d9f9cd8f1; rev2fix P1-P4 3d6a352b4c89;
+  sdf_unescape 3a6cfed80937; divack4 main 35edfb1115c2; D12 9e84d69e6af3.
+- Moves: memo keys rck / stk / vck; dynsta patch set 79eab0fba0d5 -> 902edb1d502b; the emission of digitdiv, digitsum,
+  divmods, divmodu, expint, if_loop_3, prime, test_divui (bdc/compute.py): their routes need re-routing (the refresh does).
+- sdf_unescape on Dynamatic: its netlists DO have backslash kernel cells (iir s1 x2: 6 DSP48E1; single_loop s1 x2: 7 LUT +
+  2 CARRY4 + 3 DSP48E1), but gls38.sh's sanitize_names.py renames them first, so Dynamatic rows were not optimistic.
+- Left for v34.1c: V-4's suite-verdict half (a separate verdict code), bsaudit's ~25 other un-escape sites (running),
+  the steer-pin fused-compare race model (racehole's open item).
+- Does NOT show: no route was rebuilt, sized or GLS-simulated under v34.1b (the refresh does that); no CLEAN divider route;
+  prime's divack gain is expected lost where rule A's bound is positive (+512 / +402 ps on pr_R1); Python only (rulec
+  untouched); the clock band and DI arcs move every Dynamatic period column (dynwave's re-judge wave pending).
+- Next: v34flow re-pins V34_RULE_CODE = 9e84d69e6af3, one start-test at this commit, then wave 1 is filed with dynwave's
+  16 requests; landing post to npnr.

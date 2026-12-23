@@ -1,0 +1,23 @@
+diff --git a/research/tools/static/rule_code.sh b/research/tools/static/rule_code.sh
+index 172c1ad4bc0..7d3785a77c6 100755
+--- a/research/tools/static/rule_code.sh
++++ b/research/tools/static/rule_code.sh
+@@ -21,7 +21,7 @@ cd "$R" || { echo "rule_code=NONE code_head=NONE code_dirty=1 (no repo $R)"; exi
+ RULE_PATHS="cells/verify cells/gls/fid research/tools/corner_audit.py research/tools/corner_sdf.py research/tools/ca_fast.py
+  research/tools/station_row.py research/tools/ce_return.py research/tools/ceret_gate.py research/tools/race_find.py
+  research/tools/race_mc.py research/tools/race_kappa.py research/tools/auto/merge_rules.py research/tools/auto/race_pad.py
+- research/tools/inplace/size_io.py bdc/emit.py bdc/fusion_bench.py research/tools/static/rejudge_static.sh research/tools/static/rejudge_rule.sh
++ research/tools/inplace/size_io.py research/tools/inplace/size_step.sh bdc/emit.py bdc/fusion_bench.py research/tools/static/rejudge_static.sh research/tools/static/rejudge_rule.sh
+  research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py research/tools/signoff_joindip.py"
+ L=$( for p in $RULE_PATHS; do
+        if [ -d "$p" ]; then { git ls-files -- "$p"; git ls-files --others --exclude-standard -- "$p"; } | grep -v '__pycache__\|\.pyc$'
+@@ -30,6 +30,9 @@ L=$( for p in $RULE_PATHS; do
+      done | sort -u | while read -r f x; do
+        if [ -n "${x:-}" ]; then echo "$f MISSING"; else echo "$f $(git hash-object "$f")"; fi
+      done )
++# research/tools/inplace/size_step.sh (v34.1b, audit T273 V-4): the in-place sizer's round runs the rule as this script,
++# not as auto_size.sh's rule(); every tool it calls is listed above.  The suite verdict (signoff_verdict.sh, suite_one.sh,
++# bench_gate.sh and the GLS / generator they run) is NOT identified by this code.
+ # RULE_CORNERS= (v34: the sign-off's corners, set outside rule() and read by it) is part of the rule (land34 F4, 12-23)
+ FN=$(sed -n '/^RULE_CORNERS=/p; /^rule() {/,/^}/p; /^race_check() {/,/^}/p' research/tools/auto/auto_size.sh | md5sum | cut -c1-16)
+ ID=$( { echo "$L"; echo "rule()+race_check() $FN"; } | sha1sum | cut -c1-12)

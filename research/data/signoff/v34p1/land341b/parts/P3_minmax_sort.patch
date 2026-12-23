@@ -1,0 +1,107 @@
+diff --git a/research/tools/signoff_audit.py b/research/tools/signoff_audit.py
+index fdff0431b71..44164b131f2 100644
+--- a/research/tools/signoff_audit.py
++++ b/research/tools/signoff_audit.py
+@@ -65,27 +65,44 @@ RE_FMAX = re.compile(r"/\* FAST_MAX (-?\d+) \*/")
+ 
+ def write_corner(xsdf, out, io_col, ic_col):
+     """xsdf -> out with every IOPATH triple at io_col and every INTERCONNECT triple at ic_col (v:v:v), the comment
+-    dropped; SETUPHOLD and anything else kept as written (the RAM windows are single-valued in xray_delay)."""
++    dropped; SETUPHOLD and anything else kept as written (the RAM windows are single-valued in xray_delay).
++    An arc whose corner MIN exceeds its MAX (prjxray-db gives some pips FAST min > max: npnr review2 #3) is read as the
++    interval [min, max] at both sides -- MIN' = min, MAX' = max -- and counted (swapped_<kind>): taken as given, its MIN
++    twin lay above its MAX weight, both legs were optimistic on it and credit() = MAX - MIN went negative (the premise
++    of check()'s pair pruning, A117 / CAP, is credit >= 0)."""
+     n = collections.Counter()
++    lo_hi = {"fmin": ("fmin", "fmax"), "fmax": ("fmin", "fmax"), "smin": ("smin", "smax"), "smax": ("smin", "smax")}
+     with open(out, "w") as f:
+         for ln in open(xsdf):
+             m = RE_ARC.search(ln)
+             if m:
+                 col = io_col if m.group(1) == "IOPATH" else ic_col
+-                if col == "fmax":
++                fmax = None
++                if "fmax" in lo_hi[col]:
+                     mf = RE_FMAX.search(ln)
+                     if mf:
+-                        v = int(mf.group(1))
++                        fmax = int(mf.group(1))
+                     else:       # an arc xray_delay kept at nextpnr's one number (v:v:v): FAST_MAX is that number too
+                         tri = set(RE_TRI.search(ln).groups()) if RE_TRI.search(ln) else set()
+                         if len(tri) != 1:
+                             sys.exit("signoff_audit: %s has no FAST_MAX comment on: %s (xray_delay.py's FAST_MAX "
+                                      "patch)" % (xsdf, ln.strip()[:120]))
+-                        v = int(tri.pop())
+-                        n["kept_" + m.group(1)] += 1
+-                    ln = RE_TRI.sub("(%d:%d:%d)" % (v, v, v), ln)
+-                else:
+-                    ln = RE_TRI.sub(lambda t: "(%s:%s:%s)" % ((t.group(COLS[col] + 1),) * 3), ln)
++                        fmax = int(tri.pop())
++                        if col == "fmax":
++                            n["kept_" + m.group(1)] += 1
++                swapped = []
++
++                def pick(t, col=col, fmax=fmax, swapped=swapped):
++                    c_lo, c_hi = lo_hi[col]
++                    lo, hi = t.group(COLS[c_lo] + 1), (str(fmax) if c_hi == "fmax" else t.group(COLS[c_hi] + 1))
++                    if int(lo) > int(hi):           # inverted at this corner: the interval [min, max]
++                        swapped.append(1)
++                        lo, hi = hi, lo
++                    v = lo if col == c_lo else hi
++                    return "(%s:%s:%s)" % ((str(int(v)) if col == "fmax" else v,) * 3)
++                ln = RE_TRI.sub(pick, ln)
++                if swapped:
++                    n["swapped_" + m.group(1)] += 1
+                 ln = RE_FMAX.sub("", ln)
+                 n[m.group(1)] += 1
+             f.write(ln)
+@@ -104,7 +121,7 @@ def ram_tco(sdf):
+ 
+ 
+ # ------------------------------------------------------------------ the child: one audit run in a fresh process
+-CR = {"E": {}, "check": [], "C": {}, "miss": 0, "twins": 0}
++CR = {"E": {}, "check": [], "C": {}, "miss": 0, "twins": 0, "inverted": 0}
+ 
+ 
+ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=None, e_hooks=True):
+@@ -118,6 +135,13 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
+         for s, lst in e.items():
+             for d, w in lst:
+                 W[(s, d)] = min(w, W.get((s, d), w))
++    # an arc whose MIN is above its MAX after the parse (write_corner sorts the line's values; a folded bd_c2n_split arc,
++    # whose lag is taken per SDF, can still invert): its MIN twin is clamped to its MAX, so credit() = MAX - MIN >= 0 on
++    # every arc (npnr review2 #3), and counted
++    inv = [k for k, m in WMIN.items() if k in WMAX and m > WMAX[k]]
++    for k in inv:
++        WMIN[k] = WMAX[k]
++    CR["inverted"] = len(inv)
+     twins, base_of = {}, {}
+ 
+     def wmin(s, d, w):
+diff --git a/research/tools/signoff_size.py b/research/tools/signoff_size.py
+index f77e33b6ef1..ba88e30398e 100644
+--- a/research/tools/signoff_size.py
++++ b/research/tools/signoff_size.py
+@@ -94,8 +94,8 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
+     out_dir.mkdir(parents=True, exist_ok=True)
+     lo, hi = SO.CORNERS[corner]
+     smin, smax = out_dir / "signoff_min.sdf", out_dir / "signoff_max.sdf"
+-    SO.write_corner(xsdf, smin, lo, lo)
+-    SO.write_corner(xsdf, smax, hi, hi)
++    nw = SO.write_corner(xsdf, smin, lo, lo) + SO.write_corner(xsdf, smax, hi, hi)
++    ST["swapped"] = sum(v for k, v in nw.items() if k.startswith("swapped_")) // 2     # (counted in each of the 2 SDFs)
+     t_co = SO.ram_tco(smax)
+     jm = out_dir / "signoff_min_routed.json"        # arb_fork reads <sdf stem>_routed.json beside the SDF it is given
+     if jm.is_symlink() or jm.exists():
+@@ -165,8 +165,9 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
+             (out_dir / "signoff.txt").write_text(
+                 "corner %s: walks must-be-later at %s, must-be-earlier at %s; guards 0; variant (%s) (A113 Q-S2 sound "
+                 "form, A114 F1); T_CO %s; rule B guard 0; twin arcs not in the MIN map %d; in-net split: %s; rule J at "
+-                "MIN %d row(s), at MAX %d\n" % (corner, lo.upper(), hi.upper(), VARIANT, t_co, SO.CR["miss"],
+-                                                ST["net_note"], len(ST["arb_min"]), len(ST["arb_max"])))
++                "MIN %d row(s), at MAX %d; arcs with MIN > MAX read as [min, max] %d (twin clamped %d)\n"
++                % (corner, lo.upper(), hi.upper(), VARIANT, t_co, SO.CR["miss"], ST["net_note"], len(ST["arb_min"]),
++                   len(ST["arb_max"]), ST.get("swapped", 0), SO.CR.get("inverted", 0)))
+             return out
+         bset(out)
+         return out

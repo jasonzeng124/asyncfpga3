@@ -1,6 +1,8 @@
 NAME=@NAME@
 RT=@ROUTES@; export DYNSTA_ROUTES=$PWD/$RT
 set -uo pipefail
+export LC_ALL=C   # the patch loop's glob order and PMD5 depend on collation (en_US sorts dyn_sta_check.patch before
+                  # dyn_sta.patch); the farm runs C, so every start-test must too (helper dynfair's finding, 12-23)
 NT=$SHARED/research_tc/npnr_a21
 fail() { echo "status=FLOW-FAILED reason=$1" > "$OUT/result.txt"; cat "$OUT/result.txt"; exit 0; }
 [ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || fail "no-nextpnr-at-\$SHARED/research_tc/npnr_a21"

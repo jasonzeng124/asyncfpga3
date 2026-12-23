@@ -32,6 +32,21 @@ undecided with this data (prjxray gives one number per source-to-sink route, not
            verdict is exact's: PASS if its worst slack >= 0, else FAIL.
 Cells with connected pins but no arc (old SDFs: registered DSP48E1 without xray_delay.py's DSP patch) are not
 checked; their count is printed.
+COVERAGE (helper racehole 12-23; npnr v34 review finding 9: these were counts only). What this check cannot time makes
+the verdict UNCHECKED (never PASS; a FAIL stays FAIL):
+  - a SLICE_LUTX with a write-side pin (CLK / WE / DI* / WA*: a LUT-RAM or SRL) driven by a non-constant net: nextpnr
+    writes no SETUPHOLD for those pins and no clock-to-out for the stored data, so neither its write nor its read is
+    timed (each such pin, and every endpoint its O5 / O6 reaches, is unchecked; the flows synthesise with -nosrl
+    -nolutram, so none is expected);
+  - an endpoint with no capture-clock arrival (a clock not from the PS7 FCLKCLK -> BUFGCTRL tree) whose data is not
+    constant;
+  - an endpoint no launch reaches whose data comes from anything but constants and the PS7 (a source this SDF does not
+    time: a cell output with no arc in, a launch without a clock arrival).
+  Stated, not gating: endpoints whose only non-constant sources are PS7 outputs (prjxray has no PS7 output timing; the
+  harness boundary, as for the GLS); PS7_GATES = True makes them UNCHECKED too.  Endpoints fed by constants only cannot
+  change and need no check.  SR pins: the SDF's SETUPHOLD on SR is nextpnr's default (100 ps setup and hold; our
+  ff-timing patch looks up D and CE only); prjxray-db's CLB timings (FF_INIT_Q[HL] / REG_INIT_FF_Q[HL]) have RECOVERY
+  0.279..0.404 / REMOVAL -0.305..-0.232 ns for SR, so the hold checked here is the more pessimistic one.
 """
 import argparse
 import collections
@@ -64,6 +79,71 @@ def fmin(cols):
 
 def key(node):
     return unescape(node[0]) + "/" + node[1]
+
+
+PS7_GATES = False     # True: endpoints fed only by PS7 outputs (and constants) are UNCHECKED too (an A/B arm)
+
+
+def is_const(node, ctypes):
+    nm = unescape(node[0])
+    return ctypes.get(node[0]) in ("PSEUDO_GND", "PSEUDO_VCC") or "$PACKER_" in nm or "PACKER_GND" in nm \
+        or "PACKER_VCC" in nm
+
+
+def coverage(arcs, launch, lpin, hold, cpin, carr, dist, ctypes):
+    """the endpoints this check cannot time (see COVERAGE above): a dict of counts, examples, and 'unchecked' (the
+    number that makes the verdict UNCHECKED)."""
+    succ, indeg = collections.defaultdict(list), collections.Counter()
+    for s_, d_, w in arcs:
+        succ[s_].append(d_)
+        indeg[d_] += 1
+    # LUT-RAM / SRL: a SLICE_LUTX with a non-constant net into a pin other than A1..A6
+    wpins = [(s_, d_) for s_, d_, w in arcs if ctypes.get(d_[0]) == "SLICE_LUTX" and not re.match(r"^[AO]\d$", d_[1])
+             and not is_const(s_, ctypes)]
+    lram = set(d_[0] for _, d_ in wpins)
+    srcs = set(s_ for s_, d_, w in arcs) | set(launch)
+    fed = set(d_[0] for s_, d_, w in arcs)        # instances with a net into any pin
+    unk = set()                                   # data sources this SDF does not time
+    for n in srcs:
+        if indeg[n] or is_const(n, ctypes) or ctypes.get(n[0]) == "PS7_PS7":
+            continue
+        if n in launch and carr.get(lpin[n]) is not None:
+            continue
+        if n not in launch and n[0] not in fed:   # a cell with no input at all (a LUT with no inputs) is a constant
+            continue
+        unk.add(n)
+    unk |= set((i, o) for i in lram for o in ("O5", "O6"))
+
+    def reach(starts):
+        seen, st = set(starts), list(starts)
+        while st:
+            u = st.pop()
+            for v in succ[u]:
+                if v not in seen:
+                    seen.add(v)
+                    st.append(v)
+        return seen
+    ru = reach(unk)
+    rp = reach([n for n in srcs if ctypes.get(n[0]) == "PS7_PS7"])
+    rl = reach([n for n in launch if carr.get(lpin[n]) is not None])
+    c = collections.Counter()
+    ex = {}
+    for n in hold:
+        if carr.get(cpin[n]) is None:
+            k = "nocap" if (n in ru or n in rp or n in rl) else "nocap_const"
+        elif dist.get(n) is None:
+            k = "unreached_other" if n in ru else "unreached_ps7" if n in rp else "unreached_const"
+        else:
+            k = "timed_partial" if n in ru else "timed"
+        c[k] += 1
+        ex.setdefault(k, key(n))
+    c["lutram_srl_cells"] = len(lram)
+    c["lutram_srl_write_pins"] = len(wpins)
+    if wpins:
+        ex["lutram_srl_write_pins"] = key(wpins[0][1])
+    unchecked = c["nocap"] + c["unreached_other"] + c["timed_partial"] + c["lutram_srl_write_pins"] + (
+        c["unreached_ps7"] if PS7_GATES else 0)
+    return {"counts": dict(c), "examples": ex, "unchecked": unchecked}
 
 
 def parse(path):
@@ -336,7 +416,19 @@ def main():
           "pins without a clock arrival" % (len(res), nocap_clk, unreached, nolclk))
     print("  untimed cells (connected, no arc; their pins are not checked): %s" % (
         ", ".join("%s %d" % kv for kv in sorted(untimed.items())) or "none"))
-    out = {"sdf": a.sdf, "uncertainty_ps": a.uncertainty, "n_checks": len(res), "untimed": dict(untimed)}
+    cov = coverage(arcs, launch, lpin, hold, cpin, carr, dist, ctypes)
+    cc = cov["counts"]
+    print("  coverage: %d UNCHECKED (no capture clock, data not constant %d; unreached from a source this SDF does not "
+          "time %d; timed but also fed by one %d; LUT-RAM / SRL write pins %d on %d cell(s)); stated, not gating: PS7 -> "
+          "fabric endpoints %d%s; constant-fed endpoints %d" % (
+              cov["unchecked"], cc.get("nocap", 0), cc.get("unreached_other", 0), cc.get("timed_partial", 0),
+              cc.get("lutram_srl_write_pins", 0), cc.get("lutram_srl_cells", 0), cc.get("unreached_ps7", 0),
+              " (PS7_GATES: gating)" if PS7_GATES else "", cc.get("unreached_const", 0) + cc.get("nocap_const", 0)))
+    for k, v in sorted(cov["examples"].items()):
+        if k not in ("timed",):
+            print("    e.g. %s: %s" % (k, v))
+    out = {"sdf": a.sdf, "uncertainty_ps": a.uncertainty, "n_checks": len(res), "untimed": dict(untimed),
+           "coverage": cov}
     for i, nm in enumerate(names):
         w = min(res, key=lambda r: r[i])
         nf = sum(1 for r in res if r[i] < 0)
@@ -352,11 +444,15 @@ def main():
         print("  exact  checks < 0 by capture pin: %s" % (", ".join("%s %d" % kv for kv in
                                                                     sorted(crpr_exact.failpins.items())) or "none"))
         verdict = "PASS" if ws >= 0 else "FAIL"
-        print("  hold_verdict %s  (exact common-path removal: PASS if exact >= 0)" % verdict)
+        if verdict == "PASS" and cov["unchecked"]:
+            verdict = "UNCHECKED"
+        print("  hold_verdict %s  (exact common-path removal: PASS if exact >= 0 and nothing UNCHECKED)" % verdict)
     else:
         verdict = ("PASS" if fmax is not None and out["crpr"]["worst_slack_ps"] >= 0 else
                    "FAIL" if out["same"]["worst_slack_ps"] < 0 else "UNDECIDED")
-        print("  hold_verdict %s  (PASS: crpr >= 0; FAIL: same < 0; else UNDECIDED)" % verdict)
+        if verdict == "PASS" and cov["unchecked"]:
+            verdict = "UNCHECKED"
+        print("  hold_verdict %s  (PASS: crpr >= 0 and nothing UNCHECKED; FAIL: same < 0; else UNDECIDED)" % verdict)
     out["verdict"] = verdict
     print("  worst %d endpoints by the 'same' bound: slack_same slack_crpr slack_nocrpr | data clk(min/crpr/max) hold"
           % a.worst)

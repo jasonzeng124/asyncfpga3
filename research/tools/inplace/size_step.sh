@@ -40,7 +40,10 @@ python3 "$R/research/tools/signoff_size.py" --dip-gate "$CA" "$CA/rule/negative_
   || printf 'J!\t-1\tJ! the join dip gate did not run (see joindip.txt)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
 neg() { tail -n +2 "$CA/rule/negative_sized.tsv" | grep -c . ; }
 n=$(neg)
-if { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route; from round 3 (raise only) in every round, so its pads join the rule's raises
+if { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -z "${AUTO_RACE_Z:-}" ]; then
+  # the race check is part of the verdict: with AUTO_RACE_Z unset it did not run -- a gating row, never "clean"
+  echo "R!	-1	R! the race check did not run (AUTO_RACE_Z unset)	unfixable" >> "$CA/rule/negative_sized.tsv"; n=$(neg)
+elif { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route; from round 3 (raise only) in every round, so its pads join the rule's raises
   # a race step that fails is a gating row (race_pad.py --failed; PROGRAM 2026-12-22 23:16 item 4), never a pass
   FL=""
   python3 "$R/research/tools/race_find.py" "$DIR/routed.json" "$DIR/arcs.tsv" "$DIR/specs" 20000 > "$DIR/race.txt" 2>&1 \

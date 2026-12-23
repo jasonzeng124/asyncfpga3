@@ -255,8 +255,10 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   # never run -- until it runs, the conservative reading.
   local cgmax=0 cg=0 gl negs="" tfg=0
   [ ! -f "$O/seed_$i.txt" ] && cgmax=2
+  # both forms (band and corner, v34.1b ceret_both; audit T273 V-14): NEG when either is; the line's forms_failed= names
+  # which, and it reaches rule()'s Q row through ceret_neg_I.txt
   ceret_line() { python3 "$R/research/tools/ceret_gate.py" "$RUNS/hw/${N}_$1/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" \
-    --tsv "$O/ceret_$1.tsv" 2>&1 | grep '^CERET_GATE' | tail -1; return 0; }   # NEG exits 1: the line decides
+    --form both --tsv "$O/ceret_$1.tsv" 2>&1 | grep '^CERET_GATE' | tail -1; return 0; }   # NEG exits 1: the line decides
   if [ -f "$O/start_$i.vh" ]; then echo "it $i: synthesised from start_$i.vh (kept from its first build)" >> "$O/log.txt"
   else sed -E 's/^(`define BD_SZ_BRIDGE_I_UDUT_[A-Za-z0-9_]+[[:space:]]+)1([[:space:]]|$)/\12\2/' "$Z" > "$O/start_$i.vh"; fi
   Z=$O/start_$i.vh
@@ -463,7 +465,8 @@ pm_lower() {  # pm_lower NEWTAG BASETAG PNEW PBASE WHAT: 0 if the new route is l
 }
 rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N_I with SIZES
   local H=$RUNS/hw/${N}_$1
-  { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
+  # ceret_neg_I.txt: the C-element return gate's NEG line, which rule() turns into its Q row (v34.1b ceret_both)
+  { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" "$O/ceret_neg_${1%%t*}.txt" 2>/dev/null
     env | grep -E '^(CA_|BD_|PYTHONHASHSEED=)' | sort
     ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify \
       research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py \
@@ -722,6 +725,13 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
   # ratchet.py pins the raise), and records the raised lines in race_padded.txt so the trim step leaves them alone.
   local i=$1 HW=$RUNS/hw/${N}_$1 CA=$RUNS/ca/${N}_$1 RC=$O/race_$1 tc=${TC:-$HOME/dev2/lib/fpgatoolchain}
   mkdir -p "$RC"
+  # the race check is part of the verdict (PROGRAM 2026-12-22 23:16 item 4): with AUTO_RACE_Z unset it did not run, which
+  # is a gating row, never a pass (helper racehole 12-23; npnr review finding 12)
+  if [ -z "${AUTO_RACE_Z:-}" ]; then
+    echo "race: it $i: AUTO_RACE_Z unset: the race check did not run" >> "$O/log.txt"
+    printf 'R!\t-1\tR! the race check did not run (AUTO_RACE_Z unset)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
+    cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"; return 0
+  fi
   # PROGRAM 2026-12-22 23:16 item 4: a step that fails is a gating row (race_pad.py --failed), never a pass
   local FL=""
   if ! PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$HW/${D}_routed.json" \
@@ -744,7 +754,8 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
   fi
   # the sizes route I was built with: sizes_I.vh, or the second argument (an AUTO_FINISH_SEEDS alternate route IsJ is
   # built from sizes_I.vh and has no sizes file of its own)
-  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP $FL)
+  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP $FL) \
+    || printf 'R!\t-1\tR! race_pad.py failed\tunfixable\n' >> "$CA/rule/negative_sized.tsv"   # as size_step.sh: never a pass
   echo "it $i $s" >> "$O/log.txt"
   echo "$s" | grep -o 'BD_SZ_[A-Z0-9_]* [0-9]*->' | awk '{print $1}' >> "$O/race_padded.txt"
   if [ "${AUTO_RACE_KEEP:-0}" = 1 ]; then   # every race link's request line, short or not (trim_route leaves them alone)
@@ -961,7 +972,7 @@ finish_draws() {  # finish_draws I (AUTO_FINISH_SEEDS, finish phase): route I no
       n=$(nneg "$RUNS/ca/${N}_${i}s$k/rule")
       # AUTO_RACE_Z: an alternate route the rule finds clean passes the same latch-fed race check before it can be
       # adopted (a race below Z adds its row, so the route is not clean; the loop's own sizes do not take its pad)
-      if [ "$n" = 0 ] && [ -n "${AUTO_RACE_Z:-}" ]; then race_check "${i}s$k" "$O/sizes_$i.vh"; n=$(nneg "$RUNS/ca/${N}_${i}s$k/rule"); fi
+      if [ "$n" = 0 ]; then race_check "${i}s$k" "$O/sizes_$i.vh"; n=$(nneg "$RUNS/ca/${N}_${i}s$k/rule"); fi
       echo "alt it $i seed $s $(cat "$O/it_${i}s$k.txt") | negative $n" >> "$O/log.txt"
       if [ "$n" = 0 ]; then adopt "$i" "$k" "$s"; return 0; fi
     done
@@ -1052,7 +1063,7 @@ if ! grep -q '^`define' "$O/sizes_est.vh"; then
     | tee -a "$O/result.txt"; exit 3
 fi
 # route 0 is sized in place; clean (with the race check, as the loop checks a route) ends the loop
-[ -n "${AUTO_RACE_Z:-}" ] && [ "$(nneg "$RUNS/ca/${N}_0/rule")" = 0 ] && race_check 0
+[ "$(nneg "$RUNS/ca/${N}_0/rule")" = 0 ] && race_check 0
 if [ "$(nneg "$RUNS/ca/${N}_0/rule")" = 0 ]; then echo clean > "$O/inplace_0.txt"
 else echo "short $(nneg "$RUNS/ca/${N}_0/rule")" > "$O/inplace_0.txt"; fi
 cp "$RUNS/ca/${N}_0/rule/sizes.vh" "$O/sizes_1.vh"
@@ -1120,7 +1131,7 @@ while [ -z "$STOP" ]; do
   # steer races (race_find.py: the draw model's margin per race); one below Z sd pads its link and the route is not clean
   # With AUTO_OVERBUILD and AUTO_RACE_KEEP (opt-in) a finish route is race-checked even when the rule finds it short as
   # built: the trim step may make it clean (below), and its races are then the as-built ones (their lines kept).
-  [ -n "${AUTO_RACE_Z:-}" ] && { [ "$(nneg "$RUNS/ca/${N}_$i/rule")" = 0 ] || { [ -n "${OB:-}" ] && [ "$i" -ge "$OB" ] \
+  { [ "$(nneg "$RUNS/ca/${N}_$i/rule")" = 0 ] || { [ -n "${OB:-}" ] && [ "$i" -ge "$OB" ] \
     && [ "${AUTO_RACE_KEEP:-0}" = 1 ]; }; } && race_check "$i"
   # AUTO_FINISH_SEEDS (opt-in): a finish route that is not clean is drawn again on more seeds; a clean one is adopted
   [ "$ph" = 2 ] && [ "${AUTO_FINISH_SEEDS:-1}" -gt 1 ] && finish_draws "$i"
@@ -1137,9 +1148,11 @@ while [ -z "$STOP" ]; do
   read -r _ nr _ _ _ neg _ nl _ _ <<< "$(echo "$st" | head -1)"
   # AUTO_OVERBUILD (opt-in; needs AUTO_TRIM=1 to ship the trims): a finish route the rule finds short as built is clean
   # if the trim step alone makes it so (the trims are recorded; final() applies them to the route it ships)
-  # A route with a latch-fed race below AUTO_RACE_Z (an "R" row, race_pad.py) is not clean, whatever the trims do.
+  # A route with a latch-fed race below AUTO_RACE_Z (an "R" row, race_pad.py) is not clean, whatever the trims do; nor
+  # one with a race gating row (R!: a race step failed, a race was skipped, the check did not run): the trim step does
+  # not run the race check, so it cannot clear one.
   if [ "$neg" != 0 ] && [ -n "${OB:-}" ] && [ "$i" -ge "$OB" ] \
-     && ! grep -q '^R	' "$RUNS/ca/${N}_$i/rule/negative_sized.tsv" 2>/dev/null && trim_check "$i"; then
+     && ! grep -qE '^R!?	' "$RUNS/ca/${N}_$i/rule/negative_sized.tsv" 2>/dev/null && trim_check "$i"; then
     neg=0; echo "it $i clean after the trim step (AUTO_OVERBUILD)" >> "$O/log.txt"
   fi
   brk=""
@@ -1270,7 +1283,7 @@ PY
     k=$((k + 1))
     build "$j" "$O/sizes_$j.vh" || { echo "search: BUILD FAILED it=$j" >> "$O/log.txt"; break; }
     rule "$j" "$O/sizes_$j.vh" || { echo "search: RULE FAILED it=$j" >> "$O/log.txt"; break; }
-    [ -n "${AUTO_RACE_Z:-}" ] && [ "$(nneg "$RUNS/ca/${N}_$j/rule")" = 0 ] && race_check "$j"   # as in the main loop
+    [ "$(nneg "$RUNS/ca/${N}_$j/rule")" = 0 ] && race_check "$j"   # as in the main loop
     ro="--raise-only --headroom ${AUTO_HEADROOM:-1}"
     if [ "$RS" = 1 ]; then ro=""; [ "$k" = 1 ] && ro="--nopin"; [ "$k" -gt $((M3 - 2)) ] && ro="--raise-only --headroom ${AUTO_HEADROOM:-1}"; fi
     st=$(python3 "$T/ratchet.py" "$O/sizes_$j.vh" "$RUNS/ca/${N}_$j/rule/sizes.vh" "$RUNS/ca/${N}_$j/rule/negative_sized.tsv" \
@@ -1302,13 +1315,14 @@ PY
         jj=$((jb + kk))
         build "$jj" "$O/sizes_$jj.vh" || { echo "search: BUILD FAILED it=$jj (overbuilt)" >> "$O/log.txt"; break; }
         rule "$jj" "$O/sizes_$jj.vh" || { echo "search: RULE FAILED it=$jj (overbuilt)" >> "$O/log.txt"; break; }
-        [ -n "${AUTO_RACE_Z:-}" ] && { [ "$(nneg "$RUNS/ca/${N}_$jj/rule")" = 0 ] || [ "${AUTO_RACE_KEEP:-0}" = 1 ]; } && race_check "$jj"
+        { [ "$(nneg "$RUNS/ca/${N}_$jj/rule")" = 0 ] || [ "${AUTO_RACE_KEEP:-0}" = 1 ]; } && race_check "$jj"
         st=$(python3 "$T/ratchet.py" "$O/sizes_$jj.vh" "$RUNS/ca/${N}_$jj/rule/sizes.vh" "$RUNS/ca/${N}_$jj/rule/negative_sized.tsv" \
              "$O/sizes_$((jj + 1)).vh" "$O/pinned.txt" --raise-only --headroom "${AUTO_HEADROOM:-1}")
         echo "search it $jj $(cat "$O/it_$jj.txt") | $(echo "$st" | head -1) (overbuilt, BD_SYMTRIM)" >> "$O/log.txt"
         echo "$st" > "$O/search_ratchet_$jj.txt"
         read -r _ nr3 _ _ _ neg3 _ nl3 _ _ <<< "$(echo "$st" | head -1)"
-        if [ "$neg3" != 0 ] && ! grep -q '^R	' "$RUNS/ca/${N}_$jj/rule/negative_sized.tsv" 2>/dev/null && trim_check "$jj"; then
+        # as the main loop's AUTO_OVERBUILD bypass: a race row (R) or race gating row (R!) is never cleared by the trim step
+        if [ "$neg3" != 0 ] && ! grep -qE '^R!?	' "$RUNS/ca/${N}_$jj/rule/negative_sized.tsv" 2>/dev/null && trim_check "$jj"; then
           neg3=0; echo "search it $jj clean after the trim step (AUTO_SEARCH_OVERBUILD)" >> "$O/log.txt"
         fi
         [ "$neg3" = 0 ] && { LC3=$jj; sob=1; break; }

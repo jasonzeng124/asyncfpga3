@@ -1165,7 +1165,7 @@ class Design:
     # checked in check_bram), and the all-zero encodings bit2fasm prints for
     # an UNUSED half and for the tile (the defaults: nothing configured)
     BRAM_USED_OK = {"IN_USE", "READ_WIDTH_A_18", "WRITE_WIDTH_A_18", "READ_WIDTH_B_1", "WRITE_WIDTH_B_1",
-                    "READ_WIDTH_B_18", "WRITE_WIDTH_B_18",
+                    "READ_WIDTH_B_18", "WRITE_WIDTH_B_18", "WRITE_MODE_B_READ_FIRST",
                     "RDADDR_COLLISION_HWCONFIG_DELAYED_WRITE", "RSTREG_PRIORITY_A_RSTREG",
                     "RSTREG_PRIORITY_B_RSTREG", "ZINIT_A", "ZINIT_B", "ZSRVAL_A", "ZSRVAL_B"} | \
         {"ZINV_" + p for p in BRAM_INV}
@@ -1271,6 +1271,13 @@ class Design:
                 for p in ("ADDRBTIEHIGH0", "ADDRBTIEHIGH1"):
                     if eff(p) != 1:
                         why.append("%s is %s (nextpnr ties it high; anything else is not modelled)" % (p, eff(p)))
+            # port B's write mode (2026-12-23, helper dyntool; research/tools/dyn38/wrap38.py's WRAP38_PORTB port): WRITE_FIRST
+            # (no feature, the default) or READ_FIRST (feature WRITE_MODE_B_READ_FIRST), the latter only on a WRITE port B
+            # whose outputs nothing reads (checked below): the mode then changes only DIBDI's timing window, which
+            # xray_delay.py writes from the routed JSON's WRITE_MODE_B, and fasm_equiv.py compares the two.
+            wmb = "READ_FIRST" if has("WRITE_MODE_B_READ_FIRST") else "WRITE_FIRST"
+            if wmb == "READ_FIRST" and not portb:
+                why.append("WRITE_MODE_B_READ_FIRST on a RAM whose port B is not a write port")
             for o in [o for o in c.outs if re.match(r"^DOP?BDOP?\d+$", o)]:
                 if readers.get((c.name, o)):
                     why.append("port B output %s is read (%s)" % (o, readers[(c.name, o)][0]))
@@ -1285,7 +1292,7 @@ class Design:
                 "RAM_MODE": "TDP", "READ_WIDTH_A": format(18, "032b"), "WRITE_WIDTH_A": format(18, "032b"),
                 "READ_WIDTH_B": format(18 if portb else 0, "032b"), "WRITE_WIDTH_B": format(18 if portb else 0, "032b"),
                 "DOA_REG": format(0, "032b"), "DOB_REG": format(0, "032b"),
-                "WRITE_MODE_A": "WRITE_FIRST", "WRITE_MODE_B": "WRITE_FIRST",
+                "WRITE_MODE_A": "WRITE_FIRST", "WRITE_MODE_B": wmb,
                 "INIT_A": format(~zi & 0x3FFFF, "018b"), "SRVAL_A": format(~zs & 0x3FFFF, "018b")})
             for p in self.BRAM_INV:
                 if inv[p]:
@@ -1295,7 +1302,8 @@ class Design:
             c.attrs["FASM2NET_RAM"] = "x18 TDP WRITE_FIRST DOA_REG=0 EN=%s RST=%s ENB=%s CLK%s" % (
                 eff("ENARDEN"), eff("RSTRAMARSTRAM"), eff("ENBWREN"), " inverted" if inv["CLKARDCLK"] else "")
             if portb:
-                c.attrs["FASM2NET_RAM"] += " PORTB=write x18 CLKB%s" % (" inverted" if inv["CLKBWRCLK"] else "")
+                c.attrs["FASM2NET_RAM"] += " PORTB=write x18%s CLKB%s" % (" READ_FIRST" if wmb == "READ_FIRST" else "",
+                                                                         " inverted" if inv["CLKBWRCLK"] else "")
             if why:
                 self.problem("REFUSED: RAMB18E1 outside bd_mem's configuration", "%s: %s" % (c.name, "; ".join(why)))
                 c.attrs["FASM2NET_REFUSED"] = "; ".join(why)
@@ -1565,7 +1573,7 @@ def rekey_sdf(des, jcells, bit, conns, names_json, sdf_in, sdf_out):
         elif c["type"] == "PSEUDO_GND":
             b = "$GND"
         bel[cname] = b
-    unesc = lambda s: s.replace("\\", "")
+    unesc = lambda s: re.sub(r"\\(.)", r"\1", s)   # SDF escape: \c is c (an escaped backslash stays one)
     blocks = []      # (celltype, inst, [lines])
     ic = {}
     cur = None

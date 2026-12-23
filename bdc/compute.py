@@ -202,7 +202,7 @@ def _prefix_or(sigs, lines, tag):
 DIV_TAP = 8
 
 
-def div_datapath(op, width, a="a_data", b="b_data", join="joined", ack="z_ack"):
+def div_datapath(op, width, a="a_data", b="b_data", join="joined", ack="z_ack", ack_out="join_ack"):
     """The divider's combinational datapath: (Verilog lines, the expression that is the result).
 
     Unsigned core, restoring division over ua / ub.  Before stage s the partial remainder is below both ub and
@@ -248,7 +248,14 @@ def div_datapath(op, width, a="a_data", b="b_data", join="joined", ack="z_ack"):
     ntap = DIV_TAP * (W + pre)
     L.append(f"    // the enable chain: {ntap} kept LUT2s, en(s) = tp[{DIV_TAP} * (s + 1{' + 1' if signed else ''})]")
     L.append(f"    wire [{ntap}:0] tp;")
-    L.append(f"    (* keep *) LUT2 #(.INIT(4'he)) uhold (.I0({join}), .I1({ack}), .O(tp[0]));")
+    # uhold: ONE fractured LUT6_2 (I5 tied high, as every fractured cell in cells/rtl): O5 = join | ack = tp[0], the
+    # hold; O6 = ack = the acknowledge bd_join returns to the senders (`ack_out`, declared by the caller).  The two
+    # halves share the site's pins, so the senders see the acknowledge's rise only after it is at uhold's own pin, and
+    # the join's fall that it causes finds tp[0] already held by that pin: the "uhold race" (formal A103) holds by
+    # construction, not by a route's wire against a loop.  With a LUT2 here, z_ack went to the senders on its own
+    # branch, and a slow branch into uhold let the join's fall dip tp[0] while the consumer's latch was open.
+    L.append(f"    (* keep *) LUT6_2 #(.INIT(64'hCCCC_CCCC_EEEE_EEEE)) uhold (.I0({join}), .I1({ack}), .I2(1'b0), "
+             f".I3(1'b0), .I4(1'b0), .I5(1'b1), .O5(tp[0]), .O6({ack_out}));")
     L.append("    genvar i;")
     L.append(f"    generate for (i = 1; i <= {ntap}; i = i + 1) begin : dtap")
     L.append(f"        (* keep *) LUT2 #(.INIT(4'h8)) u (.I0(tp[i - 1]), .I1(tp[0]), .O(tp[i]));")
@@ -550,6 +557,7 @@ def emit_unit(op, width, pred=None):
     default = default_delay(op, width)
 
     extra = []
+    join_ack = "z_ack"
     if op == "cmpi":
         if pred not in CMPI:
             raise ValueError(f"unknown cmpi predicate {pred!r}")
@@ -580,7 +588,8 @@ def emit_unit(op, width, pred=None):
         expr = binary_expr(op, "a_data", "b_data", width)
         out_w, nin = width, 2
     elif op in DIV:
-        extra, expr = div_datapath(op, width, join="joined", ack="z_ack")
+        extra, expr = div_datapath(op, width, join="joined", ack="z_ack", ack_out="join_ack")
+        join_ack = "join_ack"
         out_w, nin = width, 2
     else:
         raise ValueError(f"no compute unit for {op!r}")
@@ -646,6 +655,9 @@ def emit_unit(op, width, pred=None):
     # to +11.1 ns of margin on.  This is a WORKAROUND at the point of use, not
     # a diagnosis of the packer: the underlying bug is still in the toolchain
     # and still worth a minimal reproducer -- see [[nextpnr-is-patchable]].
+    # The divider returns its acknowledge to the senders through uhold's O6 (div_datapath), every other unit directly.
+    jdecl = ("\n    wire join_ack;   // z_ack through uhold's O6 (div_datapath): the senders see it after uhold's pin"
+             if join_ack != "z_ack" else "")
     if op == "cmpi":
         tail = (f"    wire cmp_z = {expr};\n"
                 f"    (* keep *) LUT1 #(.INIT(2'h2)) uz (.I0(cmp_z), .O(z_data));")
@@ -679,10 +691,10 @@ module {name} #(parameter DELAY = {default})
      output wire [{out_w - 1}:0]{' ' * max(0, 7 - len(str(out_w - 1)))}z_data);
 
     // Every operand must have arrived before the logic means anything.
-    wire joined;
+    wire joined;{jdecl}
     bd_join #(.N({nin})) ujoin (
         .rst(rst), .req_in({req_cat}), .ack_out({ack_cat}),
-        .req(joined), .ack(z_ack));
+        .req(joined), .ack({join_ack}));
 
     // The request boundary.  tighten.py locates a cell to audit by finding
     // `<cell>.uor`; without this instance a generated unit is skipped

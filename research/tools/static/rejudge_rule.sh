@@ -17,14 +17,14 @@
 #      being --no-size on the sizing rule's line (signoff_size.py's since the v34 rule set; corner_audit's before), and
 #      the rule's corners taken from the same file's RULE_CORNERS= line (rule() reads that global; none: RULE-FAILED):
 #      the sizing rule at both sign-off corners (slow / fast) with the gates
-#      (X, J, Ch, G, Ix, S, Q, R!), merge_rules.py; race_check (race_find / race_kappa / race_pad: R rows) when the spec
-#      sets AUTO_RACE_Z.  corner_audit's verdict does not depend on the sizing step (negative_sized.tsv's rows and
+#      (X, J, Ch, G, Ix, S, Q, R!), merge_rules.py; race_check (race_find / race_kappa / race_pad: R rows; a spec that
+#      does not set AUTO_RACE_Z gets race_check's R! row: the check did not run).  corner_audit's verdict does not depend on the sizing step (negative_sized.tsv's rows and
 #      verdict.tsv come from the base audit; --no-size changes only negative_sized.tsv's fix column).
 #   4. CLEAN = the merged negative_sized.tsv has no row, every corner's verdict.tsv exists and says CLEAN, no rule run
 #      raised; NOT-CLEAN = rows (gating.tsv); RULE-FAILED = a step did not run (never CLEAN: PROGRAM 4.3).
 # result.txt, one line: status=CLEAN|NOT-CLEAN|RULE-FAILED kernel= seed= [TOKENS] gating=<rows> rows=<letter:count,..>
 #   worst=<ps> v<corner>=... exits<corner>=<tighten/skew/arb>... (one per RULE_CORNERS entry, its dots dropped: vslow=
-#   vfast= exitsslow= exitsfast=; v020= v031= under the old bands) ceret=ok|NEG|none|FAILED race_rows= race= ch_rows=
+#   vfast= exitsslow= exitsfast=; v020= v031= under the old bands) ceret=ok|NEG|none|FAILED ceret_forms=band|corner|band+corner|- race_rows= race= ch_rows=
 #   reason= rule_code= code_head= code_dirty= nextpnr= rj=v1 wall_s=
 # Files: gating.tsv, verdict_<band>.tsv, report_<band>.txt, negative_<band>.tsv, ca_<band>.txt, race.txt, racek.txt,
 # ceret.txt, code.txt (rule_code.sh --detail), sizes_judged.vh, rule_log.txt.
@@ -83,7 +83,8 @@ cp "$Z" "$O/sizes_judged.vh"
 unset NEXTPNR_ASYNC_GRAPH
 
 # 2. the C-element return gate on the judged route (auto_size.sh build()'s ceret_line; NEG -> rule()'s Q row)
-gl=$(python3 "$R/research/tools/ceret_gate.py" "$HW/${D}_routed.json" "$RDX/xray.sdf" --tsv "$O/ceret.tsv" 2>&1 | tee "$O/ceret.txt" | grep '^CERET_GATE' | tail -1)
+# both forms (band and corner, v34.1b ceret_both; audit T273 V-14): NEG when either is, forms_failed= names which
+gl=$(python3 "$R/research/tools/ceret_gate.py" "$HW/${D}_routed.json" "$RDX/xray.sdf" --form both --tsv "$O/ceret.tsv" 2>&1 | tee "$O/ceret.txt" | grep '^CERET_GATE' | tail -1)
 CER=FAILED
 case $gl in
   "CERET_GATE NEG "*) echo "$gl" > "$A/ceret_neg_$i.txt"; CER=NEG;;
@@ -107,7 +108,7 @@ RULE_CORNERS=$(sed -n 's/^RULE_CORNERS="\([^"]*\)".*/\1/p' "$T/auto_size.sh" | h
 OUTD=$O; O=$A          # rule() / race_check() write into auto_size.sh's $O (here the route's auto dir)
 eval "$FN2"
 rule "$i" "$Z"; rrc=$?
-[ "$rrc" = 0 ] && [ -n "${AUTO_RACE_Z:-}" ] && race_check "$i" "$Z"
+[ "$rrc" = 0 ] && race_check "$i" "$Z"   # AUTO_RACE_Z unset: race_check's R! row (the check did not run), never CLEAN
 O=$OUTD
 CA=$RUNS/ca/$NI
 for c in $RULE_CORNERS; do
@@ -133,7 +134,8 @@ ex() { sed -n 's/^  audits exit: tighten \([0-9-]*\), skew \([0-9-]*\), arb_fork
 RACE=not-set
 [ -n "${AUTO_RACE_Z:-}" ] && RACE=$(grep -h '^it [0-9]* race' "$O/rule_log.txt" 2>/dev/null | tail -1 | cut -d' ' -f3- | tr -s ' \t' '__' | cut -c1-140 | grep . || echo none)
 VT=""; ET=""; for c in $RULE_CORNERS; do VT="$VT v${c//./}=$(vv "$c")"; ET="$ET exits${c//./}=$(ex "$c")"; done
-TOK="gating=$NG rows=${ROWS:--} worst=${WORST:--}$VT$ET ceret=$CER race_rows=$NRR race=$RACE ch_rows=$CH"
+CERF=$(sed -n 's/^CERET_GATE [a-zA-Z]* forms_failed=\([^ ]*\).*/\1/p' <<< "$gl"); [ "$CER" = NEG ] || CERF=-
+TOK="gating=$NG rows=${ROWS:--} worst=${WORST:--}$VT$ET ceret=$CER ceret_forms=${CERF:--} race_rows=$NRR race=$RACE ch_rows=$CH"
 why=""
 for c in $RULE_CORNERS; do
   [ -s "$O/verdict_$c.tsv" ] || why="$why no-verdict.tsv-at-$c"

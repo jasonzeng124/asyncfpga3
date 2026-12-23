@@ -1,8 +1,8 @@
 diff --git a/research/tools/static/dynsta_cols.sh b/research/tools/static/dynsta_cols.sh
-index c786a9f93d..74cc29631a 100755
+index c786a9f93df..8318fd29aa3 100755
 --- a/research/tools/static/dynsta_cols.sh
 +++ b/research/tools/static/dynsta_cols.sh
-@@ -1,32 +1,44 @@
+@@ -1,32 +1,48 @@
  #!/bin/bash
 -# dynsta_cols.sh BUILD OUT -- the static columns of one Dynamatic route (research/tools/suite/dyn_sta.py on BUILD/gls/xray.sdf):
 -#   sta_meas_old   --dsp off at the GLS band (edge38.sh's sta_ps: must equal the route's recorded sta_ps -- the route check)
@@ -13,7 +13,11 @@ index c786a9f93d..74cc29631a 100755
 +#   sta_meas_old   --dsp off at the GLS band on XRAY_REC_SDF (default gls/xray.sdf): the SDF the RECORDED flow wrote
 +#                  (dynsta_route.sh makes it with XRAY_DSP_REG=0 XRAY_DB_ORDER=0); edge38.sh's sta_ps -- the route check
 +#   sta_meas       the DSP fill at the GLS band (DSP setups at their max, the only behaviour since audit T270 ST21; the
-+#                  old sta_meas_dmax column, the same figure now, is gone) -> the static period at the measured band
++#                  old sta_meas_dmax column, the same figure now, is gone) -> the static period at the measured band,
++#                  with the clock network propagated at that band (dyn_sta.py --clock band, helper dyntool 2026-12-23):
++#                  each launch at its clock pin's arrival, each capture at its own, as the GLS that judges P clocks
++#                  the route. Before it the clock was ideal, and every path into a RAMB18 pin (whose clock arrives
++#                  ~7-30 ps before the slices') needed that much more than sta_meas: dynbuf4's group A, GLS FAIL at P
  #   sta_rule       at OUR sizing rule's data corner (research/data/static/MARGIN.md): LUT / wire 0.31, CARRY4 0.482,
  #                  SELMUX2_1 0.431 (CA_CELL_BAND=m36 at 0.31), SLICE_FFX 1.0, RAMB18E1 1.0 (rule C's T_CO, SLOW_MAX),
  #                  DSP48E1 0.31, +400 ps on every RAMB18E1 setup (rule B); the matched margin then multiplies by 1.03 (rule A's guard) -- see MARGIN.md
@@ -47,7 +51,7 @@ index c786a9f93d..74cc29631a 100755
 -python3 "$STA" "$X" --signoff slow --uncertainty "$U" --paths 1 > "$O/sta_so_slow.txt" || exit 1
 +: > "$O/cols.err"
 +python3 "$STA" "$XOLD" --band 0.2305 --cell $GC --dsp off --paths 0 > "$O/sta_meas_old.txt" 2>> "$O/cols.err" || exit 1
-+python3 "$STA" "$X" --netlist "$NL" --band 0.2305 --cell $GC --paths 1 --census > "$O/sta_meas.txt" 2>> "$O/cols.err" || exit 1
++python3 "$STA" "$X" --netlist "$NL" --band 0.2305 --cell $GC --clock band --paths 1 --census > "$O/sta_meas.txt" 2>> "$O/cols.err" || exit 1
 +python3 "$STA" "$X" --netlist "$NL" --band 0.31 --cell $RC --setup-add RAMB18E1_RAMB18E1=400 --paths 1 > "$O/sta_rule.txt" 2>> "$O/cols.err" || exit 1
 +python3 "$STA" "$XOLD" --band 1 --dsp off --paths 0 > "$O/sta_smax_old.txt" 2>> "$O/cols.err" || exit 1
 +python3 "$STA" "$X" --netlist "$NL" --band 1 --paths 1 > "$O/sta_smax.txt" 2>> "$O/cols.err" || exit 1
