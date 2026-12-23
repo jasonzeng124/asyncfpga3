@@ -25882,3 +25882,22 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - The row comparison with m1 follows when the start-test's 1500-s stop comes.
 - assemble_val.sh's default VAL_DYN does not list val_dyn_pr2..pr5. The table run must pass them in order
   (pr2, pr4, pr5), as the 19:47 figure did.
+
+### 17:44Z audit T273 B2 final (sosize B vs the sizer's stop): lands as tested; two wording findings, no hole in a gate we use
+- audit ae96151706 confirms several points:
+  - B2-1: 161f518c is what landed.
+  - B2-3 / B2-4: test_b_equal's 0 differ reproduces, and their own all-row compare on lfsr / mul / prime_s1 is SAME.
+  - B2-6 / B2-7: the planted row classes are gated equally.
+  - B2-8: B fails closed on every injected failure.
+- **B2-2 OVERSTATED (wording):** B is the sizer's stop minus race / ceret / J! / the carried in-place dip. suite_one still
+  gates race and ceret through RULE=clean.
+  - The static re-judge (rejudge_rule.sh) runs rule() + race_check() + the ceret gate taken from the checkout (lines
+    86-134), not B alone. So re-judge verdicts are not affected.
+  - Where B is quoted as "the stop rule" in v34's README / land34 text, it means the corner rows only.
+- **B2-5:** equality with the sizer depends on the caller passing the same measurement knobs. CA_BENCHCAP missing gates one
+  extra A' row, which is conservative. rejudge_rule.sh takes the spec's ENV, and suite_one shares one environment.
+- **B2-8 latent (ii):** one corner can print CLEAN(...,dip-) without the dip. This is safe only because suite_one needs
+  both corners. If v34flow's refresh reads B outside suite_one, it must require both corners. To be checked in its draft.
+- **B2-9:** test_b_equal is a plumbing check. With part 9 reverted it still passes with a shared bug, as formal A117 said.
+  It is not evidence that the rule is right.
+- fofall_a8l done (16 / 16). fofall_a2 63 / 64 and a8 70 / 72; the tally waits for both.
