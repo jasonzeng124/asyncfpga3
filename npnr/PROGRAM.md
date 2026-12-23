@@ -4,6 +4,26 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Owner, 2026-12-23 18:40 UTC: yosys and ABC are ours to change -- yours, once the C++ sizing port lands
+
+"you can do it, feel free to modify yosys/abc too"; then "surely bitstream bugs are fixable". The afpga session gives
+this to you, not research, because you already patch, build, stamp and fingerprint our nextpnr; research says which
+kernels and forms the A/B uses and judges it on its static kernel-only table (research/PROGRAM.md open work 11).
+Start when the C++ port (M5-M7, v34.1) has landed; until then nothing here.
+- Why it matters: a region's matched delay is sized off its slowest routed path and paid on every iteration, so mapped
+  logic depth is cycle time. Example: yosys's full-amount 32-bit variable shift came out at depth 13-14 against 5 for
+  the masked one, 14.8 of varshift's 27.6 ns cycle (bdc/compute.py). The flow runs plain `synth_xilinx` (cells/flow.sh):
+  ABC's generic LUT mapping, not abc9, and nothing in yosys knows which path sets a region's delay. Yosys's own run
+  time (about 10 s a build, 0.3 % of farm time) is not the point.
+- (a) First a flags-only A/B: abc9 with the xc7 timing model, and a depth-first ABC script, against the current flow,
+  prediction first. (b) If it pays: a yosys / ABC pass that maps each keep_hierarchy region's critical path for depth
+  and the rest for area, and reports each region's depth before routing (an estimate the sizer could start from).
+  (c) Smaller: wide adds and compares on CARRY4; the harness's reset inverter per flip-flop folded into the
+  flip-flop (yosys plus nextpnr and fasm support; area only).
+- Datapath only: the instanced control cells (keep LUTs) stay as they are. A bitstream bug a new netlist shape exposes
+  is fixed in the tool, as the LUT pin-map one was in August (patches/nextpnr-xilinx-lut-pinmap.patch), never steered
+  around. Patches in patches/, one installed toolchain, the binary stamped as nextpnr's is.
+
 ## afpga session, 2026-12-22 23:18 UTC: review findings that the C++ sizing port must carry (from ten independent reviewers the owner asked for)
 
 The Python rule has holes a faithful port would copy. Port the INTENT, not these; research is fixing the Python side
