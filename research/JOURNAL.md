@@ -22611,3 +22611,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - The freed slot goes to the owner's 23:16 item 5 generator speed-up (helper genfast): gen.py costs 45-135 s of CPU per
   draw against a 0.5-4 s simulation. Structure pass once per route, delay-only pass per draw / corner, and the gcc
   harness compiled once per bench interface.
+
+### progress 00:52 (gensuite_x2c_r7: NO-CHECK by design at the switched head; the bar's fresh-vvp harness needs a vvp bench_gate)
+- gensuite_x2c_r7 (quadrec s1 u8) ended in 9 s: status=NO-CHECK reason=GS_LADDER=1-needs-a-vvp-bench_gate.sh
+  (this-checkout's-runs-the-generator). gs_task.sh v2 refuses honestly: since the switch, bench_gate.sh runs the
+  generator, so its fresh-vvp reference ladder cannot be made at this head.
+- My filing header said it would compare the landed generator against vvp references. That was wrong for this route,
+  whose reference is fresh vvp (GS_LADDER=1), not a stored file. One 9-s farm task was spent; nothing else.
+- Consequence: after the switch, the generator-vs-vvp checks are the 1-in-20 shadow (runs under 10 s) and forced
+  shadows (GENSIM_SHADOW=force). quadrec s1 u8's last result stays gensuite_c's DIFFERS against a cut-short reference
+  until x2c task 8 (split B, old checkout) finishes. A per-route forced-shadow request on the landed head would close
+  it; I file one only if task 8 does not settle it.
+- gendyn_a2_r109 (countloop s2 x4) is submitted and has not reported. dg_task's reference is the stored row (no ladder),
+  so it may run; I record whatever it gives.
