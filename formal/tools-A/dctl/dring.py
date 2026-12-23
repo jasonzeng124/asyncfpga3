@@ -8,6 +8,8 @@ has an arbitrary delay (speed-independent exploration of every interleaving) unl
 orders two events; each assumption is one race a routed rule has to measure:
   A     the region's request line rises only after every region output bit has its final value f(Q_sender) and the
         sender's latch has settled (rule A at the region's receiver, rule I at its sender folded in).
+  K0    a dctl with no region in front captures (b rises) only once its D is settled back to a closed latch: the
+        request delay rule K asks for on a plain link into a dctl (the sender's req_out leads its data).
   CAP   a latch bit CLOSES (its enable wire falls at the bit) only after its Q has followed its present D: rules K and
         L at a bd_link_dctl, rule I at a Muller stage. (Whether that D is the RIGHT token is not assumed: A makes the
         region's data right when the request rises, and the ghost check at the close judges it.)
@@ -175,7 +177,9 @@ class Ring:
         return tuple(s[k] for k in self.order)
 
     def expected(self, j, n):
-        if j == self.s0 or self.R is None:
+        if self.R is None:
+            return 0                                  # no region: the token never changes value
+        if j == self.s0:
             off = 0
         else:
             dR, dj = (self.R - self.s0) % self.N, (j - self.s0) % self.N
@@ -215,6 +219,12 @@ class Ring:
             if not all(s["R_%d" % i] == self.f(s["Q%d_%d" % (src, i)]) and self.q_settled(s, src, i, self.N + 1)
                        for i in range(self.B)):
                 g.remove("Z")
+        if "K0" in rt:                                 # a dctl with no region in front: its request is bundled with
+            for j, k in enumerate(self.K):            # the sender's data (a matched DELAY on the sender's req_out)
+                b = "b%d" % j
+                if k == "D" and j != self.R and b in g and s[b] == 0 and \
+                        not all(self.d_settled(s, j, i, self.N + 1) for i in range(self.B)):
+                    g.remove(b)
         if "CAP" in rt:
             for j in range(self.N):
                 for i in range(self.B):
@@ -238,10 +248,11 @@ class Ring:
                     eg = "c%d" % j if self.K[j] == "M" else "lt%d" % j
                     if eg in g:
                         g.remove(eg)
-        if "ENV" in rt:                                # on lt's EXCITATION (research applies it before capture)
-            for j, k in enumerate(self.K):
-                if k == "D" and self.target(s, "lt%d" % j) != s["lt%d" % j]:
-                    g = [x for x in g if self.stage_of.get(x) == j]
+        if "ENV" in rt:                                # on lt's EXCITATION (research applies it before capture); with
+            J = {j for j, k in enumerate(self.K)       # several dctls, every one whose lt is excited may move
+                 if k == "D" and self.target(s, "lt%d" % j) != s["lt%d" % j]}
+            if J:
+                g = [x for x in g if self.stage_of.get(x) in J]
         if "LT" in rt:                                 # lt (one LUT arc) is not overtaken: nothing returns its inputs
             for j, k in enumerate(self.K):            # before it has moved
                 lt = "lt%d" % j
