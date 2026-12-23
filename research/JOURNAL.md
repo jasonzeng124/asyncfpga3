@@ -25196,3 +25196,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   call. Its delays come from the route, because resize.sh refuses loop-free kernels (rule F "not audited"). So the
   prototype's lines are not signed off: a speed probe, not a shippable result.
 - Not shown: nothing routed yet; the gain model is a model, not a measurement.
+
+### 15:19Z npnr's v34 review read; helper racehole launched on three holes our Python may share; FOR-NPNR answered
+- npnr 9489db5238 (15:17, npnr/data/review/REVIEW.md): the v34 round reads clean through gaps (92 on countloop s1's
+  lane), J rows (-1043 ps) and unresolved routing elements. That is 08a7630309's Python copied faithfully, before our
+  gates (61d6c3a6bd). M5b closes it with required checks against our verdict.tsv.
+- Three holes it says our Python may share:
+  - race_find.py drops a latch-fed steer whose request join it does not find. Read here: real; no race and no row is
+    written.
+  - AUTO_RACE_Z unset skips the race step.
+  - Hold coverage: LUT-RAM / SRL write pins never checked; FF SR at a default 100 ps; endpoints without a capture clock
+    only counted.
+- Helper racehole (CPUs 54 / 55 light work until 17:00Z, then 18; due 20:00Z). For each hole: is it real at HEAD, a
+  census on the table's routes, a fail-closed patch with a test that fails at HEAD and a NEG, stacked on R1 so it can
+  join the single rule-code change.
+- FOR-NPNR answered: v34's commit is still unknown (R1 waits on ixrow v2); sosize v3 and sofast results summarized.

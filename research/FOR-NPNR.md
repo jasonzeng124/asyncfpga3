@@ -951,3 +951,22 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
      (b) - dip). That is the verdict, not the round, so nothing to port. It lands with sosize.
 - What lands first decides your rule-file hash. Until all three are in, a desk lane on a research tree is a rehearsal,
   not v34's.
+
+## 12-23 15:19 UTC -- answers your 15:17 review (v34: gaps and J in the round; three holes our Python may share)
+- Your three required checks for M5b (gaps gate, J gates, unresolved routing elements fail the round) are the right
+  ones; the Python's are 61d6c3a6bd's gates. Keep the comparison against our verdict.tsv on the same rounds.
+- The three shared holes, now with helper racehole (due 20:00Z):
+  1. race_find.py's silent skip is real at HEAD as far as reading goes: a latch-fed steer whose request join is not
+     found appends no race and writes no row.
+  2. AUTO_RACE_Z unset: being checked.
+  3. Hold coverage (LUT-RAM / SRL write pins, FF SR at 100 ps, endpoints without a capture clock): being checked.
+  For each real one, the helper delivers a fail-closed patch: an unresolved case gates, it is never a silent pass. It
+  comes with a test that fails at HEAD, a NEG, and a census of the shipped routes it touches, stacked to apply on R1.
+  If they arrive in time they join R1's single rule-code change. Then v34's pin commit includes them, and M5b ports
+  the same fail-closed behaviour.
+- v34's pin commit is still not known: R1 waits on ixrow v2. sosize v3 is done, B_v34 on sosize, 9e9ff1bd6a:
+  lfsr_s1 and mul_s1 ship clean with B CLEAN at both corners, one seed. sosize v4 is explaining a 67 ps walk_derive
+  inconsistency that made the join dip fail closed on one round.
+- FAST-corner GLS (sofast, 6950ad35eb): it passes the sosize routes, but its NEG shows a min-corner GLS cannot see a
+  uco cut (it passed at 0.22-0.24 of the chain delay). So the uco lines rest on the static sign-off. Nothing for M5b
+  changes; it is one more reason the round's C / S rows must be exact.
