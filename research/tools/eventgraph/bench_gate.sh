@@ -29,6 +29,14 @@
 # GATE_RUNTS_CLASSES (default: every class) fails the run.  Why: the gate's runt model rejects a pulse shorter than the
 # receiving C-element's loop, so a select race that fires on every call can pass (research/data/suite/hangs.md section
 # 3, research/data/suite/steerrunt/README.md); whether silicon rejects such a pulse is BOARD-QUEUE item 2 (H_RUNT).
+# GATE_STOP_FIRST=1 (opt-in, 2026-12-22, research/data/speed/search/earlystop; set by edge_task.sh's rung judges; unset: the
+# run and the verdict line are byte-identical to before): the run ends after its first failing batch. The bench
+# (research/data/speed/gen/bench.c, +STOPEXP / +STOPMEMEXP) checks each batch as it ends against the verdict's own
+# per-batch conditions (and any RAMB18 line so far) and, on the first that fails, prints BENCHSTOP and finishes. The
+# verdict below then requires that batch (or the run) to fail by its own code, else "GENSIM-FAILED stop rule ..." (exit 3,
+# never a verdict). A passing run is never stopped. A stopped run keeps its FAIL word; its k/n, cycles and batch lists
+# count only the batches run, and the line ends "| stopped at batch J, its first failing batch (GATE_STOP_FIRST): WHY".
+# Not on for bench_gate's other callers: the sizer (trim_shrink.sh) records a failing draw's k/n.
 set -euo pipefail
 HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; W=$(cd "$3" && pwd); VEC=$(readlink -f "$4"); EXP=$(readlink -f "$5"); COL=$6
 R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
@@ -110,7 +118,8 @@ fi
 # run.log is the simulator's stdout, as vvp's (whose stderr is empty on a normal run); the generator's own stderr (its
 # "gensim: N events ..." summary, a refusal's reason) goes to gensim.err
 GRC=0
-GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v tph run "$R/research/tools/eventgraph/gensim.sh" run . +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} > run.log 2> gensim.err || GRC=$?   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
+STOPA=(); if [ "${GATE_STOP_FIRST:-0}" = 1 ]; then STOPA=("+STOPEXP=$EXP"); [ -n "${GATE_MEMEXP:-}" ] && STOPA+=("+STOPMEMEXP=$(readlink -f "$GATE_MEMEXP")"); fi
+GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v tph run "$R/research/tools/eventgraph/gensim.sh" run . +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} ${STOPA[@]+"${STOPA[@]}"} > run.log 2> gensim.err || GRC=$?   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
 rm -f delays.bin gensim.bin
 case $GRC in
   0) ;;
@@ -128,8 +137,11 @@ if sys.argv[4]:   # the C's final array contents per call (oracle_mem.sh ORACLE_
 memgot, membad = {}, set()
 mon, onehot_fail = [], 0
 ramev = 0
+stop = None   # GATE_STOP_FIRST: the bench's "BENCHSTOP batch=J ...: WHY; ..." line (bench.c +STOPEXP)
 for l in open(sys.argv[2]):
-    if l.startswith("BENCHRES"):
+    if l.startswith("BENCHSTOP "):
+        stop = (int(re.search(r"batch=(\d+)", l).group(1)), l.split(": ", 1)[-1].split("; batches")[0].strip())
+    elif l.startswith("BENCHRES"):
         d = dict(re.findall(r"(\w+)=(\S+)", l)); got[int(d["batch"])] = d
     elif l.startswith("BENCHMEMCHK"):
         d = dict(re.findall(r"(\w+)=(\S+)", l))
@@ -181,6 +193,15 @@ if nvoid:
         + sys.argv[5]
 # an EXPFILE with no line (an oracle that failed, a truncated file) is a run with nothing to compare: never a pass
 passed = bool(exp and ok == len(exp))
+stopped = ""
+if stop is not None:   # the bench stopped the run: this code must itself fail the batch it stopped at (or the whole run)
+    sj = stop[0]
+    sfail = bool(ramev or onehot_fail or (sj < len(exp) and not (sj in got and right(sj, exp[sj]) and
+                 got[sj]["completed"] == got[sj]["n"] and sj not in mm and sj not in xr and sj not in hf)))
+    if not sfail or passed:
+        print("GENSIM-FAILED stop rule: the bench stopped the run at batch %d (%s), which this verdict does not fail" % stop)
+        sys.exit(3)
+    stopped = " | stopped at batch %d, its first failing batch (GATE_STOP_FIRST): %s" % stop
 if len(sys.argv) > 6:   # GATE_RUNTS (cells/gls/ps/gen_runt_mon.py): narrow pulses on the kernel's handshake outputs
     rsum, rnet, rcls = None, {}, {}
     for l in open(sys.argv[2]):
@@ -225,5 +246,6 @@ print("%s %d/%d cycles %d %s%s%s" % ("PASS" if passed else "FAIL", ok, len(exp),
       + ((" | RAMB18 timing events %d" % ramev) if ramev else "")
       + ((" | memport one-hot: %d batch line(s), host reqs %d, kernel reqs %d, overlaps %d%s" % (
           len(mon), sum(int(d["host_reqs"]) for d in mon), sum(int(d["kernel_reqs"]) for d in mon),
-          sum(int(d["overlaps"]) for d in mon), " ONEHOT FAIL" if onehot_fail else "")) if mon or onehot_fail else ""))
+          sum(int(d["overlaps"]) for d in mon), " ONEHOT FAIL" if onehot_fail else "")) if mon or onehot_fail else "")
+      + stopped)
 PY

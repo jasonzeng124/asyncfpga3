@@ -54,6 +54,11 @@ res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt";
 # "GENSIM-REFUSED ..." (or "GENSIM-FAILED ..."), which is not a failing rung: the task stops with status GENSIM-REFUSED,
 # naming the rung and the reason, and never reads it as the edge.
 export GENSIM_CACHE=$O/gensim_cache
+# Every judge() below runs with GATE_STOP_FIRST=1 (bench_gate.sh; research/data/speed/search/earlystop): a run ends after its
+# first failing batch. Every decision here reads a FAILING run's verdict word only (pass(), refused(), SHIP-FAILED's
+# status); cycles, latsum and TBATCH come from PASS runs, which the stop never touches. What a failing run loses: its
+# rows.tsv verdict text (k/n, cycles, batch lists count the batches run, plus "| stopped at batch J ...") and latsum
+# (column 4), its run.log / benchres.txt lines after the stop, and SHIP-FAILED's quoted verdict text.
 refused() { local f; f=$(grep -l '^GENSIM-' "$O"/g/*/verdict.txt 2>/dev/null | head -1)
   [ -z "$f" ] || res GENSIM-REFUSED "($(basename "$(dirname "$f")"): $(head -1 "$f" | cut -c1-200))"; }
 log "edge_task $K s$S spec $SPEC TC $TC nextpnr $NP J $J corner $OCOR${KE_BAND:+ (ke band $KE_BAND chain ${KE_CHAIN:-=band} cells ${KE_CELL:-default})}"
@@ -138,7 +143,7 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
   local try
   for try in 1 2 3; do
     ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
-      GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
+      GATE_STOP_FIRST=1 GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
         < /dev/null 2>&1 | tail -1 ) > "$W/verdict.txt"
     [ -s "$W/verdict.txt" ] && break
     log "judge $r META $m: empty verdict, try $try ($(tail -1 "$W/meas/xray.log" 2>/dev/null | cut -c1-120))"

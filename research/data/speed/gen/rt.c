@@ -122,6 +122,7 @@ typedef struct { uint64_t t; int qk; uint32_t code, a, b; uint64_t seq; } ovf_t;
 static ovf_t *ovf; static int novf, covf; static uint64_t ovf_seq;
 static uint64_t now;
 static int finished;
+static uint64_t n_ramb18;   // "RAMB18 " lines printed so far (rt_ext.c): bench.c's +STOPEXP rule (a RAMB18 line fails the run)
 static uint64_t n_events, n_kind[64], n_steps;
 
 static inline uint32_t ev_new(uint32_t code, uint32_t a, uint32_t b) {

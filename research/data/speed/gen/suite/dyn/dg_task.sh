@@ -300,7 +300,9 @@ fi
 sed -i 's/^J=\${DYN38_J:-4}; MS=/J=${DG_PAR:-${DYN38_J:-4}}; MS=/' "$X/research/tools/dyn38/sweep38.sh"
 grep -q 'DG_PAR' "$X/research/tools/dyn38/sweep38.sh" || fin NO-CHECK "reason=sweep38-copy:J-line-not-found"
 log "edge38 (generator, gensim.sh from $GP) starts: DYN38_J=$JREF (edge_sim.py), parallel ${DG_PAR:-$J}"
-tm edge env DYN38_J=$JREF DG_PAR=${DG_PAR:-$J} "$X/research/tools/dyn38/edge38.sh" "$B" "$O/edge" > "$O/edge.log" 2>&1
+# DYN38_STOP=0: sweep38.sh's stop at a run's first wrong call (research/data/speed/search/earlystop) is OFF here -- the
+# references' rows are full runs (columns 5-12 count every call), and a stopped FAIL row would differ in them
+tm edge env DYN38_J=$JREF DG_PAR=${DG_PAR:-$J} DYN38_STOP=0 "$X/research/tools/dyn38/edge38.sh" "$B" "$O/edge" > "$O/edge.log" 2>&1
 erc=$?
 # v2: edge38.sh's stop line on a period the generator did not run to its end; its rc otherwise
 GREF=""; GFL=""; GR=$(grep -m1 '^GENSIM-' "$O/edge.log")

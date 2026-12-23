@@ -3,6 +3,9 @@
 // Covered: the v1 vector file (two words per line); MODE/NRUNS/NBATCH/OP0/OP1/OPSTEP/RUNGAP/PSTEP/TBATCH/FCLK_PS/TEND.
 // v2 ("// benchvec words=W mems=M") vector files: operand words beyond two and memories filled / checked / dumped
 // through the host port (+MEMCHECK, +MEMDUMP), BENCHMEM / BENCHMEMCHK / BENCHMEMSTAT lines.
+// +STOPEXP=EXPFILE [+STOPMEMEXP=MEMEXP] (generator only, no Verilog twin; bench_gate.sh passes them under GATE_STOP_FIRST=1,
+// research/data/speed/search/earlystop): end the run after the first batch that bench_gate.sh's verdict code must fail
+// (stop_check below), with a BENCHSTOP line. Unset: nothing of this runs and the output is unchanged.
 
 typedef struct { uint32_t a, b; } w4;      // IEEE aval/bval: 0=(0,0) 1=(1,0) z=(0,1) x=(1,1)
 static const char *BENCH_SRC = "/tmp/bot/repo/cells/gls/ps/ps7_bench.v";
@@ -149,6 +152,84 @@ static int ne3(w4 a, uint32_t mask, uint32_t v) {   // 4-state (a & mask) != v: 
 }
 static uint32_t fld(w4 w, int hi, int lo, int *x) { uint32_t m = (hi - lo == 31) ? ~0u : ((1u << (hi - lo + 1)) - 1); if ((w.b >> lo) & m) *x = 1; return (w.a >> lo) & m; }
 
+// ---- the stop at the first failing batch (+STOPEXP).  stop_check(j) mirrors, for ONE batch, the conditions under which
+// bench_gate.sh's verdict code (the python heredoc) does not count batch j as passed: BENCHRES completed != n, odata !=
+// the EXPFILE line (a `void` line: odata != 00000000 or no GATE_MEMEXP entry for the call), mism_st bit 0 or 2, an x / z
+// in sig, a FILL FAILED line, BENCHMEMCHK bad > 0, a BENCHMEM data line that differs from (or is missing for) a
+// GATE_MEMEXP entry of the call; and, for any batch, a "RAMB18 " line so far (fails the whole run).  Every one of them
+// is final: no later line can make batch j (or the run) pass, and the lines up to the stop are the same bytes as the
+// full run's (the check reads state, schedules nothing), so the full run FAILs too.  A condition this rule cannot
+// decide (an x in mism_st, which the verdict code cannot parse) is not a stop.  bench_gate.sh re-judges the stopped
+// run with its own code and refuses (GENSIM-FAILED) a stop at a batch it does not fail.
+static int stop_on, stop_nexp, stop_nme;
+static char **stop_exp;                              // EXPFILE tokens, in order (the verdict's exp list)
+typedef struct { int call, mem; char *data; } stop_me_t;
+static stop_me_t *stop_me;                           // GATE_MEMEXP lines (the verdict's memexp; a later line wins)
+static char *stop_md[8];                             // this batch's BENCHMEM data per memory (NULL: no line printed)
+static char *stop_slurp(const char *fn) {
+    FILE *fp = fopen(fn, "r");
+    if (!fp) { fprintf(stderr, "+STOPEXP: cannot read %s\n", fn); exit(4); }
+    fseek(fp, 0, SEEK_END); long n = ftell(fp); fseek(fp, 0, SEEK_SET);
+    char *b = malloc((size_t)n + 1); n = (long)fread(b, 1, (size_t)n, fp); b[n] = 0; fclose(fp);
+    return b;
+}
+static void stop_init(void) {
+    const char *e = plusarg("STOPEXP");
+    if (!e) return;
+    stop_on = 1;
+    char *t = stop_slurp(e), *sv = NULL;               // python's open(EXP).read().split()
+    int cap = 64; stop_exp = malloc(sizeof(char *) * cap);
+    for (char *w = strtok_r(t, " \t\n\r\v\f", &sv); w; w = strtok_r(NULL, " \t\n\r\v\f", &sv)) {
+        if (stop_nexp == cap) { cap *= 2; stop_exp = realloc(stop_exp, sizeof(char *) * cap); }
+        stop_exp[stop_nexp++] = w;
+    }
+    if ((e = plusarg("STOPMEMEXP"))) {                // dict(re.findall(r"(\w+)=(\S+)", line)): call=, mem=, data=
+        char *m = stop_slurp(e), *lv = NULL; int mc = 64; stop_me = malloc(sizeof(stop_me_t) * mc);
+        for (char *l = strtok_r(m, "\n", &lv); l; l = strtok_r(NULL, "\n", &lv)) {
+            stop_me_t r = {-1, -1, NULL}; char *tv = NULL;
+            for (char *w = strtok_r(l, " \t\r\v\f", &tv); w; w = strtok_r(NULL, " \t\r\v\f", &tv)) {
+                char *q = strchr(w, '=');
+                if (!q) continue;
+                *q = 0;
+                if (!strcmp(w, "call")) r.call = atoi(q + 1); else if (!strcmp(w, "mem")) r.mem = atoi(q + 1);
+                else if (!strcmp(w, "data")) r.data = q + 1;
+            }
+            if (r.call < 0 || r.mem < 0 || !r.data) { stop_on = 0; return; }   // a line the verdict cannot read: no stop
+            if (stop_nme == mc) { mc *= 2; stop_me = realloc(stop_me, sizeof(stop_me_t) * mc); }
+            stop_me[stop_nme++] = r;
+        }
+    }
+}
+static const char *stop_memexp(int j, int m) {        // memexp[(j, m)] (the last line of that key), or NULL
+    const char *d = NULL;
+    for (int i = 0; i < stop_nme; i++) if (stop_me[i].call == j && stop_me[i].mem == m) d = stop_me[i].data;
+    return d;
+}
+static int stop_check(int j, const char *s_comp, const char *s_od, const char *s_sig, w4 mism, int fill_bad, int memchk_bad,
+                      char *why, size_t nw) {
+    if (n_ramb18) { snprintf(why, nw, "%llu RAMB18 line(s) so far", (unsigned long long)n_ramb18); return 1; }
+    if (j >= stop_nexp) return 0;                      // the verdict judges batches 0 .. len(exp)-1 only
+    char sn[16]; snprintf(sn, sizeof sn, "%d", nruns);
+    if (strcmp(s_comp, sn)) { snprintf(why, nw, "completed=%s of n=%s", s_comp, sn); return 1; }
+    const char *e = stop_exp[j];
+    if (!strcmp(e, "void")) {
+        int any = 0; for (int i = 0; i < stop_nme; i++) if (stop_me[i].call == j) any = 1;
+        if (strcmp(s_od, "00000000") || !any) { snprintf(why, nw, "void call: odata=%s, %s", s_od, any ? "arrays expected" : "no GATE_MEMEXP entry"); return 1; }
+    } else if (strcmp(s_od, e)) { snprintf(why, nw, "odata=%s, the C %s", s_od, e); return 1; }
+    if (!mism.b && (mism.a & 1)) { snprintf(why, nw, "mism_st bit 0 (the batch's runs disagreed)"); return 1; }
+    if (!mism.b && (mism.a & 4)) { snprintf(why, nw, "mism_st bit 2 (hold_fallback)"); return 1; }
+    if (strpbrk(s_sig, "xXzZ")) { snprintf(why, nw, "x / z in sig=%s", s_sig); return 1; }
+    if (fill_bad) { snprintf(why, nw, "BENCHMEM FILL FAILED"); return 1; }
+    if (memchk_bad) { snprintf(why, nw, "BENCHMEMCHK bad=%d", memchk_bad); return 1; }
+    for (int i = 0; i < stop_nme; i++) {
+        if (stop_me[i].call != j) continue;
+        int m = stop_me[i].mem; const char *want = stop_memexp(j, m);
+        const char *got = (m >= 0 && m < 8) ? stop_md[m] : NULL;
+        if (!got || strcmp(got, want)) { snprintf(why, nw, "memory %d %s", m, got ? "differs from GATE_MEMEXP" : "not read back (no BENCHMEM line)"); return 1; }
+    }
+    return 0;
+}
+
 static void bench_main(void) {
     idmis = 0; nhang = 0;
     b_delay(1);
@@ -188,6 +269,8 @@ static void bench_main(void) {
         if (nbatch > nvf) nbatch = nvf;
     }
     for (int j = 0; j < nbatch; j++) {
+        int st_fill = 0, st_chk = 0;
+        for (int m = 0; m < 8; m++) { free(stop_md[m]); stop_md[m] = NULL; }
         if (j > 0) fclk_ps = fclk_ps + pstep;
         for (int r = 0; r < 4; r++) b_aclk();
         axi_write(0x20, 0x2); axi_write(0x20, 0x0);
@@ -209,7 +292,7 @@ static void bench_main(void) {
             if (vmems > 0) {
                 w4 mstat = axi_read(0x8C);
                 int c1 = ne3(mstat, 0x6, 0), c2 = ne3((w4){mstat.a >> 16, mstat.b >> 16}, 0xffff, (uint32_t)(vcall - vwords));
-                if (c1 == 1 || c2 == 1) { char h[16]; fmt_h(h, mstat, 32, 1);
+                if (c1 == 1 || c2 == 1) { char h[16]; fmt_h(h, mstat, 32, 1); st_fill = 1;
                     printf("BENCHMEM batch=%d FILL FAILED MEMSTAT=%s (%d accesses expected)\n", j, h, vcall - vwords); }
             }
             if (memchk && vmems > 0) {
@@ -223,7 +306,7 @@ static void bench_main(void) {
                     }
                     vo += mdepth[m];
                 }
-                printf("BENCHMEMCHK batch=%d words=%d bad=%d\n", j, vcall - vwords, nbad);
+                printf("BENCHMEMCHK batch=%d words=%d bad=%d\n", j, vcall - vwords, nbad); st_chk = nbad;
             }
         } else
         if (nvf > 0) { op0 = vmem[2 * j].a; op1 = vmem[2 * j + 1].a; opstep = 0;
@@ -262,16 +345,29 @@ static void bench_main(void) {
             for (int m = 0; m < vmems; m++) {
                 axi_write(0x80, (uint32_t)m << 16);
                 printf("BENCHMEM batch=%d mem=%d n=%d data=", j, m, mdepth[m]);
+                char *md = stop_on ? malloc((size_t)mdepth[m] * 9 + 1) : NULL; size_t ml = 0;
+                if (md) md[0] = 0;
                 for (int i = 0; i < mdepth[m]; i++) {
                     axi_write(0x88, 0x1); w4 rd = axi_read(0x90);
                     char h[16]; fmt_h(h, rd, 32, 1);
                     if (i > 0) printf(",");
                     printf("%s", h);
+                    if (md) ml += (size_t)sprintf(md + ml, "%s%s", i > 0 ? "," : "", h);
                 }
                 printf("\n");
+                if (md && m < 8) stop_md[m] = md; else free(md);
             }
             w4 mstat = axi_read(0x8C); char h[16]; fmt_h(h, mstat, 32, 1);
             printf("BENCHMEMSTAT batch=%d memstat=%s\n", j, h);
+        }
+        if (stop_on) {
+            char why[256];
+            if (stop_check(j, s_comp, s_od, s_sig, mism, st_fill, st_chk, why, sizeof why)) {
+                if (done == 0) nhang++;
+                printf("BENCHSTOP batch=%d is the run's first failing batch (+STOPEXP): %s; batches %d..%d not run\n", j, why, j + 1, nbatch - 1);
+                printf("BENCHSUMMARY batches=%d hang=%d id_mismatch=%d t_end=%llu stopped=1\n", j + 1, nhang, idmis, (unsigned long long)now);
+                b_finish(452);
+            }
         }
         if (done == 0) {
             nhang++;
@@ -317,6 +413,7 @@ static void bench_init(void) {
     nvf = 0;
     vfmt = 0; vwords = 2; vmems = 0; vtot = 0; vcall = 0; memchk = 0; memdump = 0;
     pa_int("MEMCHECK", &memchk); pa_int("MEMDUMP", &memdump);
+    stop_init();
     if ((e = plusarg("VECFILE"))) {
         snprintf(vecfile, sizeof vecfile, "%s", e); have_vec = 1;
         FILE *fp = fopen(vecfile, "r");

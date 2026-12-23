@@ -68,7 +68,7 @@ static void ram_poison(ram_s *m, wv a) {
     else { uint32_t i = (a.a >> 4) & 0x3ff; m->ma[i] = 0x3ffff; m->mb[i] = 0x3ffff; }
 }
 static void ram_viol(uint32_t r, const char *cls, uint64_t moved, int need, int hold) {
-    printf("RAMB18 %s VIOLATION tb_ps.dut.%s.viol %s at %llu (input moved %d ps %s the edge, needs %d ps)\n", hold ? "HOLD" : "SETUP",
+    n_ramb18++, printf("RAMB18 %s VIOLATION tb_ps.dut.%s.viol %s at %llu (input moved %d ps %s the edge, needs %d ps)\n", hold ? "HOLD" : "SETUP",
            RAM_NAME[r], cls, (unsigned long long)now, (int32_t)moved, hold ? "after" : "before", need);
 }
 static const wv QX = {0x3ffff, 0x3ffff};
@@ -91,7 +91,7 @@ static void ram_clk(uint32_t r) {
         if (vw) ram_viol(r, "WE", now - m->t_we, RD(r, 6), 0);
         if (ve) ram_viol(r, "EN", now - m->t_en, RD(r, 8), 0);
         if (vr) ram_viol(r, "RST", now - m->t_rst, RD(r, 10), 0);
-        if (!clean) printf("RAMB18 CLOCK tb_ps.dut.%s went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
+        if (!clean) n_ramb18++, printf("RAMB18 CLOCK tb_ps.dut.%s went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
                            "01xz"[m->ckp], "01xz"[clk], (unsigned long long)now);
         int may_wr = ne0(we) && !eqc(en, 0);
         m->e_valid = 1; m->e_wr = may_wr; m->e_en = !eqc(en, 0); m->e_we = ne0(we); m->e_a = addr;
@@ -261,13 +261,13 @@ static void ramb_clk(uint32_t r) {
         if (vdb) ram_viol(r, "DIB", now - b->tb_di, RBD(r, 2), 0);
         if (vwb) ram_viol(r, "WEB", now - b->tb_we, RBD(r, 4), 0);
         if (veb) ram_viol(r, "ENB", now - b->tb_en, RBD(r, 6), 0);
-        if (!cleanb) printf("RAMB18 CLOCK tb_ps.dut.%s.portb port B went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
+        if (!cleanb) n_ramb18++, printf("RAMB18 CLOCK tb_ps.dut.%s.portb port B went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
                             "01xz"[b->ckpb], "01xz"[clkb], (unsigned long long)now);
         int mayb = ne0(web) && !eqc(enb, 0);
         b->eb_valid = 1; b->eb_wr = mayb; b->eb_en = !eqc(enb, 0); b->eb_a = addrb;
         if (mayb && m->t_ck > 0 && now - m->t_ck < (uint64_t)RD(r, 0) && ad_eq(addrb, m->e_a)) {
             char h[8]; wv_hex(h, WV(addrb.a >> 4 & 0x3ff, addrb.b >> 4 & 0x3ff), 10);
-            printf("RAMB18 COLLISION tb_ps.dut.%s.portb port B write after a port A access of word %s, %llu ps apart (< %d) at %llu\n",
+            n_ramb18++, printf("RAMB18 COLLISION tb_ps.dut.%s.portb port B write after a port A access of word %s, %llu ps apart (< %d) at %llu\n",
                    RAM_NAME[r], h, (unsigned long long)(now - m->t_ck), RD(r, 0), (unsigned long long)now);
             ram_setq(r, QX);
             if (m->e_wr) ram_poison(m, addrb);
@@ -291,7 +291,7 @@ static void ramb_col(uint32_t r) {     // port A's collision block (runs beside 
     wv addr = m->cv[RC_ADDR], we = m->cv[RC_WE], en = m->cv[RC_EN];
     if (m->ckp == V0 && clk != V0 && b->tb_wr > 0 && now - b->tb_wr < (uint64_t)RD(r, 0) && ad_eq(addr, b->wb_a) && !eqc(en, 0)) {
         char h[8]; wv_hex(h, WV(addr.a >> 4 & 0x3ff, addr.b >> 4 & 0x3ff), 10);
-        printf("RAMB18 COLLISION tb_ps.dut.%s.portb port A access after a port B write of word %s, %llu ps apart (< %d) at %llu\n",
+        n_ramb18++, printf("RAMB18 COLLISION tb_ps.dut.%s.portb port A access after a port B write of word %s, %llu ps apart (< %d) at %llu\n",
                RAM_NAME[r], h, (unsigned long long)(now - b->tb_wr), RD(r, 0), (unsigned long long)now);
         nba(0, K_RAMB, r * 16 + 6, 0);
         if (ne0(we)) nba(0, K_RAMB, r * 16 + 7, (addr.a >> 4) & 0x3ff);   // addr[13:4] is defined here (=== a written word)

@@ -5,6 +5,10 @@
 // tb_ps's timeout are events.  The host's vector regs reach its output ports through `.part` functors (deferred,
 // coalescing, as vvp_fun_part_sa; fanout order bit 31 first, vvp's link order for this file); 1-bit regs and fclk
 // through BUFZ (at once).  fclk's fanout: FCLKCLK0 first, then the posedge event (the main thread).
+// +STOPEXP=STOPTAB (generator only, no Verilog twin; sweep38.sh passes it under DYN38_STOP=1, the table from judge38.py
+// --stoptab; research/data/speed/search/earlystop): the host ends the run after the first call judge38.py must call wrong
+// (stop_wrong below), as it ends a run at its first HANG, with "DYNSTOP" and "... aborted=1 ran=R stopped=1". Unset:
+// nothing of this runs and the output is unchanged.
 
 typedef struct { uint32_t a, b; } w4;      // IEEE aval/bval: 0=(0,0) 1=(1,0) z=(0,1) x=(1,1)
 static const char *BENCH_SRC = "/tmp/bot/vtest_out/dyn_1/runs/dyn38/fibcall_s1/host/dynsil_ps7.v";
@@ -206,6 +210,84 @@ static void dm_dump(int j) {
     }
 }
 
+// ---- the stop at the first wrong call (+STOPEXP).  stop_wrong(j) mirrors judge38.py's test of call j: HANG, echo not ok,
+// result (the low word, as judge38's res[-8:]) != the C's, cycles != the estimator's, a COLLISION (status bit 8 or an x,
+// when the kernel has memories), or an array the C leaves that differs from the RAM cells as dyn38_mem.dump(j) wrote them
+// (16-bit slices; an x / z bit never matches). It reads the call's DYNRES fields and the RAM words dump(j) just wrote --
+// nothing later -- and schedules nothing, so a call it finds wrong is wrong in the full run too (FAIL either way). A field
+// judge38.py's DYNRES regex would not read (an X / z / Z in result or status, a cycles value that is not a number), or a
+// call beyond the table: the stop is switched off for the rest of the run (no stop is ever a wrong verdict). judge38.py
+// re-judges a stopped run and refuses (GENSIM-FAILED) one whose last call it does not find wrong.
+static int stop_on, stop_ncall, stop_ngeo, stopped;
+static uint32_t *stop_exp; static int *stop_expv, *stop_cyc;   // per call: the C's result (stop_expv 0: void), the estimator's cycles
+static char stop_gname[16][64]; static int stop_gsize[16], stop_gew[16];
+static char stop_memdir[1100];
+static void stop_init(void) {
+    const char *e = plusarg("STOPEXP");
+    if (!e) return;
+    FILE *fp = fopen(e, "r");
+    if (!fp) { fprintf(stderr, "+STOPEXP: cannot read %s\n", e); exit(4); }
+    char l[1400];
+    if (!fgets(l, sizeof l, fp) || sscanf(l, "stop38 calls %d geo %d memdir %1023s", &stop_ncall, &stop_ngeo, stop_memdir) != 3
+        || stop_ncall < 0 || stop_ngeo < 0 || stop_ngeo > 16) { fclose(fp); return; }   // "stop38 off ...": no stop
+    stop_exp = calloc((size_t)stop_ncall + 1, 4); stop_expv = calloc((size_t)stop_ncall + 1, sizeof(int));
+    stop_cyc = calloc((size_t)stop_ncall + 1, sizeof(int));
+    for (int g = 0; g < stop_ngeo; g++)
+        if (!fgets(l, sizeof l, fp) || sscanf(l, "geo %63s %d %d", stop_gname[g], &stop_gsize[g], &stop_gew[g]) != 3) { fclose(fp); return; }
+    for (int j = 0; j < stop_ncall; j++) {
+        int jj, c; char ex[32];
+        if (!fgets(l, sizeof l, fp) || sscanf(l, "call %d %31s %d", &jj, ex, &c) != 3 || jj != j) { fclose(fp); return; }
+        if (strcmp(ex, "-")) { stop_expv[j] = 1; stop_exp[j] = (uint32_t)strtoul(ex, NULL, 16); }
+        stop_cyc[j] = c;
+    }
+    fclose(fp);
+    stop_on = 1;
+}
+static int stop_hexx(const char *h) { for (; *h; h++) if (!strchr("0123456789abcdefx", *h)) return 0; return 1; }   // [0-9a-fx]+
+static int stop_arrays(int j, char *why, size_t nw) {   // judge38's array test of call j: 1 = some array differs
+    char fn[1300];
+    for (int g = 0; g < stop_ngeo; g++) {
+        snprintf(fn, sizeof fn, "%s/exp_%d_%s.hex", stop_memdir, j, stop_gname[g]);
+        FILE *fp = fopen(fn, "r");
+        if (!fp) continue;                                   // judge38: no expected file, no test
+        uint64_t want[1100]; int nwant = 0, over = 0; char tok[64];
+        while (fscanf(fp, "%63s", tok) == 1) { if (nwant < 1100) want[nwant++] = strtoull(tok, NULL, 16); else over = 1; }
+        fclose(fp);
+        if (!nwant) continue;
+        int ew = stop_gew[g], nk = (ew + 15) / 16, ok = !over && nwant <= 1024;
+        uint64_t mask = ew >= 64 ? ~0ull : ((1ull << ew) - 1);
+        uint64_t got[1100]; uint8_t gx[1100]; memset(got, 0, sizeof got); memset(gx, 0, sizeof gx);
+        for (int k = 0; k < nk && ok; k++) {
+            int s = -1;
+            for (uint32_t q = 0; q < DM_N; q++) if (!strcmp(dm_name[q], stop_gname[g]) && (int)dm_k[q] == k) s = (int)q;
+            if (s < 0) { ok = 0; break; }                     // judge38: out_J_M_K.hex missing
+            ram_s *m = &RAM[dm_ram[s]];
+            for (int i = 0; i < nwant; i++) {
+                if (m->mb[i] & 0x3ffff) gx[i] = 1; else got[i] |= (uint64_t)(m->ma[i] & 0xFFFF) << (16 * k);
+            }
+        }
+        for (int i = 0; i < nwant; i++)
+            if (!ok || gx[i] || got[i] != (want[i] & mask)) {
+                snprintf(why, nw, "array %s differs (first [%d])", stop_gname[g], i); return 1;
+            }
+    }
+    return 0;
+}
+static int stop_wrong(int j, int dn, int eok, const char *res_lo, const char *res_hi, const char *cyc, const char *st, char *why, size_t nw) {
+    if (j >= stop_ncall || !stop_hexx(res_hi) || !stop_hexx(res_lo) || !stop_hexx(st) || !*cyc || strspn(cyc, "0123456789") != strlen(cyc)) {
+        stop_on = 0; return 0;                               // a line judge38 cannot read as this call: never stop on it
+    }
+    if (!dn) { snprintf(why, nw, "HANG"); return 1; }
+    if (!eok) { snprintf(why, nw, "echo MISMATCH"); return 1; }
+    if (stop_expv[j] && (strchr(res_lo, 'x') || (uint32_t)strtoul(res_lo, NULL, 16) != stop_exp[j])) {
+        snprintf(why, nw, "result %s, C %08x", res_lo, stop_exp[j]); return 1;
+    }
+    if (strtoll(cyc, NULL, 10) != stop_cyc[j]) { snprintf(why, nw, "cycles %s, estimator %d", cyc, stop_cyc[j]); return 1; }
+    if (stop_ngeo && (strchr(st, 'x') || ((strtoul(st, NULL, 16) >> 8) & 1))) { snprintf(why, nw, "COLLISION (status %s)", st); return 1; }
+    if (stop_ngeo && stop_arrays(j, why, nw)) return 1;
+    return 0;
+}
+
 // tasks
 static void load(uint32_t idx, w4 v) {
     hreg_write(0, W(idx)); hreg_write(32, v);
@@ -266,6 +348,15 @@ static void bench_main(void) {
         else
             printf("DYNRES call=%d fclk_ps=%d args=%s result=%s%s cycles=%s status=%s echo=%s %s t=%llu\n",
                    j, fclk_ps, h1, h3, h4, d1, h5, eok ? "ok" : "MISMATCH", dn ? "DONE" : "HANG", (unsigned long long)now);
+        if (stop_on && (dn || noabort)) {          // (a HANG without +NOABORT ends the run below, as it always did)
+            char why[256];
+            if (stop_wrong(j, dn, eok, h4, h3, d1, h5, why, sizeof why)) {
+                printf("DYNSTOP call=%d is the run's first wrong call (+STOPEXP): %s; calls %d..%d not run\n", j, why, j + 1, ncall - 1);
+                aborted = 1; stopped = 1;
+                if (!dn) nhang++;
+                continue;
+            }
+        }
         if (!dn) {
             nhang++;
             if (!noabort) aborted = 1;
@@ -273,8 +364,8 @@ static void bench_main(void) {
             r_aresetn = V1; wrsig(ps_aresetn, V1); for (int i = 0; i < 10; i++) b_fclk();
         }
     }
-    printf("DYNSUMMARY calls=%d hang=%d echo_bad=%d fclk_ps=%d t_end=%llu aborted=%d ran=%d\n", ncall, nhang, necho, fclk_ps,
-           (unsigned long long)now, aborted, j);
+    printf("DYNSUMMARY calls=%d hang=%d echo_bad=%d fclk_ps=%d t_end=%llu aborted=%d ran=%d%s\n", ncall, nhang, necho, fclk_ps,
+           (unsigned long long)now, aborted, j, stopped ? " stopped=1" : "");
     b_delay(10);      // -> fin (no monitor in this build); #10
     b_finish(HL(308));
 }
@@ -333,8 +424,9 @@ static void bench_init(void) {
     if ((e = getenv("GENSIM_MEM_SRC"))) MEM_SRC = e;
     if ((e = plusarg("MEMDIR"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMDIR empty or too long"); dm_dir = e; }
     if ((e = plusarg("MEMOUT"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMOUT empty or too long"); dm_out = e; }
-    noabort = 0; aborted = 0;
+    noabort = 0; aborted = 0; stopped = 0;
     pa_int("NOABORT", &noabort);
+    stop_init();
     if (ncall > nvf) ncall = nvf;
     // tb_ps: #(tend * 1000)
     sched((uint64_t)tend_ns * 1000, QA, K_TEND, 0, 0);

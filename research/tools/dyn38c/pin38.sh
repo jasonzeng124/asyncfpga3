@@ -15,9 +15,13 @@
 # (gen_annot.patch): gls38.sh's SDF annotation gate is research/data/speed/gen/annot_gate.py, no iverilog / vvp
 # left in the bodies' path; annot_gate.py joins PIN38_FILES. research/tools/dyn38 2744ccba93 -> 60592854c5, generator
 # c30c6bdca5ebe829 -> 35dfb3e139c80512 (it also takes gen_vcd.patch's gen_sim.py / rt.c, held before it); cells/gls unchanged.
-PIN38_DYN38=60592854c5738bf10c9eecd37e76cb1c9fc1709d   # research/tools/dyn38 (gensim_switch.patch + gen_annot.patch's gls38.sh)
+# Re-pinned 2026-12-22 (helper earlystop, earlystop.patch) to the stop at a run's first wrong call (sweep38.sh DYN38_STOP,
+# judge38.py --stoptab, the generator's bench_dyn.c / bench.c / rt.c / rt_ext.c): research/tools/dyn38 60592854c5 ->
+# b2786ad715, generator 35dfb3e139c80512 -> ec32884a1133f3f5 (both computed from the files, git hash-object; the old values
+# reproduced the same way); edge38.sh unchanged, so edge38_cache_gensim.patch / its sha256 still hold. cells/gls unchanged.
+PIN38_DYN38=b2786ad715ffbebdc71920098851a8f302e3764d   # research/tools/dyn38 (+ earlystop.patch's sweep38.sh / judge38.py)
 PIN38_GLS=57c2c91a99d3f5a46f7b4cfb76dcba3710b39343     # cells/gls (registered DSP B cascade, RAMB18 port B, gsplit, ...)
-PIN38_GEN=35dfb3e139c80512                             # pin38_gen: the generator's 7 files + gensim.sh (gcc -O1) + annot_gate.py
+PIN38_GEN=ec32884a1133f3f5                             # pin38_gen: the generator's 7 files + gensim.sh (gcc -O1) + annot_gate.py
 PIN38_NEXTPNR=6e5d224472232d5d                         # $TC/openxc7/bin/nextpnr-xilinx, sha256 (the image's; never npnr_a18)
 PIN38_FILES="research/data/speed/gen/gen_sim.py research/data/speed/gen/netparse.py research/data/speed/gen/ext.py research/data/speed/gen/rt.c research/data/speed/gen/rt_ext.c research/data/speed/gen/bench.c research/data/speed/gen/bench_dyn.c research/tools/eventgraph/gensim.sh research/data/speed/gen/annot_gate.py"
 PIN38_TAG=g$(echo "$PIN38_DYN38 $PIN38_GLS $PIN38_GEN" | sha1sum | cut -c1-8)   # names resume state per pin
