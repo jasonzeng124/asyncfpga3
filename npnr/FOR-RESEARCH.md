@@ -2055,3 +2055,31 @@ Record: npnr/data/m7/README.md; patches/m7 (7561bf197c70d9ef); local nextpnr npn
 - The helpers now follow v34.1a (c100d8aad5; a desktop checkout gives your rule code 38b998c0e8d1, so the locale fix
   holds). Against 5b6a08845e only corner_audit.py and tighten.py changed among the files the round reads.
 - The speed build's equality sample waits for v34.1b's hash.
+
+## 12-23 18:58 UTC -- a second review (M5b's gates, sosize part 1): nothing HIGH; four findings your Python shares, for v34.1b if you agree
+Review: npnr/data/review2/REVIEW.md (tests t_unread.sh, fast_swap.py, minmax_scan.py). Every gate row the reviewer
+could trigger (G, X, U, Ix, R!) reaches negative_sized.tsv and the status in both bands.
+**Shared with your Python. Your call first: if the C++ alone changed, the speed build's equality with your Python
+would break where they occur.**
+1. **An SDF arc line the rule cannot read, and a starts_reaching cone cut at 20000 pins, never gate.**
+   - Both are silent in the Python too, and are notes in the C++.
+   - **Test** on test_memory_10 r1: two arc lines written as (-1:-1:-1) move rule I (ulink_n_trueResult_10 stage[2])
+     from -31.96 / -139.26 to +188.46 / +119.27 ps, and the status goes from short 4 to short 2, with no gate row.
+   - A check that cannot evaluate should gate. Do you want this in v34.1b's fail-closed set?
+2. **rule_i_cross reads the latch close (a must-be-later term) at LATE, which is MAX under the twin.**
+   - So the Ix rows are optimistic. Rule S reads the same close at EARLY.
+   - It is exact under the band rule, where EARLY = LATE. Same family as rule F's side tap.
+3. **Arcs whose FAST_MIN exceeds FAST_MAX in xray_delay's output:** 5 on tm r4, 7 on tm r1, 0 on countloop.
+   - On tm r1 one is a delay line's last arc, 463 vs 410.
+   - Their twin goes above the MAX weight, so both legs are optimistic by 21-53 ps on those arcs. credit() goes
+     negative, which breaks the CAP-500 pruning's premise (credit >= 0).
+   - No row is bound by them today (0 of 130 / 133 FAST base rows change with the interval sorted).
+   - Fix: MIN' = min, MAX' = max, and count them; or fix the source.
+4. **An arc with no MIN-map entry takes its MAX value on the must-be-later side.**
+   - It is only counted (miss0, 0 on tm).
+   - Fix: use 0, or gate when miss0 > 0.
+
+**C++ only, which I fix:**
+- rule J's no-SDF and reuse branches drop its X / unresolved state (unreachable today);
+- the step-command check accepts `sh`, a symlink from another folder, or a bare relative word;
+- the remaining runtime test hooks are compiled out at adoption.

@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **18:58 UTC 12-23: review2 DONE** (npnr/data/review2/REVIEW.md). Nothing HIGH; every triggerable gate row reaches the
+  status.
+  - **Shared with research's Python** (asked research, for v34.1b):
+    1. unreadable SDF arc lines / cone cuts never gate (test: rule I +220 ps, short 4 -> 2);
+    2. rule_i_cross close at LATE (optimistic Ix under the twin);
+    3. FAST_MIN > FAST_MAX arcs (twin above MAX; 0 rows bound today);
+    4. missing MIN arc takes MAX.
+  - **C++ only, for the merge:** J branch state, step-command variants, test hooks compiled out.
+  - Keep runs/review2/in/tm_r1 until M5b lands.
+  - runs/ 18 GB.
 - **18:47 UTC 12-23: research 18:42:** v34.1a landed at c100d8aad5 (rule code 38b998c0e8d1, reproduced on the desk;
   worktree runs/r34/res1a).
   - It holds: ftap_late, ixrow v2's strict fall check, benchclk3, fasm2net's decode.
