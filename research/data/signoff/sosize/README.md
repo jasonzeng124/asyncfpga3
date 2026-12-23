@@ -48,7 +48,16 @@ claude/research 4117be6343 (checked) and at a3cb05fa07 / c3b4692e0c (helper).
    7074, its inputs give 7007), which held the race step back one round. Not shown: no FAST GLS, one seed, no trim step.
    v3/RESULTS.txt, v3/REPORT.md.
 2. **GLS at the FAST corner** on routes with shrunk ack lines (a too-short line shows at FAST, CLAUDE.md "Delays"); the
-   helper ran meas and SLOW_MAX only.
+   helper ran meas and SLOW_MAX only. **RUN by helper sofast (sofast/, recorded 15:06Z 12-23; base e755f19a1d + sosize.patch,
+   npnr_a18 8eb763d9512916cd, one seed per route): 24 of 24 GLS PASS at min / worst / max on lfsr, collatz, mul, gather,
+   both arms, ANNOTATE DONE 0 warnings; the after sdfs equal sosize's. BUT the NEG (uco chains alone scaled down on the
+   after route's own SDF) shows the min (FAST) GLS has no power on the uco lines: it passed mul at 0.24 and gather at 0.22
+   of the chain delay. worst caught mul at 0.39; max caught mul only at 0.09; no corner caught gather's ~60 % cut. So a
+   FAST GLS PASS is not evidence for a uco shrink: the evidence is the static sign-off (rule C / S). capmon.patch adds a
+   monitor on the load station's capture latch (what mul's uco protects): CAP clmin before -> after 2767 -> 2034 (min),
+   1698 -> 742 (worst, with a 110 ps LATE at uload2), 6764 -> 5262 (max). Under skew.py's whole-path guard (0.772 /
+   1.155, which PROGRAM 12-22 22:47 retired as a gate) the after capture is +3 / -884 ps at min / max (before +624 / +906):
+   a conservative column only.** Follow-up: the GLS at the sign-off's own vertex against rule S's row (sofast v2).
 3. **DONE in v2/ (13:50Z 12-23; sosize_v2.patch f22f8084 on sosize.patch, or sosize_combined.patch 7c24742b; both apply at
    31b386259c).** Pair minimum in b_value with formal's prune (CAP 500, flag), shared by B and the sizer: rows changed vs
    head lfsr/mul/collatz 0/0 (formal's 0 confirmed), gather 1/0 (rule B uram +1200 -> +1136 SLOW, another pair binds; no

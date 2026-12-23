@@ -1,0 +1,139 @@
+sofast PREDICTION -- written 2026-12-23T13:04:45Z, before any route of this work was built or simulated.
+
+What is predicted: bench_gate.sh (research/tools/eventgraph/bench_gate.sh, via research/tools/regionmon/stagemon.sh with
+gen_stage_mon.py and the kernel-window monitor, GATE_ANNOTATE=1) at its corners min (every arc FAST_MIN), max (every arc
+SLOW_MAX) and worst (delay chains band 0.21, RAMB18 / CARRY4 / F7F8 / FF at SLOW_MAX, rest 0.288, + wire scatter 0.126
+seed 1), on lfsrfind s1, collatz s1, mul_example s1, gather s4, each rebuilt in place with HEAD e755f19a1d's sizer
+("before", arm h) and with HEAD + sosize.patch bffc68cf ("after", arm p), npnr_a18 8eb763d9512916cd, one seed per route.
+
+WHY THE CORNERS DIFFER FOR A uco LINE (numbers from prjxray-db zynq7 timings, before any route):
+  RAMB18 CLKARDCLK -> DOADO (T_CO): FAST_MIN 585, FAST_MAX 1098, SLOW_MIN 1353, SLOW_MAX 2454 ps (BRAM_L.sdf).
+  A delay-chain LUT (A1 -> O5): 44 / 55 / 122 / 152 ps (slicel.sdf). The routing arcs scale roughly like the LUT.
+  T_CO in units of one chain LUT at the delay each check uses for the line:
+    GLS min    (all FAST_MIN)                         585 / 44    = 13.3
+    GLS max    (all SLOW_MAX)                         2454 / 152  = 16.1
+    GLS meas   (RAMB 0.30, chains 0.2305; sosize ran)  1146 / 68.9 = 16.6
+    GLS worst  (RAMB at 1.0, chains at 0.21)          2454 / 66.7 = 36.8
+    patched sizer, corner FAST (T_CO at FAST_MAX, line at FAST_MIN, twin)  1098 / 44 = 25.0  (+ X-relative credit)
+    patched sizer, corner SLOW (T_CO at SLOW_MAX, line at SLOW_MIN)       2454 / 122 = 20.1
+    HEAD sizer (rule C at band 0.20 for lines, T_CO const 2454 + 400 ps RAM guard)  2854 / 65.6 = 43.5 (no X credit)
+  So the patched sizer sizes uco for a condition stricter than GLS min / max / meas but much weaker than GLS worst;
+  HEAD sized it for (roughly) the worst corner's structure. FAST_MIN is the corner where T_CO is SMALLEST relative to
+  the line: GLS min is the easiest corner for an ack line, not the hardest. The RAM hold window in the GLS model
+  (BRAM_L HOLD ADDRA -0.515::0.357 ns) is negative at FAST_MIN, so GLS min does not check the RAM's address hold at all;
+  max and worst do (357 ps).
+  A rdata-receiving bd_link opens on the ack's rise and closes on its node's FALL, a handshake phase later (bd_link.v
+  header), so an ack that leads its data is a LATE in the stage monitor, not by itself a wrong answer; a wrong answer
+  needs the lead to reach a sampling boundary (a RAM's usetup: gather's b[i] -> a[] address, mul's x^3 -> store DI) or a
+  latch close.
+
+PREDICTIONS (decision rules in brackets)
+P1 min and max, both arms, all 4 routes: PASS n/n, ANNOTATE DONE with 0 SDF warnings, no hold_fallback, no RAMB18 events.
+   [held if 16/16 runs PASS; any FAIL on the after arm at min or max = the shrink is wrong at a sign-off corner]
+P2 worst, before arm: PASS on all 4. worst, after arm: lfsr, collatz PASS (no RAM). mul, gather: PASS is my central
+   guess (60 %): the rdata latches close a phase after the ack and the after arm's usetup lines grew; the alternative
+   (40 %) is a FAIL at worst on mul or gather (wrong odata / MEMORY wrong / RAMB18 SETUP) from the uco lead.
+P3 stage monitor at the rdata-receiving stages (the links fed by a RAM's DOADO, where present): at min, least MIN > 0 and
+   no LATE on both arms; at worst, the after arm shows LATE (data moving after its request rose) where the before arm
+   shows none or fewer, and a smaller least clmin. least clmin > 0 and least holdmin > 0 on every run that PASSes.
+   [P3 held if after-arm worst LATE count at rdata stages > before-arm's on mul or gather]
+P4 uco lengths: the after arm's uco lines are shorter than the before arm's by 1-5 elements on every RAM line of mul and
+   gather (sosize: 2-3 vs its shipped routes); lfsr / collatz have none. Rebuild md5s will not equal sosize's (different
+   commit: e755f19a1d + sosize.patch vs 22c1cfb598 + measured patch) -- not a finding by itself.
+
+NEGATIVE CONTROL (to be fixed numerically in an addendum below BEFORE its build, from the after route's own SDF)
+  mul_example s1: NEGBASE = the after route's sizes.vh built as is (no in-place sizer, BD_SIZES, seed 1); NEG = the same
+  with every port-A uco line shortened further. Prior: at FAST_MIN the after uco lines have ~+750 ps of rule-C margin
+  (sosize's mul umem0.uco one-value FAST_MIN column, 9 links) and the latch closes a phase later, so GLS min may NOT catch
+  any uco length >= 1 on mul. If min cannot catch the gross NEG, the fast-corner GLS cannot vouch for the shrink: that is
+  the finding, and worst (RAMB slow, chains fast) is the GLS corner that can.
+
+ADDENDUM 1 -- written 2026-12-23T13:50:58Z: after the mul routes were built, BEFORE any after-arm mul / gather GLS result and before
+any NEG build. (lfsr both arms and collatz min/worst had already run: all PASS, as P1/P2 said.)
+
+Built (npnr_a18 8eb763d9512916cd): h_mul sdf 0943fdf4 / p_mul sdf 93cf9ff3 (= sosize's after mul sdf). Port-A uco lines
+  before (HEAD rebuild) 12 / 11 / 12 / 12, after 9 / 11 / 9 / 9 (umem0..3): shrinks 3 / 0 / 3 / 3. P4 held for mul.
+WHAT ACTUALLY CAPTURES A RAM WORD (read in the emitted kernel, bdc/mem.py's load station): not a bd_link but the station's
+  own latch `<load>.ucap`, enable `ucapen` = NOR(done, z_ack); it CLOSES when `done` rises, i.e. after the port's ack
+  (uco) passes the gang's ack join, the slot logic and udone. gen_stage_mon.py does not watch it, so I added
+  research/tools/regionmon/gen_cap_mon.py (= gen_stage_mon.py + every load capture latch, kind CAP; capmon.sh runs it)
+  and use it for every run from h_mul on (lfsr / collatz have no load station: the same stages as gen_stage_mon.py).
+STATIC capture margin (tools/cap_static.py on the route's xray SDF, no scatter; margin = shortest uco-out -> ucap enable
+  path + the uco chain, minus ubuf -> RAM CLK + T_CO + DO -> ucap pin; conservative: the C-element join is taken as if
+  this RAM's ack were the last; NOT a verdict):
+                       min (FAST_MIN)      worst (chains .21, RAMB 1, rest .288)   max (SLOW_MAX)
+  h_mul (uco 12/11/12/12)  +2441..+2831 ps    +1888..+2499 ps                        +6322..+7482 ps
+  p_mul (uco 9/11/9/9)     +1777..+2747 ps    +973..+2195 ps (umem2 least)           +4530..+6639 ps
+  The rule-C rows compare at the bd_mem ack pin; the latch closes ~2 ns (FAST_MIN) further on, so the GLS has far more
+  room than the sizer's rows: the after arm should pass every corner with >= ~0.9 ns of capture margin.
+P5 (refines P2/P3) mul after arm: PASS at min, worst, max; CAP least clmin > 0 and CAP holdmin >> 1 ns (the next read's
+  clock-to-out) on every run; CAP late = 0 at min. gather: the same shape (static numbers after its build, not here).
+  [P5 fails if any after-arm CAP holdmin < 1 ns or any after-arm verdict FAILs]
+
+NEGATIVE CONTROL, fixed now (mul_example s1, seed 1, fixed sizes, no in-place sizer, HEAD's flow otherwise):
+  NEGBASE = p_mul's routed sizes.vh as is (the placement changes without the in-place rounds: this is the control for
+            that; predicted PASS at all three corners).
+  NEG6    = NEGBASE with every port-A uco line 6 elements shorter: 3 / 5 / 3 / 3. Why 6: on p_mul's own SDF the static
+            capture margin at worst reaches 0 at -3.3 (umem2) .. -7.0 (umem1) elements; -6 puts three of four RAMs at
+            -157 / -296 / -808 ps at worst (umem1 +317) -- well beyond the worst corner's per-wire scatter -- while min
+            stays at +474 .. +1372 ps and max at +951 .. +2869 ps. In the sign-off's own terms -6 x ~200 ps (FAST_MIN
+            element) is a ~1.2 ns cut, the size of the (a)-vs-(b) disagreement (-0.3 .. -2.2 ns) the shrink rests on.
+            PREDICTED: min PASS, max PASS, worst FAIL (wrong odata or MEMORY wrong: x^3 of a stale word) with a CAP flag:
+            a captured bit changing within < 1 ns AFTER the latch closed (CAP holdmin < 1000 ps) and/or CAP late > 0.
+  NEG0    = every port-A uco line 0 (bd_delay bypass: the ack is ram_clk itself), the largest shortening there is.
+            Static at min: umem2 -177, others +215 .. +387 (uco 1 instead: umem2 +40): PREDICTED min FAIL only 50/50;
+            worst FAIL; max FAIL likely (umem1 / umem2 static -269 / -838).
+  So: I predict NO shortening of >= 1 element is caught by the FAST_MIN GLS on mul (the min corner cannot vouch for the
+  uco shrink); the worst corner (RAM slow, chains fast) catches NEG6. Decision rule: if NEG6 PASSes at worst too, the GLS
+  corners together cannot vouch for a 6-element cut and the static model above is wrong.
+
+ADDENDUM 2 -- written 2026-12-23T14:02:46Z, after the NEGBASE build (sdf baa84b06), before any NEG GLS result.
+NEGBASE (p_mul's sizes, fixed, no in-place rounds) placed differently: its static capture margins (same tool) are
+  min +824 .. +2865, worst -393 (umem3) / +216 (umem2) / +983 / +2414, max +2209 .. +7097 ps; NEG6 on that placement:
+  worst -595 / +533 / -1541 / -2319 (umem0..3), min +640 / +1482 / -76 / -589, max +1250 / +3342 / -236 / -1643.
+  The static is conservative (a C-element join taken as if this RAM's ack were the last of its gang). Revised:
+  NEGBASE min / max PASS; NEGBASE worst: PASS 60 % (the gang join waits for the later ack), FAIL 40 %. If NEGBASE fails at
+  worst, NEG6's worst verdict says nothing about the cut; then the CAP numbers (clmin / holdmin / late) per RAM gang,
+  NEG6 vs NEGBASE, carry the NEG. NEG6 min: FAIL now 40 % (umem3 -589, umem2 -76 static) -- the fixed-size placement
+  stretched the DO routes (data +600 .. +900 ps at min vs p_mul).
+  Lesson already visible: uco sizes are route-specific; the same sizes on a re-placed route lose 0.5-1.4 ns of capture
+  margin. A check of the shrink must be on the route the sizer sized (p_mul), which P5 covers.
+
+ADDENDUM 3 -- written 2026-12-23T14:04:50Z, before any mul / NEG GLS result (no mul run has produced a line yet).
+tools/cap_static.py took a SHORTEST path, but bd_mem_ff's line elements are ANDed with the line's input (FASTFALL), so a
+shortest path is the fall, not the rise. tools/cap_static2.py walks the usetup and uco chains explicitly from the gang's
+common request and takes the gang's LAST ack into the C-element join (still a shortest path after the join: conservative).
+Static capture margins (cap_static2.py; ps; min / worst / max, least over the 4 RAMs; per RAM in static2_mul.txt):
+  h_mul (before)  +2767 / +2249 / +6764
+  p_mul (after)   +2034 / +1377 / +5262      -> P5 stands: after arm PASS at all corners, CAP clmin > 0.
+  NEGBASE         +824  / -393 (umem3; others +1334..+2414) / +2209
+Revised NEG predictions (supersede ADDENDUM 2 where they differ):
+  NEGBASE: min PASS, max PASS, worst FAIL 60 % (umem3 static -393 ps, the gang's last ack; the corner's wire scatter
+           moves it by ~+-150 ps). If it fails, the fixed-size rebuild is NOT a clean base for a worst-corner NEG.
+  NEG6 / NEG0 as ADDENDUM 1 (min PASS for NEG6; NEG0 min 50/50).
+Added NEG (same route, no placement change), decided now: on p_mul itself, bench_gate COL=env with every arc at band 0
+  (= FAST_MIN) / at the worst corner's bands, and ONLY the four port-A uco chains' instances (IOPATH + interconnect into
+  them, GLS_SDF_BAND_INST) moved to a band below the corner so that their delay is 1/3 of nominal (= 6 of 9 elements
+  removed): band -0.37 at min (from 0), -0.30 at worst (from 0.21). First a band-0 run with no injection, which must
+  reproduce the min run's verdict and cycles, else the env path is not the min corner. PREDICTED: min-inj PASS (static
+  ~ +2034 - 6 x ~205 = ~+800 ps), worst-inj FAIL on uload2 / uload0 captures (static ~ +1377 - 6 x ~285 = ~-330 ps).
+
+ADDENDUM 4 -- written 2026-12-23T14:43:00Z: gather. Before any gather worst/max result or gather injection run (seen: p_gather min PASS 9/9).
+gather's load station (bdc_load_5_32) has NO capture latch: z_data = p_rdata. uload0 (b[i], controller2) drives the
+ADDRESS of uload1 (a[b[i]], controller3) with no link between (trunci is a wire): that uco2 race is RAM3's address setup
+against its own clock (req3 -> usetup3, 32 elements after the patch), judged by the GLS RAM model (a RAMB18 SETUP line
+fails the run). uload1's word enters bd_pipe ulink_n_dataResult_7, whose stage 0 the stage monitor watches: its MIN /
+LATE is the uco3 race at the first latch. gen_cap_mon.py has no CAP stage on gather.
+P6 gather both arms: PASS at min, worst, max; ulink_n_dataResult_7 late = 0 at min and max; no RAMB18 lines.
+Same-route injection on p_gather (every uco chain of both controllers at ~1/3 of its delay; controls min0 / worstctl /
+max1 must reproduce the plain runs): mininj PASS (the stage closes a phase later; RAM3's 32-element usetup line has ns of
+room), with LATE > 0 at ulink_n_dataResult_7 likely (its MIN 1277 ps at min - ~1.4 ns of cut); worstinj FAIL 50 %;
+maxinj PASS.
+
+ADDENDUM 5 -- written 2026-12-23T14:54:43Z, before the near-zero injection runs (seen so far: gather injections at 1/3 PASS at min, worst, max).
+Near-zero uco on the same routes (tags min00 / worst00 / max00: the port-A uco chains at band -0.48, ~5 % of their
+FAST_MIN delay, i.e. the line all but removed; everything else at the corner):
+  p_mul  min00: PASS predicted (static p_mul min margin minus the whole chain: +216 .. +446 ps) -- unlike NEG0's rebuild,
+         whose placement was worse (static -467 / -639) and which FAILED at min. max00: FAIL 60 % (umem1 static -269).
+  p_gather min00 / max00: PASS predicted; worst00: 50 / 50. If gather passes all three, no GLS corner sees gather's uco
+  lines at all: the shrink there cannot be checked (or faulted) by the GLS, only by the rows.

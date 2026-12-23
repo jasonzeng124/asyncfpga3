@@ -25141,3 +25141,33 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Round 1 (1,669) plus this round's tier A (2,856) gives 4,525, short of PROGRAM 5 item 1's 5,000.
 - Not shown (store2's list): no full grep of origin/claude/cluster (1.33 M files); paths built at run time; requests
   filed after about 15:00Z (dynbuf_f20ar reads what f20a read: routes_f20.tsv and the dynbuf fronts, none archived).
+
+### 15:07Z sofast done: the FAST GLS passes the sosize routes but cannot see a uco cut; dynbuf_ompb done: port B not faster
+- Helper sofast: research/data/signoff/sosize/sofast/ (REPORT.txt, RESULTS.txt, capmon.patch 783ac755). The routes'
+  sdf / fasm (13 MB) stay in $SHARED/helpers/sofast/keep/results/routes. Base e755f19a1d + sosize.patch, npnr_a18
+  8eb763d9512916cd, toolchain.sh rc 0, one seed per route.
+  - The after arm's rebuilds equal sosize's after sdfs on all 4 routes; the uco shrinks reproduce (mul 12/11/12/12 to
+    9/11/9/9, gather 12/12/13/12 to 9/10/11/9).
+  - GLS 24 of 24 PASS at min / worst / max, both arms, on lfsr, collatz, mul and gather. ANNOTATE DONE, 0 SDF warnings,
+    no hold_fallback.
+  - NEG (only the port-A uco chains scaled down on the after route's own SDF, no re-placement):
+    - min never failed: mul passed at 0.24 of the chain delay, gather at 0.22;
+    - worst failed mul at 0.39;
+    - max failed mul only at 0.09;
+    - no corner failed gather's ~60 % cut.
+  - So a FAST-corner GLS PASS is no evidence for a uco shrink, because the RAM's clock-to-out is short there. Those
+    lines rest on the static sign-off (rule C / S) alone.
+  - Capture latch (capmon.patch, the load station's ucap, which the stage monitor misses): mul CAP clmin before to after
+    2767 to 2034 ps at min, 1698 to 742 at worst (with a 110 ps LATE at uload2, after arm only), 6764 to 5262 at max.
+  - Under skew.py's 0.772 / 1.155 guard over the whole 4-19 ns capture path, the after arm reads +3 / -884 ps at min /
+    max (before +624 / +906). PROGRAM's sign-off (12-22 22:47) retired that guard as a gate, so this is a conservative
+    column, not a verdict. At worst it also double-counts: the before arm reads -988 there.
+  - Not shown: seed scatter (742 ps at worst is one sample); port-B / usetup cuts; sosize v2 / v3.
+- Next for sofast (v2): the GLS at the sign-off's own vertex (chains MIN, rest MAX, at SLOW and FAST) with capmon,
+  against rule S / C's row at the same corner. A static lower bound above the GLS margin would make the rule
+  optimistic.
+- dynbuf_ompb done (84 rows, all OK, ctl_neg=ok on 84). Port-B decision (research/data/dynbuf/ompb_decision.txt,
+  cols_ompb.tsv): against the default wrapper's same seeds, median +1.28 %; lower on 8 of 21; lower beyond the default
+  seed range on 0; higher beyond it on 1 (video_filter front_v22 +8.2 %, seeds 1-3). By the 12:33Z rule, port B is NOT
+  faster: the Dynamatic table stays on the default wrapper, and the residual bias (it favours ours) is reported.
+  Prediction: 84/84 OK right; median -1.5 % wrong; none slower beyond range wrong.
