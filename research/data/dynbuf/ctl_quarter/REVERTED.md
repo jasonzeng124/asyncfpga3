@@ -9,6 +9,9 @@ delay x0.5 (a GLS 2x too optimistic), the old dyn_ctl.sh says ctl_neg=BAD(passed
   (test_ctl_widen_reverted.txt).
 - Withdrawn before they started: dynbuf_altr (6 rows) and dynbuf_f20ar (23 rows), which existed only to run the step.
   No other part used it: f20c checked out 926dc7528f; f20d, f22c and f22d checked out ac3573f94f.
-- The rows that pass at 0.5x STA stay CONTROL-FAILED, as PROGRAM says: 6 of 128 alt, 23 of 71 f20a, 11 of 240 f22b so
-  far. The question of whether to move the point is with the owner (journal ASK OWNER).
+- The rows that pass at 0.5x STA stay CONTROL-FAILED, as PROGRAM says. Count after every wave (grep of "passed at P/2"
+  over all results, 12-23 16:59Z): f20a 23 / 71, f22a 4 / 70, f22b 5 / 240, altb 6 / 124 (alta 0 / 4), f22c 8 / 240,
+  f22d 3 / 168, f20b 18 / 240, f20c 30 / 240, f20d 5 / 74: 102 of 1471 (6.9 %). An earlier "11 of 240 f22b" counted 6
+  judge38 errors (X / PLUMBING) as passes, and f22a was not counted. The question of whether to move the point is with
+  the owner (journal ASK OWNER).
 - The files in this folder (start-test of altr task 101, test outputs) are the record of the step's own checks.

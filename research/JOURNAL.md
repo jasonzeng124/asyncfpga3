@@ -25671,3 +25671,30 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - (c) verify/resize.sh refuses loop-free kernels (rule F "not audited").
 - Not shown: the board; the bench / PS7 in the routed design; any loop kernel; the shipped INPLACE sizer.
 - CPU 55 is free.
+
+### 16:59Z dynbuf_f20c / f20d done; collect_cols.patch re-cut (every Dynamatic body would have refused at the patch step); ASK OWNER count corrected to 102
+- BLOCKER FOUND AND FIXED before any filing:
+  - Every dynsta / dynbuf request body applies research/data/static/patches/dynsta/*.patch at task time and refuses if one
+    neither applies nor is present.
+  - collect_cols.patch stopped applying at 57e5edfc96c (dynfair item 3 changed collect_cols.py's context; my B4-4 guard
+    added more). I missed it when landing dynfair: its tests ran the tools, not a request body.
+  - No Dynamatic request was filed after 57e5edfc96c (selab_ab / ab8 are our flow), so no task failed on it.
+  - Fix: collect_cols.patch re-cut against HEAD's file, its added / removed lines (and mode line) byte-identical to v1.
+    v1 kept as research/data/static/patches/dynsta_collect_cols_v1.patch.orig.
+  - Check: the body's patch loop in a scratch worktree at d4e23c8dbf applies all 9 patches; the patched collect_cols.py
+    compiles.
+  - Effect on drafts: dynfair's (milp_r, omra, l3600a / b) and dynbuf4's edn22 must be filed at or after this commit.
+- dynbuf_f20c (240 tasks at 926dc7528f): 206 OK.
+  - 31 CONTROL-FAILED: 30 pass at P/2; 1 flip-at-P (489 single_loop, a hang at P).
+  - 1 GLS-FAILED (436 mul_example).
+  - 2 tasks (457, 458, prime x2 fpga20 CP 16 / 2) FAILED at launch in 2 s with no output. Rerun dynbuf_f20cr drafted;
+    its start-test of task 457 runs locally now (CPUs 22-23). It is filed only after that passes.
+- dynbuf_f20d (74 tasks at ac3573f94f): 63 OK; 7 CONTROL-FAILED (5 pass at P/2, 2 flip-at-P: 572 / 573 video_filter); 4
+  GLS-FAILED (576 / 580 / 582 video_filter, 607 xbingcd).
+- video_filter x2 front_v22 (port B on every row) now fails at P with wrong_array on 6 rows over 2 algorithms, and 4 more
+  rows are GLS-FAILED. Sent to dynbuf4 as the first thing to explain (addendum 3).
+- CORRECTION of the ASK OWNER count (journal 15:25Z onward): genuine "passed at P/2" rows, by grep over every result,
+  are:
+  - f20a 23, f22a 4 (missed before), f22b 5 (not 11: the other 6 were judge38 "0 calls run" / PLUMBING errors), altb 6;
+  - f22c 8, f22d 3, f20b 18, f20c 30, f20d 5.
+  - Total: **102 of 1471 placements (6.9 %)**.
