@@ -1,0 +1,687 @@
+diff --git a/research/tools/suite/dyn_sta.py b/research/tools/suite/dyn_sta.py
+index e5e65212a3..4392f45d4c 100644
+--- a/research/tools/suite/dyn_sta.py
++++ b/research/tools/suite/dyn_sta.py
+@@ -25,12 +25,44 @@ What it computes (nextpnr's method, timing.cc, posedge -> posedge on the one clo
+     whose triples are v:v:v (nextpnr's own) every band gives v, so the same command re-derives nextpnr's figure from
+     nextpnr's SDF -- the check that this tool computes what nextpnr computes;
+   * SETUPHOLD values are taken as written (xray_delay.py copies nextpnr's, which are single numbers).
++  * CELLS WITHOUT ARCS (owner 2026-12-22 22:38, "close the holes in static timing"): nextpnr writes a registered
++    DSP48E1 with no IOPATH and no TIMINGCHECK, and xray_delay.py copies that (it times combinational DSPs only), so
++    before this fix no path launched from or was captured at a registered DSP: share_test_2's and mul_example's STA
++    sat BELOW their GLS edges (1.16-1.32x).  Now (--dsp auto, the default) every DSP48E1 cell of the SDF that has no
++    arc gets them from prjxray-db timings/DSP_L.sdf (DSP_R.sdf is byte-identical apart from its name), chosen by the
++    cell's register configuration read from the routed JSON beside the SDF (san_routed.json in a gls/ directory;
++    --netlist to name it): every prjxray DSP timing cell whose name-encoded attributes (AREG_1, MREG_0, PREG_1,
++    A_INPUT_DIRECT, USE_MULT_MULTIPLY, ...) all agree with the cell's parameters contributes its arcs (the largest
++    where two give the same arc):
++      - IOPATH CLK -> out: a clock-to-out launch (banded like every other cell IOPATH: the DSP48E1_DSP48E1 --cell band
++        or --band);  IOPATH in -> out: a combinational arc, every connected bit of the input group to every connected
++        bit of the output group;
++      - SETUP in (posedge CLK) (lo::hi): a setup check, ALWAYS at hi.  prjxray writes every setup / hold as ONE group,
++        (SLOW_MIN::SLOW_MAX) (utils/makesdf.py:91), so there is no fast-corner value to band towards; banding it like
++        an IOPATH (the old default, --dsp-setup band) treated lo as FAST_MIN and could even go negative (audit T270
++        ST21).  hi is the only behaviour now, as xray_delay.py does for RAMB18E1;
++      - the register-to-register paths INSIDE the cell, which no pin shows: A2 / B2 -> M or P (AREG / BREG >= 1 with
++        MREG or PREG = 1) and M -> P (MREG = PREG = 1).  Launch: CLK -> ACOUT (BCOUT) of the cell with that register
++        on (the A2 / B2 register's output, plus its cascade output buffer: a slight over-estimate); capture: the
++        SETUP of the A (B) pin into that register with AREG (BREG) = 0 (the same multiplier path, plus the input
++        mux: a slight over-estimate).  M -> P: CLK -> P with MREG = 1, PREG = 0.  They appear as pins named ~A2, ~B2,
++        ~M on the cell in the critical path.
++    --dsp off restores the old behaviour (nextpnr's own SDF: its "Max frequency" does not time DSPs either, so
++    edge38.sh's nextpnr-SDF column must stay off -- auto is off when no san_routed.json is beside the SDF).  A
++    registered-DSP SDF with --dsp on and no netlist stops.  Every run prints a census of the cells that have
++    connected pins but no arc at all after the fill ("untimed cells"), so a new hole shows instead of shortening the
++    period: on stderr, and on stdout too with --census.  The fill's report goes to stdout only when it filled a DSP
++    (the period can change); with nothing filled, stdout is byte-identical to the unpatched script's (callers such
++    as dg_task.sh compare sta.txt).  RAMB18E1 has its arcs from xray_delay.py already (clock-to-out, setup at the
++    window's max).
+ Prints: period_ps, the endpoints analysed / left out, and the critical path (arc by arc) unless --paths 0.
+ --json OUT writes {"period_ps", "crit": [...], "n_launch", "n_capture", "n_unsorted"}.
+ """
+ import argparse
+ import collections
++import heapq
+ import json
++import os
+ import re
+ import sys
+ 
+@@ -93,12 +125,52 @@ def tri_value(lst, band):
+     return a + band * (c - a)
+ 
+ 
++def raw3(cols):
++    """an arc's columns ([['a:b:c'], ['a:b:c']]) -> (FAST_MIN, SLOW_MIN, SLOW_MAX), the larger of the columns' each."""
++    best = None
++    for lst in cols:
++        if not lst:
++            continue
++        m = RE_TRI.match(("(" + " ".join(lst) + ")").replace(" ", ""))
++        if not m:
++            continue
++        t = (float(m.group(1)), float(m.group(2) or m.group(1)), float(m.group(3) or m.group(1)))
++        best = t if best is None else tuple(max(x, y) for x, y in zip(best, t))
++    return best or (0.0, 0.0, 0.0)
++
++
++def clock_arrivals(clk, ctypes):
++    """The clock network's arrival at every clock pin it reaches, from the PS7's FCLKCLK outputs through INTERCONNECTs
++    and BUFGCTRL: {node: (at SLOW_MIN, at SLOW_MAX)} ps.  Only BUFGCTRL pins are passed through (a clock pin is a sink)."""
++    succ = collections.defaultdict(list)
++    for s_, d_, t in clk.get("raw", []):
++        succ[s_].append((d_, t))
++    roots = [n for n in succ if ctypes.get(n[0]) == "PS7_PS7" and n[1].startswith("FCLKCLK")]
++    arr = {}
++    stack = [(r, 0.0, 0.0) for r in roots]
++    while stack:
++        n, lo, hi = stack.pop()
++        for d_, (fmin, smin, smax) in succ[n]:
++            lo2, hi2 = lo + smin, hi + smax
++            if d_ in arr:
++                o = arr[d_]
++                if lo2 >= o[0] and hi2 <= o[1]:
++                    continue
++                lo2, hi2 = min(lo2, o[0]), max(hi2, o[1])
++            arr[d_] = (lo2, hi2)
++            if ctypes.get(d_[0]) == "BUFGCTRL":
++                stack.append((d_, lo2, hi2))
++    return arr, roots
++
++
+ def maxv(vals):
+     vals = [v for v in vals if v is not None]
+     return max(vals) if vals else 0.0
+ 
+ 
+-def parse_sdf(path, band, cell_band):
++def parse_sdf(path, band, cell_band, dsp_setup="band", clk=None):
++    """clk (a dict, --signoff): filled with 'raw' [(src, dst, (fmin, smin, smax) ps)] for every INTERCONNECT and
++    BUFGCTRL IOPATH, 'lpin' {launch node: its clock pin}, 'cpin' {setup node: its clock pin}."""
+     tree = tokenize(open(path).read())
+     df = tree[0]
+     assert df[0] == "DELAYFILE", "not an SDF"
+@@ -106,6 +178,7 @@ def parse_sdf(path, band, cell_band):
+     launch = {}        # node -> clk->Q delay (max over clock pins)
+     setup = {}         # node -> setup (max over edges)
+     ctypes = {}
++    has_arc = set()    # instances with any IOPATH or SETUPHOLD of their own
+     for item in df[1:]:
+         if not isinstance(item, list) or not item or item[0] != "CELL":
+             continue
+@@ -117,6 +190,12 @@ def parse_sdf(path, band, cell_band):
+                 inst = sub[1] if len(sub) > 1 else ""
+         if inst:
+             ctypes[inst] = ctype
++        for sub in item[1:]:
++            if sub[0] in ("DELAY", "TIMINGCHECK") and any(
++                    isinstance(x, list) and x and x[0] in ("ABSOLUTE", "SETUPHOLD") and
++                    (x[0] == "SETUPHOLD" or any(isinstance(y, list) and y and y[0] == "IOPATH" for y in x[1:]))
++                    for x in sub[1:]):
++                has_arc.add(inst)
+         for sub in item[1:]:
+             if sub[0] == "DELAY":
+                 for ab in sub[1:]:
+@@ -127,15 +206,21 @@ def parse_sdf(path, band, cell_band):
+                             src, dst = a[1], a[2]
+                             d = maxv(tri_value(x, band) for x in a[3:5])
+                             arcs.append((split_pin(src), split_pin(dst), d, "net"))
++                            if clk is not None:
++                                clk.setdefault("raw", []).append((split_pin(src), split_pin(dst), raw3(a[3:5])))
+                         elif a[0] == "IOPATH":
+                             pin_in, pin_out = a[1], a[2]
+                             if isinstance(pin_in, list):         # (posedge CK)
+                                 pin_in = pin_in[-1]
+                             b = cell_band.get(ctype, band)
+                             d = maxv(tri_value(x, b) for x in a[3:5])
++                            if clk is not None and ctype == "BUFGCTRL":
++                                clk.setdefault("raw", []).append(((inst, pin_in), (inst, pin_out), raw3(a[3:5])))
+                             if CLOCK_PINS.match(pin_in):
+                                 node = (inst, pin_out)
+                                 launch[node] = max(launch.get(node, -1e18), d)
++                                if clk is not None:
++                                    clk.setdefault("lpin", {})[node] = pin_in
+                             else:
+                                 arcs.append(((inst, pin_in), (inst, pin_out), d, "cell"))
+             elif sub[0] == "TIMINGCHECK":
+@@ -146,13 +231,259 @@ def parse_sdf(path, band, cell_band):
+                     cpin = t[2][-1] if isinstance(t[2], list) else t[2]
+                     if not CLOCK_PINS.match(cpin):
+                         continue
+-                    su = tri_value(t[3], 1.0)    # written as single values (nextpnr's)
++                    # written as single values (nextpnr's; RAMB18's from xray_delay.py); a registered DSP48E1's from
++                    # xray_delay.py is prjxray's slow-corner group (lo:hi:hi): always its top (audit T270 ST21)
++                    su = tri_value(t[3], 1.0)
+                     node = (inst, dpin)
+                     setup[node] = max(setup.get(node, -1e18), su)
+-    return arcs, launch, setup, ctypes
++                    if clk is not None:
++                        clk.setdefault("cpin", {})[node] = cpin
++    return arcs, launch, setup, ctypes, has_arc
++
++
++# ------------------------------------------------------------------------------------------- DSP48E1 without arcs
++DSP_ATTRS = ["ACASCREG", "ADREG", "ALUMODEREG", "AREG", "A_INPUT", "BCASCREG", "BREG", "B_INPUT", "CARRYINREG",
++             "CARRYINSELREG", "CREG", "DREG", "INMODEREG", "MREG", "OPMODEREG", "PREG", "USE_DPORT", "USE_MULT",
++             "USE_PATTERN_DETECT"]
++# UG479 defaults, used only for a parameter the routed JSON does not carry
++DSP_DEFAULTS = {"ACASCREG": "1", "ADREG": "1", "ALUMODEREG": "1", "AREG": "1", "A_INPUT": "DIRECT", "BCASCREG": "1",
++                "BREG": "1", "B_INPUT": "DIRECT", "CARRYINREG": "1", "CARRYINSELREG": "1", "CREG": "1", "DREG": "1",
++                "INMODEREG": "1", "MREG": "1", "OPMODEREG": "1", "PREG": "1", "USE_DPORT": "FALSE",
++                "USE_MULT": "MULTIPLY", "USE_PATTERN_DETECT": "NO_PATDET"}
++NOT_BUS = {"CEA1", "CEA2", "CEB1", "CEB2"}      # a trailing digit that is part of the pin's name
++RE_IOPATH = re.compile(r"\(IOPATH\s+(\w+)\s+(\w+)\s+\(([-\d.]+)::([-\d.]+)\)\s*\(([-\d.]+)::([-\d.]+)\)\)")
++RE_SETUP = re.compile(r"\(SETUP\s+(\w+)\s+\(posedge\s+(\w+)\)\s+\(([-\d.]+)::([-\d.]+)\)\)")
++
++
++def pin_group(pin):
++    return pin if pin in NOT_BUS else re.sub(r"\d+$", "", pin)
++
++
++def dsp_cell_attrs(name):
++    """'DSP48E1_AREG_1_MREG_0_PREG_0_USE_DPORT_FALSE_USE_MULT_MULTIPLY' -> {'AREG': '1', ...}; None if it names an
++    attribute twice with different values (prjxray-db has one such cell, 'DSP48E1DREG_1_ADREG_0_DREG_0_...')."""
++    toks = re.sub(r"^DSP48E1_?", "", name).split("_")
++    names = sorted((a.split("_") for a in DSP_ATTRS), key=len, reverse=True)
++    out, i, cur = {}, 0, None
++    while i < len(toks):
++        hit = next((a for a in names if toks[i:i + len(a)] == a), None)
++        if hit is not None and (cur is None or out[cur]):
++            cur = "_".join(hit)
++            if cur in out:
++                return None
++            out[cur] = ""
++            i += len(hit)
++            continue
++        if cur is None:
++            return None
++        out[cur] = (out[cur] + "_" + toks[i]) if out[cur] else toks[i]
++        i += 1
++    return out
++
++
++def load_dsp_timing(db_timings):
++    """prjxray-db timings/DSP_L.sdf -> [(attrs, iopaths {(from, to): (fmin, fmax, smin, smax) ns},
++    setups {(pin, clk): (lo, hi) ns})] per timing cell."""
++    path = os.path.join(db_timings, "DSP_L.sdf")
++    cells, cur = [], None
++    for line in open(path):
++        m = re.search(r'\(CELLTYPE "([^"]*)"\)', line)
++        if m:
++            a = dsp_cell_attrs(m.group(1)) if m.group(1).startswith("DSP48E1") else None
++            cur = (a, {}, {}) if a is not None else None
++            if cur is not None:
++                cells.append(cur)
++            continue
++        if cur is None:
++            continue
++        m = RE_IOPATH.search(line)
++        if m:
++            cur[1][(m.group(1), m.group(2))] = tuple(float(m.group(k)) for k in range(3, 7))
++            continue
++        m = RE_SETUP.search(line)
++        if m:
++            cur[2][(m.group(1), m.group(2))] = (float(m.group(3)), float(m.group(4)))
++    return cells, path
++
++
++def dsp_config(params):
++    cfg = {}
++    for a in DSP_ATTRS:
++        v = params.get(a)
++        if v is None:
++            v = DSP_DEFAULTS[a]
++        v = str(v).strip().strip('"')
++        if re.fullmatch(r"[01]{2,}", v):
++            v = str(int(v, 2))
++        cfg[a] = v
++    return cfg
+ 
+ 
+-def sta(arcs, launch, setup):
++def dsp_arcs_for(cfg, cells):
++    """The union of every timing cell consistent with cfg: ({(from, to): 4-tuple}, {(pin, clk): (lo, hi)})."""
++    io, su = {}, {}
++    for attrs, iop, sup in cells:
++        if any(cfg.get(k) != v for k, v in attrs.items()):
++            continue
++        for k, v in iop.items():
++            if k not in io or v[3] > io[k][3]:
++                io[k] = v
++        for k, v in sup.items():
++            if k not in su or v[1] > su[k][1]:
++                su[k] = v
++    return io, su
++
++
++def band_of(t4, b):
++    """(FAST_MIN, FAST_MAX, SLOW_MIN, SLOW_MAX) ns -> ps at band b, as xray_delay.py's triple + tri_value()."""
++    return 1000.0 * (t4[0] + b * (t4[3] - t4[0]))
++
++
++def setup_of(w, b, mode):
++    """a prjxray SETUP (SLOW_MIN::SLOW_MAX) -> ps: always the top (audit T270 ST21; b and mode are ignored)."""
++    return 1000.0 * w[1]
++
++
++def unescape(name):
++    return re.sub(r"\\(.)", r"\1", name)
++
++
++def fill_dsp(arcs, launch, setup, ctypes, has_arc, netlist, db_timings, band, cell_band, setup_mode, log):
++    """Give every arc-less DSP48E1 of the SDF its arcs (module docstring), and every REGISTERED DSP48E1 whose pin arcs
++    the SDF already carries (cells/gls/fid/xray_delay.py since its registered-DSP patch) its internal register-to-
++    register paths only.  Returns a list of report lines."""
++    dsps = [i for i, t in ctypes.items() if t == "DSP48E1_DSP48E1"]
++    if not dsps:
++        return []
++    j = json.load(open(netlist))
++    mods = j["modules"]
++    top = next(iter(mods.values())) if len(mods) == 1 else next(
++        m for m in mods.values() if m.get("attributes", {}).get("top"))
++    jcells = top["cells"]
++    clk_launch = {i for (i, p) in launch if ctypes.get(i) == "DSP48E1_DSP48E1"}
++    targets = [i for i in dsps if i not in has_arc]
++    int_only = set()
++    for i in dsps:
++        c = jcells.get(unescape(i))
++        if i in has_arc and i in clk_launch and c is not None and \
++                any(dsp_config(c.get("parameters", {}))[r] != "0" for r in ("AREG", "BREG", "MREG", "PREG")):
++            int_only.add(i)
++    targets += sorted(int_only)
++    if not targets:
++        return []
++    tcells, tpath = load_dsp_timing(db_timings)
++    b = cell_band.get("DSP48E1_DSP48E1", band)
++    conn_in = collections.defaultdict(set)
++    conn_out = collections.defaultdict(set)
++    tset = set(targets)
++    for (si, sp), (di, dp), w, k in arcs:
++        if di in tset:
++            conn_in[di].add(dp)
++        if si in tset:
++            conn_out[si].add(sp)
++    rep = []
++    n_launch = n_arc = n_setup = n_int = 0
++    for inst in targets:
++        c = jcells.get(unescape(inst))
++        if c is None:
++            sys.exit("dyn_sta: DSP48E1 %s (no arcs in the SDF) is not in %s -- cannot time it" % (inst, netlist))
++        p = c.get("parameters", {})
++        if str(p.get("IS_CLK_INVERTED", "0")).strip("0") not in ("",):
++            sys.exit("dyn_sta: DSP48E1 %s has IS_CLK_INVERTED set -- not modelled" % inst)
++        cfg = dsp_config(p)
++        io, su = dsp_arcs_for(cfg, tcells)
++        if inst in int_only:            # pin arcs from the SDF: none added here
++            io, su = {}, {}
++        ins = collections.defaultdict(list)
++        outs = collections.defaultdict(list)
++        for pin in conn_in[inst]:
++            ins[pin_group(pin)].append(pin)
++        for pin in conn_out[inst]:
++            outs[pin_group(pin)].append(pin)
++        for (f, t), v in io.items():
++            if t not in outs:
++                continue
++            d = band_of(v, b)
++            if f == "CLK":
++                for op in outs[t]:
++                    node = (inst, op)
++                    launch[node] = max(launch.get(node, -1e18), d)
++                    n_launch += 1
++            elif f in ins:
++                for ip in ins[f]:
++                    for op in outs[t]:
++                        arcs.append(((inst, ip), (inst, op), d, "dsp"))
++                        n_arc += 1
++        for (pin, clk), w in su.items():
++            if clk != "CLK" or pin not in ins:
++                continue
++            s = setup_of(w, b, setup_mode)
++            for ip in ins[pin]:
++                node = (inst, ip)
++                setup[node] = max(setup.get(node, -1e18), s)
++                n_setup += 1
++        # register-to-register paths inside the cell
++        def one(cfg2, key, kind):
++            io2, su2 = dsp_arcs_for(cfg2, tcells)
++            return (io2 if kind == "io" else su2).get(key)
++        internal = []
++        for side, reg, casc, pin in (("A", "AREG", "ACOUT", "A"), ("B", "BREG", "BCOUT", "B")):
++            if cfg[reg] == "0":
++                continue
++            if cfg[side + "_INPUT"] == "CASCADE":
++                pin = side + "CIN"
++            cq = one(dict(cfg, **{reg: cfg[reg], side[0] + "CASCREG": cfg[reg] if cfg[reg] != "2" else
++                                  cfg[side[0] + "CASCREG"]}), ("CLK", casc), "io")
++            if cq is None:
++                continue
++            for dst in (("MREG",) if cfg["MREG"] != "0" else ("PREG",) if cfg["PREG"] != "0" else ()):
++                s = one(dict(cfg, **{reg: "0"}), (pin, "CLK"), "su")
++                if s is not None:
++                    internal.append(("~%s2" % side, band_of(cq, b), "~%s2>%s" % (side, dst[0]),
++                                     setup_of(s, b, setup_mode)))
++        if cfg["MREG"] != "0" and cfg["PREG"] != "0":
++            cp = one(dict(cfg, PREG="0"), ("CLK", "P"), "io")
++            if cp is not None:
++                internal.append(("~M", band_of(cp, b), "~M>P", 0.0))
++        for src, cq, dst, s in internal:
++            launch[(inst, src)] = cq
++            arcs.append(((inst, src), (inst, dst), 0.0, "dsp"))
++            setup[(inst, dst)] = s
++            n_int += 1
++        rep.append("dsp %s: %s; launch %s; setup %s; internal %s" % (
++            inst[-60:], " ".join("%s=%s" % (k, cfg[k]) for k in ("AREG", "BREG", "MREG", "PREG", "CREG",
++                                                                  "A_INPUT", "B_INPUT", "USE_DPORT")),
++            ",".join(sorted({t for (f, t) in io if f == "CLK" and t in outs})) or "-",
++            ",".join(sorted({p for (p, c) in su if c == "CLK" and p in ins})) or "-",
++            ",".join("%s->%s %.0f+%.0f" % (a, d, q, s) for a, q, d, s in internal) or "-"))
++    rep.insert(0, "dsp fill: %d DSP48E1 without arcs given prjxray arcs, %d registered with SDF arcs given internal "
++                  "paths only (%s, band %.4f, setup %s; netlist %s): "
++                  "%d clock-to-out, %d combinational, %d setup, %d internal" % (
++                      len(targets) - len(int_only), len(int_only), tpath, b, setup_mode, netlist, n_launch, n_arc,
++                      n_setup, n_int))
++    return rep
++
++
++BENIGN_UNTIMED = {"PSEUDO_GND", "PSEUDO_VCC", "PAD", "IOB33_OUTBUF", "IOB33_INBUF_EN", "IOB33M_OUTBUF",
++                  "IOB33S_OUTBUF"}
++
++
++def untimed_census(arcs, launch, setup, ctypes, has_arc):
++    """Cells with connected pins but no arc, no launch and no check of their own after the fill: type -> count."""
++    own = set(i for i, _ in launch) | set(i for i, _ in setup) | has_arc
++    for (si, sp), (di, dp), w, k in arcs:
++        if k in ("cell", "dsp") and si == di:
++            own.add(si)
++    conn = set()
++    for (si, sp), (di, dp), w, k in arcs:
++        if k == "net":
++            conn.add(si)
++            conn.add(di)
++    c = collections.Counter(ctypes.get(i, "?") for i in conn if i not in own and i in ctypes)
++    return {t: n for t, n in c.items() if t not in BENIGN_UNTIMED}
++
++
++def sta(arcs, launch, setup, keep=None):
+     succ = collections.defaultdict(list)
+     indeg = collections.Counter()
+     nodes = set(launch) | set(setup)
+@@ -189,6 +520,8 @@ def sta(arcs, launch, setup):
+                         pred.pop(v, None)
+                 q.append(v)
+     unsorted = len(nodes) - done
++    if keep is not None:          # --crpr: the forward arrivals and the topological order, for crpr_setup()
++        keep["arr"], keep["order"], keep["succ"] = arr, order, succ
+     best, bend = None, None
+     n_cap = 0
+     sorted_nodes = set(order)
+@@ -213,6 +546,138 @@ def sta(arcs, launch, setup):
+     return best, path, unsorted, n_cap
+ 
+ 
++def dsp_loop_arcs(arcs, ctypes):
++    """Audit T270 ST25: a DSP48E1 arc (from the SDF or the fill) that lies on a combinational cycle would make sta()
++    drop the pins of that cycle and everything downstream, silently shortening the period.  -> the DSP arcs whose two
++    ends are in one strongly connected component (iterative Tarjan over every arc)."""
++    succ = collections.defaultdict(list)
++    for s_, d_, w, k in arcs:
++        succ[s_].append(d_)
++    index, low, comp, onst, st = {}, {}, {}, set(), []
++    c = 0
++    for root in list(succ):
++        if root in index:
++            continue
++        work = [(root, iter(succ[root]))]
++        index[root] = low[root] = len(index)
++        st.append(root)
++        onst.add(root)
++        while work:
++            v, it = work[-1]
++            nxt = next(it, None)
++            if nxt is not None:
++                if nxt not in index:
++                    index[nxt] = low[nxt] = len(index)
++                    st.append(nxt)
++                    onst.add(nxt)
++                    work.append((nxt, iter(succ.get(nxt, ()))))
++                elif nxt in onst:
++                    low[v] = min(low[v], index[nxt])
++                continue
++            work.pop()
++            if work:
++                low[work[-1][0]] = min(low[work[-1][0]], low[v])
++            if low[v] == index[v]:
++                while True:
++                    x = st.pop()
++                    onst.discard(x)
++                    comp[x] = c
++                    if x == v:
++                        break
++                c += 1
++    return [(s_, d_) for s_, d_, w, k in arcs
++            if (k == "dsp" or ctypes.get(s_[0]) == "DSP48E1_DSP48E1") and s_ in comp and comp.get(s_) == comp.get(d_)
++            and s_ != d_]
++
++
++def crpr_setup(keep, launch, setup, clk, carr, crpr_path):
++    """Exact common-path pessimism removal for --signoff slow (audit T270 ST17): the period is the largest, over
++    (launch l, capture c) pairs, of  launch(l) + D(l, c) + setup(c) - credit(l, c), where launch / setup already carry
++    the launch clock at SLOW_MAX and the capture clock at SLOW_MIN, D is the longest data path, and credit is the
++    SLOW_MAX - SLOW_MIN of the clock elements the two clock pins share: the PS7 -> BUFG part (every pair) plus the
++    shared prefix of their BUFG -> pin legs (research/tools/static/clock_crpr.py's tree, its SLOW columns).  Exact: a
++    capture whose uncredited figure is more than the largest leg spread below the uncredited period cannot decide it,
++    and inside a capture's fan-in a node whose latest arrival plus its longest path to the capture is more than the
++    capture's own leg spread below the capture's latest arrival cannot either; every other launch is checked."""
++    d = json.load(open(crpr_path))
++    els = d["elements"]
++    sp = [e[4] - e[3] for e in els]
++    paths = {k: v["path"] for k, v in d["sinks"].items()}
++    legsp = {k: sum(sp[i] for i in p) for k, p in paths.items()}
++    bufo = None
++    for n, v in carr.items():
++        if n[1] == "O" and n[0] == d.get("bufg"):
++            bufo = v
++    if bufo is None:
++        for n, v in carr.items():
++            if n[1] == "O":
++                bufo = v
++    common = (bufo[1] - bufo[0]) if bufo else 0.0
++    arr, order, succ = keep["arr"], keep["order"], keep["succ"]
++    topo = {n: i for i, n in enumerate(order)}
++    pred = collections.defaultdict(list)
++    for u in order:
++        for v, w, k in succ[u]:
++            if v in topo:
++                pred[v].append((u, w))
++
++    def ckey(node, pins):
++        cp = clk.get(pins, {}).get(node) or ("CLK" if node[1] and node[0] in clk.get("dspcells", ()) else None)
++        return (unescape(node[0]) + "/" + cp) if cp else None
++
++    def credit(lk, ck):
++        p1, p2 = paths.get(lk), paths.get(ck)
++        if p1 is None or p2 is None:
++            return None
++        s_ = 0.0
++        for x, y in zip(p1, p2):
++            if x != y:
++                break
++            s_ += sp[x]
++        return s_
++    lmax = max(legsp.values()) if legsp else 0.0
++    caps = [(arr[n] + su, n) for n, su in setup.items() if arr.get(n) is not None and n in topo]
++    if not caps:
++        return None
++    p0 = max(c[0] for c in caps)
++    best, bpair, n_ex, n_miss = -1e18, None, 0, 0
++    for v0, c in sorted(caps, reverse=True):
++        if v0 < p0 - lmax or v0 <= best:
++            break
++        n_ex += 1
++        ck = ckey(c, "cpin")
++        dl = legsp.get(ck, lmax)
++        thr = arr[c] - dl
++        D = {c: 0.0}
++        h = [(-topo[c], c)]
++        seen = set()
++        while h:
++            _, x = heapq.heappop(h)
++            if x in seen:
++                continue
++            seen.add(x)
++            dx = D[x]
++            if arr.get(x) is None or arr[x] + dx < thr - 1e-6:
++                continue
++            if x in launch:
++                lk = ckey(x, "lpin")
++                cr = credit(lk, ck) if lk and ck else None
++                if cr is None:
++                    cr = 0.0
++                    n_miss += 1
++                val = launch[x] + dx + setup[c] - cr
++                if val > best:
++                    best, bpair = val, (x, c, cr)
++            for u, w in pred[x]:
++                if u in seen:
++                    continue
++                nd = dx + w
++                if nd > D.get(u, -1e18):
++                    D[u] = nd
++                    heapq.heappush(h, (-topo[u], u))
++    return best - common, p0, common, bpair, n_ex, n_miss
++
++
+ def main():
+     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+     ap.add_argument("sdf")
+@@ -220,15 +685,115 @@ def main():
+     ap.add_argument("--cell", default="", help="CELLTYPE=b[,CELLTYPE=b...] (IOPATH only)")
+     ap.add_argument("--json", default=None)
+     ap.add_argument("--paths", type=int, default=1)
++    ap.add_argument("--dsp", choices=("auto", "on", "off"), default="auto",
++                    help="give arc-less DSP48E1 cells prjxray arcs (auto: when a netlist is beside the SDF)")
++    ap.add_argument("--netlist", default=None, help="routed JSON with the DSP parameters (default: san_routed.json "
++                                                     "beside the SDF)")
++    ap.add_argument("--xray-db", default=os.environ.get("XRAY_DB", "/root/dev2/lib/xray/prjxray-db/zynq7"))
++    ap.add_argument("--strict", action="store_true", help="exit 3 if any cell is left untimed")
++    ap.add_argument("--signoff", choices=("none", "slow"), default="none",
++                    help="slow: setup sign-off at the slow corner -- every data arc, clock-to-out and the LAUNCH clock "
++                         "path at SLOW_MAX, the CAPTURE clock path at SLOW_MIN (from the PS7 FCLK through the BUFG, "
++                         "no common-path pessimism removed unless --crpr), setups at their max, plus --uncertainty; "
++                         "overrides --band and --cell")
++    ap.add_argument("--crpr", default=None, help="with --signoff slow: research/tools/static/clock_crpr.py's JSON of the "
++                    "same route; adds the line 'period_crpr_ps' (exact common-path pessimism removal, audit T270 ST17)")
++    ap.add_argument("--uncertainty", type=float, default=0.0, help="clock uncertainty, ps, added to every setup "
++                    "(--signoff slow; the value and its source must be stated with the result)")
++    ap.add_argument("--census", action="store_true", help="print the untimed-cell census on stdout too (always on stderr)")
++    ap.add_argument("--setup-add", default="", help="CELLTYPE=ps[,...]: add ps to every setup check of that cell type "
++                                                     "(an additive guard, e.g. the sizing rule's RAM guard: "
++                                                     "research/data/static/MARGIN.md)")
+     a = ap.parse_args()
+     cb = {}
+     for kv in filter(None, a.cell.split(",")):
+         k, v = kv.split("=")
+         cb[k] = float(v)
+-    arcs, launch, setup, ctypes = parse_sdf(a.sdf, a.band, cb)
+-    period, path, unsorted, n_cap = sta(arcs, launch, setup)
++    clk = None
++    if a.signoff == "slow":
++        a.band, a.cell, cb, clk = 1.0, "", {}, {}
++    a.dsp_setup = "max"
++    arcs, launch, setup, ctypes, has_arc = parse_sdf(a.sdf, a.band, cb, a.dsp_setup, clk)
++    netlist = a.netlist or os.path.join(os.path.dirname(os.path.abspath(a.sdf)), "san_routed.json")
++    dsp_rep = []
++    if a.dsp == "on" or (a.dsp == "auto" and os.path.exists(netlist)):
++        if not os.path.exists(netlist):
++            sys.exit("dyn_sta: --dsp on and no netlist %s" % netlist)
++        db = a.xray_db
++        if not os.path.isdir(os.path.join(db, "timings")) and os.path.isdir(os.path.expanduser("~/dev2/lib/xray/prjxray-db/zynq7/timings")):
++            db = os.path.expanduser("~/dev2/lib/xray/prjxray-db/zynq7")
++        dsp_rep = fill_dsp(arcs, launch, setup, ctypes, has_arc, netlist, os.path.join(db, "timings"), a.band, cb,
++                           a.dsp_setup, sys.stderr)
++    for kv in filter(None, a.setup_add.split(",")):
++        ct, v = kv.split("=")
++        for node in list(setup):
++            if ctypes.get(node[0]) == ct:
++                setup[node] += float(v)
++    so_line = None
++    if clk is not None:
++        carr, roots = clock_arrivals(clk, ctypes)
++        if not carr:
++            sys.exit("dyn_sta: --signoff slow: no clock network found in %s (no PS7 FCLKCLK -> BUFG -> clock pins "
++                     "INTERCONNECT): refusing to assume an ideal clock" % a.sdf)
++        miss = 0
++        for node in list(launch):
++            cp = clk.get("lpin", {}).get(node) or ("CLK" if ctypes.get(node[0]) == "DSP48E1_DSP48E1" else None)
++            ca = carr.get((node[0], cp)) if cp else None
++            if ca is None:
++                miss += 1
++                continue
++            launch[node] += ca[1]
++        for node in list(setup):
++            cp = clk.get("cpin", {}).get(node) or ("CLK" if ctypes.get(node[0]) == "DSP48E1_DSP48E1" else None)
++            ca = carr.get((node[0], cp)) if cp else None
++            if ca is None:
++                miss += 1
++                continue
++            setup[node] += a.uncertainty - ca[0]
++        sinks = [v for k, v in carr.items() if CLOCK_PINS.match(k[1])]
++        so_line = ("signoff slow: data, clock-to-out and launch clock at SLOW_MAX, capture clock at SLOW_MIN (no CRPR), "
++                   "setups at max, uncertainty %.0f ps; clock from %s to %d clock pins: arrival %.0f..%.0f ps, largest "
++                   "max-min on one pin %.0f ps; %d launch/capture pins with no clock arrival (left without one)" % (
++                       a.uncertainty, ",".join("%s/%s" % (r[0][-20:], r[1]) for r in roots), len(sinks),
++                       min(v[0] for v in sinks) if sinks else float("nan"),
++                       max(v[1] for v in sinks) if sinks else float("nan"),
++                       max(v[1] - v[0] for v in sinks) if sinks else float("nan"), miss))
++    untimed = untimed_census(arcs, launch, setup, ctypes, has_arc)
++    if any(t == "DSP48E1_DSP48E1" for t in ctypes.values()):
++        loops = dsp_loop_arcs(arcs, ctypes)
++        if loops:
++            sys.stderr.write("dyn_sta: ERROR %d DSP48E1 arc(s) lie on a combinational cycle (the STA would drop that "
++                             "cycle's pins silently), e.g. %s\n" % (len(loops), "; ".join(
++                                 "%s/%s -> %s/%s" % (unescape(x[0])[-40:], x[1], unescape(y[0])[-40:], y[1])
++                                 for x, y in loops[:3])))
++            sys.exit(4)
++    keep = {} if (a.crpr and clk is not None) else None
++    if a.crpr and clk is None:
++        sys.exit("dyn_sta: --crpr needs --signoff slow")
++    period, path, unsorted, n_cap = sta(arcs, launch, setup, keep)
+     print("period_ps %.1f  (band %.4f, cells %s)  launch %d  capture analysed %d of %d  unsorted pins %d" % (
+         period if period is not None else float("nan"), a.band, a.cell or "-", len(launch), n_cap, len(setup), unsorted))
++    if so_line:
++        print(so_line)
++    if keep is not None:
++        clk["dspcells"] = {n for n, t in ctypes.items() if t == "DSP48E1_DSP48E1"}
++        r = crpr_setup(keep, launch, setup, clk, carr, a.crpr)
++        if r is None:
++            sys.exit("dyn_sta: --crpr: no capture analysed")
++        pc, p0, common, bp, n_ex, n_miss = r
++        print("period_crpr_ps %.1f  (signoff slow with exact common-path removal from %s: uncredited %.1f, PS7->BUFG "
++              "credit %.0f ps on every pair, worst pair %s -> %s with leg credit %.0f ps; %d captures examined, %d pairs "
++              "with a clock pin missing from the tree (no leg credit))" % (
++                  pc, a.crpr, p0, common, "%s/%s" % (unescape(bp[0][0])[-40:], bp[0][1]),
++                  "%s/%s" % (unescape(bp[1][0])[-40:], bp[1][1]), bp[2], n_ex, n_miss))
++    filled = any(l.startswith("dsp ") and not l.startswith("dsp fill:") for l in dsp_rep)
++    for l in dsp_rep:
++        print(l, file=sys.stdout if filled else sys.stderr)
++    cl = "untimed cells (connected, no arc after the fill): %s" % (
++        " ".join("%s=%d" % kv for kv in sorted(untimed.items())) or "none")
++    print(cl, file=sys.stderr)
++    if a.census:
++        print(cl)
+     if a.paths and path:
+         tot = 0.0
+         for (inst, pin), w, k in path:
+@@ -236,8 +801,10 @@ def main():
+             print("  %8.1f %8.1f  %-6s %s/%s  [%s]" % (w, tot, k, inst[-70:], pin, ctypes.get(inst, "?")))
+     if a.json:
+         json.dump({"period_ps": period, "n_launch": len(launch), "n_capture": n_cap, "n_setup": len(setup),
+-                   "n_unsorted": unsorted, "band": a.band, "cell": a.cell,
++                   "n_unsorted": unsorted, "band": a.band, "cell": a.cell, "dsp": dsp_rep, "untimed": untimed,
+                    "crit": [[i, p, w, k] for (i, p), w, k in path]}, open(a.json, "w"), indent=1)
++    if a.strict and untimed:
++        return 3
+ 
+ 
+ if __name__ == "__main__":

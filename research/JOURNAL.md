@@ -26262,3 +26262,20 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   its Dynamatic wave must time with the DI arcs and refuse without them.
 - Side finding: rcache o_fold64_s2_ea8749cf's r/xray.sdf predates xray_fastmax (no FAST_MAX comments) yet carries
   xray_tool ea6410d1; the v34 rule refuses it (RULE-FAILED: fails closed). The refresh rebuilds every route.
+
+### progress 19:07 (racehole FINAL: npnr's three holes real in the code, 0 verdict changes in the censuses; fail-closed patches = v34.1b part 1)
+- Record: research/data/signoff/v34p1/racehole/README.md (+ patches, tests, census, runs). racehole_v34p1.patch (md5
+  6634ab17; race_find.py, auto_size.sh, size_step.sh, rejudge_rule.sh, hold_fast.py) applies at 91232b3831; rule code
+  38b998c0e8d1 -> 095a98f12935 on c100d8aad5. All three tests FAIL at c100d8aad5 and PASS patched; NEGs caught on both.
+  1. Race discovery: an unfound steer request pin dropped the race silently (rule E still covered it). Census 131 routes
+     (126 / 244 specs, 55 / 65 groups, npnr_a18): 2394 / 2394 races found, 0 dropped. Fix: unfound -> R! row.
+  2. AUTO_RACE_Z unset was skipped silently at 7 sites; a race_pad crash and both trim bypasses could clear R! rows.
+     binary_search s1: unset -> CLEAN (race=not-set) at HEAD, NOT-CLEAN (R!) patched. Census: every table row, every
+     INPLACE spec and all 244 judged farm results ran with it: 0 verdict changes.
+  3. Hold coverage (Dynamatic's hold_fast.py): no-capture-clock / unreached endpoints now give UNCHECKED, not PASS; 66
+     Dynamatic routes rebuilt (npnr_a21): all 15,431 unreached endpoints are PS7- or constant-fed, 0 UNCHECKED, slack =
+     farm on 66 / 66. SR's 100 ps hold is pessimistic by >= 332 ps against prjxray; dyn_sta's SR setup optimistic by up
+     to ~304 ps (no period move on 2 routes).
+- OPEN, for a decision: 43 % of steer pins (3072 / 7072 on 244 routes) take their condition from a fused compare;
+  race_find never models them, only rule E does (guarded margins min 0 ps, 1st percentile 14 ps; latch-fed min 200 ps).
+  A race model for them is a candidate for v34.1c (a helper after the reset).
