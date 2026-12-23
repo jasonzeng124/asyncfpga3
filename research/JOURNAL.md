@@ -24026,3 +24026,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   interior dies, and when best + fall_MIN is a valid Ch bound.
 - Landing: with xray_fastmax.patch and icap's I-capture row as one change, when no AUTO_CKPT flow is in flight.
   Helper icap was told to rebase onto v2.
+
+### progress 08:53 (FILED dynbuf_oma / omb / omc (385 on-merges routes, the om wave) and dynbuf_milp (154: Dynamatic's MILP buffer placement over the CP grid); helper dynbuf2's hand-off)
+- PROGRAM 4.2 / 5 item 3, Dynamatic's best clock. dynbuf2's tree is landed: new research/data/dynbuf/* (routes_om.tsv,
+  milp_tasks.tsv, the input sha256 manifests, scope_all.tsv, README_all.md, both PREDICTIONs) and
+  research/tools/dynbuf/* (stage2, mkreq + req/, pick, summarize, mk_milp_tasks, sweep, fixhist, cbc_check, run_fc).
+  - Existing files changed: front_milp.sh and mkfreq.py only (= keep/dynbuf_tools.patch, md5 d8d0ff28).
+    front_milp.sh takes the staged front's vectors and checks on-merges hw.mlir against it byte for byte. It reports
+    CBC's verdict per MILP and calls an infeasible model INFEASIBLE, not FAILED.
+  - mkfreq.py maps a control_merge that canonicalization turned into a merge (test_memory_10 bb2).
+  - No memo-key file, no dyn38 change (rcache's Dynamatic key is unchanged).
+- dynbuf_oma (1-35, x8, 32G), dynbuf_omb (36-275, 16G) and dynbuf_omc (276-385, 16G): cores 2, time 45 (3x
+  dynsta_a21's slowest, 623 s).
+  - Start-test (helper, 8a34e44552 worktree, short TMPDIR): omb task 251 memsum s1 status=OK, every column =
+    dyn_cols_a21 (as predicted), 176 s, 1.79 GB.
+  - Negative control: one staged input's sha256 changed -> FLOW-FAILED staged-input-differs.
+  - PREDICTION 07:17 in research/data/dynbuf/PREDICTION_all.txt: factor (pick / on-merges, held-out seeds) median 0.70,
+    geomean 0.62, <= 1.05 everywhere; ours / Dynamatic geomean over the 37 rises 1.4-2.2x.
+- dynbuf_milp (1-154, cores 2, 4G, time 150): one task per (kernel/front, algorithm) over CP 2 2.5 3 4 5 6 8 16 32 64
+  100. The 154 local arms (on-merges + fpga20 CP 3) are reused and not re-run.
+  - Start-test: task 106 memsum fpl22, 11 / 11 arms ok, 105 s. Task 1 (branchloop fpga20, the slowest) is still
+    running locally: 431 s per arm pair, 6 rounds = ~43 min, which fits 150.
+  - PREDICTION 08:38 in PREDICTION_milp.txt: OK on every task, infeasible only at CP <= 3 (expint / varshift kind), CBC
+    time limit on 35-60 % of arms with CP <= 8.
+- Next, when dynbuf_milp is done: stage2.py over milp_out, then mkreq.py writes the f20 / f22 route waves (README_all.md
+  step 4), start-test, file.

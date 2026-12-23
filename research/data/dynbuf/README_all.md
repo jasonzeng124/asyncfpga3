@@ -1,0 +1,70 @@
+# dynbuf_all -- Dynamatic's best clock on every kernel (PROGRAM 4.2 "Its best clock", section 5 item 3)
+
+Helper dynbuf2 of cluster-research-34200543-1, 2026-12-23. Extends README.md's 5-kernel sample to every headline
+(37 + digitsum) and validation kernel that has a Dynamatic front, in every form the static table routes it: 77
+kernel/fronts of 54 kernels (scope_all.tsv; validation kernels without a front: test_constant_array, matvec, complexdiv,
+external_integration have no fixture/front; modul64's on-merges dynamatic-opt fails at the unit-impl attribute).
+NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer counts), not speed.
+
+## Flow
+1. LOCAL (done 2026-12-23): per kernel/front, mkfreq.py on the staged front's vectors -> $SHARED/dyn38/milp_in/<kf>/
+   freq_vec.csv; front_milp.sh on-merges = the staged front's hw.mlir byte for byte (77 of 77; 3 needed the fixture the
+   front was made from, recovered from git by fixhist.sh and staged in milp_in/fixhist: countnegative / xbingcd
+   front_val from d08b5b9517, share_test_2 front from 07f2ae7bea); fpga20 at CP 3 on all 77 (73 ok, 4 infeasible:
+   expint front_val, varshift x2 / u4 / u8; CBC time limit on 43). These 154 arms are packed in
+   $SHARED/dyn38/milp_out/<kf>/{om,fpga20_3}.tar.gz and REUSED by the sweep (not rerun).
+2. dynbuf_milp (farm, 154 tasks; research/cluster/requests/dynbuf_milp.sh, rows milp_tasks.tsv from
+   mk_milp_tasks.py): fpga20 and fpl22 at CP 2 2.5 3 4 5 6 8 16 32 64 100 (no automatic extension), one task per
+   (kernel/front, algorithm); each arm -> $SHARED/dyn38/milp_out/<kf>/<algo>_<cp>.tar.gz + $OUT/<arm>.line.
+   Dynamatic for the farm: $SHARED/dynbuf_tc/{bin/dynamatic-opt (CBC build), dyn/ (cluster binary copy + data/),
+   lib/libclang.so.18git, cbc/bin/cbc}; RUNPATH $ORIGIN/../lib resolves with an empty environment; memsum on-merges and
+   fpga20 CP 3 with the copy = the local arms byte for byte.
+3. dynbuf_om* (farm, 385 tasks): on-merges seeds 1-5 of every kernel/front (independent of 2).
+4. After dynbuf_milp: stage + route waves (helper dynbuf2, or by hand):
+       . ./env.sh-like: R=<worktree> SHARED=...
+       python3 research/tools/dynbuf/stage2.py research/data/dynbuf/scope_all.tsv $SHARED/dyn38/milp_out \
+           $SHARED/dyn38/front_milp research/data/dynbuf
+       python3 research/tools/dynbuf/summarize.py research/data/dynbuf
+       for w in f20 f22 alt; do python3 research/tools/dynbuf/mkreq.py $w research/data/dynbuf/scope_all.tsv \
+           research/data/dynbuf/placements.tsv research/data/dynbuf research/cluster/requests; done
+   stage2.py stages every distinct placement (hw.mlir md5; a placement equal to on-merges is not staged) as
+   $SHARED/dyn38/front_milp/<front>__<arm>/K, writes arms.tsv (every arm, ok / infeasible / failed with reason),
+   placements.tsv (model-kind group = algorithm, cycles, census; rep = its smallest-CP member, alt = the rest),
+   refused.tsv, front_milp_manifest.sha256; mkreq.py writes routes_<wave>.tsv, the request files and
+   fronts_manifest.sha256 (MILP lines + the on-merges fronts' committed lines). mkreq.py needs
+   research/data/dynbuf/header_vars.txt (STHEAD STRESULT STTIME STRSS MANDATE: one start-test of the wave, the date
+   of the sha256sum -c of fronts_manifest.sha256 from $SHARED/dyn38) and stops on any unfilled placeholder.
+   Waves: f20 / f22 = seed 1 of every rep (GLS sample per kernel: its placement with the most FIFO_BREAK_NONE
+   buffers, PASS at P / FAIL at P/2); alt (optional) = seed 1 of every alt.
+5. Pass 2:
+       python3 research/tools/static/collect_cols.py results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? \
+           > research/data/dynbuf/cols_p1.tsv
+       python3 research/tools/dynbuf/pick.py pick research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
+           > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt
+       python3 research/tools/dynbuf/mkreq.py pick research/data/dynbuf/scope_all.tsv research/data/dynbuf/placements.tsv \
+           research/data/dynbuf research/cluster/requests research/data/dynbuf/picks.txt     # dynbuf_pick*: seeds 2-5
+       # after dynbuf_pick:
+       python3 research/tools/static/collect_cols.py results/dynbuf_pick? > research/data/dynbuf/cols_p2.tsv
+       python3 research/tools/dynbuf/pick.py table research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
+           research/data/dynbuf/cols_p2.tsv > research/data/dynbuf/table_all.tsv
+   Figure = cycles over the suite call set x sta_so_slow; pick on seed 1 over every candidate of every form (tie ->
+   on-merges); reported = held-out mean over seeds 2-5; factor = pick / on-merges in the pick's form; a pick at CP 2 or
+   100 is flagged "edge: may improve" and gets the next CP step (1.5 / 150) by a new dynbuf_milp-style request (new
+   milp_tasks rows, same body). Decision rule: PREDICTION_all.txt.
+
+## Checks (each can fail; files here)
+- cbc_check.txt: the CBC dynamatic-opt's on-merges output = the cluster binary's on 174 / 174 fixtures;
+  cbc_check_neg.txt: the same comparison on on-merges vs CBC fpga20 (memsum) says DIFF.
+- freq_check_all.txt: mkfreq.py = Dynamatic's exp-frequency-profiler on the C main's call: 85 SAME, 0 DIFFERS, 43
+  outside the estimator (LSQ / internal arrays) of the 128 fixtures with cf IR; all 54 scope kernels SAME.
+  freq_check_neg.txt: mkfreq.py with back-edge counts +1 (chk/neg_tools): 9 SAME (no back edge), 76 DIFFERS.
+- om start-test (dynbuf_omb task 251, memsum s1): every column = dyn_cols_a21.tsv's row.
+- dynbuf_milp start-test (task 106, memsum fpl22): 11 / 11 arms ok; negative control (one milp_in sha256 changed):
+  status=FLOW-FAILED staged-input-differs.
+
+## What this does not show
+- No route exists yet: no figure, factor or pick. The MILP's CP is Dynamatic's clocked-circuit model, not our routed
+  period; the sweep only generates candidates.
+- CBC stopped on its 300 s limit on many arms (43 of 77 at CP 3): those placements are incumbents, not optima (as in
+  Dynamatic's own flow).
+- Arms are reused across machines (local CP 3, farm the rest); a time-limited MILP's incumbent can depend on CPU speed.

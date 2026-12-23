@@ -19,6 +19,7 @@ calls; checked against exp-frequency-profiler on C-main calls where a cf fixture
 """
 import collections
 import os
+import re
 import sys
 import tempfile
 
@@ -69,6 +70,8 @@ def main():
     vec = sys.argv[4] if len(sys.argv) > 4 else None
     fx = os.path.join(fixroot, k, "comp", "handshake_transformed.mlir")
     raw = de.Sim(de.Circuit(fx))                     # the unbuffered circuit: its block graph
+    m = re.search(r"^\s*end\s*\{handshake\.bb = (\d+)", open(fx).read(), re.M)
+    endbb = int(m.group(1)) if m else None           # the block that holds the function's `end`
     blocks, succ = block_graph(raw)
     dom, pred = dominators(blocks, succ)
     acc = []
@@ -94,6 +97,21 @@ def main():
         by_out = {o: u for u in sim.units for o in u.outs}
         for b in sorted(blocks):
             cms = [u for u in sim.bb_units.get(b, []) if u.kind == "control_merge"]
+            if not cms:
+                # canonicalization turns a control_merge whose index nobody reads into a merge, under a new name
+                # (test_memory_10 bb2: control_merge1 -> merge0): the merge of this block whose operands come from the
+                # same producers (by name, through buffers), in the same order, as the fixture's control_merge's; a
+                # merge's firing names its first valid input, as the control_merge's index does
+                def prods(u, outs):
+                    ps = []
+                    for c in u.ins:
+                        p = outs.get(c)
+                        while p is not None and p.kind in ("oehb", "tehb", "tfifo", "efifo"):
+                            p = outs.get(p.ins[0])
+                        ps.append(None if p is None else p.name)
+                    return ps
+                rc = [prods(u, raw_out) for u in raw.units if u.bb == b and u.kind == "control_merge"]
+                cms = [u for u in sim.bb_units.get(b, []) if u.kind == "merge" and prods(u, by_out) in rc]
             if len(cms) > 1:
                 sys.exit("mkfreq: %s: bb%d has %d control_merges" % (k, b, len(cms)))
             if cms:
@@ -103,6 +121,8 @@ def main():
                 # (canonicalization may fold a block's trivial branch away, e.g. gcd bb6, so the buffered circuit's
                 # producer can sit in an earlier block)
                 rcm = [u for u in raw.units if u.name == cm.name and u.kind == "control_merge"]
+                if not rcm and cm.kind == "merge":
+                    rcm = [u for u in raw.units if u.bb == b and u.kind == "control_merge" and prods(u, raw_out) == prods(cm, by_out)]
                 src_bb = []
                 for c in (rcm[0].ins if rcm else cm.ins):
                     p = (raw_out if rcm else by_out).get(c)
@@ -122,7 +142,14 @@ def main():
                 ps = sorted(pred[b])
                 if len(ps) != 1:
                     sys.exit("mkfreq: %s: bb%d has no control_merge and predecessors %s" % (k, b, ps))
-                cnt[(ps[0], b)] += r["bbfire"].get(b, 0)
+                if any(u.kind not in ("source", "constant", "sink") and u.outs for u in sim.bb_units.get(b, [])):
+                    cnt[(ps[0], b)] += r["bbfire"].get(b, 0)
+                elif b == endbb:
+                    # canonicalization folded the exit block's one-input control_merge away (image_resize bb4): no unit
+                    # of the buffered circuit fires per execution of it; the block holding `end` runs once per call
+                    cnt[(ps[0], b)] += 1
+                else:
+                    sys.exit("mkfreq: %s: bb%d has no unit that fires once per execution" % (k, b))
     with open(out, "w") as fo:
         fo.write("srcBlock,dstBlock,numTransitions,is_backedge\n")
         for p in sorted(succ):
