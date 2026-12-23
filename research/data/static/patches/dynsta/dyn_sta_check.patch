@@ -1,0 +1,22 @@
+diff --git a/research/tools/static/dyn_sta_check.py b/research/tools/static/dyn_sta_check.py
+index 73f34ba1cf..9cb252fb9c 100644
+--- a/research/tools/static/dyn_sta_check.py
++++ b/research/tools/static/dyn_sta_check.py
+@@ -82,7 +82,7 @@ def check_cols(rows, files, path):
+     seen, outl = set(), []
+     for f in files:
+         for c in csv.DictReader((l for l in open(f) if not l.startswith("#")), delimiter="\t"):
+-            for corner, old, new, newx in (("band", c["sta_meas_old"], c["sta_meas"], c["sta_meas_dmax"]),
++            for corner, old, new, newx in (("band", c["sta_meas_old"], c["sta_meas"], c.get("sta_meas_dmax", c["sta_meas"])),
+                                            ("slowmax", c["sta_smax_old"], c["sta_smax"], "-")):
+                 try:
+                     old, new = float(old), float(new)
+@@ -145,7 +145,7 @@ def main():
+         for corner, band, cell in (("band", 0.2305, GLS_CELL), ("slowmax", 1.0, "")):
+             old, _, _ = run_sta(sdf, band, cell, ["--dsp", "off"])
+             new, unt, crit = run_sta(sdf, band, cell, [])
+-            newx, _, _ = run_sta(sdf, band, cell, ["--dsp-setup", "max"])
++            newx = new          # DSP setups are always at their max now (audit T270 ST21): no separate column
+             hit = [r for r in rows if r["kernel"] == k and r["seed"] == s and r["corner"] == corner and
+                    old is not None and abs(r["sta"] - old) < 0.15]
+             edges = sorted(set(r["edge"] for r in hit))

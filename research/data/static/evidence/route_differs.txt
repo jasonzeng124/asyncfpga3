@@ -1,0 +1,28 @@
+# ROUTE-DIFFERS (audit T270 lead, ST20): the patches change the comparison, not the route.
+# Measured 2026-12-22 23:09-23:50Z, local rebuilds of recorded routes with nextpnr 6e5d224472232d5d (the recorded flow's),
+# build38.sh + dyn_sta_dsp.patch + xray_delay_dspreg.patch, tree 38514ef3ff.
+#
+# 1. nextpnr's own period on the rebuild equals the recorded nextpnr_ps (research/data/headline38/dyn_v29s.tsv col 9)
+#    on all 7 rebuilds -- the placer/router saw the same netlist and seed and gave the same critical path:
+kernel	seed	pnr.log Max frequency (MHz)	1e6/f (ps)	recorded nextpnr_ps	same
+share_test_2	3	103.48	9663.7	9663.7	yes
+share_test_2	4	115.00	8695.7	8695.7	yes
+mul_example	1	142.71	7007.2	7007.2	yes
+mul_example	2	140.83	7100.8	7100.8	yes
+digitdiv	1	85.87	11645.5	11645.5	yes
+digitdiv	2	87.75	11396.0	11396.0	yes
+digitdiv	3	81.96	12201.1	12201.1	yes
+#
+# 2. The check compared dyn_sta --dsp off on the NEW gls/xray.sdf with the recorded sta_ps.  xray_delay_dspreg.patch
+#    puts the registered-DSP SETUPHOLD/IOPATH arcs into gls/xray.sdf (1796 DSP SETUPHOLD lines on share_test_2 s3),
+#    so '--dsp off' on it is no longer the recorded STA: share_test_2 s3 gives 6891.3 on the unpatched SDF (= recorded
+#    sta_ps 6891.3) and 8883.5 on the patched one (DSP setup at SLOW_MIN; 9269.0 with setup at SLOW_MAX, ST21).
+#    digitdiv (no DSP) matched (8173.8/8511.9/8931.0 = recorded) on all 3 seeds: the check only fired on DSP routes.
+#    Equal MHz to 2 decimals is a period check, not a route identity proof; it is what the records allow.
+#
+# FIX (dynsta_route.sh, ROUTE IDENTITY block): when a route has registered DSPs or XRAY_DB_ORDER=1, the route check
+# runs on gls/xray_rec.sdf, built from the same routed json with XRAY_DSP_REG=0 XRAY_DB_ORDER=0 (byte-identical to the
+# unpatched xray_delay output), i.e. the patches are applied AFTER the check, so the check keeps meaning "same route".
+# The recorded routes carry no fasm/sdf md5 (only a .bit md5 with a build time in its header), so a period check on
+# the recorded flow's own SDF is the strongest identity test available for them.  Every new route now also records
+# fasm_md5 (route/dynsil_top.fasm) and npsdf_md5 (nextpnr's SDF), so future checks compare routes, not periods.

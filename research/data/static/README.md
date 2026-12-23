@@ -4,6 +4,43 @@ Helper sta, 2026-12-22 22:43 - 2026-12-23. Tree: origin/claude/research 38514ef3
 nextpnr 6e5d224472232d5d (build38.sh's toolchain.sh passed on every rebuild); our routes: as recorded (npnr_a18
 8eb763d9512916cd). Nothing here is a board result.
 
+## AUDIT T270 (ST0-ST26), 2026-12-23 01:20-02:30Z, tree 0d5d53cb3f (worktree; nothing committed by sta)
+- ST20 ROUTE-DIFFERS: the patches changed the comparison, not the route (evidence/route_differs.txt: nextpnr's own
+  period = the record on all 7 local 6e5d rebuilds). Fixed by checking in an order where the check still means "same
+  route": the route check reads an SDF written with XRAY_DSP_REG=0 XRAY_DB_ORDER=0 (the recorded flow's), the patches
+  apply after it; every route now records fasm_md5 / npsdf_md5 for later checks by md5.
+- ST12 / ST15 bad prjxray-db entries: ONE rule, ORDER (evidence/hold_order.txt; 208 entries, evidence/db_order.tsv),
+  XRAY_DB_ORDER=1. Hold on the 5 routes: share_test_2 s3 / s4 / s3-a18 PASS (+2 / +2 / +15 ps), mul_example s1 / s2
+  FAIL (-129 / -259, RAMB18 DIADI). Ours: no SLOW number moves; 2 kernel arcs on horner_s2 (FAST_MIN only), 0 on lfsr_s1.
+- ST17 / ST18: setup CRPR (dyn_sta.py --crpr, sta_so_crpr) and U = 0.03 P as a separate factor (u_frac,
+  sta_so_crpr_u = sta_so_crpr / (1 - u_frac)); evidence/setup_crpr.txt. CRPR on ours: not done (corner_audit is a memo
+  key; audit 11-3: ours' shared clock stem median 0 ps).
+- ST21: DSP setup at SLOW_MAX only; ST25: DSP arc on a combinational cycle = error (see HOLE 1 below).
+- ST24 / ST26: the table marks 'e' on kernels with a registered DSP (the old edge column is no check there; the GLS
+  cannot check a registered DSP) and states that the static figure is the sufficient check on DSP routes.
+- ST2 / ST9 / ST5 / ST7: requests_NOT_FILED/dynsta_a21.sh (all 247 routes, one a18 arm, hold, a GLS sample at the static
+  period with a P/2 negative control); static_table.py --a18 takes Dynamatic ONLY from those routes; mk_static.sh
+  builds table37_a21 / table37_a21_signoff / table_val_a21 once dyn_cols_a21.tsv and kwin's ours_kw.tsv exist.
+- LOCAL CHECK of requests_NOT_FILED/dynsta_a21.sh (evidence/local_check_dynsta.txt, local_check_hold_*.txt):
+  - share_test_2 s1 OK: GLS PASS at P = 8330 and FAIL at P/2; hold PASS (+2 ps);
+  - mul_example s2 OK: hold FAIL (-186 ps, 12 RAMB18 DIADI + 1 D);
+  - digitdiv s1 OK: GLS PASS at 7900 and FAIL at 3950; hold FAIL (-33 ps on 7 flop D pins: FF -> FF at the fast
+    corner, same-clock bound -19 ps).
+  Hold failures are therefore not only a RAMB18 matter on a18 routes. One route each: not a rate.
+- The interim tables here (table37*.txt, table_val.txt: 6e5d routes, ours bench-inclusive) predate ST21. Their
+  sta_meas / sta_rule on share_test_2 s1-s4 and mul_example s1 / s2 take the DSP setup at the window's LOW end
+  (dyn_cols_local.tsv col 4; the max-setup figure is col 5, sta_meas_dmax: e.g. share_test_2 s3 8883.5 vs 9269.0).
+  So Dynamatic is up to ~4 % too fast on those 2 kernels there. They are superseded by the a18 tables. Do not quote
+  them as the headline.
+- Found on the way: xray_delay's DSP patch wrote every DSP CLK -> P IOPATH twice (CLK was in the routed pins and
+  appended again). The values were identical, so no delay changed, but annot_gate.py (gls38's gate since the switch
+  chain) refuses it: the a18 GLS of share_test_2 s1 failed on it. Fixed in patches/dynsta/xray_delay.patch (6e5d s3 SDF:
+  only the duplicate lines go, everything else byte-identical). The same gate then refused the DSP SETUPHOLD lines
+  ("no-check": the simulators' DSP48E1 model has none, ST24). So a GLS image's SDF is now written with
+  XRAY_DSP_REG=iopath (DSP arcs, no DSP checks), and the STA reads a second SDF that must equal it plus exactly the
+  DSP checks (research/tools/static/strip_dsp_checks.py; negative control: a 1-byte change fails the cmp). The gate is
+  unchanged.
+
 ## HOLE 1: Dynamatic's STA had no registered DSP48E1 (dyn_sta_dsp.patch -> research/tools/suite/dyn_sta.py)
 - Found: in gls/xray.sdf a registered DSP48E1 has NO IOPATH and NO TIMINGCHECK (nextpnr writes none; xray_delay.py
   times combinational DSPs only), so dyn_sta.py never launched from, captured at, or crossed one. nextpnr's own SDF also
@@ -20,10 +57,13 @@ nextpnr 6e5d224472232d5d (build38.sh's toolchain.sh passed on every rebuild); ou
   static period -- mul_example s1, s2 (band), s2 (SLOW_MAX); share_test_2 s1-s4 (both corners); edge / STA 1.005-1.345.
   AFTER (25 routes re-timed so far, 43 recorded rows, all 11 BELOW rows among them): 0 below; edge / STA 0.907-0.988 on
   the 11. Every re-timed route reproduced its recorded sta_ps exactly with --dsp off (the route check).
-  ALL 546 rows, by construction: the fill only ADDS arcs, launch points and setup checks to cells that had none (no
-  existing arc changes; unsorted pins stayed 0 on every re-timed route), so no period can fall: a row not below before
-  cannot be below after, and the 11 that were are all re-timed -> 0 of 546 below after. (150 recorded routes, older
-  flows' dyn.tsv / dyn_v20 / ..., are not in dyn_routes.tsv and are not re-timed; this argument covers them.)
+  WITHDRAWN (audit T270 ST25): "ALL 546 rows, by construction ... no period can fall ... 0 of 546 below after". Wrong
+  three ways. (1) A period CAN fall: on xray_delay's patched SDF the DSP setup window was read at its low end, and
+  share_test_2 s3 fell 9269.0 -> 8883.5 ps against the fill's figure; DSP setup is now SLOW_MAX only (ST21, no knob)
+  and the two agree on all 4 local DSP routes (9269.0, 8469.4, 5823.3, 5994.1). (2) A new arc can close a combinational
+  loop, which the STA dropped silently; it is now an ERROR (dyn_sta.py exit 4; negative control flags 2 arcs). (3) 133
+  rows of the 19 multiply kernels were never re-timed. What stands: 0 below on the 43 re-timed rows. The table no
+  longer leans on the argument: requests_NOT_FILED/dynsta_a21.sh re-times every route it uses (ST9 one arm).
   On the 19 local routes without a registered DSP on the critical path the period is unchanged (digitsum, dot2, memsum
   have DSPs off the critical path).
 - Not shown: the new periods of the routes not yet re-timed (the table's '*' rows; requests_NOT_FILED/dynsta_a.sh,
@@ -86,7 +126,7 @@ the local routes, the rest at P_meas x the median factor):
 - research/tools/static/area.py: area columns from a routed JSON (whole design and kernel-attributed; delay-line LUTs).
 - research/tools/static/forms_table.py: each side's best form per kernel (mk_static.sh -> table_forms.txt, interim).
 - dynsta_route.sh: NP_WANT / TC (Dynamatic on npnr_a18), sdf-only gls38 (DYNSTA_FULL_GLS=1 for all of it), area.tsv.
-  requests_NOT_FILED/dynsta_a18.sh + dynsta_a18_u8.sh: every table route on npnr_a18, two arms.
+  requests_NOT_FILED/dynsta_a21.sh + dynsta_a18_u8.sh: every table route on npnr_a18, two arms.
 - research/tools/static/area.py also writes lut_thru (LUT bels holding a nextpnr pass-through or constant LUT, included
   in lut). Whole-design cross-check on share_test_2 s3: lut - lut_thru = 1016 = synth.log's 978 LUT + 38 INV; FF,
   CARRY4, DSP, RAMB18 and F7/F8 equal its stat.
@@ -102,3 +142,13 @@ the local routes, the rest at P_meas x the median factor):
   4 seeds x 2 arms. a18 as is: 0.944 / 0.957 of 6e5d's period at the GLS band (means; ranges cross 1.0).
 - build38.sh DYN38_ABC9=1 (keep/build38_abc9.patch): synth_xilinx -abc9; only the value 1 turns it on. evidence/
   abc9_test.txt: one route, OK (NOT a result); requests_NOT_FILED/dyn_abc9.sh is the 4 x 4 sample.
+
+## npnr_a21 (PROGRAM.md 675f4b3f95 section 4.2: the same nextpnr binary as ours' shipped flow), 2026-12-23 02:10-02:22Z
+- The request is now requests_NOT_FILED/dynsta_a21.sh: one arm on npnr_a21 (e5015ac1c00ecc25, toolchain.sh with
+  BD_NPNR_REQUIRE=a21). Its patches are research/data/static/patches/dynsta/ (9 files, md5 b52ce8af1757; they apply at
+  675f4b3f95). Everything else is unchanged from the a18 draft, which is dropped.
+- a21 vs a18 on share_test_2 s1 (9 registered DSPs): the same route. fasm is cmp-identical; nextpnr SDF and netlists
+  are identical with the task path normalised. No async-specific mechanism fires on Dynamatic's netlist: no RLOC /
+  PLACE_WEIGHT attribute, no kernel / delay-line / latch cell name, no sizer. What does act is a18's generic timing
+  model and router cost (LUT pin delays, A6 pin choice, crit_weight, delay prediction). See
+  evidence/a21_vs_a18_share_test_2_s1.txt.

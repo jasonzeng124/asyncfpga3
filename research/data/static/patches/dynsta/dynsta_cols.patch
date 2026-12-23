@@ -1,0 +1,71 @@
+diff --git a/research/tools/static/dynsta_cols.sh b/research/tools/static/dynsta_cols.sh
+index c786a9f93d..74cc29631a 100755
+--- a/research/tools/static/dynsta_cols.sh
++++ b/research/tools/static/dynsta_cols.sh
+@@ -1,32 +1,44 @@
+ #!/bin/bash
+-# dynsta_cols.sh BUILD OUT -- the static columns of one Dynamatic route (research/tools/suite/dyn_sta.py on BUILD/gls/xray.sdf):
+-#   sta_meas_old   --dsp off at the GLS band (edge38.sh's sta_ps: must equal the route's recorded sta_ps -- the route check)
+-#   sta_meas       the DSP fill (setup band) at the GLS band            -> the static period at the measured band
+-#   sta_meas_dmax  the same with --dsp-setup max                         (sensitivity)
++# dynsta_cols.sh BUILD OUT [XRAY_REC_SDF] [CRPR_JSON] -- the static columns of one Dynamatic route (research/tools/suite/
++# dyn_sta.py on BUILD/gls/xray.sdf, or DYNSTA_XSDF: dynsta_route.sh's STA SDF when the GLS image's has no DSP checks):
++#   sta_meas_old   --dsp off at the GLS band on XRAY_REC_SDF (default gls/xray.sdf): the SDF the RECORDED flow wrote
++#                  (dynsta_route.sh makes it with XRAY_DSP_REG=0 XRAY_DB_ORDER=0); edge38.sh's sta_ps -- the route check
++#   sta_meas       the DSP fill at the GLS band (DSP setups at their max, the only behaviour since audit T270 ST21; the
++#                  old sta_meas_dmax column, the same figure now, is gone) -> the static period at the measured band
+ #   sta_rule       at OUR sizing rule's data corner (research/data/static/MARGIN.md): LUT / wire 0.31, CARRY4 0.482,
+ #                  SELMUX2_1 0.431 (CA_CELL_BAND=m36 at 0.31), SLICE_FFX 1.0, RAMB18E1 1.0 (rule C's T_CO, SLOW_MAX),
+ #                  DSP48E1 0.31, +400 ps on every RAMB18E1 setup (rule B); the matched margin then multiplies by 1.03 (rule A's guard) -- see MARGIN.md
+-#   sta_smax_old / sta_smax   band 1 (every arc at SLOW_MAX), --dsp off / on
+-#   sta_so_slow    dyn_sta.py --signoff slow (owner 22:47: launch clock / data at SLOW_MAX, capture clock at SLOW_MIN,
+-#                  setups at max, no CRPR) with --uncertainty ${DYNSTA_U_PS:-0} ps (column so_u_ps)
+-# Writes OUT/cols.tsv (header + one row) and OUT/sta_{meas,rule,smax}.txt (critical paths).
++#   sta_smax_old / sta_smax   band 1 (every arc at SLOW_MAX), --dsp off (on XRAY_REC_SDF) / on
++#   sta_so_slow    dyn_sta.py --signoff slow (launch clock / data at SLOW_MAX, capture clock at SLOW_MIN, setups at max,
++#                  NO common-path removal) with --uncertainty ${DYNSTA_U_PS:-0} ps (column so_u_ps)
++#   sta_so_crpr    the same with EXACT common-path pessimism removal (--crpr CRPR_JSON, research/tools/static/clock_crpr.py;
++#                  audit T270 ST17), U = 0; '-' without CRPR_JSON
++#   u_frac / sta_so_crpr_u   clock uncertainty as a SEPARATE FACTOR (audit T270 ST18: PS7 FCLK input jitter = 0.03 P,
++#                  AMD AR 56156; DYNSTA_U_FRAC, default 0.03): U = u_frac x P, so P = sta_so_crpr / (1 - u_frac)
++# Writes OUT/cols.tsv (header + one row) and OUT/sta_*.txt (critical paths); dyn_sta.py's stderr -> OUT/cols.err.
+ set -uo pipefail
+-B=$1; O=$2; R=$(cd "$(dirname "$0")/../../.." && pwd); STA=$R/research/tools/suite/dyn_sta.py
+-X=$B/gls/xray.sdf; GC=CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30
++B=$1; O=$2; XOLD=${3:-$1/gls/xray.sdf}; CJ=${4:-}; R=$(cd "$(dirname "$0")/../../.." && pwd); STA=$R/research/tools/suite/dyn_sta.py
++X=${DYNSTA_XSDF:-$B/gls/xray.sdf}; NL=$B/gls/san_routed.json; GC=CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30
+ RC=CARRY4=0.482,SELMUX2_1=0.431,SLICE_FFX=1,RAMB18E1_RAMB18E1=1,DSP48E1_DSP48E1=0.31
+ K=$(grep -oP '^\w+(?= seed)' "$B/route/route.txt"); S=$(grep -oP 'seed \K\d+' "$B/route/route.txt")
+ p() { grep -oP '(?<=period_ps )\S+' "$1" | head -1; }
+-python3 "$STA" "$X" --band 0.2305 --cell $GC --dsp off --paths 0 > "$O/sta_meas_old.txt" || exit 1
+-python3 "$STA" "$X" --band 0.2305 --cell $GC --paths 1 --census > "$O/sta_meas.txt" || exit 1
+-python3 "$STA" "$X" --band 0.2305 --cell $GC --dsp-setup max --paths 0 > "$O/sta_meas_dmax.txt" || exit 1
+-python3 "$STA" "$X" --band 0.31 --cell $RC --setup-add RAMB18E1_RAMB18E1=400 --paths 1 > "$O/sta_rule.txt" || exit 1
+-python3 "$STA" "$X" --band 1 --dsp off --paths 0 > "$O/sta_smax_old.txt" || exit 1
+-python3 "$STA" "$X" --band 1 --paths 1 > "$O/sta_smax.txt" || exit 1
+-U=${DYNSTA_U_PS:-0}
+-python3 "$STA" "$X" --signoff slow --uncertainty "$U" --paths 1 > "$O/sta_so_slow.txt" || exit 1
++: > "$O/cols.err"
++python3 "$STA" "$XOLD" --band 0.2305 --cell $GC --dsp off --paths 0 > "$O/sta_meas_old.txt" 2>> "$O/cols.err" || exit 1
++python3 "$STA" "$X" --netlist "$NL" --band 0.2305 --cell $GC --paths 1 --census > "$O/sta_meas.txt" 2>> "$O/cols.err" || exit 1
++python3 "$STA" "$X" --netlist "$NL" --band 0.31 --cell $RC --setup-add RAMB18E1_RAMB18E1=400 --paths 1 > "$O/sta_rule.txt" 2>> "$O/cols.err" || exit 1
++python3 "$STA" "$XOLD" --band 1 --dsp off --paths 0 > "$O/sta_smax_old.txt" 2>> "$O/cols.err" || exit 1
++python3 "$STA" "$X" --netlist "$NL" --band 1 --paths 1 > "$O/sta_smax.txt" 2>> "$O/cols.err" || exit 1
++U=${DYNSTA_U_PS:-0}; UF=${DYNSTA_U_FRAC:-0.03}
++python3 "$STA" "$X" --netlist "$NL" --signoff slow --uncertainty "$U" --paths 1 > "$O/sta_so_slow.txt" 2>> "$O/cols.err" || exit 1
++SC=-; SCU=-
++if [ -n "$CJ" ]; then
++  python3 "$STA" "$X" --netlist "$NL" --signoff slow --crpr "$CJ" --paths 1 > "$O/sta_so_crpr.txt" 2>> "$O/cols.err" || exit 1
++  SC=$(grep -oP '(?<=period_crpr_ps )\S+' "$O/sta_so_crpr.txt" | head -1)
++  SCU=$(python3 -c "print('%.1f' % (float('$SC') / (1.0 - float('$UF'))))")
++fi
+ unt=$(grep -oP '(?<=no arc after the fill\): ).*' "$O/sta_meas.txt" | tr ' ' ',')
+-{ printf 'kernel\tseed\tsta_meas_old\tsta_meas\tsta_meas_dmax\tsta_rule\tsta_smax_old\tsta_smax\tuntimed\tsta_so_slow\tso_u_ps\n'
+-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$K" "$S" "$(p "$O/sta_meas_old.txt")" "$(p "$O/sta_meas.txt")" \
+-    "$(p "$O/sta_meas_dmax.txt")" "$(p "$O/sta_rule.txt")" "$(p "$O/sta_smax_old.txt")" "$(p "$O/sta_smax.txt")" "$unt" \
+-    "$(p "$O/sta_so_slow.txt")" "$U"
++{ printf 'kernel\tseed\tsta_meas_old\tsta_meas\tsta_rule\tsta_smax_old\tsta_smax\tuntimed\tsta_so_slow\tso_u_ps\tsta_so_crpr\tu_frac\tsta_so_crpr_u\n'
++  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$K" "$S" "$(p "$O/sta_meas_old.txt")" "$(p "$O/sta_meas.txt")" \
++    "$(p "$O/sta_rule.txt")" "$(p "$O/sta_smax_old.txt")" "$(p "$O/sta_smax.txt")" "$unt" \
++    "$(p "$O/sta_so_slow.txt")" "$U" "$SC" "$UF" "$SCU"
+ } > "$O/cols.tsv"

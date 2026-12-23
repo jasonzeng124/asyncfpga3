@@ -22917,3 +22917,46 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   It reports each one as it is ready.
 - Helper count is 9 until rcache, sta and kwin finish (each is on a last step). PROGRAM 5 item 4 says the held items land
   "now", so this head does not wait for them.
+
+### progress 02:23 (dynsta_a21 FILED: Dynamatic's 247 routes re-routed on npnr_a21 and re-timed by the fixed STA; formal A112 read)
+- research/cluster/requests/dynsta_a21.sh: array 1-247 (156 x2, 40 x4, 28 p8, 23 u8; dyn_routes.tsv), 2 cores, 32G,
+  time 90.
+  - ONE arm, fixed in advance: npnr_a21 as it is (e5015ac1c00ecc25; toolchain.sh with BD_NPNR_REQUIRE=a21), per
+    PROGRAM 4.2.
+  - The 9 patches in research/data/static/patches/dynsta/ (set md5 b52ce8af1757) are applied by the body, or accepted
+    if present. All 9 `git apply --check` clean at 04d5981408.
+  - cells/gls/fid/xray_delay.py is a memo key, so it is patched at run time and not committed. Its patch adds
+    XRAY_DB_ORDER (the request sets it). The knob goes when xray_delay.py lands for good.
+- Per route:
+  - the route's fasm / npsdf md5, with the task path normalised;
+  - Dynamatic's static period by the fixed dyn_sta: DSP arcs filled; DSP setup at MAX (audit ST21); a DSP arc on a
+    combinational loop is an error (ST25); prjxray db entries repaired by one ORDER rule (min <= max, fast <= slow,
+    slow untouched: 208 entries); setup CRPR; U = 0.03 P as a separate factor;
+  - hold at the fast corner with exact CRPR;
+  - its own matched margin (ST2).
+  - A GLS sample fixed in advance (the first x2 row of each of 43 kernels): GLS at P = sta must PASS, and at P/2 must
+    FAIL (the negative control).
+- LOCAL CHECK (sta, by the body at 675f4b3f95, task 174 share_test_2 s1, 9 registered DSPs): OK in 112 s; GLS PASS at
+  8330 ps, FAIL at 4160; hold +2 ps.
+  - a21 against a18 on that task: the fasm is cmp-identical; the SDFs, netlists and delays.bin are identical once the
+    task path is normalised. a21's DSP-cascade fallback did not run there.
+  - Async-specific mechanisms: RLOC_* and PLACE_WEIGHT attributes, the in-place sizer, the DPATH / delay-line name
+    keys. None fires on Dynamatic's netlists: 0 of each, against horner's 691 RLOC groups and 7067 udut cells. PLACE_WEIGHT
+    has no positive control. What acts is a18's generic timing model and router cost.
+  - Not shown: a21 = a18 on routes where the cascade fallback runs.
+- Findings carried into the table (sta; one route each, not a rate):
+  - hold FAILs on mul_example s1 / s2 (-129 / -259 ps, RAMB18 DI);
+  - digitdiv s1 on a18 fails hold flop to flop by -33 ps (7 D pins).
+  These are correctness flags per route (audit ST16), not speed figures.
+- sta's interim tables (6e5d routes) predate ST21. Dynamatic there is up to ~4 % too fast on share_test_2 /
+  mul_example: never quote them as the headline. The "0 of 546 below edge" README claim is retracted (ST25).
+- Collect: `collect_cols.py results/dynsta_a21 > research/data/static/dyn_cols_a21.tsv`, then mk_static.sh with
+  KW_FROM=kwin_ship. NO-CHECK rows are NA, counted, never 0.
+- The tracked tool changes (dyn_sta.py, build38.sh, research/tools/static/*) live in the patches until the results are
+  in. They land with xray_delay.py, with no knob, after dynsta_a21 reads.
+- Formal A112 (dctl) answered (claude/formal 97c88b8cfa):
+  - The ring result reproduces under dctl's assumptions. Per-bit enable wires need HOLD and PW; env narrows to LTA (no
+    rule measures it). Rule H at B1 is new and real.
+  - k + m >= 3 suffices, and is necessary except DD.
+  - Rule L is half of the capture inequality.
+  - Forwarded to dctl with the route checks to add.

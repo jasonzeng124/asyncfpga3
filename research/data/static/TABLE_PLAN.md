@@ -256,7 +256,7 @@ research/tools/static/static_table.py grows a forms mode. Inputs, one TSV per si
     Recommendation: route the Dynamatic column with npnr_a18 as is (same binary and environment as ours); the a18off
     arm is not better on average (2 kernels: NOT enough to fix the arm by itself, hence both arms in the draft).
     Tool failures on the way (3 routes REBUILD-FAILED, rerun OK): sta edited build38.sh in place while builds ran.
-  - Drafts: requests_NOT_FILED/dynsta_a18.sh (448 tasks) and dynsta_a18_u8.sh (46 tasks), each in two arms.
+  - Drafts: requests_NOT_FILED/dynsta_a21.sh (448 tasks) and dynsta_a18_u8.sh (46 tasks), each in two arms.
 - (h) abc9: build38.sh DYN38_ABC9=1 (only the value 1 turns it on; unset or 0 = the old command byte for byte).
   Tested on one route (binary_search s1, a18): synth.log has -abc9, RTL judge and gls38 gates pass; 1040 LUTs vs 1184,
   GLS-band STA 6760.0 vs 7167.7 ps, SLOW_MAX 13097 vs 13348 (one seed: NOT a result). Draft dyn_abc9.sh (16 tasks).
@@ -309,3 +309,34 @@ research/tools/static/static_table.py grows a forms mode. Inputs, one TSV per si
   - The rolled C is Dynamatic's strict best on 7 kernels.
   - Caveats: ours' menu is only the forms its seeds shipped (no rolled, no non-shipped forms: O1); ours is
     bench-inclusive; Dynamatic is still 6e5d-routed.
+
+### 8b. After audit T270 (sta, 2026-12-23 01:20Z on; tree 0d5d53cb3f; details in README.md's AUDIT T270 section)
+Corrections to section 8 above:
+- "dyn_sta on the new SDF equals the dyn_sta fill exactly: 8883.5 / 9269.0" is superseded. The patched SDF read the DSP
+  setup window's low end (8883.5); with DSP setup at SLOW_MAX only (ST21) both give 9269.0, and they agree on all 4
+  local DSP routes.
+- "gls38 full: ANNOTATE_DONE, 0 SDF warnings" held under iverilog's gate (38514ef3ff). The patch wrote each DSP
+  CLK -> P IOPATH twice, with identical values. annot_gate.py, gls38's gate since the switch chain, refuses that. Fixed
+  in patches/dynsta/xray_delay.patch.
+- The hold verdicts are now under the ORDER rule (evidence/hold_order.txt): share_test_2 PASS, mul_example FAIL.
+  This supersedes "FAIL on all 4".
+- Drafts: dynsta_a18.sh is now ONE arm (a18 as is) over all 247 routes (x2, x4, p8 and u8 in one request, mem 32G).
+  dynsta_a18_u8.sh is folded into it. The a18off arm is dropped (ST9: one arm, fixed in advance).
+Status of (a)-(j) after T270:
+- (c) ready to file: requests_NOT_FILED/dynsta_a21.sh (see its LOCAL CHECK).
+- (d) DONE: ST21 and ST25.
+- (g) U = 0.03 P, a separate factor (u_frac, sta_so_crpr_u).
+- Setup CRPR is DONE on Dynamatic (sta_so_crpr).
+- Hold uses exact CRPR and the ORDER rule.
+- The table maker is wired:
+  - static_table.py --a18 takes Dynamatic only from the a18 routes;
+  - mk_static.sh writes table37_a21 / table37_a21_signoff / table_val_a21 when dyn_cols_a21.tsv and ours_kw.tsv exist;
+  - KW defaults to research/data/kwin/ours_kw.tsv;
+  - KW_FROM=kwin_ship rebuilds it with table_kw.py, where NO-CHECK rows are NA, never 0, and are left out and counted.
+- Flags: 'H' marks a route whose hold FAILs; 'e' marks a DSP kernel's old edge (ST24 / ST26: marked, not re-measured).
+Still NOT done:
+- CRPR on ours.
+- A DSP setup check inside the GLS.
+- (e) banking / port B beyond the recorded forms.
+- (i) x8 progress on ours.
+- An abc9 arm with 4 seeds.
