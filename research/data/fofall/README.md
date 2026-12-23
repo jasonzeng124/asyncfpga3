@@ -238,3 +238,75 @@ no rule F row: there is no stage to flush, its fall is the slow line's.
 No violation on any route; every fork-output link's worst margin is >= 1100 ps after the larger (tighten) guard, so
 it drains a fall more than 1 ns before the next rise can arrive. Not shown: the shipped u4 / x4 routes of fibcall and
 twoloops (PENDING at the time of writing; post.sh writes their rows) and any corner outside the two soak bands.
+
+## Re-cut for flow v32 (helper heldab, written 2026-12-23T02:29Z, BEFORE any arm result; nothing filed)
+
+**Why.** Research's start-test at f4539ec726 gave `status=FLOW-FAILED (not flow v30's code)` within 2 s (fofall_a1 task 19):
+the body checked flow v30's code, and the x8 landing changed suite_x4.sh's forms loop to `u4:x4 u8:x8 p8:p8`. The A/B now
+runs at the CURRENT flow, and the control arm is that flow as it is.
+
+**Code check (the flow the control arm runs).** Flow v32 = v30 + the x8 form + M3 + ADOPTED (ifconv, storeonly), on
+nextpnr npnr_a21. The body sources research/data/v32/v32_code.sh, as v32_build.sh does:
+- `v32_tc`: TC = $SHARED/research_tc/npnr_a21, sha e5015ac1c00ecc25, a21's legaliser literal, the sizer, the in-process
+  re-place, and toolchain.sh with BD_NPNR_REQUIRE=a21 into toolchain.txt (the variable stays exported, so every toolchain.sh
+  inside the step asks for a21 too);
+- `v32_check`: v30's code outside the candidates, the x8 forms loop and fixtures, and every emit / fixture / grep line of
+  research/data/v32/fingerprints.txt. It checks by emission, so it fails on any bdc change that fingerprints.txt does not
+  name. It also fails once ffm lands, because v32 has no ffm. Part B (memory kernels, needs ffm) therefore needs another re-cut
+  for the flow that carries ffm, and stays unfiled.
+- Neither check can pass on a v30 or v31 checkout. Neither is weaker than the v30 grep it replaces.
+
+**Forms: x8 is IN, as tasks of its own.** Flow v32's step tries x8 after x4, and ships it on 23 (kernel, seed) of 7
+part-A kernels (headline38/u8m_rule.txt: countloop, horner s2/s4, iterative_sqrt s2, quadrec, twoloops, varshift,
+xorshift). fofall changes the x8 netlist of every part-A kernel with an x8 fixture except crcu8. Emission census at
+04d5981408, v32_emit's environment, em8_v32.txt (this directory): countloop, fold64, horner, iterative_sqrt (72 fork-output links), lfsrfind,
+quadrec, twoloops, varshift, xorshift, fibcall and usqrt all go from 0 to all-RFAST fork-output links; crcu8 has none, and its
+md5 4a520dfc is the same in both trees. The countloop x8 control emits 53ee1021, which is fingerprints.txt's u8m netlist.
+x2 + x4 + x8 does not fit one 720-min task (suite_x4.sh's header; u8_v30: x8 alone ran 2-10 h, and 5 of 16 tasks hit TIMEOUT
+at 720), so:
+- the existing lines 1-424 are form `main`: suite_x4.sh with the x8 fixture removed from the task's own checkout
+  (x2, then x4 / p8);
+- new lines 425-512 are form `u8`: the x8 form alone (suite_one.sh SUITE_TAG=u8 on the x8 fixture, as suite_x4.sh runs
+  it). They cover the 10 changed kernels above less fold64, plus crcu8. crcu8's x8 is the same netlist in both arms, but
+  its shipped form depends on the main lines, which fofall does change.
+- **fold64 x8 is left out.** The flow's step has never produced a fold64 x8 result inside the 720-min cap (u8_v30: 3
+  seeds TIMEOUT, 1 FLOW-FAILED at 6 h), and v32 ships fold64 at x4 for that reason.
+- fof_judge.py assembles each arm's shipped line by suite_x4.sh's rule from the per-form lines. x8 is tried after x4, only
+  after a PASSING x2 route with rw=none. It replaces the best so far only if it PASSES, is rule-clean where that one is, and
+  has a smaller lat_call_sum_ns: that is the flow's ship rule, and it is unchanged. x8 is form-matched: if either arm's x8
+  task gave no line (TIMEOUT, not run), x8 is left out of both arms of that (kernel, seed), and the row says so.
+
+| request | lines | tasks x cores | mem | time= | why the time | core-h (upper / history) |
+|---|---|---|---|---|---|---|
+| fofall_a1 | 1-24,41-48,65-96,105-112,129-168,177-192 (main) | 128 x 2 | 16G | 360 | as before: 3x farm_time.txt (x8 not in these tasks) | 303 upper |
+| fofall_a2 | 25-40,49-64,97-104,113-128,169-176 (main) | 64 x 2 | 16G | 720 | as before | 538 upper |
+| fofall_a8 | 425-496 (x8: countloop horner iterative_sqrt lfsrfind twoloops xorshift crcu8 fibcall usqrt) | 72 x 2 | 32G | 720 (cap) | x8 alone at 2 cores: 35 min (lfsrfind) to 415 min (twoloops s2, u8b_v30); 3x is over the cap | 1728 upper / ~450 at history |
+| fofall_a8l | 497-512 (x8: quadrec, varshift) | 16 x 2 | 48G | 720 (cap) | varshift 342-596 min, quadrec 451 min / TIMEOUT 2 of 4 and OOM at 32G once (u8_v30): EXPECT quadrec TIMEOUTs | 384 upper |
+
+The compiled simulator does not shorten x8 tasks much: corner_audit's rule took 71 % of an x8 task's wall time
+(u8_v30/8 phases.txt), the GLS 19 %. Main tasks of xbingcd now also try its new p8 form (ifconv adopted). That is still
+inside a1's 360 min (x2 57 min).
+
+**Judge: the kernel window at ship (PROGRAM 4.1, owner 12-22 22:34).** fof_judge.py's ratio is kwin= (ps) of the shipped
+line, fof / ctl. A pair where either side has no usable kwin (absent or kwin=NA(...)) is **NA**: never 0, and never the
+bench figure in its place (the old judge fell back to the bench figure on both sides). lat_call_sum_ns stays as a
+labelled column ("bench ratio (label only)") and decides nothing. Negative controls are in judge_negctl_v32.txt (this directory):
+- tripfuse_a/121 against tripcut_a/121 is still flagged RUNAWAY, and only that pair;
+- 4 synthetic pairs at kwin 1.05 with a bench ratio of 0.99 fail test (2);
+- the x8 assembly cases.
+
+**PREDICTION and decision rule, restated for the kernel window (dated above, before any result).** The committed
+PREDICTION (12:07Z) and decision rule were written on lat_call_sum_ns at ship. They are KEPT AS COMMITTED and now read
+kwin= at ship:
+- (1) no (kernel, seed) loses PASS, EQUIVALENT or a clean rule against its ctl: unchanged;
+- (2) no kernel's 4-seed geomean ratio above 1.03: the same threshold, on the kwin geomean. A kernel with fewer than 4
+  kwin pairs is UNDECIDED for (2) until its NA pairs are rerun, and is not counted as a pass;
+- (3) no RUNAWAY: unchanged.
+
+How the figure moves: the kernel window leaves out the bench's per call handshake (36 ns) and the 12 ns round-up.
+- A change that takes the same time off each call therefore gives a ratio farther from 1 on kwin than on the bench figure,
+  by about bench / kwin. Example, twoloops x4: -55 ns of a 2761 ns window is 0.980 on kwin, about 0.985 on the bench figure.
+- So the committed ranges (part A 0.98 (0.95-1.02), etc.) read as kwin ranges about that much wider on the gain side.
+- The threshold 1.03 is NOT widened: on kwin it is a slightly stricter test of a regression.
+- The x8 forms carry no prediction of their own (the 12:07Z prediction was written before x8 existed in the flow). Their
+  form-matched x8 ratios are reported beside the decision, and only the shipped line enters it.

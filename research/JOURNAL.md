@@ -23067,3 +23067,42 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   research/data/speed/genfast/genfast_repin.patch.
 - A gap genfast found (not its own): the bench verdict ignores the AXI ID mismatch count. One control produced 309
   mismatches and still read PASS. Queued for the generator / bench owner.
+
+### progress 02:48 (pf_ab DONE: decision rule met on the bench-inclusive figure, kwin re-time pending; fofall A x4 + v32r x3 FILED; dynsta_v32 replaces v32dr)
+- **pf_ab (loop-load prefetch, step 4g, ns_search only; filed 14:34 12-22 on the old path) finished 02:42.**
+  - Arm / control lat_call_sum_ns, seeds 1-4: 164238 / 178620 = 0.9195, 171198 / 182988 = 0.9356,
+    172542 / 175896 = 0.9809, 160812 / 178524 = 0.9008. **Geomean 0.934** (range 0.901-0.981).
+  - PREDICTION (README, ~11:00 12-22): 0.88, range 0.78-0.98. The result is inside the range and above the centre.
+  - All 8 tasks PASS 4/4 draws, bits EQUIVALENT, rule clean. Controls reproduce v30's val_build figures exactly
+    (178620 / 182988 / 175896 / 178524), as the README expected (same emission).
+  - Cost: the arm is +6.6 % LUTs (3653 vs 3428 on s1).
+  - Decision rule (README, before any routed arm): (1) formal sound, (2) nothing lost, (3) geomean <= 0.97.
+    - (1): A109 is sound (Lean, 12 theorems). Its 8000-seed differential was lost with /tmp and only the 400-seed pilot
+      ran.
+    - (2) and (3) hold.
+  - **Not adopted yet:** the figure is bench-inclusive (old path, vvp), and PROGRAM 4.1's measure is kernel-only.
+    - The bench share per call is ~46 ns (kwin_ship median) on calls of ~12 us, about 0.4 %. So the kernel-window ratio
+      should stay near 0.93. That is an estimate: it still needs kwin's re-time of the 8 routes.
+    - Queued with loopexit2_ab (11 / 12) for one kwin re-time request.
+- **fofall A FILED (heldab's re-cut for flow v32):** fofall_a1 (128 tasks, 360 min), fofall_a2 (64, 720),
+  fofall_a8 (72, x8 alone, 32G, 720) and fofall_a8l (16, quadrec / varshift x8, 48G, 720; quadrec may TIMEOUT).
+  - fofall_v32.patch (research/data/fofall only: body with v32_check + v32_tc = npnr_a21, tasks.txt with x8 lines
+    425-512, fof_judge.py on kwin at ship with NA never 0, README "Re-cut for flow v32") applied at 8c6f564d15.
+  - Judge negative controls: research/data/fofall/judge_negctl_v32.txt.
+  - Start-tests (heldab, at 7cdcb5acda): task 145 (crcu8 s1 fof main) passed v32_check / toolchain, compiled
+    "fork out fast fall 1" (4 / 4 links RFAST), and got past nextpnr. Task 481 (fibcall s1 fof u8) reached 10 / 10
+    RFAST and was in P&R. Their result lines are pending; filed now because the farm queue is full (dynsta_a21b and
+    sm_u8s1 waiting). If a start-test fails, the request can be withdrawn before it is submitted.
+- **v32r_l / v32r_s / v32r_v FILED** (32 a21 rebuilds of v32's reused arm routes, SAME-ROUTE check + ship bits; no GLS).
+  - Start-test v32r_s task 1 (if_convert s1) at 3faf3388db: v32_check and toolchain ok on npnr_a21; the rebuild
+    started (420 s cap).
+  - PREDICTION: SAME-ROUTE on all 32.
+  - They give the v32-changed kernels routes on our side's pinned nextpnr. kwin_ship's 28 REBUILD-FAILED
+    (if_convert, loop_path, nested_loop, single_loop, countnegative, test_memory_10 / 18 x 4 seeds) are re-timed on
+    these afterwards.
+- **v32dr SUPERSEDED by dynsta_v32** (research/data/static/requests_NOT_FILED/dynsta_v32.sh, committed 8c6f564d15).
+  - v32dr routed Dynamatic with the image nextpnr (6e5d224472232d5d) and timed it with the unpatched dyn_sta.py.
+    PROGRAM 4.2 now wants both sides on npnr_a21 with the fixed STA.
+  - dynsta_v32 is dynsta_a21's body on 8 rows (countnegative / xbingcd s1-4 on $SHARED/dyn38/front_v32, manifest
+    sha256 -c OK), through a DYNSTA_ROUTES knob in dynsta_task.sh (default unchanged).
+  - Start-test running (task 5, xbingcd s1, the GLS sample row: P and P/2). It is filed when the start-test passes.
