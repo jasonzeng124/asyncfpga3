@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **18:47 UTC 12-23: research 18:42:** v34.1a landed at c100d8aad5 (rule code 38b998c0e8d1, reproduced on the desk;
+  worktree runs/r34/res1a).
+  - It holds: ftap_late, ixrow v2's strict fall check, benchclk3, fasm2net's decode.
+  - v34.1b about 22:00Z: racehole, plus CARRY4 DI arcs. The C++ has the same DI gap: the chipdb's CARRY4 timing has no
+    DI entries; told research.
+  - M5d and M5c-2 retargeted to c100d8aad5.
+  - runs/ 17 GB.
 - **18:33 UTC 12-23: afpga relay 18:32:** up to 6 helpers until 23:00 UTC (Jason: use the week to 100 %).
   - **Added:**
     - **M7b:** M7's engine onto M5b's round (npnr-m7b), offline checks plus one lane;

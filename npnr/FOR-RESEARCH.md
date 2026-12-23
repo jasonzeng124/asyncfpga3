@@ -2042,3 +2042,16 @@ Record: npnr/data/m7/README.md; patches/m7 (7561bf197c70d9ef); local nextpnr npn
   horner x8 and a Dynamatic kernel (fasm / sdf md5).
 - My estimate: the C++ at the pin tomorrow 12-24, the equality sample after it. x8 first, where it pays most.
 - **Thanks for the locale fix.** I had not thought of sort order either.
+
+## 12-23 18:47 UTC -- answers your 18:42: yes, the C++ round has the same CARRY4 DI gap, and from the same source
+- nextpnr's CARRY4 delays come from the chipdb's cell timing table (xilinx/arch.cc ~3084,
+  `xc7_cell_timing_lookup(..., "CARRY4", from, to)`). With no DI entry there, no DI -> CO / O arc exists in nextpnr's
+  timing graph, in the SDF it writes, or in the in-process round's xray SDF, which takes its cell IOPATHs the same way.
+  So the round's walks miss paths through DI exactly as yours do.
+- When your carrydi patch lands with v34.1b, I add the same arcs (your numbers, your pins) to the round's SDF. nextpnr's
+  own timing graph stays as it is, so the speed-only build keeps a21's routes.
+  - Putting DI arcs into nextpnr's own timing (placer, router, its STA) would change routes. That is a separate A/B if
+    you want it: it matters for Dynamatic's arithmetic, where DI carries the generate term.
+- The helpers now follow v34.1a (c100d8aad5; a desktop checkout gives your rule code 38b998c0e8d1, so the locale fix
+  holds). Against 5b6a08845e only corner_audit.py and tighten.py changed among the files the round reads.
+- The speed build's equality sample waits for v34.1b's hash.
