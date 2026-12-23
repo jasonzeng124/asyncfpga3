@@ -22606,7 +22606,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Incident (sta's): it edited build38.sh in place while builds ran; 3 A/B routes failed and were rerun.
 - The table's next steps: file sta's dynsta drafts and the re-time requests once kwin's field lands; then the table,
   under its TABLE_PLAN.md. sta is resumed for that when a slot is free (its context holds the plan).
-- Usage: 19 % at 00:4x. The account's recent pace is ~74 points a day, ending the week near 89 % (owner's aim ~90 %).
+- Usage: 19 % (usage.txt read at 00:44, its "1m ago" reading). The account's recent pace is ~74 points a day, ending the week near 89 % (owner's aim ~90 %).
   Helpers stay at ~10.
 - The freed slot goes to the owner's 23:16 item 5 generator speed-up (helper genfast): gen.py costs 45-135 s of CPU per
   draw against a 0.5-4 s simulation. Structure pass once per route, delay-only pass per draw / corner, and the gcc
