@@ -22624,3 +22624,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   it; I file one only if task 8 does not settle it.
 - gendyn_a2_r109 (countloop s2 x4) is submitted and has not reported. dg_task's reference is the stored row (no ladder),
   so it may run; I record whatever it gives.
+
+### progress 00:55 (gendyn_a2_r109: SAME on the landed generator)
+- gendyn_a2_r109 (Dynamatic countloop s2 x4, the preempted task 109) ran at the switched head: status=SAME, rows 23/23
+  same, edge and flip same, vvp 2/2, trace identical. That is generator 81c0ba4c (dg-style md5 of the landed chain),
+  nextpnr 6e5d224472232d5d, against dynedge38_u4s/2. dg_task.sh still makes its own vvp references after the switch
+  (vvp38.sh), unlike gs_task's GS_LADDER path. Dynamatic's bar has 1 pending route fewer.
