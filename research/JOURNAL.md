@@ -24695,3 +24695,9 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   running at filing.
 - Item 77's draft gained a STATUS block: twoloops s1 stays, its kwin figure is 5237111 ps, its old stage rows are void,
   and the item is filed only after sm_u8s1_hr reads PASS on all three routes.
+
+### 12:33Z batch R1 stack 1-3 assembled and constructed-tested (not landed)
+- research/data/signoff/R1/: divack_recut with the CA_ACKCUT knob removed (behaviour = the measured default),
+  racemc_sd0, a115_raw, applied in order at 94f45315d6. Constructed tests: all PASS, NEGs FAIL (racemc_sd0, A115 Q1-Q3,
+  A114 x3, 14 cells/verify tests). It waits for ixrow v2 and rulefast's exactness check on the stacked tree; then it lands
+  as one rule-code move with one re-judge wave.
