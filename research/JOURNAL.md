@@ -24549,3 +24549,24 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   and any dynsta / ctl request: dynsta_task.sh runs dyn_ctl.sh on a full GLS image since 22c1cfb598.
 - tlfail's main result so far (its report is to follow): the twoloops s1 x8 SLOW_MAX failure looks like a gsplit model
   artifact. The whole netlist passes 11/11 at 12 ns, and sc_u8s1 task 3 showed whole-netlist PASS where gsplit FAILs.
+
+### progress 11:52 (board item 79 FILED: 90 shipped seed-2-4 routes of flow v32 from the farm's judged bits, nruns 64 + 100+ random vectors; part 1 = 65 routes, runnable now)
+- Helper board79 (PROGRAM 5 item 9). research/data/suite/board/v32s234/ (90 specs with BUILD= / PIN=, PART1 / PART2,
+  LEFT_OUT.tsv), research/data/boardtool/bits/item79/ (90 .bit.xz, 12.8 MB, each payload = its spec's BITCFG),
+  attach_bits.py / board_suite.sh changes (vector files pinned by MD5SUMS; refusals), test_attach_bits.sh.
+- In: 90 routes of 37 kernels, by form x2 59, p8 14, x4 3, x8 14. p8, x8 and v32's own x2 routes have never been on
+  silicon. Left out: 24 (22 not shipped, loop_path s2 route differs on a21, fold64 s2 fails SLOW_MAX).
+- **My checks before filing:** bits md5 -c OK; test_attach_bits 19 / 19; item79_check_specs 90 specs, 0 failures; vec
+  MD5SUMS OK. No known SLOW_MAX failure is in the item (cross-checked against every SHIP-FAILED of kwin_ship /
+  r30 / cmp / x8). The text's SLOW_MAX line was updated: x8 14 / 14 PASS (kwin_ship_x8 complete), p8 13 / 14 PASS with
+  sqrtsub s4 NO-CHECK, v32's own 11 pending.
+- Helper's dry run (board stubbed): part 1 65 / 65, part 2 25 / 25. NEGs refused: 2 swapped bit files; a changed hex
+  digit / memory bit / nruns / removed MD5SUMS; injected wrong answers FAIL exactly that call.
+  - With the pins, the samples REPRODUCED at 258fcc03cd on a18 with an empty rcache: collatz_s4 BITCFG 180c2c68,
+    iir_s3 2f190ce9.
+- **Decision (confirming board79's choice):** the pins leave out the nextpnr binary. The desk's x34 (21819bff7136bf7c)
+  is not the farm's a18 (8eb763d9512916cd), and board_rebuild.sh refuses a spec pinned to another binary. The sample's
+  sdf / trimmed fasm / BITCFG checks do the comparison, as in items 70-75.
+- Not shown: anything on silicon; sign-off under A115 (rj_ship_a / x8 in flight); the JTAG access time, which part 1
+  measures and part 2's split depends on.
+- kwin_ship_x8 is complete: quadrec s4 x8 PASS 10 / 10 (kwin_smax in result.txt). Its 24 rows can go into the table.

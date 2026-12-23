@@ -29,7 +29,9 @@
 # BQ_NRUNS (default 2) transactions per call (xsdb_bench_vec.tcl's nruns; a memory kernel's oracle runs the same count).
 # BQ_VEC_DIR=DIR (default unset: suite_one.sh's vector file) reads the vectors from DIR/K.hex instead (random vectors,
 # research/tools/suite/randvec.py), with the same oracle, and DIR/K.nruns (if present) overrides BQ_NRUNS for K; a
-# missing DIR/K.hex is that route's NOT RUN.
+# missing DIR/K.hex is that route's NOT RUN. The files must be the filed ones (2026-12-23): DIR/MD5SUMS (md5sum's format)
+# must list K.hex with its md5, and K.nruns too when either the file or a line for it exists; anything else (no
+# MD5SUMS, an unlisted or changed K.hex, a K.nruns changed, added or removed) is that route's "NOT RUN (vectors refused: ...)".
 set -uo pipefail
 R=$(cd "$(dirname "$0")/../../.." && pwd)
 SD=$(readlink -f "${1:?usage: board_suite.sh SPECDIR [K...]}"); shift
@@ -85,6 +87,16 @@ for KN in "${KS[@]}"; do
     V=$(realpath --relative-to="$R" "$BQ_VEC_DIR/$K.hex" 2>/dev/null || echo "$BQ_VEC_DIR/$K.hex")
     # randvec.py's per-kernel count (a memory kernel whose arrays return to the fill at BQ_NRUNS gets the next count)
     [ -f "$BQ_VEC_DIR/$K.nruns" ] && NRK=$(tr -dc 0-9 < "$BQ_VEC_DIR/$K.nruns")
+    # the filed files only: K.hex (and K.nruns) as DIR/MD5SUMS lists them
+    vbad=""
+    for f in "$K.hex" "$K.nruns"; do
+      w=$(awk -v f="$f" '$2 == f || $2 == "*" f {print $1; exit}' "$BQ_VEC_DIR/MD5SUMS" 2>/dev/null)
+      g=""; [ -f "$BQ_VEC_DIR/$f" ] && g=$(md5sum < "$BQ_VEC_DIR/$f" | cut -c1-32)
+      [ "$f" = "$K.nruns" ] && [ -z "$w$g" ] && continue
+      [ -n "$w" ] && [ "$w" = "$g" ] || vbad="$vbad $f md5 ${g:-(no file)}, MD5SUMS ${w:-(no line)};"
+    done
+    [ -f "$BQ_VEC_DIR/MD5SUMS" ] || vbad=" no $BQ_VEC_DIR/MD5SUMS"
+    [ -z "$vbad" ] || { echo "$KN: NOT RUN (vectors refused:${vbad%;})"; continue; }
   fi
   [ -n "$V" ] && [ -f "$R/$V" ] || { echo "$KN: NOT RUN (no vector file '$V')"; continue; }
   MEMV=0; head -1 "$R/$V" | grep -q '^// benchvec' && MEMV=1

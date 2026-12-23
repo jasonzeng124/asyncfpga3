@@ -8,8 +8,8 @@ valuable first. Each one: branch/commit, exact commands, pass criterion
 
 Board results read through claude/board results/2026-12-23-item70b-xbneg (research, 2026-12-23 06:54 UTC).
 
-**Items 70b, 70 and 78 are DONE (2026-12-23). Nothing in this queue is runnable now; item 79 (below, "Coming" (c)) is
-being assembled. Keep the board idle until research files it here.**
+**Items 70b, 70 and 78 are DONE (2026-12-23). RUN NOW: item 79 part 1 (filed 2026-12-23 ~12:1x UTC; its section is
+the first one below this order). Part 2 (79b) is filed after part 1's time.txt files are read: it may need splitting.**
 - 70b au_dw: token 4 / 4 PASS (28 / 28 calls); no token 0 / 4 (every route FAIL 2 / 7, calls 0-2 and 5-6 "the runs
   disagreed (mism_st 3)"). negctl_check.sh read NOT SHOWN because it did not count disagreeing runs as a value failure;
   research fixed the checker (2026-12-23: mism_st bit 0 = the bench's repeatability latch saw run 2 return a different
@@ -42,7 +42,7 @@ Earlier entries of this order, for the record:
   desktop re-routing a route the farm already built.
 - (b) **Every route: nruns=64 and 100+ random vectors through the C oracle.** PASS rests on 1-3 calls on 13 of 37
   routes, while every silicon failure so far was a loop-exit race seen 1 in 17-34 transactions.
-- (c) The current flow's routes at seeds 2-4, filed with (a) and (b), in place of 73b s3 / s4.
+- (c) The current flow's routes at seeds 2-4, filed with (a) and (b), in place of 73b s3 / s4: FILED as item 79 (2026-12-23), with (a) and (b).
 - (d) The ring thermometer with FCLK0 counted inside the ring window: FILED as item 78 (2026-12-23; first numbered 77, which the x8 routes' draft research/data/unroll8/board/board_item77_DRAFT.md already holds).
 - (e) Board against the model for every shipped route: silicon kernel-only time per call against the STATIC prediction
   (silicon must never be slower).
@@ -275,6 +275,217 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-23: item 79 -- flow v32's routes at seeds 2-4 on silicon, from the bits the farm judged (no re-route), nruns 64 and 100+ random vectors from the C per route: 90 routes in two parts (part 1: 65 routes, one session of 1.5-5 h; part 2: 25 routes, filed after part 1 measures the JTAG access time)
+
+**Why:** one route is a sample, and the board has run the current flow's routes at seed 1 only (item 75, flow v29:
+35 / 35). Item 79 puts on silicon flow v32's routes at seeds 2-4 for the 38 headline kernels. **Three of its forms have
+never been on the board: p8 (14 routes), x8 (14; item 77, the x8 seed-1 draft, was never filed) and v32's own
+store-only / if-converted x2 routes (11).** It is also the first item that (PROGRAM 2026-12-22 23:16 item 7):
+- **programs the judged bits instead of re-routing them.** The farm rebuilt every route at its judged sdf with every
+  recorded trim and shipped the bits (research/tools/suite/ship_bit.sh). Research checked and attached them
+  (attach_bits.py). The desk checks each file's configuration payload (BITCFG) and programs it, and rebuilds ONE route
+  per part as the reproducibility sample, with the code of the commit that built that route (the spec's BUILD= /
+  PIN=, research/tools/suite/pin_spec.py).
+- **runs every route with nruns=64 and 100+ random vectors** (research/tools/suite/randvec.py; the kernel's own edge
+  vectors first). Expected values come from the kernel's C, compiled on the desk by board_suite.sh's oracle, never from
+  a run. Item 75's 35 / 35 was 277 calls at nruns 2, and its 12 memory routes rested on 1-3 calls each. Every silicon
+  failure so far was a loop-exit race seen 1 in 17-34 transactions (items 54 / 55 / 61). Here each route gets ~100 calls
+  x 64 transactions.
+
+**Routes** (research/data/suite/board/v32s234/: 90 specs; SHIPPED.tsv, LEFT_OUT.tsv, PART1.txt, PART2.txt, README.txt):
+- **In: 90 of the flow's 114 seed-2-4 routes.**
+  - 79 routes on nextpnr a18 8eb763d9512916cd: requests ship_v32s234 (65 of 84; tree 9108505565) and ship_v32s234x8
+    (14 of 18; f4539ec726).
+  - 11 routes on nextpnr a21 e5015ac1c00ecc25: if_convert s2-4, loop_path s3-4, nested_loop s2-4, single_loop s2-4.
+    These are v32r_l / v32r_s, SAME-ROUTE, 63b6bca298.
+  - By form: x2 59, p8 14, x4 3, x8 14. Each spec's MLIR is its form's IR, checked against
+    research/data/headline38/ours_u8m.tsv: x4 cloud/fixtures/frontend_u4/K, p8 frontend_p8/K, x8
+    research/data/unroll8/fixtures/K.mlir, x2 build/frontend.
+- **Left out: 24 routes** (LEFT_OUT.tsv, one row each with its reason):
+  - 22 NOT SHIPPED: the farm's rebuild gave another sdf than the judged one, so there are no bits. These are
+    collatz64 s2, digitdiv s3, digitsum s3, fold64 s3 / s4, gather s4, horner s3, if_loop_2 s3, iterative_division
+    s2 / s3, iterative_sqrt s2 (x8) / s3, mul_example s2, quadrec s2 / s3 (x8), share_test_1 s2, share_test_2 s4,
+    twoloops s4 (x8), vector_rescale s3, video_filter s3 / s4, while_loop_3 s2.
+  - loop_path s2: ROUTE-DIFFERS on a21. Request v32b rebuilds it; it belongs to a later item.
+  - fold64 s2 (x4): shipped, but FAILS at SLOW_MAX (kwin_ship task 41: 8 / 10), so it is NOT CLEAN. It is left out so
+    that this item counts only routes that pass every sign-off check. A board PASS on it would show nothing about the
+    corner.
+  - So fold64 has no route here, and iterative_sqrt s2 (item 77's runt question) is not here.
+
+**Checks they have passed:**
+- 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm (each spec's header names its part).
+- Every route's bits come from a farm rebuild that hit the judged sdf and applied every recorded trim (ship.txt). The
+  trimmed fasm in each spec is that rebuild's.
+- On 55 of the 90 routes, an independent farm rebuild (kwin_ship / kwin_ship_r30 / kwin_ship_x8) at the same sdf made
+  the same trimmed fasm. The other 35 have no second rebuild yet: the x8 and p8 rows of kwin_ship_x8 / r30 are still
+  running, and v32's 11 own routes were checked by v32r's own rebuild.
+- **SLOW_MAX:** kwin_ship PASS on 55 of the 90 routes, each at the same sdf. Of the other 35 (research, filing
+  2026-12-23): the 14 x8 routes PASS in kwin_ship_x8 (complete, 24 / 24); 13 of the 14 p8 routes PASS in kwin_ship_r30,
+  with sqrtsub s4 NO-CHECK there; v32's 11 own routes wait for the v32 re-time. fold64 s2, the one SLOW_MAX FAIL among
+  these kernels' shipped routes, is left out. (twoloops s1 x8, seed 1 and not in this item, failed SLOW_MAX in
+  kwin_ship_x8; helper tlfail reads it so far as a gsplit model artifact: the whole netlist passes.)
+- **Not run at seeds 2-4:** the corner, back-pressure and storage-monitor checks (once per flow on seed 1, as for 73b).
+- **Sign-off:** the routes were rule-CLEAN under the flow's rules when judged. The sign-off rule code has moved since:
+  the gates (61d6c3a6bd), the sign-off set with the station-aware I-capture row (0647ce6577), and A115 (a3cb05fa07).
+  rj_ship_a / rj_ship_x8 (filed in 77c406cf8e) re-judge every shipped route under A115; their verdicts are not in yet.
+  53 of the 90 are memory routes (28 in part 1, all 25 of part 2), the kind the gates held NOT-CLEAN. This item tests
+  the routes on silicon, not their sign-off.
+- The random vector files pass veclint.py (every scalar file) and runstable.sh at their nruns (every memory file), plus
+  the nondegeneracy rule (image_resize goes to 65 runs). Each file's checks are in vec/K.why. vec/MD5SUMS pins every
+  file, and board_suite.sh refuses a vector file that is not as listed.
+
+**Toolchain:** the shipped bits were made by npnr_a18 8eb763d9512916cd (79 routes) and npnr_a21 e5015ac1c00ecc25 (11);
+each route's prjxray segbits md5 is d2da37c18c381f99 (ship.txt). The desk needs a toolchain ONLY for the rebuild sample,
+an a18 route: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`, as items 66-75. **Tree: exactly <the commit that adds this item>**,
+with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend` and dynamatic linked, as item 67 (the
+shipped routes do not need them). **The bits are in the tree:**
+research/data/boardtool/bits/item79/K_sS.bit.xz (90 files, 12782888 bytes); no other branch is needed.
+- The sample is rebuilt by its spec's BUILD commit's code, in a code-only worktree that board_rebuild.sh makes under
+  `$BQ_RUNS/src/` (default `$HOME/runs/bq/src/`). The clone must hold those commits, which are on claude/research:
+  collatz_s4's is ad0d044d93 and iir_s3's is 66ac848bb2; the commands below check that the clone has them.
+- The specs' PIN names the MLIR, SIZES and TRIMS by md5, but NOT the nextpnr binary. x34's sha256 is 21819bff7136bf7c
+  (items 70-75's toolchain.txt); the farm's a18 binary is 8eb763d9512916cd. They come from the same patch set, and
+  x34's rebuilds of farm a18 routes hit their sdfs in items 70, 73, 73b and 75. With an npnr pin, board_rebuild.sh
+  would refuse x34 before building. The sample's sdf, trimmed fasm and BITCFG checks are what compare the two binaries.
+
+79. **Part 1: flow v32's seed-2-4 routes from shipped bits, the 65 routes of the 27 kernels with <= 400 array words per
+    call** -- one unattended run of about 1.5-5 h:
+    - JTAG time: 1.15 M accesses, i.e. 0.3 h at 1 ms per access and 3.2 h at 10 ms (research/data/boardtool/
+      est_board.py). The access time is not recorded anywhere; this part's K_sS/time.txt files measure it.
+    - Programming: 0.3 h (15 s per route).
+    - The rebuild sample: collatz_s4 (p8, a18), built with the code of its BUILD ad0d044d93, 5-30 min (6 min on the
+      farm). A rebuild of it through this exact command (helper board79, 258fcc03cd + this item's files, empty rcache,
+      1802 s on 2 loaded CPUs) made the shipped BITCFG 180c2c68.
+      - Why BUILD: without it, a rebuild runs the HEAD's code, and the head re-sizes routes. That happened twice today:
+        - share_test_2_s2, the draft's sample, rebuilt to sdf 1ff9f4c4 at 0d67f4aebb, not the judged a81ebe28. The cause
+          is the sign-off gates, 61d6c3a6bd (bisected, below).
+        - iir_s3 reproduced at 0d67f4aebb but gave sdf 3f3044cc at 3ee5ec8232 (sign-off set 0647ce6577).
+      - With its BUILD's code, iir_s3 reproduced at 258fcc03cd. The spec pins (BUILD= / PIN=; board_rebuild.sh reads
+        them since f3eef7a4bb, helper repro) make the sample independent of the item's commit.
+    - Two ring pairs (below).
+
+    `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass (for the rebuild sample)
+        (cd research/data/suite/board/v32s234/vec && md5sum -c --quiet MD5SUMS) && echo "vec files OK"    # must print vec files OK
+        git cat-file -e ad0d044d9356e85d565e47c1b337e2dadbe9b2ae^{commit} && echo "BUILD commit OK"       # collatz_s4's BUILD; must print BUILD commit OK
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v32s234_p1 BQ_NRUNS=64 \
+          BQ_VEC_DIR=research/data/suite/board/v32s234/vec BQ_SAMPLE=collatz_s4 \
+          research/tools/suite/board_suite.sh research/data/suite/board/v32s234 $(grep -v '^#' research/data/suite/board/v32s234/PART1.txt) \
+          2>&1 | tee ~/board_suite_v32s234_p1.log; echo "exit ${PIPESTATUS[0]}"
+
+    **Rings, in the same session, before and after the run:**
+    - The August ring route (`ring`, RO_FORCE=1, as every session).
+    - The FCLK0 ring route exactly as item 78 ran it. From cells/, once:
+      `mkdir -p build/hw/ro_many_fclk_top && cp ../research/board/ro_many_fclk/{ro_many_fclk_top.bit,ro_many_fclk_top.sdf,toolchain.txt} build/hw/ro_many_fclk_top/`,
+      with md5 906aa521e9472e3d27617fe4aa657561 checked, and item 78's `F()`.
+    - Order: `ring before; F p1a`, then the run, then `ring after; F p1b`.
+    - Paste beside the result: the two August ratios, and the two `timebase fclk: ... host / FCLK0 median X` lines.
+
+    **Pass: the last line is `board_suite: 65 of 65 kernels PASS`, the line before it is
+    `board_suite: rebuild sample: REPRODUCED collatz_s4`, and the exit code is 0.**
+    Please send back:
+    - ~/board_suite_v32s234_p1.log;
+    - $HOME/runs/bq_v32s234_p1/*/{rebuild.txt,bitcheck.txt,time.txt,board.log,judge.txt};
+    - the ring logs (item 78's list, with p1a / p1b in place of a / b).
+
+    **What other last lines mean:**
+    - **`K_sS: NOT RUN (shipped bits refused: ...)`**: that file is not the one the farm made (BITCFG). Send its
+      bitcheck.txt. It says nothing about silicon.
+    - **`K_sS: NOT RUN (vectors refused: ...)`**: the checkout's vector file is not the filed one (MD5SUMS). Send
+      `md5sum research/data/suite/board/v32s234/vec/K.*`. It says nothing about silicon.
+    - **`rebuild sample: NOT REPRODUCED collatz_s4`** (collatz_s4 NOT RUN), not a board result. Send its rebuild.txt.
+      Every other route of the run still ran the farm's bits, but the part does not pass. The rebuild.txt says which
+      case it is:
+      - "bits BITCFG ..., not the shipped ...": the desk's toolchain or prjxray database makes other bits than the
+        farm's from the same fasm.
+      - "sdf ..., not b628dd1b": the route came out different. The build ran BUILD ad0d044d93's code on the pinned
+        inputs, and here it reproduced, so this would be a desk difference too (nextpnr binary, yosys, OS).
+      - "REFUSED: ...: NOT the route judged (nothing built)": an input is not the one PIN names (SIZES / TRIMS / the
+        MLIR at BUILD), or the clone lacks BUILD. Nothing was built.
+
+    **PREDICTION (written 2026-12-23 07:18 UTC by helper board79, before any board result):**
+    - **65 of 65 PASS: 7187 calls x 64 transactions = 459968, every answer the C's, no disagreeing runs, no hang.**
+      - Items 75 (35 / 35), 73b s2 (38 / 38) and 70 (60 / 60) passed every route at nruns 2.
+      - Every route passed 4 / 4 draws on the farm, and 55 of them passed SLOW_MAX (kwin_ship).
+      - The random vectors stay inside each kernel's declared domain.
+    - **Per call, board / measured-band GLS 0.95-1.01** on the calls that ARE the gate's vectors: the first lines of a
+      scalar file are its kernel's own vector file. A memory file's first calls have the gate file's specs but re-drawn
+      arrays, so they have no GLS figure. Source: helper boardtool's board-vs-model table over items 67-75, geomean
+      0.983, range 0.950-1.010, 228 routes. Latmin is now the minimum over 64 runs, not 2.
+    - The p8 and x8 forms (14 + 14 routes) and if_convert s2-4 (v32's own) are on silicon for the first time. The
+      prediction for them is the same.
+
+    **What a FAIL means:** a FAIL is `odata X, the C says Y` on call j, an array that differs, `the runs disagreed
+    (mism_st odd)`, or a hang.
+    - **On a random call** (j past the kernel's edge vectors; vec/K.why gives the edge count): a silicon
+      counterexample on an input the gate never had.
+    - **On an edge call:** a failure the gate's 2 transactions did not reach. That is the 1-in-17-34 race kind, the case
+      nruns 64 exists for.
+    - Either way, send that route's $HOME/runs/bq_v32s234_p1/K_sS directory. Research runs its measured-band GLS on the
+      shipped bits' route with the same vector file and nruns. A FAIL that the GLS does not reproduce is a SIM-VS-BOARD
+      gap (rows 9 / 14).
+    - If the FAILs are confined to one form (p8 / x8 / v32's own), that form is the suspect before the flow.
+
+**Part 2 (FILED LATER as item 79b, after part 1's time.txt): the 25 routes of fir, iir, image_resize, loop_path,
+nested_loop, share_test_1, single_loop, sumi3_mem, vector_rescale, video_filter.**
+- Size: 900-3000 array words per call, 2423 calls x 64 (image_resize 65) = 155378 transactions. Every array word is
+  written and read back over JTAG: 14.3 M accesses, i.e. 4.0 h at 1 ms per access and 39.9 h at 10 ms, + 0.1 h
+  programming.
+- Part 1's access time is
+  `awk '{s+=$2} END {print s}' $HOME/runs/bq_v32s234_p1/*/time.txt` seconds, less 65 x ~15 s programming, over
+  1145657 accesses.
+- With it, research files part 2 whole if it fits ~12 h. Otherwise it is split by kernel, or given fewer calls
+  (randvec.py --n, linear in the count; the files then change and MD5SUMS with them).
+- Its command is part 1's with `PART2.txt`, `BQ_OUT=$HOME/runs/bq_v32s234_p2`,
+  `~/board_suite_v32s234_p2.log`, `BQ_SAMPLE=iir_s3`, and the BUILD check on 66ac848bb2d93d45136ba5bc6e6bea9ce4a81509. iir_s3 is an a18 route, built with the code of its BUILD
+  66ac848bb2. A rebuild of it through this command (helper board79, 258fcc03cd + this item's files, empty rcache,
+  1965 s) reproduced the shipped BITCFG 2f190ce9, and kwin_ship task 66's rebuild made the same trimmed fasm. Unpinned,
+  at 3ee5ec8232, it did not (above).
+- **Pass: `board_suite: 25 of 25 kernels PASS`, the line before it `board_suite: rebuild sample: REPRODUCED iir_s3`,
+  exit 0.** The rings go before and after, as in part 1.
+- **Prediction (written 2026-12-23 07:18 UTC): 25 of 25 PASS, 2423 calls, every array word the C's at every call.**
+  Items 73, 73b s2 and 75 ran these kernels' seed-1 / seed-2 routes (flows v28 / v29), on 1-3 calls each at nruns 2.
+  - A wrong array on vector_rescale or video_filter with the others passing points first at the RAMB18 read path. That
+    path is untimed in the GLS, and the RAM / line-y split is the item-75 "worst" finding (research/data/tripfuse/
+    stagemon/memfix/).
+
+**Dry run here (helper board79; research/data/boardtool/item79_dryrun.txt).** The specs as filed (BUILD= / PIN=) were
+checked at 258fcc03cd + this item's files. The first runs were at 0d67f4aebb. Each part's command was run with BQ_MOCK=1
+BQ_SKIP_REBUILD=1 (cells/hw/mock_xsdb_vec.tcl answers with the C's own values):
+- Part 1: 65 of 65 PASS, 7187 calls, exit 0 (146 s). Part 2: 25 of 25 PASS, 2423 calls, exit 0 (244 s). Same at
+  0d67f4aebb and at 3ee5ec8232.
+- Every route reached "runs the SHIPPED bits ... (BITCFG checked)", with both BITCFG checks OK (the file, then the copy
+  where xsdb reads it). Every route loaded vec/K.hex at vec/K.nruns and wrote its time.txt.
+- **The rebuild samples for real**: board_suite.sh with BQ_MOCK=1 and BQ_SAMPLE=K_sS on that one route, a18
+  8eb763d9512916cd (toolchain.sh rc 0), an empty rcache (as the desk has), 2 shared CPUs.
+  - **Pinned, at 258fcc03cd:**
+    - **collatz_s4 REPRODUCED** with BUILD ad0d044d93's code (BITCFG 180c2c68 = the shipped; sdf b628dd1b, fasm
+      3ceb03f8; 1802 s).
+    - **iir_s3 REPRODUCED** with BUILD 66ac848bb2's code (2f190ce9, sdf 066fdc6b; 1965 s).
+    - test_board_rebuild_pin.sh on collatz_s4.spec: ALL PASS (control + 6 refusals). NEG 4, a spec pinning another
+      nextpnr, is refused before anything is built; that is why the filed PINs carry no npnr (Toolchain, above).
+  - **Unpinned (HEAD's code):**
+    - At 0d67f4aebb: collatz_s4 (1403 s), iir_s3 (1755 s) and if_loop_2_s4 (1433 s) REPRODUCED.
+    - **share_test_2_s2 NOT REPRODUCED:** "sdf 1ff9f4c4, not a81ebe28" (2883 s). Bisected with the same rebuild:
+      - at ec1908c88c (61d6c3a6bd^): a81ebe28 / BITCFG 9d396d9c (2400 s; sizer round 1 short 15, clean at round 4);
+      - at 61d6c3a6bd (the sign-off gates landed): 1ff9f4c4 (4376 s; round 1 short 19, round 5 final with 4 short).
+    - At 3ee5ec8232: collatz_s4 REPRODUCED (1215 s). **iir_s3 NOT REPRODUCED: sdf 3f3044cc, not 066fdc6b** (1163 s).
+      Between the two trees the only build-code change that can move an sdf is the sign-off set 0647ce6577. Not
+      bisected.
+- **Negatives** (at 0d67f4aebb, and again at 258fcc03cd with the pinned specs: the same lines):
+  - one bit file replaced by another route's (collatz_s3 <- collatz_s4's; fir_s2 <- iir_s2's): each `NOT RUN
+    (shipped bits refused: ... BITCFG <the other's>, not the spec's ...)`; the untouched routes PASS; exit 1.
+  - one hex digit of one scalar vector changed (collatz.hex), and one array word of one memory call changed
+    (memsum.hex): each `NOT RUN (vectors refused: K.hex md5 ..., MD5SUMS ...)`.
+  - image_resize.nruns changed 65 -> 64, or removed, and MD5SUMS removed: each refused. (At HEAD's board_suite.sh,
+    before this item's patch, the changed collatz.hex PASSES: the vector check is new.)
+  - MOCK_CORRUPT=53 on collatz_s3 and MOCK_CORRUPT_MEM=41 on fir_s2 (the judge on shipped bits): each FAILS exactly
+    that call; exit 1.
+
+**Order:** after item 78 (done). Part 2 (79b) after part 1's result. Item 77 (x8 seed 1) is still a draft; this item
+does not wait for it.
 
 ## 2026-12-23: item 78 -- the ring thermometer on the crystal's clock: ro_many_fclk_top (FCLK0 counted inside the ring window) beside the August ring route, one session of ~25 min
 
