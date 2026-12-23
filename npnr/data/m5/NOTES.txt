@@ -1,0 +1,91 @@
+M5 working notes (helper; append-only; the README is written from these)
+- npnr-m5: 76ddd9b2 merge rulec into rcsz; b9b49184 the in-process round (flow = full precision canonical; -DRULEC_PY_COMPAT harness)
+- tc/m5 (flow) 844657a2f1dda43a ; tc/m5c (compat) 99a451848e4268b1 ; both toolchain.sh ok? (m5 earlier build 4e938afc ok; re-run for both)
+- offline countloop, compat (runs/m5/off_cl, pre-define code = compat semantics): 5/5 rounds every file SAME (chains, status, sizes.vh,
+  sizer.log, rule + per-band sizes/neg/lines, race.txt/racek.txt/race_pad.txt, specs/26, race_lines.txt). compat binary re-check r1 SAME.
+  stage times r1..r5 (wall/cpu): rule 23.8/46.2, 21.6/43.1, 24.7/49.0, 30.8/59.9, 30.7/60.3; race 0, 0, 59.6, 76.6, 106.6 wall; total 23.9, 21.7, 84.5, 107.7, 137.6
+- offline countloop, flow (runs/m5/off_cl_fp): r1 differs: band 0.31 ULINK_N_TRUERESULT_38: SDELAY 1->2 (longer), UACK 2->1 (shorter) = M4's
+  cyc_base_ip_r1 swap; greedy: "one more element drops 608, budget 607.04" (full) vs Python int(0.03 t)=90 -> budget 608 (SDELAY shrinks).
+  merged rule + chains.tsv carry it (rdly 1->2, uack 2->1 x2). status same (short 47). r2-r5: sizes/chains/status/race same (inputs = Python's routes);
+  lines.tsv order/margins only. Trace: runs/m5/trace/cl_r1_0.31 (py = Python step exact; fpc = fp + cpython orders = fp canonical).
+- Python step stage times (mtimes; scratch/m5/stage_times.py): countloop rule ~200-320 s/band, races 76-89 s, step total 257-375 s;
+  horner rule 775-1500 s/band, races 167-206 s, step total 982-1521 s, xray 19-31 s.
+- later readers of round dirs (origin/claude/research 92f4e5dfb2): research/data/dctl/route_ship.sh + ds_ab.sh copy last round's
+  ca/rule_<c>/report.txt; results.py/results2.py parse its "NEGATIVE at this corner (N" section rows -> rulec writes the same headings;
+  the parser gives "0 neg (D29)" on both cl_a r5 and off_cl r5. keep.sh/rung_search.sh grep report.txt rows. soak.sdf readers are $RUNS/ca/* (auto_size), not round dirs.
+- tc/m5 844657a2f1dda43a and tc/m5c 99a451848e4268b1: toolchain.sh every fingerprint ok, rc 0 (2026-12-23T07:14:09Z)
+- offline horner, flow (runs/m5/off_hn_fp): 5/5 rounds sizes/neg/chains/status/races/specs SAME as the Python step; lines.tsv order/margins only.
+  in-process r1..r5: rule 139.8/140.6/127.1/141.8/136.5 s wall (cpu 264/279/253/279/272; per band 124-142 s); race 0/0/136.5/146.9/145.3 s;
+  total 139.9/140.8/263.8/288.9/282.1 s; max RSS 2.9-3.5 GB. Python step: rule (both bands, parallel) 1498/1000/974/873/789 s; step total 1521/1023/1199/1113/982.
+- countloop flow offline stage times: rule 33.1/29.9/29.6/21.9/21.1 s (cpu 65/60/58/42/41); race -/-/76.7/64.6/66.4; total 33/30/107/87/88.
+- Python step re-timed (runs/m5/tstep_cl, countloop r1 of cl_a, size_step.sh 08a7630309 incl. xray_delay.py, /usr/bin/time, load ~4):
+  290.2 s wall, 658.2 s user + 106.0 s sys = 764 s CPU, max RSS 1.94 GB; rule 0.20 228.2 s, 0.31 277.7 s wall (mtimes); all files SAME as cl_a r1.
+  vs in-process compat r1 (off_cl): rule 23.8 s wall / 46.2 s CPU, round 23.9 s / 46.3 s.
+- LANE cl_c (countloop s1, tc/m5c compat, INPROC=1): final sdf 254909f6 fasm e4aa7797 routed.untrimmed b798fdb7 (= cl_a 02521783 except the
+  "creator" version line; without it both 1ca3114c). cmp_round vs cl_a (routed.json creator stripped): VERDICT SAME, every round file of r1-r5
+  incl. routed.json, race files, specs, race_lines.txt, summary.txt (seconds stripped). Rounds' seconds 26.8/29.8/89.1/85.2/85.9 (status
+  short 47/9/36/2/clean 0) vs cl_a 342.6/258.2/376.6/346.3/(r5). Build 488 s wall (flock'd; /usr/bin/time), 648 s user, max RSS 1.9 GB; cl_a lane 1851 s.
+- LANE cl_f (countloop s1, tc/m5 FLOW, INPROC=1): final sdf acb61192 fasm f0381de0 routed.untrimmed 7236a6f6 -- a different route.
+  rounds: short 47 (+51/-239, 522 el) / short 9 (+8/-37, 493) / short 15 (+12, 505) / clean 0 (505) = 4 rounds; Python: 47/9/36/2/clean, 509 el.
+  r1 = the offline swap (SDELAY 1->2, UACK 2->1 on 2 stages: -1 element net). r2+ on a different route than Python's: to be attributed by
+  cl_fk (same lane + XRAY_KEEP) re-run offline with the compat build.
+- queue replaced 07:43Z by queue_m5b.sh (cl_neg cl_fk hn_c hn_f tm_p tm_c tm_f; XRAY_KEEP on flow lanes); first queue killed after cl_fb started.
+- line_size.cc comment fix (KEEP hooks) after the build: comment only.
+- LANE cl_fb (compat, INPROC=1, FAIL=2:rule): log "Warning: sizer: round 2: IN-PROCESS ROUND FAILED (error: test hook: forced failure at stage
+  rule) after 0.1s; FALLING BACK to the step command"; size_step.sh took 148.8 s (rc 0); "M5 in-process rounds: 4 ok (257.7s), 1 fell back".
+  final sdf 254909f6 fasm e4aa7797 routed 1ca3114c w/o creator = cl_a; cmp vs cl_a VERDICT SAME (all rounds; r2 = the Python step's files,
+  nextpnr.sdf written by the fallback, inproc_failed.txt).
+- LANE cl_neg (compat, NEGCTL=1:0.20:BD_SZ_BRIDGE_I_UDUT_ULINK_N127_FOLINK:+1): logged "NEGATIVE CONTROL ... +1 element(s)"; cmp vs cl_a
+  catches it at r1 exactly: rule_0.20/sizes.vh FOLINK 2 -> 3, merged rule FOLINK 3 (rule_0.20), chains.tsv ulink_n127_folink.rdly 2 -> 3
+  (+ rule_0.20 lines.tsv and sizer.log's proposal text); 66 differences over the run; final sdf 8affae35 fasm ff07dc59 (not 254909f6);
+  rounds short 47/6/22/2/clean 0 (507 el) vs Python 47/9/36/2/clean (509).
+- LANE cl_fk (= cl_f + XRAY_KEEP): identical to cl_f (sdf acb61192, fasm f0381de0; cmp VERDICT SAME every round file): the flow build is
+  deterministic run to run and the KEEP files do not perturb it.
+- (b) attribution, countloop (runs/m5/an_clf: cl_fk's 4 rounds re-run offline in the compat build = the Python's decision on the flow's own
+  routes): ONLY r1 differs (band 0.31: TRUERESULT_38 SDELAY 1->2 longer, UACK 2->1 shorter (2 chain elements); merged rule + chains carry it);
+  r2-r4: sizes, neg, chains, status, races, specs identical (lines.tsv order/margins only). Status differs in no round on the same route
+  (r1 short 47 both); the lane's later statuses (short 9/15/clean vs Python's 9/36/2/clean) are on a different route, and on that route the
+  Python decides the same. Exact: greedy, constraint I bridge_i.udut.ulink_n_trueResult_38.many.stage[1].u.ctl.u.u: one more SDELAY
+  element drops 608 ps; budget 608 in the Python (guard int(0.03 t) = 90) -> SDELAY shrinks 2->1 and UACK's next drop (115) then meets
+  budget 0; full precision budget 607.04 (guard 90.96) < 608 -> SDELAY stays 2, UACK shrinks 2->1 (115 <= 607.04).
+- research HEAD (origin/claude/research 92f4e5dfb2) vs 08a7630309 in the guarded files: corner_audit.py +397 (078d2d23c0 divack3 rule fixes:
+  residual-carrying line scale, INIT-dead LUT arcs cut from C-element returns; 61d6c3a6bd signoff audit gates), ca_fast.py (scale_line_exact),
+  race_find.py +117, size_step.sh race lines (--failed flags, R! row). => at HEAD the in-process round REFUSES (rev check) and falls back to
+  the step: safe, but no speed-up until rulec + rulec_round follow those commits (next step before v34).
+- patch v1 written: repo/npnr/patches/m5/npnr-async-timing.patch sha256 89e9a607 (git diff e79c6b16 f5d7eda6), scrub 0.
+- LANE hn_c (horner s2 x8, compat, INPROC=1): final sdf 5378bc4f fasm d6e347d7 routed 8192d1a4 (w/o creator 2996f77e = hn_a's 5517ee3a w/o
+  creator 2996f77e). cmp vs hn_a VERDICT SAME every round file r1-r5 (+ race files, specs, race_lines, summary). rounds short 47/11/32/4/clean 0,
+  690 el. Round seconds 136.0/109.4/235.1/245.3/250.5 vs hn_a 1524.3/1026.3/1202.7/1117.1/986.3. In-process rule 131.5/105.7/107.6/105.8/105.9 s
+  (cpu 248/210/213/210/210), race -/-/124.0/136.0/141.0 s. Lane build 1225 s wall (1758 s user), max RSS 4.3 GB; hn_a lane 6501 s.
+- Python step re-timed on horner r5 (runs/m5/tstep_hn, load ~2-6): 749.5 s wall, 1942.0 user + 235.8 sys = 2178 s CPU, max RSS 3.8 GB;
+  rule 587.7/587.9 s wall per band (parallel), races 144.7 s; files SAME as hn_a r5. vs hn_c r5 in-process: round 247.1 s (cpu 351.4),
+  rule 105.9 s (cpu 210.2), races 141.0 s. Rule CPU ~2000 s (2178 - races ~145 - xray/size_io ~30) vs 210 s = ~9.5x; wall 5.6x (1 thread/band).
+- horner r5 offline compat with --threads 2 per band (runs/m5/off_hn_t2; load ~7 with hn_f running): rule 80.9 s wall, 300.2 s CPU (vs 105.9 /
+  210 at 1 thread); r5 files SAME. Engine time is mostly sensitivities (horner band 0.20 r1: 103 of 123 s).
+- LANE hn_f (horner, FLOW tc/m5, INPROC=1, XRAY_KEEP): final sdf 5378bc4f fasm d6e347d7 routed w/o creator 2996f77e = hn_a (identical route);
+  cmp vs hn_a: every round's sizes/neg/chains/status/sizer.log/races/specs/race_lines/summary SAME; only lines.tsv order/margins (10, all).
+  rounds 47/11/32/4/clean, 690 el. Round s 170.7/159.2/242.9/275.3/252.7 (r1-r2 rule slower: the threads=2 offline + time_step ran beside it).
+  Lane 1394 s wall. No round differs => no attribution needed for horner.
+- LANE tm_p (test_memory_10 s2, tc/m5, INPROC UNSET = the Python step; XRAY_KEEP): final sdf 02b162cd fasm cdfc019d routed b6101482;
+  rounds short 4/7/6/clean 0, 186 elements; steps took 30.0/28.0/43.6/45.8 s. 2 RAMB18E1 cells in the design.
+- LANE tm_c (test_memory_10, compat, INPROC=1): final sdf 02b162cd fasm cdfc019d routed b6101482 = tm_p (identical route; same creator line,
+  both builds configured at 76ddd9b2). cmp vs tm_p: every decision file SAME (chains, status, sizes, sizer.log, rule + band sizes/neg, races,
+  specs/12, race_lines, summary) EXCEPT ca/rule_B/lines.tsv ROW ORDER in r2-r4 (both bands; r1 identical): tied rows (D_ps 61, "floor 1")
+  in a different order. Pre-existing rulec (M2-M4) gap, not M5's: M4's standalone rulec_size (--py-round --line-order cpython --set-order
+  cpython) on the Python step's own tm_p r2 band 0.20 inputs reproduces tm_c's order, not the Python's (runs/m5/trace/tm_r2_py). Cause: the
+  emulated CPython order of find_chains' pin set (rulec_size.cc ~line 238: set(edges) presized for a dict, then update(dsts)) diverges on this
+  kernel from round 2; decisions were not affected here (ties at the floor), but a tie-dependent decision could be.
+- LANE tm_f (test_memory_10, FLOW, INPROC=1, XRAY_KEEP): final sdf 456c7410 fasm 791b683f routed e9ba922d -- a different route; rounds
+  short 4/7/7/clean 0, 186 el (Python 4/7/6/clean, 186). r1 differs: band 0.31 UMEM_CONTROLLER1_UMEM0_UCO 13 (C++) vs 14 (Python): C++ SHORTER
+  by 1; merged rule takes 13 (rule_0.20) vs 14 (rule_0.31); chains umem0.uco 14 -> 13; status same (short 4).
+  Exact (runs/m5/trace/tm_r1_0.31): rule C (RAM clock-to-out: ack trails the RAM clock edge, margin = trail - t_co 2454 - slack): at 12 links
+  trail 2327 -> -127 (both); pad 12 -> 13 (need 127, credit 130); verify 1 at 13 links: Python -3.000 (pads 13 -> 14, need 3), full precision
+  +3.000 (passes; closest above). The 6 ps: the Python's int(round(w * 13/12)) per scaled arc of the line (scale_line) sums 6 ps short of the
+  exact 13/12 scaling (130 vs 124 ps added) -- the per-arc rounding research replaced since by the residual-carrying line scale (078d2d23c0).
+  Attribution (runs/m5/an_tmf, compat re-run of tm_f's rounds): only r1 differs; r2-r4 the Python decides the same on the flow's routes.
+  Timings tm: step 30.0/28.0/43.6/45.8 s vs in-process 2.3/2.0/18.5/20.5 s (rule 2.2/2.0/1.9/1.9 s, cpu ~4; races 16.6/18.5 s); round 31.8/29.3/
+  44.7/46.9 vs 3.8/3.0/19.3/21.4 s.
+- offline flow on tm_p's 4 rounds (runs/m5/off_tm_fp): r1 differs (the UCO line only, in merged rule and chains; sizer.log's proposal
+  count text), r2-r4 identical decisions. So (b) over the Python's own inputs: countloop 1/5, horner 0/5, test_memory_10 1/4 rounds differ.
+- LANE cl_p (countloop, tc/m5, INPROC UNSET): final sdf 254909f6 fasm e4aa7797 routed w/o creator 1ca3114c = cl_a; cmp vs cl_a VERDICT SAME
+  every round file: unset = today's behaviour (item 4).

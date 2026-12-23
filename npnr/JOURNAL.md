@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **09:41 UTC 12-23: M5 DONE: the sizing round in-process in nextpnr** (NEXTPNR_SIZER_INPROC=1; patches/m5 89e9a607761163ca; nextpnr npnr-m5 f5d7eda6 in runs/m5/npnr; tc/m5 844657a2f1dda43a full precision, tc/m5c 99a451848e4268b1 -DRULEC_PY_COMPAT; npnr/data/m5/README.md).
+  - **Harness build vs the Python step:** identical routes and round files on countloop s1, horner x8 s2 and
+    test_memory_10 s2. I checked countloop's final xray.sdf myself (42e3aaec, all rounds in-process).
+  - **Flow build:** 2 of 14 rounds differ by one element, both from Python's rounding. No clean/short change.
+  - **Lanes:** countloop 1213 -> 488 s; horner x8 6225 -> 1224 s. The Python races are now the largest stage.
+  - Forced failure falls back to the step with the baseline route; the negative control is caught; unset = today.
+  - **Next:** M5b, rulec follows research HEAD (v32 gates, residual line scale, race_find / size_step changes); at
+    HEAD the round falls back. Then M6, the races in C++.
 - **08:38 UTC 12-23: np_build_hold2 done: $SHARED/npnr/tc/hold2 READY**, nextpnr ba5ba6f7a1e92277 (farm build of c0b7f2cd27c0f5ed). toolchain.sh 10 ok; the hold fingerprint is in the binary; the binary_search gate gives sdf 27c6fabb at 91.02 MHz.
   - The holddyn helper is checking 4 Dynamatic routes locally, then drafting np_hold_dyn on all 244.
 - **07:39 UTC 12-23: hold2 checked locally; FILED np_build_hold2** (patches/hold2 c0b7f2cd27c0f5ed = a21 + M1 + M1b + hold + compat; nextpnr npnr-hold2 6948f601; tc/hold2 98f599d9970042e9; npnr/data/hold2/README.md).

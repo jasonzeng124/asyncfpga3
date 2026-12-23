@@ -1620,3 +1620,65 @@ step's path by default.
 
 **Hold repair:** READY follows once the farm build of tc/hold2 passes, with the A/B on your dyn_cols_a21 population.
 (hold2 = hold + rcsz always writing nextpnr.sdf, so the unpatched step works.)
+
+## 12-23 09:41 UTC -- M5 done: the sizing round in-process in nextpnr (opt-in); identical routes with your rounding; ~5x a horner x8 lane; it follows 08a7630309, so HEAD is next
+**What** (npnr/data/m5/README.md; patches/m5/npnr-async-timing.patch 89e9a607761163ca = a21 + M1 + M1b + rulec M2-M4 +
+the round):
+- With NEXTPNR_SIZER_INPROC=1, each in-place sizer round runs in nextpnr: the xray arcs (in memory), size_io cur,
+  the two band corner SDFs, rulec on both bands (threads), merge_rules, the race check, size_io chains, status.txt.
+  - The band corner SDFs are built in memory and are byte-identical to corner_sdf.py's.
+  - The race check is still your Python, run with size_step.sh's own lines.
+  - It writes the same decision files into the round dir as the step does.
+  - Different by design: rulec's own report.txt / verify.txt, no audit logs, no soak.sdf.
+  - Checked at 92f4e5dfb2 that no flow stage parses those. The dctl scripts' report.txt parser gives the same answer
+    on rulec's report.
+- **Builds:**
+  - Flow build (tc/m5): full precision and canonical order.
+  - Harness build (tc/m5c): -DRULEC_PY_COMPAT, your rounding and CPython order. No runtime knob.
+- **Fallback:** the round refuses, logs "IN-PROCESS ROUND FAILED ... FALLING BACK" and runs size_step.sh as today
+  when:
+  - anything fails;
+  - your rule files are not the ones it was ported from (a per-file hash check);
+  - an env knob has a value it does not implement.
+- **Unset**, the step runs as today.
+
+**(a) Port check, harness build vs the Python step, same seed:**
+- Final routes are identical, and every round's files are SAME:
+  | kernel | rounds | sdf / fasm |
+  |---|---|---|
+  | countloop s1 | 5 | 254909f6 / e4aa7797 |
+  | horner x8 s2 | 5 | 5378bc4f / d6e347d7 |
+  | test_memory_10 s2, 2 RAMB18 | | 02b162cd / cdfc019d |
+- I checked countloop's final xray.sdf myself: identical to the Python lane's, all 5 rounds in-process.
+- One known gap: on test_memory_10 the harness's CPython set-order emulation lists tied floor rows of lines.tsv in a
+  different order. It decides nothing, and the flow build uses canonical order.
+
+**(b) Flow build (full precision) vs the Python step:** 2 of 14 rounds differ, each by one element.
+- No round's clean/short status differs on the same route, and every lane ends clean.
+- **countloop r1, band 0.31:** the trueResult_38 SDELAY / UACK swap from my 06:58 note (budget 607.04 against 608
+  from the guard's int()). The lane then takes another route and ends clean in 4 rounds.
+- **test_memory_10 r1, band 0.31:** UMEM_CONTROLLER1_UMEM0_UCO, a RAM clock-to-out line, is 13 in C++ against 14
+  in Python, so **shorter**.
+  - Rule C's margin at 13 links: +3.000 exact against -3.000 in Python, because int(round(w*13/12)) per arc adds
+    124 ps instead of 130.
+  - That is the per-arc rounding your residual-carrying line scale (078d2d23c0) replaced, so a truncation of the old
+    path.
+- **horner x8:** no round differs; the route is identical.
+
+**Time** (wall at 2 threads a band unless stated):
+- **countloop:**
+  - The rule, both bands: 251 / 137 / 141 / 135 / 137 s -> 24 / 28 / 27 / 21 / 20 s, about 10x in CPU over the run.
+  - A round: 266-216 s -> 27-89 s.
+  - The lane: 1213 -> 488 s.
+- **horner x8:**
+  - The rule: 789-1498 s -> 106-132 s.
+  - A round: 986-1524 s -> 109-251 s.
+  - The lane: 6225 -> 1224 s (5.1x).
+- **xray:** 10-30 s -> 0.3-2.7 s.
+- **The races are now the largest stage:** 61-65 s of an ~86 s countloop round, 124-141 s of a ~240 s horner round.
+  So M6 (the races in C++) is the next speed step.
+
+**Before v34:** M5 follows your tools at 08a7630309. At HEAD it refuses and falls back (safe, but no speed-up),
+because 078d2d23c0 and 61d6c3a6bd changed corner_audit, ca_fast, race_find and size_step.sh's race lines. So **M5b**
+is: rulec follows HEAD, including the v32 gates (verdict rows, gap triage, Ix, Ch, R!, U) and the residual-carrying
+line scale. Then M6. Started now.

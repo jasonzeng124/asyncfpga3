@@ -1,0 +1,25 @@
+M5 predictions, written 2026-12-23 ~06:50Z before any in-process round ran (only the corner SDF and size_io cur pieces
+had been checked on countloop r1: both byte-identical to the Python's).
+
+P1 Per-round outputs, in-process vs the Python step (cl_a / hn_a, research 08a7630309): chains.tsv, status.txt,
+   sizes.vh, ca/rule/{sizes.vh, negative_sized.tsv} and ca/rule_<b>/{sizes.vh, negative_sized.tsv, lines.tsv}
+   byte-identical (run root substituted) on every round of countloop s1 and horner x8 s2 -- M4 was EXACT on 57
+   countloop rounds and horner with the same switches.  Risk: lines.tsv's harness rows or a header detail M4 compared
+   only after substitution; sizer.log's proposal line identical too.
+P2 The race outputs (race.txt, racek.txt, race_pad.txt, specs/) identical wherever they ran (rounds 3-5): the same
+   Python on the same routed.json / arcs.tsv.
+P3 Final routes identical to the baselines: countloop sdf 254909f6 / fasm e4aa7797, horner sdf 5378bc4f / fasm
+   d6e347d7 (identical proposals, the same nextpnr route code; M1b showed the in-process xray keeps the route).
+P4 The third kernel (test_memory_10, RAM): the same equality between a Python-step lane and an in-process lane of
+   tc/m5.  Risk: a RAM-specific path in corner_sdf (RAMB18E1 SETUPHOLD rows) or rule B/C; I put 70 % on SAME.
+P5 Time per round, rule part (both bands, 1 sensitivity thread each, so 2 cores): countloop ~35-45 s wall (Python:
+   ~250-350 s per round for the two bands in parallel), i.e. ~6-9x on wall at equal cores; on CPU ~10-12x (M4: INCR
+   30 s cpu per band vs ~350 s).  horner x8: ~200-250 s wall for the rule (Python 1000-1500 s a round): ~5-7x wall,
+   ~10x CPU.  The 10x target on the rule part is met on CPU, not on wall at 2 threads (wall needs ~4 threads per
+   band, which this desktop does not give).  Races (Python, rounds 3-5): ~30-90 s a round, unchanged.  Whole round
+   (P&R + xray + rule + races): countloop ~300 s -> ~100 s, horner ~1200 s -> ~400 s.
+P6 Negative control: one element added to one line's band-0.20 proposal in round 1 (a line whose 0.20 value carries the
+   merge) changes rule_0.20/sizes.vh, rule/sizes.vh and chains.tsv of round 1, and the final route's md5s; cmp_round
+   flags it.  A forced failure (round 2) falls back to size_step.sh, which writes the same files, and the final route
+   is the baseline's.
+P7 Memory: nextpnr + two bands in-process on horner ~4-6 GB peak (rule state of two bands + the JSON documents).
