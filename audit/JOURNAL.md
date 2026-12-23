@@ -5886,3 +5886,16 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   (small files; its 4.4 GB of routes / trees left in /tmp). Still running: hang.
 - divack3's final message (01:4x): numbers updated in 3b / 3c / 3e; 3i gains the landing caveat (ceret_gate ERROR ->
   ok without the knob for designs with no internal return).
+### progress 01:5x (hang) and STATE OF PLAY, T270 done
+- hang helper reported: the SLOW_MAX hangs are ARTEFACTS on all 4 rebuilt routes (iterative_sqrt s3 v27 66b49026,
+  quadrec s4 x2 caad2242, loop_path s4 v29 / v30 2b72cda4, share_test_2 s2 v28 882f59ef). iterative_sqrt / quadrec:
+  the bench FSM's st[0] clock enable misses the 12 ns bench clock at SLOW_MAX (-617 / -107 ps; the whole netlist fails
+  the same); the kernel is right with the bench at 24 ns or the harness at 0.288. loop_path / share_test_2: gsplit
+  reads a kept LUT 40 ps early, and the whole netlist completes. Checked by me: the run logs (split vs whole), the
+  answers of is/sm/split24, is/sm/whole24 and qr/sm/split24 against isqrt by hand and quadrec's expected values, and
+  loop_path s4's spec SDF=2b72cda4 in v30's routes_scan.tsv. Row 0A4 rewritten (artefacts; cannot tell kernel from
+  bench; v28-v30 tally; 25 of v30's routes have no run), with the bottom line and status block. Evidence
+  audit/t270/hang/ (small files). Helper worktrees removed, scratch builds deleted.
+- **STATE OF PLAY (01:5x UTC).** T270 (research/ONCALL/audit.md at 4e068edbed, plus sta's 00:28 / 00:41 ask) is fully
+  answered in REPORT.md's top section: items 0-5 and ST0-ST26. No helper is running. ONCALL/audit.md has had no change
+  since ee758bd500 (00:41 UTC). Per PROGRAM's on-call rule this session pushes and ends here.

@@ -1,0 +1,30 @@
+module hang_mon_split;
+  integer c0 = 0;
+  always @(tb_ps.dut.n2882) if ($time < 2000000000 && c0 < 400) begin c0 = c0 + 1; $display("MON %0t bridge_i.st[0][n2882] %b", $time, tb_ps.dut.n2882); end
+  integer c1 = 0;
+  always @(tb_ps.dut.n3447) if ($time < 2000000000 && c1 < 400) begin c1 = c1 + 1; $display("MON %0t bridge_i.st[1][n3447] %b", $time, tb_ps.dut.n3447); end
+  integer c2 = 0;
+  always @(tb_ps.dut.n2866) if ($time < 2000000000 && c2 < 400) begin c2 = c2 + 1; $display("MON %0t bridge_i.st[2][n2866] %b", $time, tb_ps.dut.n2866); end
+  integer c3 = 0;
+  always @(tb_ps.dut.n2874) if ($time < 2000000000 && c3 < 400) begin c3 = c3 + 1; $display("MON %0t bridge_i.bench_busy[n2874] %b", $time, tb_ps.dut.n2874); end
+  integer c4 = 0;
+  always @(tb_ps.dut.m_n916) if ($time < 2000000000 && c4 < 400) begin c4 = c4 + 1; $display("MON %0t bridge_i.prep_ctr[0][m_n916] %b", $time, tb_ps.dut.m_n916); end
+  integer c5 = 0;
+  always @(tb_ps.dut.n4103) if ($time < 2000000000 && c5 < 400) begin c5 = c5 + 1; $display("MON %0t bridge_i.prep_cycles[0][n4103] %b", $time, tb_ps.dut.n4103); end
+  integer c6 = 0;
+  always @(tb_ps.dut.n1126) if ($time < 2000000000 && c6 < 400) begin c6 = c6 + 1; $display("MON %0t bridge_i.bctrl_rst[n1126] %b", $time, tb_ps.dut.n1126); end
+  integer c7 = 0;
+  always @(tb_ps.dut.n1904) if ($time < 2000000000 && c7 < 400) begin c7 = c7 + 1; $display("MON %0t bridge_i.bctrl_start[n1904] %b", $time, tb_ps.dut.n1904); end
+  integer c8 = 0;
+  always @(tb_ps.dut.n2905) if ($time < 2000000000 && c8 < 400) begin c8 = c8 + 1; $display("MON %0t bridge_i.start_d[n2905] %b", $time, tb_ps.dut.n2905); end
+  integer c9 = 0;
+  always @(tb_ps.dut.m_n1812) if ($time < 2000000000 && c9 < 400) begin c9 = c9 + 1; $display("MON %0t bridge_i.pending_start[m_n1812] %b", $time, tb_ps.dut.m_n1812); end
+  integer c10 = 0;
+  always @(tb_ps.dut.m_n8110) if ($time < 2000000000 && c10 < 400) begin c10 = c10 + 1; $display("MON %0t bridge_i.clearing[m_n8110] %b", $time, tb_ps.dut.m_n8110); end
+  integer c11 = 0;
+  always @(tb_ps.dut.m_n1355) if ($time < 2000000000 && c11 < 400) begin c11 = c11 + 1; $display("MON %0t bridge_i.bench_set_req[m_n1355] %b", $time, tb_ps.dut.m_n1355); end
+  integer c12 = 0;
+  always @(tb_ps.dut.m_n1637) if ($time < 2000000000 && c12 < 400) begin c12 = c12 + 1; $display("MON %0t bridge_i.st_d[0][m_n1637] %b", $time, tb_ps.dut.m_n1637); end
+  integer c13 = 0;
+  always @(tb_ps.dut.m_n2290) if ($time < 2000000000 && c13 < 400) begin c13 = c13 + 1; $display("MON %0t bridge_i.st_d[1][m_n2290] %b", $time, tb_ps.dut.m_n2290); end
+endmodule

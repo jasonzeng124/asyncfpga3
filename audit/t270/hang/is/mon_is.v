@@ -1,0 +1,32 @@
+module hang_mon;
+  integer c0 = 0;
+  always @(tb_ps.dut.n3245) if ($time < 12000000 && c0 < 300) begin c0 = c0 + 1; $display("MON %0t bridge_i.st[0] %b", $time, tb_ps.dut.n3245); end
+  integer c1 = 0;
+  always @(tb_ps.dut.n4399) if ($time < 12000000 && c1 < 300) begin c1 = c1 + 1; $display("MON %0t bridge_i.st[1] %b", $time, tb_ps.dut.n4399); end
+  integer c2 = 0;
+  always @(tb_ps.dut.n8041) if ($time < 12000000 && c2 < 300) begin c2 = c2 + 1; $display("MON %0t bridge_i.st[2] %b", $time, tb_ps.dut.n8041); end
+  integer c3 = 0;
+  always @(tb_ps.dut.n3244) if ($time < 12000000 && c3 < 300) begin c3 = c3 + 1; $display("MON %0t $abc$24052$flatten\bridge_i.$0\st[2:0][0] %b", $time, tb_ps.dut.n3244); end
+  integer c4 = 0;
+  always @(tb_ps.dut.n4398) if ($time < 12000000 && c4 < 300) begin c4 = c4 + 1; $display("MON %0t $abc$24052$flatten\bridge_i.$0\st[2:0][1] %b", $time, tb_ps.dut.n4398); end
+  integer c5 = 0;
+  always @(tb_ps.dut.n8040) if ($time < 12000000 && c5 < 300) begin c5 = c5 + 1; $display("MON %0t $abc$24052$flatten\bridge_i.$0\st[2:0][2] %b", $time, tb_ps.dut.n8040); end
+  integer c6 = 0;
+  always @(tb_ps.dut.n5036) if ($time < 12000000 && c6 < 300) begin c6 = c6 + 1; $display("MON %0t $abc$24052$auto$opt_dff.cc:251:make_patterns_logic$6022 %b", $time, tb_ps.dut.n5036); end
+  integer c7 = 0;
+  always @(tb_ps.dut.n1721) if ($time < 12000000 && c7 < 300) begin c7 = c7 + 1; $display("MON %0t bridge_i.bench_busy %b", $time, tb_ps.dut.n1721); end
+  integer c8 = 0;
+  always @(tb_ps.dut.n12013) if ($time < 12000000 && c8 < 300) begin c8 = c8 + 1; $display("MON %0t bridge_i.prep_ctr[0] %b", $time, tb_ps.dut.n12013); end
+  integer c9 = 0;
+  always @(tb_ps.dut.n5286) if ($time < 12000000 && c9 < 300) begin c9 = c9 + 1; $display("MON %0t bridge_i.prep_ctr[1] %b", $time, tb_ps.dut.n5286); end
+  integer c10 = 0;
+  always @(tb_ps.dut.n12270) if ($time < 12000000 && c10 < 300) begin c10 = c10 + 1; $display("MON %0t bridge_i.bctrl_rst %b", $time, tb_ps.dut.n12270); end
+  integer c11 = 0;
+  always @(tb_ps.dut.n11568) if ($time < 12000000 && c11 < 300) begin c11 = c11 + 1; $display("MON %0t bridge_i.bctrl_start %b", $time, tb_ps.dut.n11568); end
+  integer c12 = 0;
+  always @(tb_ps.dut.n12364) if ($time < 12000000 && c12 < 300) begin c12 = c12 + 1; $display("MON %0t bridge_i.start_d %b", $time, tb_ps.dut.n12364); end
+  integer c13 = 0;
+  always @(tb_ps.dut.n2640) if ($time < 12000000 && c13 < 300) begin c13 = c13 + 1; $display("MON %0t bridge_i.pending_start %b", $time, tb_ps.dut.n2640); end
+  integer c14 = 0;
+  always @(tb_ps.dut.n12745) if ($time < 12000000 && c14 < 300) begin c14 = c14 + 1; $display("MON %0t bridge_i.clearing %b", $time, tb_ps.dut.n12745); end
+endmodule
