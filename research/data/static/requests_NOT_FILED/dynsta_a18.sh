@@ -8,8 +8,11 @@
 # gls38.sh up to its gates (prjxray SDF, bits EQUIVALENT), dynsta_cols.sh (dyn_sta.py with the DSP fill at the GLS
 # band, the rule corner, SLOW_MAX, and --signoff slow with DYNSTA_U_PS), area.py. No route check (a new route).
 # NEEDS AT THE FILING HEAD: helper sta's dyn_sta_dsp.patch (research/tools/suite/dyn_sta.py: DSP fill, --signoff) and
-# research/tools/static/ (dynsta_*.sh, area.py) + research/data/static/dyn_routes.tsv. NOT needed: the xray_delay.py
+# research/tools/static/ (dynsta_*.sh, area.py, hold_fast.py, clock_crpr.py, collect_cols.py) + research/data/static/dyn_routes.tsv. NOT needed: the xray_delay.py
 # patch (without it dyn_sta.py's fill times the registered DSPs from the routed JSON beside the SDF).
+# HOLD (fast corner, 22:47 / journal 23:45 direction): per route xray_delay.py --arcs + clock_crpr.py + hold_fast.py --crpr;
+# result fields hold / hold_exact_ps / hold_same_ps / hold_crpr_ps / hold_nfail_*. Registered DSP48E1 pins get a hold
+# check only with the xray_delay.py patch at the head (else hold_fast.py lists them as untimed cells).
 # DYNSTA_U_PS: clock uncertainty for the sign-off column, 0 until the PS7 FCLK value is sourced (TABLE_PLAN 3g); the
 # column is re-derivable from sta_so_slow (U is additive on every setup).
 # LOCAL CHECK (bot node, load ~90, 2026-12-22 23:54Z): binary_search s1 a18: status=OK in 2 min 45 s, sta_meas 7167.7

@@ -91,9 +91,13 @@ the local routes, the rest at P_meas x the median factor):
   in lut). Whole-design cross-check on share_test_2 s3: lut - lut_thru = 1016 = synth.log's 978 LUT + 38 INV; FF,
   CARRY4, DSP, RAMB18 and F7/F8 equal its stat.
 - research/tools/static/hold_fast.py XRAY_SDF --arcs ARCS_TSV: Dynamatic's hold check at the fast corner (xray_delay.py
-  --arcs gives FAST_MAX, which the SDF drops). Bounds same / crpr / nocrpr and a verdict PASS / FAIL / UNDECIDED; see
-  its docstring. evidence/hold_fast_dyn.txt: share_test_2 s3/s4 UNDECIDED (+26 / -223 ps), mul_example s1/s2 FAIL at
-  RAMB18 DIADI (-114 / -244 ps with prjxray's 667 ps hold, the top of a window that looks combined; TABLE_PLAN s8).
+  --arcs gives FAST_MAX, which the SDF drops). Bounds same / crpr / nocrpr; with --crpr (research/tools/static/
+  clock_crpr.py: the clock net's prjxray RC tree per clock pin, built by xray_delay.py's own code, totals checked
+  against the SDF's) the EXACT common-path-removed slack and its verdict. evidence/hold_fast_exact.txt: FAIL on all 4
+  routes checked (share_test_2 s3/s4 -88 / -167 ps at flops straddling the clock-region boundary; mul_example s1/s2
+  -129 / -259 ps, mostly RAMB18 DIADI with prjxray's 667 ps hold). Both depend on reading prjxray's per-element
+  min/max (a range across instances) as variation; AUDIT_ASK Q17. evidence/hold_fast_dyn.txt: the bounds only.
+  dynsta_route.sh runs all of it per route (fields hold, hold_exact_ps, hold_same_ps, hold_crpr_ps, hold_nfail_*).
 - evidence/ab_a18.tsv (+ ab_a18_routes.txt, ab_lane.sh, ab_lane2.sh): npnr_a18 vs 6e5d on Dynamatic, 2 kernels x
   4 seeds x 2 arms. a18 as is: 0.944 / 0.957 of 6e5d's period at the GLS band (means; ranges cross 1.0).
 - build38.sh DYN38_ABC9=1 (keep/build38_abc9.patch): synth_xilinx -abc9; only the value 1 turns it on. evidence/

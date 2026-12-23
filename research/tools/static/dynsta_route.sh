@@ -65,20 +65,33 @@ python3 "$R/research/tools/static/area.py" --header --side dyn --label "${K}_s${
   || note "area.py failed: $(tail -1 "$O/area.tsv")"
 # hold at the fast corner (owner 22:47; research/tools/static/hold_fast.py): xray_delay.py once more with --arcs (the
 # FAST_MAX the SDF drops), same arguments as gls38.sh; its SDF must equal gls38's xray.sdf byte for byte, else no hold.
-# U for hold: DYNSTA_HOLD_U_PS (default 0). The fields: hold (PASS / FAIL / UNDECIDED, or - with the reason in hold.txt),
-# hold_same_ps / hold_crpr_ps (worst slack of the two bounds), hold_nfail_crpr.
-HOLD="hold=- hold_same_ps=- hold_crpr_ps=- hold_nfail_crpr=-"
+# Then clock_crpr.py (the clock net's prjxray tree per clock pin; its totals must equal the --arcs TSV's, else no
+# exact figure) and hold_fast.py --crpr: common-path removal per (launch, capture) pair.
+# U for hold: DYNSTA_HOLD_U_PS (default 0). The fields: hold (PASS / FAIL from the exact figure; UNDECIDED / FAIL from
+# the bounds when clock_crpr.py failed; - with the reason in notes.txt), hold_exact_ps / hold_same_ps / hold_crpr_ps
+# (worst slack), hold_nfail_exact / hold_nfail_crpr (checks < 0).
+HOLD="hold=- hold_exact_ps=- hold_same_ps=- hold_crpr_ps=- hold_nfail_exact=- hold_nfail_crpr=-"
 if ( export PYTHONPATH=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray
      python3 "$R/cells/gls/fid/xray_delay.py" --routed "$B/gls/san_routed.json" --sdf "$B/gls/san.sdf" \
        --out "$O/xray_arcs.sdf" --arcs "$O/arcs.tsv" ) > "$O/xray_arcs.log" 2>&1; then
   if cmp -s "$O/xray_arcs.sdf" "$B/gls/xray.sdf"; then
-    if python3 "$R/research/tools/static/hold_fast.py" "$B/gls/xray.sdf" --arcs "$O/arcs.tsv" \
+    CRPR=()
+    if ( export PYTHONPATH=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray
+         python3 "$R/research/tools/static/clock_crpr.py" "$B/gls/san_routed.json" --out "$O/crpr.json" \
+           --arcs "$O/arcs.tsv" ) > "$O/crpr.log" 2>&1; then CRPR=(--crpr "$O/crpr.json")
+    else note "hold: clock_crpr.py failed (no exact figure): $(tail -1 "$O/crpr.log")"; fi
+    if python3 "$R/research/tools/static/hold_fast.py" "$B/gls/xray.sdf" --arcs "$O/arcs.tsv" ${CRPR[@]+"${CRPR[@]}"} \
          --uncertainty "${DYNSTA_HOLD_U_PS:-0}" --json "$O/hold.json" > "$O/hold.txt" 2>&1; then
-      HOLD=$(python3 -c "import json; d=json.load(open('$O/hold.json')); print('hold=%s hold_same_ps=%.1f hold_crpr_ps=%.1f hold_nfail_crpr=%d' % (d['verdict'], d['same']['worst_slack_ps'], d['crpr']['worst_slack_ps'], d['crpr']['n_fail']))")
+      HOLD=$(python3 -c "
+import json; d=json.load(open('$O/hold.json')); e=d.get('exact')
+f=lambda x: '-' if x is None else '%.1f' % x
+print('hold=%s hold_exact_ps=%s hold_same_ps=%.1f hold_crpr_ps=%.1f hold_nfail_exact=%s hold_nfail_crpr=%d' % (d['verdict'],
+      f(e and e['worst_slack_ps']), d['same']['worst_slack_ps'], d['crpr']['worst_slack_ps'], '-' if e is None else e['n_fail'],
+      d['crpr']['n_fail']))")
     else note "hold_fast.py failed: $(tail -1 "$O/hold.txt")"; fi
   else note "hold: xray_delay.py --arcs gave a different SDF from gls38's xray.sdf"; fi
 else note "hold: xray_delay.py --arcs failed: $(tail -1 "$O/xray_arcs.log")"; fi
-rm -f "$O/xray_arcs.sdf" "$O/arcs.tsv"
+rm -f "$O/xray_arcs.sdf" "$O/arcs.tsv" "$O/crpr.json"
 old=$(tail -1 "$O/cols.tsv" | cut -f3)
 st=OK; [ -n "$REF" ] && ! python3 -c "import sys; sys.exit(abs(float('$old') - float('$REF')) > 0.05)" && st=ROUTE-DIFFERS
 fin $st "ref_sta_ps=${REF:--} $(tail -1 "$O/cols.tsv" | cut -f3- | awk -F'\t' '{printf "sta_meas_old=%s sta_meas=%s sta_meas_dmax=%s sta_rule=%s sta_smax_old=%s sta_smax=%s untimed=%s sta_so_slow=%s so_u_ps=%s", $1,$2,$3,$4,$5,$6,$7,$8,$9}') $HOLD"

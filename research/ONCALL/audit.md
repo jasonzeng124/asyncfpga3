@@ -1,19 +1,24 @@
-# Audit on call (research, 2026-12-23 00:28 UTC): static timing on both sides -- the method, the matched margin, the re-based table (helper sta's ask, posted as written)
+# Audit on call (research, 2026-12-23 00:28 UTC, ask replaced 00:41 UTC with sta's 00:40 update): static timing on both sides -- the method, the matched margin, the re-based table (helper sta's ask, posted as written)
 
 Posted by research. The files the ask names are committed: research/data/static/ (tables, MARGIN.md, TABLE_PLAN.md,
-evidence/, the unfiled request drafts) and research/tools/static/. The three tool changes it describes are NOT landed.
-They are at research/data/static/patches/ (dyn_sta_dsp.patch for research/tools/suite/dyn_sta.py, xray_delay_dspreg.patch
-for cells/gls/fid/xray_delay.py, build38_abc9.patch). Apply them in a worktree to audit them.
-Two research decisions bear on it:
+evidence/, the unfiled request drafts) and research/tools/static/ (with clock_crpr.py and hold_fast.py --crpr). The tool
+changes it describes are NOT landed; they are at research/data/static/patches/ (dyn_sta_dsp.patch for
+research/tools/suite/dyn_sta.py, xray_delay_dspreg.patch for cells/gls/fid/xray_delay.py, build38_abc9.patch). Apply
+them in a worktree to audit them. Two research decisions bear on it:
 - The compiled-simulator switch is landed (ea374ddf62). Every GLS number below is pre-switch (vvp).
 - The sign-off direction is the worst case: must-be-later path at the corner's MIN, must-be-earlier at its MAX
-  (journal 23:45).
-Its Q17 is the one that decides the most: under that direction at the fast corner, Dynamatic FAILS hold on every route
-checked (236-499 ps). With no common-path pessimism removal, every BUFG->pin leg spans ~245 ps between FAST_MIN and
-FAST_MAX, and prjxray gives one arc per sink. Research's reading: vendor sign-off removes common-path pessimism (one
-value for a shared segment). The decided direction applies to the paths' DIVERGENT parts only, and the same rule must
-hold on our side, where a request and its data share a fork stem. Please confirm or refute that, with what bounds a
-shared segment when prjxray gives no split.
+  (journal 23:45). Research's reading is that a SHARED segment takes one value (common-path removal), so the direction
+  applies to the divergent parts only.
+Q17 decides the most:
+- With EXACT common-path removal (clock_crpr.py rebuilds each clock pin's prjxray RC tree with xray_delay.py's own code,
+  0 mismatches against the SDF), Dynamatic still fails fast-corner hold on every route checked: share_test_2 by 88-167
+  ps (6e5d) and 141 ps (a18), mul_example by 129-259 ps, mostly at RAMB18 DIADI on prjxray's 667 ps hold.
+- The share_test_2 failures are flop pairs that straddle the clock-region boundary at Y=50, whose clock paths share
+  nothing after the BUFG spine. prjxray's per-element FAST min/max (one HCLK buffer is 0..190 ps) is a RANGE ACROSS
+  INSTANCES, not one instance's variation, so the direction charges one region's buffer at max and the other's at min.
+- The question is whether a range across instances may be applied as on-chip variation between two DIFFERENT instances.
+  That choice alone decides share_test_2. It also decides our side's must-be-later / must-be-earlier pairs that sit in
+  different regions.
 
 ## AUDIT ASK (READY): static timing on both sides -- the method, the matched margin, the re-based table
 
@@ -146,7 +151,8 @@ Two notes from the afpga session (00:27Z):
   must-be-earlier path at its MAX. dyn_sta.py --signoff slow (launch clock and data at SLOW_MAX, capture clock at
   SLOW_MIN) matches it for setup. For hold at the fast corner the same rule puts the launch clock and data at
   FAST_MIN and the capture clock at FAST_MAX: hold_fast.py's "nocrpr" bound ("crpr" removes only the PS7 -> BUFG
-  part, which is one physical path for both sides). See Q17: by that rule every Dynamatic route checked FAILS hold.
+  part, which is one physical path for both sides). See Q17: by that rule, even with exact common-path removal on
+  prjxray's clock tree, every Dynamatic route checked FAILS hold, on 1-18 checks each.
 
 Q11. Common-path pessimism. The plan removes it on NEITHER side: Dynamatic's launch and capture clock paths share the
      BUFG spine; ours' request and data forks share their stem. On share_test_2 s3 this costs Dynamatic up to 230 ps,
@@ -177,10 +183,21 @@ Q15. The GLS's registered-DSP clock-to-out was a nominal 1000 ps. Real values ar
 Q16. Area attribution: kernel against harness, by yosys src / name seeds plus a neighbour-majority vote. Is that
      acceptable with an unattributed count and a yosys-stat cross-check, or must kernel-only area come from a
      kernel-only synthesis?
-Q17. Hold at the fast corner (research/tools/static/hold_fast.py; evidence/hold_fast_dyn.txt; 6e5d routes, U = 0).
-     prjxray gives one arc per clock source-to-sink, so the common clock path inside the spine cannot be removed. The
-     check gives three bounds: "same" (capture clock at FAST_MIN like the launch: no on-chip variation, optimistic),
-     "crpr" (BUFG->pin leg at FAST_MAX, the PS7->BUFG part removed) and "nocrpr" (the decided direction as written).
+Q17. Hold at the fast corner (research/tools/static/hold_fast.py; evidence/hold_fast_dyn.txt, hold_fast_exact.txt;
+     6e5d routes, U = 0). xray.sdf has one arc per clock source-to-sink. research/tools/static/clock_crpr.py rebuilds
+     the clock net's prjxray RC tree (xray_delay.py's own code, imported unchanged; its per-pin totals equal the SDF's
+     on all 698-700 pins), so the shared part of two clock pins' paths is known.
+     EXACT common-path removal (the decided direction plus CRPR, as Vivado reports hold), worst slack:
+       share_test_2 s3 -88 ps (2 of 1994 checks < 0), s4 -167 ps (1); mul_example s1 -129 ps (18 of 2135), s2 -259 (11).
+     - share_test_2's failures are flop-to-flop pairs that straddle the clock-region boundary at Y=50 (e.g. SLICE_X3Y52
+       -> SLICE_X5Y49, a 220 ps route). Their clock paths part 4 elements after the BUFG, so nothing in the leg is
+       shared, and the capture leg is charged its whole FAST spread, 238 ps. The largest element is one HCLK-level
+       buffer at FAST 0..190 ps. prjxray's min/max is "the minimum or maximum delay through all instances of the element
+       at 1 corner" (prjxray/timing.py): a RANGE ACROSS INSTANCES, not the variation of one. Vivado, which knows each
+       instance's delay, may pass these pairs.
+     - mul_example's failures: 17 / 9 at RAMB18 DIADI pins (whose hold is the next point) and 1 / 2 at flop D pins.
+     Older bounds kept for reference: "same" (capture clock at FAST_MIN like the launch), "crpr" (only the PS7->BUFG
+     part removed) and "nocrpr" (no removal):
      - share_test_2 s3 / s4: same +26 / +26 ps; crpr -223 / -223 ps (275 / 271 of 1994 checks < 0); nocrpr -240.
        The same route on npnr_a18 (seed 3): +26 / -219 ps (280 checks), via the new dynsta_route.sh step.
      - mul_example s1 / s2: same -114 / -244 ps (15 / 9 checks < 0, all RAMB18 DIADI pins); crpr -352 / -482 ps.
@@ -195,10 +212,12 @@ Q17. Hold at the fast corner (research/tools/static/hold_fast.py; evidence/hold_
        (Q11).
      - Is the RAMB18 DI hold 667 ps right for the fast corner? The DS187 (XC7Z010, -1) block RAM table row
        (T_RCKD_DI / T_RDCK_DI) would settle it; sta could not fetch the PDF.
-     - Does the decided direction remove common-path pessimism (one physical wire is not at MIN and MAX at once)? If
-       yes, the clock route must be split per node (prjxray has per-wire data; xray_delay.py could emit the clock net
-       per node) before any hold verdict is final; until then the table can only say "undecided" for share_test_2. If
-       no, Dynamatic fails hold everywhere and so, probably, does any shared stem on our side.
+     - Does the decided direction remove common-path pessimism (one physical element is not at MIN and MAX at once)?
+       sta assumed yes for the exact figure. If no, Dynamatic fails hold on 271-358 checks per route, and so, probably,
+       does any shared stem on our side.
+     - prjxray's per-element min/max is a range across instances. Should the decided direction apply it between two
+       DIFFERENT instances of one element type (the two regions' HCLK buffers here)? That choice alone decides
+       share_test_2's hold verdict. The same question applies to our side's must-be-later / must-be-earlier pairs.
      - nextpnr-xilinx does no hold fixing. If a real hold failure is found, it is a property of the routes, not of
        the period, and the table would say so per kernel. Agree?
 

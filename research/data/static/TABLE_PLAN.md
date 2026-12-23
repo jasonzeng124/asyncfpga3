@@ -271,9 +271,18 @@ research/tools/static/static_table.py grows a forms mode. Inputs, one TSV per si
   calling mul_example's route a hold failure (AUDIT_ASK Q17). The fast clock legs are wide: BUFG->pin FAST_MIN
   281..341 ps, FAST_MAX 526..579 ps (about 245 ps on every pin), which is what makes crpr fail.
   Under the sign-off direction decided at 23:45 (must-be-later at the corner's MIN, must-be-earlier at its MAX) the
-  hold verdict is the nocrpr bound: all 4 routes FAIL (by 236-499 ps) unless common-path removal inside the clock
-  spine is allowed, which needs the clock net per node (AUDIT_ASK Q17). dynsta_route.sh now runs this check on every
-  route (fields hold / hold_same_ps / hold_crpr_ps / hold_nfail_crpr; tested on share_test_2 s3 a18: +26 / -219 ps,
+  hold verdict without common-path removal is the nocrpr bound: all 4 routes FAIL (by 236-499 ps).
+  EXACT CRPR DONE (00:35Z): research/tools/static/clock_crpr.py rebuilds the clock net's prjxray RC tree per clock pin
+  with xray_delay.py's own code; its per-pin totals equal the SDF's on every pin (0 mismatches, the check can fail).
+  hold_fast.py --crpr removes each (launch, capture) pair's shared elements, exactly over all launches that can matter.
+  Worst slack: share_test_2 s3 -88 ps (2 checks, flop D), s4 -167 (1, D); mul_example s1 -129 (18: 17 RAMB18 DIADI,
+  1 D), s2 -259 (11: 9 DIADI, 2 D): FAIL on all 4
+  (evidence/hold_fast_exact.txt). share_test_2's failing pairs straddle the clock-region boundary (Y=50); their clock
+  paths share nothing after the BUFG spine, and prjxray's per-element FAST min/max (an HCLK buffer at 0..190 ps) is a
+  range ACROSS INSTANCES, so charging one region's buffer at max and the other's at min may be pessimistic against
+  Vivado (AUDIT_ASK Q17). dynsta_route.sh now runs this check on every
+  route (fields hold / hold_exact_ps / hold_same_ps / hold_crpr_ps / hold_nfail_exact / hold_nfail_crpr; first
+  tested without the exact step on share_test_2 s3 a18: +26 / -219 ps,
   the same sta_meas 8035.3 as the A/B route of that seed). DYNSTA_HOLD_U_PS (default 0) is the hold's U.
   Bit hashes in route.txt differ between two builds of one route (the .bit header carries a time), so routes are
   compared by their STA values / fasm, not by .bit.

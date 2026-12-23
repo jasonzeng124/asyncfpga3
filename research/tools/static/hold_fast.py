@@ -24,6 +24,12 @@ Three capture-clock arrivals, so three bounds:
   nocrpr : FAST_MAX on the whole capture clock path (most pessimistic).
 A route signs off on hold if crpr's worst slack >= 0; it fails if same's worst slack < 0; between the two it is
 undecided with this data (prjxray gives one number per source-to-sink route, not per clock-tree segment).
+  exact  : with --crpr (research/tools/static/clock_crpr.py: the clock net's prjxray RC tree per clock pin), the
+           capture clock at FAST_MAX minus, per (launch, capture) pair, the FAST_MAX - FAST_MIN of the tree elements
+           the two clock pins share (common-path pessimism removal, as Vivado's hold report does). Per capture pin,
+           every launch whose earliest arrival is within the pin's own leg spread of the earliest launch is checked
+           (a launch later than that cannot be worse), so the figure is exact for this delay data. With --crpr the
+           verdict is exact's: PASS if its worst slack >= 0, else FAIL.
 Cells with connected pins but no arc (old SDFs: registered DSP48E1 without xray_delay.py's DSP patch) are not
 checked; their count is printed.
 """
@@ -192,6 +198,80 @@ def earliest(arcs, launch, lpin, carr):
     return dist, pred, nolclk
 
 
+def crpr_exact(path, arcs, launch, lpin, hold, cpin, carr, dist, U):
+    """-> (worst slack, its capture node, its launch node, n < 0, n checked, n pairs missing a pin, n mismatches)."""
+    d = json.load(open(path))
+    spread = [e[1] - e[0] for e in d["elements"]]
+    paths = {k: v["path"] for k, v in d["sinks"].items()}
+    legsp = {k: sum(spread[i] for i in p) for k, p in paths.items()}
+
+    def credit(lk, ck):
+        p1, p2 = paths.get(lk), paths.get(ck)
+        if p1 is None or p2 is None:
+            return None
+        s = 0
+        for x, y in zip(p1, p2):
+            if x != y:
+                break
+            s += spread[x]
+        return s
+    rsucc = collections.defaultdict(list)
+    for s_, d_, w in arcs:
+        rsucc[d_].append((s_, max(w, 0.0)))
+    A = {}
+    for n, cq in launch.items():
+        c = carr.get(lpin[n])
+        if c is not None:
+            A[n] = c[0] + cq
+    amin = min(A.values())
+    worst = (1e18, None, None)
+    nf = nchk = nmiss = nlate = 0
+    failpins = collections.Counter()
+    for n, hv in hold.items():
+        c = carr.get(cpin[n])
+        dn = dist.get(n)
+        if c is None or dn is None:
+            continue
+        ck = key(cpin[n])
+        bound = dn + legsp.get(ck, 0.0)
+        best, bl, found_min = 1e18, None, 1e18
+        seen = {n: 0.0}
+        h = [(0.0, 0, n)]
+        cnt = 1
+        while h:
+            t, _, u = heapq.heappop(h)
+            if t > seen.get(u, 1e18):
+                continue
+            if u in A and A[u] + t <= bound + 1e-6:
+                arr = A[u] + t
+                found_min = min(found_min, arr)
+                cr = credit(key(lpin[u]), ck)
+                if cr is None:
+                    cr = 0.0
+                    nmiss += 1
+                sl = arr - (c[1] - cr + hv + U)
+                if sl < best:
+                    best, bl = sl, u
+            for v, w in rsucc[u]:
+                nt = t + w
+                if nt + amin <= bound + 1e-6 and nt < seen.get(v, 1e18):
+                    seen[v] = nt
+                    heapq.heappush(h, (nt, cnt, v))
+                    cnt += 1
+        if abs(found_min - dn) > 0.01:
+            nlate += 1
+        if bl is None:
+            continue
+        nchk += 1
+        if best < 0:
+            nf += 1
+            failpins[re.sub(r"\d+$", "", n[1])] += 1
+        if best < worst[0]:
+            worst = (best, n, bl)
+    crpr_exact.failpins = dict(failpins)
+    return worst[0], worst[1], worst[2], nf, nchk, nmiss, nlate
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("sdf")
@@ -199,6 +279,7 @@ def main():
     ap.add_argument("--uncertainty", type=float, default=0.0, help="clock uncertainty U, ps, added to every hold")
     ap.add_argument("--json", default=None)
     ap.add_argument("--worst", type=int, default=5, help="list the N worst endpoints (same bound)")
+    ap.add_argument("--crpr", default=None, help="clock_crpr.py JSON of the same route (exact common-path removal)")
     a = ap.parse_args()
     arcs, clk_arcs, launch, lpin, hold, cpin, ctypes, has_arc = parse(a.sdf)
     fmax = None
@@ -242,6 +323,11 @@ def main():
                                   ctypes.get(i) not in ("PS7_PS7", "BUFGCTRL") and "$PACKER_GND_NET$LUT" not in i
                                   and "$PACKER_VCC_NET$LUT" not in i)
     names = ("same", "crpr", "nocrpr") if fmax is not None else ("same",)
+    exact = None
+    if a.crpr:
+        if fmax is None:
+            sys.exit("hold_fast: --crpr needs --arcs (the capture clock's FAST_MAX)")
+        exact = crpr_exact(a.crpr, arcs, launch, lpin, hold, cpin, carr, dist, a.uncertainty)
     print("hold_fast: %s" % a.sdf)
     print("  clock: %d root(s), %d clock pins reached; FAST_MAX %s%s; U = %.1f ps" % (
         len(roots), len(carr), "from %s" % a.arcs if fmax is not None else "NOT given (only the 'same' bound)",
@@ -256,9 +342,21 @@ def main():
         nf = sum(1 for r in res if r[i] < 0)
         print("  %-6s worst slack %8.1f ps, %5d of %d checks < 0   (worst at %s)" % (nm, w[i], nf, len(res), key(w[3])))
         out[nm] = {"worst_slack_ps": w[i], "n_fail": nf, "worst_at": key(w[3])}
-    verdict = ("PASS" if fmax is not None and out["crpr"]["worst_slack_ps"] >= 0 else
-               "FAIL" if out["same"]["worst_slack_ps"] < 0 else "UNDECIDED")
-    print("  hold_verdict %s  (PASS: crpr >= 0; FAIL: same < 0; else UNDECIDED)" % verdict)
+    if exact is not None:
+        ws, wn, wl, nf, nchk, nmiss, nlate = exact
+        print("  exact  worst slack %8.1f ps, %5d of %d checks < 0   (worst at %s, launched by %s; clock tree from %s; "
+              "%d pairs with a pin missing from it, credited the BUFG part only; %d checks whose earliest launch the "
+              "reverse search did not reproduce)" % (ws, nf, nchk, key(wn), key(wl) if wl else "-", a.crpr, nmiss, nlate))
+        out["exact"] = {"worst_slack_ps": ws, "n_fail": nf, "worst_at": key(wn), "launch": key(wl) if wl else "",
+                        "n_pin_missing": nmiss, "n_search_mismatch": nlate, "fail_pins": crpr_exact.failpins}
+        print("  exact  checks < 0 by capture pin: %s" % (", ".join("%s %d" % kv for kv in
+                                                                    sorted(crpr_exact.failpins.items())) or "none"))
+        verdict = "PASS" if ws >= 0 else "FAIL"
+        print("  hold_verdict %s  (exact common-path removal: PASS if exact >= 0)" % verdict)
+    else:
+        verdict = ("PASS" if fmax is not None and out["crpr"]["worst_slack_ps"] >= 0 else
+                   "FAIL" if out["same"]["worst_slack_ps"] < 0 else "UNDECIDED")
+        print("  hold_verdict %s  (PASS: crpr >= 0; FAIL: same < 0; else UNDECIDED)" % verdict)
     out["verdict"] = verdict
     print("  worst %d endpoints by the 'same' bound: slack_same slack_crpr slack_nocrpr | data clk(min/crpr/max) hold"
           % a.worst)

@@ -22567,3 +22567,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - The memory note on withdrawal is updated: it works again since 00:28.
 - val_dyn_pr4 (prime s3's Dynamatic edge) is done, and gensuite_x2c_r7 and gendyn_a2_r109 started. The held-out
   table's edge-vs-edge record waits for val_dyn_pr3 (prime s2).
+
+### progress 00:41 (sta: exact common-path removal still fails Dynamatic's fast-corner hold; the audit ask is replaced)
+- sta's clock_crpr.py rebuilds each clock pin's prjxray RC tree with xray_delay.py's own code. Its per-pin totals equal
+  the SDF's on every pin (0 mismatches; a check that can fail). hold_fast.py --crpr removes the exactly shared elements
+  per (launch, capture) pair.
+- Result: even with exact common-path removal, Dynamatic FAILS fast-corner hold on every route checked:
+  - share_test_2 s3 / s4 on 6e5d: -88 / -167 ps;
+  - share_test_2 s3 on a18: -141 ps;
+  - mul_example s1 / s2: -129 / -259 ps, mostly RAMB18 DIADI on prjxray's 667 ps hold.
+- The share_test_2 failures are flop pairs on either side of the clock-region boundary at Y=50, whose clock paths share
+  nothing after the BUFG spine. prjxray's per-element FAST min/max (one HCLK buffer: 0..190 ps) is a range ACROSS
+  INSTANCES, so the worst-case direction charges one region's buffer at max and the other's at min. Vivado, with
+  per-instance delays, may pass these pairs.
+- Research's reading: these are model artefacts, not hazards. A board run of these routes passed (share_test_2 /
+  mul_example are in the board's PASS sets). The question is open, so it is posted, not decided: research/ONCALL/audit.md
+  Q17 is replaced with sta's 00:40 text, and the posted ask is sta's updated file. The same question decides our
+  must-be-later / must-be-earlier pairs across regions. signoff is told.
+- Until audit answers, the static table carries setup at the slow corner as its figure, with hold reported, not gating,
+  on both sides.

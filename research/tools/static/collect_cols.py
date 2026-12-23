@@ -3,7 +3,7 @@
 result.txt + cols.tsv) -> one dynsta_cols.sh table, status=OK rows only (the route check passed, or there was none: a
 new route); the rest are listed on stderr with their status, never used.  Appends the route's form, front, nextpnr and
 arm from result.txt (dynsta_route.sh's fields), so arms and toolchains stay apart, and the fast-corner hold fields
-(hold, hold_same_ps, hold_crpr_ps, hold_nfail_crpr; '-' for a route timed before the hold step existed)."""
+(hold, hold_exact_ps, hold_same_ps, hold_crpr_ps, hold_nfail_exact, hold_nfail_crpr; '-' for a route timed before the hold step existed)."""
 import os
 import re
 import sys
@@ -16,7 +16,8 @@ for d in sys.argv[1:]:
         dirs.append(d)
     else:
         dirs += sorted(os.path.join(d, x) for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)))
-EXTRA = ("form", "front", "nextpnr", "arm", "hold", "hold_same_ps", "hold_crpr_ps", "hold_nfail_crpr")
+EXTRA = ("form", "front", "nextpnr", "arm", "hold", "hold_exact_ps", "hold_same_ps", "hold_crpr_ps", "hold_nfail_exact",
+         "hold_nfail_crpr")
 for d in dirs:
     rp, cp = os.path.join(d, "result.txt"), os.path.join(d, "cols.tsv")
     if not os.path.exists(rp):
