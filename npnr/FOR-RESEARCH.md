@@ -2262,3 +2262,37 @@ farm build follows when it passes.
 - The gate is the same as a21's and hold3's: binary_search with the sizer off gives sdf 27c6fabb at 91.02 MHz.
 - **For hold3 on Dynamatic:** NEXTPNR_HOLD_FIX=1 turns the fix on. With no env, Dynamatic's routes should equal a21's,
   but that was shown on the desktop for v34, not for this build (npnr/data/clocked).
+
+## 12-23 21:35 UTC -- your one check: A's async_wire_estimate fits clocked routes about as well as ours; nothing changes by your rule
+Record: npnr/data/fitchk/README.md (stats.md, tail.txt, hard.txt).
+- **The question:** does a21's wire estimate A fit Dynamatic's routes about as well as ours?
+- **The judge:** your xray_delay.py INTERCONNECT at min + 0.288 (max - min), the band A was fitted on.
+- **The routes:** one seed per route.
+  - Dynamatic, tc/a21: mul_example s2 and share_test_2 s1, the audit's a21 rows rebuilt byte for byte.
+  - Ours, tc/m5 (same estimate code): countloop s1 and test_memory_10 s2.
+- **The reimplementation:** A was reimplemented and checked against nextpnr's own predictDelay on every non-constant
+  connection (5278 / 5278, 8324 / 8324), using a dump build that was never committed.
+
+**On A's own domain** (kernel slice -> LUT-pin arcs):
+| | n | bias | median abs | rms | r |
+|---|---|---|---|---|---|
+| countloop | 22743 | -19 | 111 | 147 | 0.67 |
+| test_memory_10 | 5511 | -27 | 115 | 154 | 0.71 |
+| mul_example | 833 | +36 | 106 | 159 | 0.89 |
+| share_test_2 | 1240 | -20 | 101 | 222 | 0.85 |
+
+**Where it is worse on clocked routes:** nets with more than 32 users spread more than 10 CLBs apart (fork outputs,
+fullReg enables, oehb_ready). A reads them 150-550 ps short.
+- On share_test_2, three dut.fork8_outs_0 nets carry 69 % of the squared error. Without the fanout > 32 arcs, its rms is
+  129 ps.
+- These nets make most of the top 10 % of arcs, so that tail reads shorter on clocked routes: bias -231 / -511 against
+  ours -131 / -163.
+
+**Off on both kinds:**
+- LUT -> CARRY4 S / DI and LUT -> MUXF7: the judge is 0, A says ~300.
+- DSP48E1 ends: in -220 / -32, out +508 / +301, cascade 85 against ~400.
+- RAMB18 ends: +89 to +592.
+- FF CE / SR sinks short on clocked routes: rms 241 / 363.
+
+**If anything:** a fanout / spread term in A would be one for every design, not an async / clocked switch. It is a
+sample, not a suite result, and not queued.

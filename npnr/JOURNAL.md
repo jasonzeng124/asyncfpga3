@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:35 UTC 12-23: fitchk DONE** (research's one check on keeping a21; npnr/data/fitchk/README.md).
+  - A fits clocked routes about as well on its own domain: median abs 101-106 ps against ours 111-115 ps, r 0.85-0.89
+    against 0.67-0.71.
+  - Worse on wide fanout > 32 nets (150-550 ps short), which also exist in ours. Off on both kinds at CARRY4 / MUXF7 /
+    DSP / RAMB ends.
+  - By research's rule nothing changes. An idea, not queued: a fanout / spread term in A.
+  - runs/ 18 GB.
 - **21:26 UTC 12-23: farm tc/v34b READY** (295548d8d4471e6d; 10 ok, the 7 literals; gate sdf 27c6fabb at 91.02 MHz, as a21 / hold3). Research told.
 - **21:17 UTC 12-23: v34b DONE and FILED** (np_build_v34b; npnr-v34b 5960a99c = v34 + M5b + R1 2 race + NET_WEIGHTS gone + residue tol 1e-6 flow-only + missing-JSON refusal; patches/v34b 6d66c06c98e6eee7; tc/v34b c40156b7cee341a2, v34bc 33454001697f107c, v34bt f67bc470d8f58a82, 10 ok; npnr/data/v34b/README.md).
   - Checks (a)-(g) as predicted. The compat lane = M5b's. hold fix 13 -> 0. On the pin, 0 ok / 5 fell back (by hash).

@@ -1,0 +1,41 @@
+diff --git a/xilinx/arch.cc b/xilinx/arch.cc
+index f39ffb16..5962c11d 100644
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -2823,6 +2823,36 @@ bool Arch::route()
+         lut_pin_routing = false;
+     }
+     async_period(getCtx(), "after routing");
++    // FITCHK (test-only, never committed): NEXTPNR_FITCHK=file dumps predictDelay (A), the estimate, the native
++    // estimate and nextpnr's routed delay of every placed connection, at the final placement; reads only
++    if (const char *fc = getenv("NEXTPNR_FITCHK")) {
++        FILE *f = fopen(fc, "w");
++        if (f != nullptr) {
++            fprintf(f, "net\tnusers\tdrv\tdport\tdbel\tsink\tsport\tsbel\tpredict\test\tnative\trouted\n");
++            for (auto &np : nets) {
++                const NetInfo *ni = np.second.get();
++                const CellInfo *dc = ni->driver.cell;
++                if (dc == nullptr || dc->bel == BelId())
++                    continue;
++                for (size_t ui = 0; ui < ni->users.size(); ui++) {
++                    const PortRef &u = ni->users.at(ui);
++                    if (u.cell == nullptr || u.cell->bel == BelId())
++                        continue;
++                    double rd = -1;
++                    WireId dst = getCtx()->getNetinfoSinkWire(ni, u);
++                    if (dst != WireId() && ni->wires.count(dst))
++                        rd = getCtx()->getNetinfoRouteDelay(ni, u);
++                    fprintf(f, "%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%.3f\t%d\t%.0f\n", ni->name.c_str(getCtx()),
++                            int(ni->users.size()), dc->name.c_str(getCtx()), ni->driver.port.c_str(getCtx()),
++                            getBelName(dc->bel).c_str(getCtx()), u.cell->name.c_str(getCtx()), u.port.c_str(getCtx()),
++                            getBelName(u.cell->bel).c_str(getCtx()), int(predictDelay(ni, u)),
++                            async_wire_estimate(getCtx(), ni, u), int(predictDelayNative(ni, u)), rd);
++                }
++            }
++            fclose(f);
++            log_info("FITCHK: connections written to %s\n", fc);
++        }
++    }
+     direct_report(getCtx());
+     // NEXTPNR_ASYNC_DPATH_LOG=3: one more criticality pass on the routed delays, so DPATH logs each unit's longest data
+     // path as routed (during routing it is computed once, before any net has wires)

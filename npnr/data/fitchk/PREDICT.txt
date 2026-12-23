@@ -1,0 +1,31 @@
+fitchk predictions, written 2026-12-23 20:24 UTC (file mtime), before any residual was computed (no route staged yet, the
+estimate not yet reimplemented). Quantity: A = a21's predictDelay = async_wire_estimate at band 0.288, from the placed
+locations; judge = xray_delay.py's INTERCONNECT of the same arc, min + 0.288 (max - min) (fit_wire.py / fit_est.py's
+"flow column").
+
+What is known before running:
+- On its own fit data (541 event-graph control arcs of v14 binary_search s1) A has r 0.848, rms 105 ps (code comment).
+- fit_est.py (11-30) put the same formula at rms 174 ps on ~105k kernel LUT inputs (61 local flow routes with pins +
+  A6 + DIRECT), i.e. already worse on all kernel arcs than on control arcs.
+- The code comment says a fit over every connection is "ruled by harness nets and reads short hops long": the formula
+  was chosen for short, low-fanout control hops.
+- A has no pin-class term: an LUT input, an FF D / CE / SR pin, a CARRY4 CIN / DI / S pin all get the same distance
+  formula; anything not slice-to-slice (DSP48E1, RAMB18, IOB, PS7, BUFG) gets from_npnr(native), which was never fitted
+  on those pins.
+
+P1 (ours, kernel slice -> slice arcs, bridge_i.udut.*): r 0.70-0.85, rms 150-250 ps, median |err| 90-160 ps, mean bias
+    within +-60 ps.
+P2 (Dynamatic, slice -> slice arcs): about the same r and rms as P1 (within 1.3x on rms, r within 0.1). Bias more
+    positive than ours (A over), because a clocked netlist has many more LUT -> FF arcs packed into one slice (D via the
+    site's FFMUX, a few tens of ps of site pip, where A says >= 300) and carry chains (COUT -> CIN ~0, A ~400).
+P3 (Dynamatic, high fanout, nets with > 8 users: CE / SR / select nets of 32-bit registers): A under (negative bias of
+    100-300 ps): A's fanout term is 20 ps a doubling, the Elmore loading grows faster than that.
+P4 (DSP48E1 / RAMB18 pins, from_npnr(native) fallback): the worst class, rms > 1.5x the slice -> slice rms, in either
+    direction; it exists mostly on the Dynamatic side (12 + 2 and 9 + 2 such cells).
+P5 (top 10 % of arcs by actual delay): A under on both sides (selection: the longest actual arcs are where the
+    distance formula is lowest relative to the route), by 150-400 ps, rms 1.5-2.5x the all-arc rms; the clocked side
+    no better than ours.
+P6 (verdict): "about as well" on slice -> slice arcs (the bulk, and where A is used for SA moves of LUT / FF cells);
+    "worse" only in the classes A was never fitted on (DSP / RAM pins, FF control pins, carry chains), which a clocked
+    netlist has more of. So the whole-route rms of the clocked routes will be larger than ours by 1.2-1.6x, driven by
+    class mix, not by the slice -> slice fit itself.
