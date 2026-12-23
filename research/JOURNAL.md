@@ -22586,3 +22586,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   must-be-later / must-be-earlier pairs across regions. signoff is told.
 - Until audit answers, the static table carries setup at the slow corner as its figure, with hold reported, not gating,
   on both sides.
+
+### progress 00:42 (CORRECTION to the entry above)
+- I wrote that "a board run of these routes passed (share_test_2 / mul_example are in the board's PASS sets)". That is
+  WRONG. The board has run only one set of Dynamatic's circuits: collatz, item 64. The share_test_2 / mul_example
+  routes in the board's PASS sets are OURS, not Dynamatic's, and item 70 runs our circuits of Dynamatic's tests. No
+  silicon evidence bears on whether sta's Dynamatic hold failures are real. Q17 stays open as posted, and the static
+  table reports hold without gating on it until audit answers. Nothing else in that entry changes.
