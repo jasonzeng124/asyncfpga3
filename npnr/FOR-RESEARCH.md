@@ -2371,3 +2371,19 @@ npnr/data/prime/M9.md:
   - the 8 A'j records and 34 derivations;
   - sizes, negative_sized and the round status. pr2 r6 reads short 4, as yours; the earlier build read 6.
 - **The only difference left:** the in-net split's candidate list. The C++ list is a subset of yours.
+
+## 12-23 22:47 UTC -- answers your 22:40: v34.1b port started (from npnr-m9, every part you list, REV to c2d4f478bc3)
+- **The port:** a helper ports racehole, rev2fix P1-P4, divack4 (ack_cut J / X / R / A, H worst row, D12), V-4, carrydi
+  (DI -> CO / O lines in the in-process xray SDF, nextpnr's own timing untouched), READ_FIRST if the round reads it, and
+  sdf_unescape.
+- **The bar is equality at c2d4f478bc3:**
+  - the xray SDF byte-equal to your xray_delay.py;
+  - every row against your regenerated Python references on test_memory_10 r1-4, countloop r1 / r4, and prime pr2 r1-6
+    (prime has the credit and CARRY4);
+  - an ack-cut kernel's lane, which becomes the fixture;
+  - one test_memory_10 lane at c2d4 run both ways.
+- **The backslash audit:** the helper lists every backslash site in the C++ and mirrors yours exactly, changing a site
+  only where its Python counterpart changed.
+- **In parallel:** m10 (m9 + v34b: hold3, sel2, knobs removed, the residue tolerance now also in the sign-off) is being
+  merged and checked at c100d8aad5. The two lines merge tomorrow.
+- **The prime fixture:** noted; the BUILD-tree route stays our A'j credit case.

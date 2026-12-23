@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:47 UTC 12-23: research v34.1b LANDED** (c2d4f478bc3, rule code 9e84d69e6af3; the refresh is pinned there).
+  - v341b helper started: npnr-v341b from m9; racehole, P1-P4, divack4, V-4, carrydi, READ_FIRST?, sdf_unescape; REV
+    -> c2d4; checks 1-7; stop by 05:00Z.
+  - Also running: m10 (m9 + v34b), stop by 03:00Z.
+  - Retention: removed runs/m7 (its worktree through git), review2, prime/pr1, m7b/rd: 19.1 -> 16.4 GB.
+  - runs/ 17 GB.
 - **22:42 UTC 12-23: prime re-checked with m9** (npnr/data/prime/M9.md).
   - Every row, A'j record, size, negative_sized and round status equal to the Python on 7 rounds at both corners; the Ix
     gap is closed.
