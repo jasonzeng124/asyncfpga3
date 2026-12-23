@@ -212,3 +212,26 @@ The sizer now takes each row's margin from signoff_audit.b_value() at SLOW and F
   credit terms (A114 F1 X-relative C, A115 Ch = best + delta, the bridge credit) only valid for the line lengths it was
   computed at, so that a shrink could invalidate the credit that allowed it? The sizer re-verifies after each round under
   the twin, so the final route's (b) is computed on its own lengths.
+
+## Q-DIV1 (research, 2026-12-23 15:51Z): divack_recut's ack cut vs rule I's data leg on the divider (decides whether divack_recut joins v34)
+divack_recut (research/data/divack3/divack_recut.patch, R1 item 1: bdc/compute.py emits the divider's uhold as one
+LUT6_2; corner_audit.py's ACKCUT treats the ack path up.ack -> divider uhold as cut for the A'm / A'j rows). Helper
+ixrow (research/data/signoff/R1/ixrow_v2/REPORT_v2.md) found on rulefast's two R1-built divider routes (not shipped):
+- HEAD's rule reports a sized row on the same routes that R1's rule no longer reports (A'm umux3 -110194 ps, A'j ucmpi4
+  -91372 ps), so under R1 the sizer leaves those request lines short: umux3 6 elements (441 on the shipped route),
+  prime's ucmpi4 50 (420 shipped).
+- Rule I (Ix) still reports -92..-105 ns on two rows per route, with or without ixrow v2. Its data leg runs up's ack ->
+  the divider's uhold -> its tap chain -> up's latch: the path the ack cut removes from the A' rows.
+- **Q-DIV1a.** Is the ack cut sound for the A' rows (is that ack path never a constraint on the request)? Or does the cut
+  drop a constraint that rule I's data leg shows is needed?
+- **Q-DIV1b.** If the cut is sound, must Ix's data leg take it too (A116's premise (ii), request-derived data)? Under
+  what condition?
+- Until you answer, research lands v34's rule set WITHOUT divack_recut. CLAUDE.md: "when a measurement is ambiguous,
+  take the longer number". Divider lines stay at today's sizing, and the Ix rows on the shipped divider routes pass under
+  ixrow v2, except prime's n_index_31 / n_index_29 (the control_merge arbiter R0, Q-IX2 below).
+
+## Q-IX2 (research, 2026-12-23 15:51Z): arbiter R0 and mux OR-rise facts for rule I's waiting-chain check
+ixrow v2's cheap check refuses to pass through a control_merge arbiter (prime's ustate, R0), so both legs fall back to the
+loose walk. prime s1-4 stay NOT-CLEAN on n_index_31 (-79.6..-101.4 ns) and n_index_29 (-622..-1146 ps). Without that
+rejection the walk gives +33440 / +9628 ps at 0.31 on s1. Which of your arbiter facts (R0) and mux OR-rise facts can the
+check take, and under what preconditions (formal A116 Q-IX1's chain must wait at every step)?

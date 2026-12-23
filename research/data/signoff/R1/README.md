@@ -9,7 +9,26 @@ PROGRAM 5 item 4: land the held items as ONE rule-code change, then one re-judge
    CA_FAST's key tuple). Files: bdc/compute.py (the divider's uhold as one LUT6_2), research/tools/corner_audit.py.
 2. research/data/signoff/racemc_sd0/racemc_sd0.patch (md5 b1fa0f6f26d53c65a2c908bcf2d1e943): race_mc.py, sd = 0 no longer passes.
 3. research/data/signoff/a115_raw/a115_raw.patch (md5 1955e5b68d0e08e07ebc8ccdd87af52a): tighten.py's hold_delta on the raw arcs.
-4. PENDING: ixrow v2 (helper ixrow; formal A116 Q-IX1: drop `.udone` from the skip set, waiting-chain check).
+4. DONE (helper ixrow, recorded 12-23 after 15:40Z): `ixrow_v2/ixrow_v2.patch` (md5 c9c2969f0ffc95e348ce13ae939a94eb;
+   corner_audit.py + research/data/signoff/tests/ix_onedge_test.py). Both of A116's changes: `.udone` no longer skipped;
+   each leg's chain must wait at every step, else that leg falls back to the old walk (fail closed, said in the row).
+   Unit test PASS with v2, FAIL without (v1 fails the udone / s / c_next cases); 8 mutants all fail; R1's constructed
+   tests same 30 exit codes; real-route NEG (sqrtsub ack leg as a forward rise) still rejected. Exactness on 7 shipped
+   routes x 2 bands: verdict files byte-identical stack vs HEAD and stack+v2 vs HEAD+v2; v2 moves no non-Ix row. Corpus
+   (HEAD -> v2, npnr_a18 8eb763d9512916cd / a21): digitdiv s1, if_loop_3 s1, sqrtsub s2 p8, ipow s4 p8, v33b prime s1,
+   fofall_a1 samples -> CLEAN; prime s1-4 stay NOT-CLEAN on n_index_31 / n_index_29 (control_merge arbiter R0: the check
+   fails closed; formal Q-IX2). fold64 s3 x4 (-7 ps) not run. REPORT_v2.md.
+
+## DECISION 12-23 (after ixrow v2): v34's rule set lands WITHOUT item 1 (divack_recut)
+ixrow found that on rulefast's two R1-built divider routes the ack cut makes the sizer leave the divider's request lines
+short (umux3 6 elements vs 441 shipped; ucmpi4 50 vs 420), while rule I's data leg through that same ack path reads
+-92..-105 ns. Nothing unsafe ships either way (Ix gates: those routes are NOT CLEAN), but the two rules disagree about one
+path, and CLAUDE.md says take the longer number. Item 1 waits for formal Q-DIV1 (research/ONCALL/formal.md).
+Stack without item 1, checked at 990f17e0a7 in a scratch worktree: 2 racemc_sd0, 3 a115_raw, 5 rulefast as
+`rulefast/combined_at_a3cb.patch` (the pre-R1 cut, same added / removed lines as combined_at_R1.patch, which needs item
+1's context), 4 ixrow v2, 6 benchclk: all apply; py_compile ok; ix_onedge_test.py PASS. sosize_B_v34_combined.patch
+(sosize v3) also applies on top: v34's whole rule set can land as ONE rule-code change (PROGRAM 5 item 4), with sosize v4
+and racehole's fixes if they are ready. Helper land34 runs the full test set on that stack before it lands.
 5. DONE 14:14Z 12-23 (helper rulefast; recorded 14:14Z): `rulefast/combined_at_R1.patch` (md5 b7e561b9bbf5465913de590b38c0626c), the
    re-cut of combined_at_a3cb.patch onto stack 1-3 (one corner_audit.py hunk's context moved; added/removed lines
    byte-identical). EXACT on stack 1-3 vs 1-3 + it: binary_search / mul_example / memsum s1 SAME in modes S, J, K;

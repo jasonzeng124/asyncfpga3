@@ -25342,3 +25342,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Also from A4: f22a task 2 was CONTROL-FAILED by a harness error (0 calls run).
 - Helper dynfair takes 1-6 (tools, tests, drafted farm requests with start-tests); research files them. Not changed
   yet: no table or pick has been published from these waves, so nothing published moves.
+
+### 15:52Z ixrow v2 done; v34's rule set to land WITHOUT divack_recut (formal Q-DIV1); helper land34 tests the one-change stack
+- ixrow v2: research/data/signoff/R1/ixrow_v2/ (REPORT_v2.md; ixrow_v2.patch c9c2969f, corner_audit.py + a unit test).
+  Both of A116's changes: .udone no longer skipped; each leg's chain must wait at every step, else that leg falls back
+  to the old walk (fail closed).
+  - Tests: unit test PASS with v2, FAIL without; 8 mutants all fail; R1's constructed tests give the same 30 exit codes.
+  - Exactness on 7 shipped routes x 2 bands: verdict files byte-identical stack vs HEAD (and with v2); v2 moves only Ix.
+  - Corpus, HEAD to v2: digitdiv s1, if_loop_3 s1, sqrtsub s2 p8, ipow s4 p8, prime s1 (a21) and the fofall_a1 samples
+    become CLEAN. HEAD's -2 to -101 ns rows were loose walks: a gated line's fall-only side tap, or if_loop_3's walk
+    crossing link n27 into the other branch's token.
+  - prime s1-4 stay NOT-CLEAN on n_index_31 / n_index_29: the chain runs into a control_merge arbiter (R0), which the
+    cheap check refuses, so it fails closed (formal Q-IX2). fold64 s3 x4 (-7 ps) not run (55-min rebuild).
+- Decision (R1 README "DECISION 12-23"): v34's rule set lands without divack_recut.
+  - On rulefast's R1-built divider routes the ack cut drops HEAD's sized rows (A'm umux3 -110 ns, A'j ucmpi4 -91 ns), so
+    the sizer leaves those request lines short (6 elements vs 441 shipped; 50 vs 420). Rule I's data leg through the
+    same ack path reads -92..-105 ns there.
+  - Nothing unsafe would ship (Ix gates), but two rules disagree about one path, so I take the longer number.
+  - Asked formal: Q-DIV1 (is the cut sound, and must Ix take it?) and Q-IX2 (arbiter / mux facts for the chain check).
+- Stack without item 1, checked at 990f17e0a7 in a scratch worktree: racemc_sd0, a115_raw, rulefast as
+  combined_at_a3cb.patch (d15e2a76, now in R1/rulefast/; same lines as combined_at_R1, which needs item 1's context),
+  ixrow v2, benchclk. All apply, py_compile ok, ix_onedge PASS. sosize_B_v34_combined applies on top. So v34's whole rule
+  set can land as one rule-code change.
+- Helper land34 (CPUs 19-21, ixrow's; due 20:30Z): every test on that stack, each shown able to fail; exactness on 6+
+  shipped routes; one landing patch; a drafted re-judge wave with a start-test. sosize v4 and racehole's fixes join if
+  ready.
