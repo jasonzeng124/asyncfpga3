@@ -23400,3 +23400,28 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - heldab is told to drop the memory-kernel pairs from pm_ab (24 of 48) and ffm2_ab's edn_fir search prediction, and to
   restate divack3's test (3) ("task 65 rule clean", if_loop_3 is a memory kernel) as a relative test: no new gate row in
   the dv3 arm. All of this goes in the READMEs before any result.
+
+### progress 04:08 (kwin_ship DONE: 149 kernel windows at ship, SLOW_MAX PASS on all of them, 2 shipped routes FAIL at SLOW_MAX; racefind_v1 DONE: SAME on 160 / 160, race_find speed-up LANDED)
+- **kwin_ship** (211 shipped routes, kernel window at ship, meas and SLOW_MAX; filed at 0d5d53cb3f):
+  - 149 OK: lat_repro=same on 149 / 149; SLOW_MAX verdict PASS on 149 / 149; generator SAME 145, FALLBACK to vvp 4.
+  - The bench's share of the old per-call figure is 0.1-68.5 %, median 4.9 %. The prediction "bench - kwin >= 36 ns per
+    call" held on all 117 read at 02:10. The predicted 10-75 % share was wrong at the low end, as read then.
+  - 58 NO-CHECK: 26 rows-only references (kwin's r30 rerun handles them) and the v32-changed kernels' REBUILD-FAILED
+    (v32r re-routes them).
+  - Tasks 43 (fold64 s4 x4) and 48 (horner s1 x4): FAILED at ~10 min on the farm with no output, the same failure as
+    racefind_v1's 26-33. To rerun.
+  - **2 SHIP-FAILED, both FAIL at SLOW_MAX with meas PASS:**
+    - xorshift s2 x4: 2 / 19 (confirmed on vvp locally);
+    - **fold64 s2 x4: 8 / 10** (kwin_meas 4200675 ps, SLOW_MAX kwin 8001031).
+    - fold64 ships x4 under v32, so a v32 shipped route does not run correctly with every arc at SLOW_MAX. In the table
+      it is NOT CLEAN (no SLOW_MAX figure). It is not on the board queue.
+  - research/data/kwin/kwin_ship_final/results.tsv: one line per task.
+- **racefind_v1** (race_find / race_mc speed-up, OLD vs NEW byte for byte on every input the flow feeds it, 175 v30
+  routes):
+  - **SAME on 160 / 160 compared; DIFFERENT 0.**
+  - 9 NO-CHECK (no races, or the rebuild's SDF is not the spec's: varshift s4, vector_rescale s1 / s2, digitdiv s2-4, ...).
+  - 5 FAILED at ~10 min on the farm (26-28, 31, 33). Task 31 had already printed SAME for its one input.
+  - 1 TIMEOUT (159, an x8 route at 210 min).
+  - The request's dev measure: CPU 144.5 -> 59.0 s on an 80-race input.
+  - **LANDED**: research/data/speed/unseen/racefind/racefind.patch applied (race_find.py, race_mc.py; in no memo key),
+    py_compile OK. results in research/data/speed/unseen/racefind/racefind_v1/results.tsv.
