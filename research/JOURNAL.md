@@ -24517,3 +24517,12 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Rule code changed (RULE_PATHS), so re-judge stamps start from this commit. Next: start-test rj_ship_a at this HEAD,
   then file rj_ship_a / rj_ship_x8. ixrow.patch (held for Q-IX1) will move the stamp again; with rcache filled by this
   wave, a second wave costs mostly judge time.
+
+### progress 11:27 (FILED rj_ship_a (221) + rj_ship_x8 (23): the static re-judge of every shipped route under A115's rule code)
+- Start-test at a3cb05fa07 (rj_ship_a's body): while_loop_3 s1 p8 CLEAN 358 s, binary_search s1 CLEAN 166 s, both cache
+  hits, rule_code=6ad3ba5224b9 code_dirty=0; xray.sdf kept (code hash = the route's).
+- Prediction: research/data/reaudit/PREDICTION.txt + addendum. Memory routes CLEAN >= 75 % of those judged; Q-row
+  (SLOW_MAX C-element return gate) NOT-CLEAN on ~22 of 244; no verdict moves under A115's Ch.
+- READ: python3 research/tools/static/collect_rejudge.py rj_ship_a=research/data/reaudit/routes_rj_a.tsv
+  rj_ship_x8=research/data/reaudit/routes_rj_x8.tsv > rejudge.tsv; then mk_kernel_table.sh.
+- twoloops s1 x8 is in rj_ship_x8: its static verdict under this code is also tlfail's question 3.

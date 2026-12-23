@@ -1,14 +1,15 @@
 #!/bin/bash
-#CLUSTER array=1-23 cores=2 mem=32G time=540
-# rj_ship_x8 (DRAFT by helper reaudit 2026-12-23, NOT FILED; the coordinator files it only after formal's A115 patch lands,
+#CLUSTER array=1-221 cores=2 mem=32G time=330
+# FILED by research 2026-12-23T11:27:43Z from claude/research c3b4692e0c (after A115 landed at a3cb05fa07; rule code 6ad3ba5224b9). START-TEST by research at a3cb05fa07 (rj_ship_a's body, own worktree, taskset 2 CPUs, npnr_a18 8eb763d9512916cd): task 81 while_loop_3 s1 p8 CLEAN 358 s (cache hit), task 1 binary_search s1 CLEAN 166 s (cache hit; xray.sdf kept: code ea6410d1b51a93e5 = the route's); rule_code=6ad3ba5224b9 code_dirty=0. rj_ship_x8 has the same body (diff: NAME and the route list only).
+# rj_ship_a (DRAFT by helper reaudit 2026-12-23, NOT FILED; the coordinator files it only after formal's A115 patch lands,
 # so that the wave runs under the final rule code): the STATIC RE-JUDGE of every shipped route the static table reads
-# (PROGRAM 4.3 / 5 item 2): the 23 x8 routes (the other forms are rj_ship_a).  Why: 0647ce6577 landed
+# (PROGRAM 4.3 / 5 item 2), x2 / x4 / u4 / p8 forms; the 23 x8 routes are rj_ship_x8.  Why: 0647ce6577 landed
 # rule S (the station-aware I-capture row), rule C relative to the RAM clock's LONGEST arrival and Ch at 1x on fast-fall
 # uco lines; the table still applied "CLEAN: not a memory kernel".  Each route's verdict is re-made under HEAD's rule,
 # without re-sizing it.
-# Task i = line i of research/data/reaudit/routes_rj_x8.tsv (mkroutes_rj.py: routes_x8.tsv's 23 shipped x8 routes of
-# countloop, horner, iterative_sqrt, quadrec, twoloops, varshift, xorshift; none is a memory kernel; its set-neg line
-# is kwin_ship_x8's control, not a route).
+# Task i = line i of research/data/reaudit/routes_rj_a.tsv (mkroutes_rj.py: routes_kw.tsv's 212 shipped routes -- digitsum
+# s1 included, which kwin_ship could not task for want of a reference -- and routes_cmp.tsv's 9 complements; x2 145, x4 33,
+# p8 28, u4 15; memory kernels first: tasks 1-116 are the 116 memory routes, 117-221 the 105 others).
 # Body research/tools/static/rj_task.sh -> rejudge_static.sh -> rejudge_rule.sh:
 #   the route: the routed-file cache's entry (board_rebuild.sh, md5s checked), else a rebuild in a worktree at the commit
 #   that recorded the spec (built_at: that checkout's bdc and in-place sizer, which made the route), else at HEAD; SDF md5
@@ -22,8 +23,9 @@
 #   verdict_0.20.tsv / verdict_0.31.tsv, report_*.txt, code.txt (the rule code's files and blob ids).
 # nextpnr npnr_a18 (8eb763d9512916cd) for every route: the table's shipped routes are flow v29 / v30 / x8 a18 routes.
 # COLUMNS=1000: yosys-abc hangs on a long TMPDIR (12-23); the build_at checkouts' build_bench.sh predates that fix.
-# time 540 / mem 32G: kwin_ship_x8 (these 23 routes, 2 cores, 32G) took median 2504 s, p90 5760 s, max 9768 s;
-#   3 x 9768 s = 488 min.
+# time 330 / mem 32G: kwin_ship (these routes, rebuilt by board_rebuild.sh, 2 cores, 32G) took median 587 s, p90 2180 s,
+#   max 6041 s (xbingcd x2); a task here is one rebuild (two when built_at does not give the spec's route and HEAD is
+#   tried) + ~100 s of rule; 3 x 6041 s = 302 min.
 # PREDICTION: research/data/reaudit/PREDICTION.txt (09:49:01Z 12-23, before this draft and any farm result): memory routes
 #   CLEAN on >= 75 % of those judged (point 75 of 116; NOT-CLEAN 20, on C and / or G rows; not judged 21); non-memory
 #   routes newly NOT-CLEAN because of the landing (Ch 1x included): 0; no verdict moves under A115's Ch (best + delta).
@@ -38,14 +40,14 @@
 #   with DO arcs; a crashed audit (xray.sdf cut in half): RULE-FAILED, never CLEAN.
 # READ: python3 research/tools/static/collect_rejudge.py rj_ship_a=research/data/reaudit/routes_rj_a.tsv
 #   rj_ship_x8=research/data/reaudit/routes_rj_x8.tsv > rejudge.tsv; research/tools/static/mk_kernel_table.sh does it.
-NAME=rj_ship_x8
+NAME=rj_ship_a
 set -uo pipefail
 export TC=$SHARED/research_tc/npnr_a18 COLUMNS=1000
 unset NEXTPNR_ASYNC_GRAPH
 TC=$TC BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 || { echo "status=NO-CHECK reason=toolchain.sh-FAILED" > "$OUT/result.txt"; exit 0; }
-[ -x research/tools/static/rj_task.sh ] && [ -s research/data/reaudit/routes_rj_x8.tsv ] \
+[ -x research/tools/static/rj_task.sh ] && [ -s research/data/reaudit/routes_rj_a.tsv ] \
   || { echo "status=NO-CHECK reason=checkout-has-no-rj_task.sh-or-routes" > "$OUT/result.txt"; exit 0; }
 python3 research/tools/prof/phase_prof.py $$ "$OUT/phases.txt" 2 & PP=$!
-research/tools/static/rj_task.sh research/data/reaudit/routes_rj_x8.tsv "$TASK" "$OUT" > "$OUT/rj.log" 2>&1
+research/tools/static/rj_task.sh research/data/reaudit/routes_rj_a.tsv "$TASK" "$OUT" > "$OUT/rj.log" 2>&1
 kill $PP 2>/dev/null; wait $PP 2>/dev/null
 exit 0
