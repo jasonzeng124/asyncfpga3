@@ -23561,7 +23561,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - **Our side, kernel window at ship (kwin):**
   - kwin_ship: 149 OK, all SLOW_MAX PASS.
   - Still owed:
-    - 26 rows-only refs + share_test_2 + kwin_ship's 2 farm-FAILED tasks: **kwin_ship_r30, FILED 04:36 at 269c884c2c**
+    - 26 rows-only refs + share_test_2 + kwin_ship's 2 farm-FAILED tasks: **kwin_ship_r30, FILED 04:32 at 269c884c2c**
       (r30 landed as c7d9970b8e; 32 tasks, a18). Read with `table_kw.py routes_kw.tsv kwin_ship --rerun kwin_ship_r30:<ROWS>`
       (ROWS in the request);
     - the v32-changed kernels: v32r_l / s / v (filed), then a re-time;
@@ -23597,7 +23597,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - divack3_ab / abp (66);
   - pm_ab (24);
   - v32r_l / s / v (32);
-  - kwin_ship_r30 (32, filed 04:36);
+  - kwin_ship_r30 (32, filed 04:32);
   - dynsta_v32 (8);
   - dynsta_a21b (123);
   - sm / bp / sc_u8s1;
