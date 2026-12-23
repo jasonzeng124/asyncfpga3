@@ -1,0 +1,38 @@
+M5d predictions, written 2026-12-23 ~17:35 UTC, before any port, build or result (the pin's band references had only just started).
+
+P1 compat bar. npnr-m5d's rulec_size (harness semantics: --py-round, CPython orders) against the pin's corner_audit.py run in
+   band mode (0.20 and 0.31, + merge_rules.py; runs/m5d/ref) on tm_r1, tm_r4, tm_r1_dead, rv_t0 and rv_t1: EXACT=SAME(8),
+   verify rows SAME and verdict.tsv byte-equal on every job, once the port is debugged. Before that, the likely first misses
+   are in rule Ix's new why text (the leg notes) or in which chain the one-edge walk keeps on a tie (its `via`). 70 % that
+   the final port is EXACT on all 5 jobs.
+P2 what ixrow v2 does on these routes (pin reference vs R1 reference, same inputs): countloop rv_t0 has 61 Ix rows per band;
+   >= 10 of them change margin, every change is UP (the one-edge legs are restrictions of the old walk, so the close is
+   later), most rows' legs are accepted, a minority fall back (FELL BACK note). No verdict word changes (CLEAN stays CLEAN on
+   rv_t0; rv_t1 stays NOT CLEAN on its J rows). test_memory_10 (13 Ix rows per band): the same direction, verdict words
+   unchanged. No non-Ix row changes anywhere (rulefast exact, derive_ro and part 10 do not act in the band path).
+P3 negative control for ixrow v2. npnr-m5b's rulec_size (a3cb05fa07's Ix code) against the pin's reference: verdict.tsv
+   DIFFERS on every Ix row (the why text) and on the margin of >= 1 Ix row on rv_t0; sizes and lines.tsv the same (Ix rows
+   are gates, not sized).
+P4 M5b's tests on npnr-m5d (rulec_round_test, a band-rule research tree = the pin's files with R1's band size_step.sh,
+   --no-rev-check): negctl's 3 controls clean 0 (none_kappa short 6) and all 12 faults PASS; review_m5b.sh's 6 cases PASS.
+P5 ack cut. No `<unit>.uhold$LUT5` instance in a design built at the pin (its bdc emits the divider's uhold as a LUT2 again),
+   so M5b's refusal never fires on pin-built designs; on M5b's own refusal input (a uhold$LUT5 rename), npnr-m5d no longer
+   refuses at that site.
+P6 refusal at the pin. The round with SZ_R = the pin and the hash check on refuses with the RULE_CORNERS message and no
+   "differs" (REV = the pin's files); with SZ_R = resR1 it refuses on REV (corner_audit.py, size_step.sh, ... differ).
+P7 builds: tc/m5d and tc/m5dc pass cells/verify/toolchain.sh (rc 0, all patch fingerprints ok).
+
+== v34.1a (c100d8aad5), written 2026-12-23T18:55:08Z, after only tm_r1's compat (EXACT, 2/2 verdict; strict_fall fired on 5 of
+13 Ix rows per band, text only), before the other references, the negative control, the tests and the lanes:
+P8  compat (af4c829c rulec_size --py-round ...) EXACT=SAME(8), verify SAME, verdict.tsv 2/2 on all 5 jobs (85 %).
+P9  rv_t0: strict_fall fires on >= 10 of 61 Ix rows per band (most of the 36 rows that fell back did so on the rise leg,
+    so their accepted fall legs now fail); at least one Ix margin goes DOWN against v34's reference (60 %); none goes up;
+    no verdict word changes (the Ix rows were all COVERED).
+P10 negative control (e6eab859's rulec_size, v34's Ix code, against v34.1a's references): verdict.tsv 0/2 on tm_r1 (the 5
+    rows) and rv_t0; EXACT=SAME(8).
+P11 negctl at pinband1a: controls clean 0, 12 faults PASS, negative_sized.tsv identical to the v34 run's; review 6 PASS.
+P12 refusals: res1a -> RULE_CORNERS alone (no "differs"); the v34 tree -> RULE_CORNERS + corner_audit.py and tighten.py
+    differ; pinband1a with the check -> size_step.sh differs only; without -> rc 0.
+P13 lanes at resQ: tm_fQ (tc/m5d, NEXTPNR_SIZER_INPROC=1) refuses every round in-process (RULE_CORNERS) and falls back;
+    cmp_round SAME against tm_pQ and the same final md5s.
+P14 toolchain.sh rc 0 on the rebuilt tc/m5d and tc/m5dc.

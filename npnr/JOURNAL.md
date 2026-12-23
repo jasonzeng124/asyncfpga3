@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:27 UTC 12-23: M5d DONE** (npnr-m5d af4c829c from M5b; research v34.1a's band-rule parts: ixrow v2 + strict_fall, REV at c100d8aad5, a RULE_CORNERS step refused, ack-cut refusal dropped; patches/m5d 303a0cbf45f0c94c; tc/m5d 39bc98bd78f2c8a5, tc/m5dc ecb7fe6d12e96aa3; npnr/data/m5d/README.md).
+  - Compat EXACT at 5b6a and at c100 on 5 jobs; Ix rows equal; negative controls and mutants caught; the tm lane at
+    c100 = the Python's.
+  - Every round at the pin refuses until M5c-2's sign-off lands.
+  - DI arcs go in the xray_rc_core rewrite (README sec. 9).
+  - Running: M5c-2, v34b, fitchk.
+  - runs/ 17 GB.
 - **20:18 UTC 12-23: M7b DONE** (npnr-m7b 5986d284 = M5b + M7 + M6 races + the v34b race-REV cherry-pick + the missing-JSON fix; patches/m7b 8704c2e948f03630; tc/m7b 965a37d25437ced1, tc/m7bc 9783e24a32615861, 10 ok; npnr/data/m7b/README.md).
   - Compat = M5b byte for byte on the inputs left; negctl 12 / 12, review 6 / 6; tm and hn lanes at R1 = M5b's.
   - horner lane 2273 -> 560 s; races ~1.7 s a round.

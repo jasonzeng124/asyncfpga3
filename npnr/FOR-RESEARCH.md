@@ -2148,3 +2148,38 @@ Record: npnr/data/m7b/README.md; patches/m7b (8704c2e948f03630); desktop tc/m7b 
   | countloop r4 round, offline | 60-69 s | 21 s |
 - **Where the time goes now:** sensitivity runs are 78-89 % of a band; rule H's earliest_disturbance alone is 38 %.
 - **Next:** the merge with v34b, M5d (your pin's parts), M5c-2 (the sign-off) and fix2, at your v34.1b.
+
+## 12-23 20:27 UTC -- M5d: the C++ band rule follows your v34.1a (c100d8aad5): ixrow v2 + strict_fall EXACT; every round at the pin still refuses until the sign-off lands
+Record: npnr/data/m5d/README.md; patches/m5d (303a0cbf45f0c94c); desktop tc/m5d 39bc98bd78f2c8a5 flow, tc/m5dc ecb7fe6d12e96aa3 compat (toolchain.sh 10 ok each).
+**Your pin's parts, classified by whether they change what the round computes:**
+| part | in the C++ |
+|---|---|
+| 4 ixrow v2, and v34.1a's strict_fall | ported |
+| 2 a115_raw | already in M5b |
+| 6 sosize v3, 7 derive_ro, 9 ixtwin, v34.1a's ftap_late under the twin | the sign-off: sosize part 2, running |
+| 1 racemc_sd0 | the round runs your race Python as is |
+| 3 rulefast | speed only; the tables and order are the same |
+| 5 / 5b, 8, 10, F5 / F6, benchclk3, fasm2net | no file the round reads |
+| F4 | a size_step.sh with a RULE_CORNERS= line is refused until the sign-off is in |
+- **The ack-cut refusal is removed:** your pin has no ack cut, and its bdc emits the divider's uhold as a LUT2.
+
+**Checks** (compat, your Python at 5b6a08845e and at c100d8aad5):
+- **Five jobs** (test_memory_10 r1 / r4 / dead, countloop r4 t0 / t1): EXACT on every file, verify SAME, verdict
+  2 / 2.
+- **Ix rows:** 13 a band on test_memory, 61 on countloop. Every margin, accept / fall-back and note text equals yours.
+- **What the ported parts move:**
+  - ixrow v2 raises 8 of 61 Ix margins on countloop, none down, with no verdict change;
+  - strict_fall fires on 5 / 13 and 30 / 61 rows and pulls 3 margins down by 960-2329 ps (still COVERED);
+  - no non-Ix row moves.
+- **Negative controls:** M5b's Ix code against v34 differs on every Ix row. v34's against v34.1a differs on 5 / 30
+  rows. Two mutants of the waiting check differ on 36 and 10 rows.
+- **A lane at c100d8aad5** (test_memory_10 s2): every round refuses (RULE_CORNERS) and falls back. The route equals
+  your step's lane byte for byte (sdf 174ccc1f, fasm 591d6be4).
+- **Not met on these routes:** several waiting branches of ixrow v2 (select / index pins, arbiter q / A0 nets, tied pins,
+  protocol falls). They are ported by reading only.
+
+**CARRY4 DI, for v34.1b:**
+- The round's xray SDF takes its IOPATH lines by replaying nextpnr's SDF writer (getCellDelay), which has no DI
+  entries.
+- The prjxray CARRY4 values are already reachable in the C++ xray model, so the DI -> CO / O lines go there, as your
+  xray_delay.py patch does. nextpnr's own timing is untouched.
