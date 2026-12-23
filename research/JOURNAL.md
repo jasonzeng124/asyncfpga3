@@ -23480,3 +23480,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Next session: land the re-cut after (1) signoff_audit's twin_identity / twin_fast_eq tests on the re-cut tree,
   (2) varshift s1 x8 at 32G (ruleval_v8s 168, OOM), (3) resolving helper signoff's A113 patches against it (same
   files). rule_dict needs its own re-cut.
+
+### progress 04:19 (ship_v32s234 DONE: 66 of 84 seed-2-4 routes shipped with their judged bits; 18 rebuild to another SDF; item 79 not assembled yet)
+- ship_v32s234: 84 x2 / x4 / p8 routes of flow v32 at seeds 2-4, rebuilt at 9108505565 and shipped only if the
+  rebuild hit the judged SDF. research/data/boardtool/ship_v32s234_results.tsv, one line per task, with each
+  BITCFG md5.
+  - **66 SHIPPED.**
+  - **18 NOT SHIPPED**: the rebuild gave another SDF, "NOT the route judged (do not use it)": collatz64 s2,
+    iterative_division s2 / s3, while_loop_3 s2, fold64 s3 / s4, horner s3, iterative_sqrt s3, share_test_2 s4,
+    digitdiv s3, digitsum s3, gather s4, if_loop_2 s3, mul_example s2, share_test_1 s2, vector_rescale s3,
+    video_filter s3 / s4.
+    - Why these do not reproduce at the ship commit is not known. Some kernels' inputs changed after their routes were
+      judged; this was not checked per kernel.
+  - **fold64 s2 x4 SHIPPED, but it FAILs at SLOW_MAX** (kwin_ship task 41: 8 / 10). It must be left out of the board
+    item, or listed as failing the SLOW_MAX check.
+- The board item for these bits (boardtool's c_item_DRAFT.txt, to be item 79) is NOT assembled.
+  - It still needs: ship_v32s234x8 (submitted, not run); v32r's 12 routes with their ship step; random vectors
+    (randvec.py); SHIPPED.tsv and the bits on claude/bits; the 18 NOT SHIPPED and fold64 s2 decided; iterative_sqrt s2's
+    runts (item 77) settled.
+  - BOARD-QUEUE is unchanged: 70b, 70, 78.
