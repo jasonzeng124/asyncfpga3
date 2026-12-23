@@ -22390,3 +22390,28 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   test.
 - Helpers: 10 (x8land, genbar, intrin wrapping up, dctl, rcache, rulepar, gendport, kwin, sta, dynbuf). signoff
   starts when intrin ends.
+
+### progress 00:06 (intrin done: step 4i rewrites integer intrinsics; HELD until the held-out validation table is recorded)
+- Helper intrin finished (research/data/intrin/, intrin.patch: bdc/fe_intrin.py + one step in bdc/frontend.sh).
+- What the refusal was: translate-llvm-to-std aborts the same way on two different things.
+  - Integer intrinsics: min/max are imported. fshl/fshr are imported as double-width shifts WITHOUT the amount mod N,
+    which is wrong for a variable amount (latent: no committed kernel has a variable rotate; a test kernel rotv fails
+    14/14 on HEAD and passes 14/14 patched). abs, ctpop, ctlz, cttz, bswap, bitreverse and saturating add/sub abort.
+  - Calls to functions with no body: external_integration, correlation_float, dct. These stay refused.
+- 4i rewrites 12 integer intrinsics into integer ops, with poison flags handled and amounts mod N.
+  - Survey of 165 kernels x 4 forms: 652 / 660 runs are byte-identical to HEAD. The 8 that differ are complexdiv
+    (refused before, now compiles in all four forms) and modul64 (now unrolled x2/x4/x8 on i64, where it carried 6
+    i128 channels rolled).
+  - Native differential: 131/131 per-intrinsic cases; modul64 0 / 382,140 differ, complexdiv 0 / 400,000. The NEGs
+    give 378,406 and 213,702 differences.
+  - RTL against the C: modul64 x2 and u4 13/13, NEG fshl 8/13. complexdiv call 0 of 2 passed; call 1 did not run.
+  - test_fe_intrin.py 8/8.
+- **Held, not landed:** complexdiv and modul64 are both held-out validation kernels (validation/tasks_build.txt). The
+  rule is to record the held-out table and never re-score it after the merge. A frontend fix found on held-out kernels
+  and landed before the table is recorded would tune the flow on the held-out set. So 4i lands right after the
+  validation table is recorded. Their validation rows stay as the frozen flow gives them: complexdiv refused,
+  modul64 rolled.
+  - When it lands: regenerate the two fixtures (genfx.sh), re-run vstage.sh for Dynamatic's columns (complexdiv needs
+    vectors in its layout; check its six 1000-word memories against the estimator), and rebuild Dynamatic's modul64
+    rows.
+- Not shown: no route, GLS or speed figure; complexdiv has one RTL call and no RTL NEG; modul64 u8 is not run in RTL.
