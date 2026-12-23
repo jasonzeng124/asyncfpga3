@@ -13,7 +13,7 @@ WAVE pick:   seeds 2-5 of each kernel's seed-1 pick (PICKS: "kernel staged [port
              dynbuf_pick<a..>.
 WAVE pb:     the port-B candidates still to route (PICKS = pick.py --portb-next: "kernel col seeds why"; audit T272 A4-3):
              a MILP placement's seed 1, an on-merges front's missing seeds, each with WRAP38_PORTB=1 added to its env
-             -> routes_pb.tsv, dynbuf_pb<a..>; collect them apart (collect_cols.py results/dynbuf_pb? results/dynbuf_ompb
+             -> routes_pb.tsv, dynbuf_pb<a..>; collect them apart (collect_cols.py results/dynbuf_pb? results/dynrj341b_4ompb
              --refused refused_pb.tsv > cols_pb.tsv) and give them to pick.py as --portb-cols / --portb-refused.
 Rows are ordered x8 (u8) first, then the rest; requests of at most 240 tasks; mem 32G for x8 rows, 16G otherwise.
 WRAPPER PORTS (OUTDIR/rtl_scan.tsv, optional; written by rtl_scan.py from build38's zero-delay RTL check of every MILP
@@ -22,6 +22,14 @@ reports a load / store COLLISION, port B passes) -> the row's env gets WRAP38_PO
 and a write port; image_resize's on-merges env is the precedent); 'refuse' (fails under both) -> no row, listed in
 the routes file's '# refused:' comment lines and never picked as a GLS sample; 'default' or absent -> env unchanged.
 (env VAL + port B -> "VAL,WRAP38_PORTB=1", which dynsta_route.sh reads as both.)
+A SECOND SCOPE (audit T272 A4-1b: the rolled-C fronts, research/data/dynbuf/rolled/): --wave-name NAME names the
+routes file routes_NAME.tsv and the requests dynbuf_NAME<a..> (default: WAVE, or a supplement's NAME), so they cannot
+collide with another scope's; the request reads ITS OUTDIR's routes file and fronts_manifest.sha256 (paths relative to
+R); the manifest is the union of the lines already there and this wave's (never shrunk: a wave of one scope cannot drop
+another's lines); WAVE om needs no OUTDIR/front_milp_manifest.sha256; header req/header_NAME.txt if it exists.
+@DYNSTAMD@ (header_common.txt) = the md5 of the dynsta patch set of the tree mkreq runs in (R): its
+research/data/static/patches/dynsta/*.patch concatenated in byte (C-locale) order, as the request body's patches= stamp
+reads on the farm, so a request generated at filing time names the set it will apply.
 PART TIMES (OUTDIR/part_times.tsv, optional: NAME<TAB>minutes<TAB>why, e.g. from a per-row projection of the same
 forms' history): when it names any part of this wave it must name every part (else nothing is written); each part's
 #CLUSTER time is its own and @TIME@ reads "<its minutes> (this part; parts: ...)". Absent: REQ_TIME / REQ_TIME_X8.
@@ -35,13 +43,23 @@ fronts_manifest.sha256 is rewritten as for every wave (stage2's lines only gain)
 header_common.txt; OUTDIR/header_vars_NAME.txt is read after header_vars.txt; part_times.tsv names dynbuf_NAME."""
 import collections, os, sys
 
-PASS, SCOPE, PLC, OUTD, REQD = sys.argv[1:6]
+ARGV = sys.argv[1:]
+WNARG = None
+if "--wave-name" in ARGV:
+    i = ARGV.index("--wave-name")
+    WNARG = ARGV[i + 1]
+    del ARGV[i:i + 2]
+PASS, SCOPE, PLC, OUTD, REQD = ARGV[0:5]
 SUPP = None
 if "+" in PASS:   # a supplement of a filed wave (docstring: SUPPLEMENT)
     PASS, SUPP = PASS.split("+", 1)
     if PASS not in ("f20", "f22") or not SUPP.isalnum():
         sys.exit("mkreq: a supplement is f20+NAME or f22+NAME (NAME alphanumeric), not %s+%s" % (PASS, SUPP))
-PICKS = sys.argv[6] if len(sys.argv) > 6 else None
+PICKS = ARGV[5] if len(ARGV) > 5 else None
+if WNARG and SUPP:
+    sys.exit("mkreq: --wave-name and a supplement's NAME both name the wave: give one")
+WNAME = WNARG or SUPP or PASS   # the routes file / request name
+RREL = os.path.relpath(os.path.abspath(OUTD), os.path.abspath(os.environ.get("R") or os.getcwd()))   # OUTDIR in the repo
 TIME = int(os.environ.get("REQ_TIME", "45" if PASS == "om" else "60"))
 TIME8 = int(os.environ.get("REQ_TIME_X8", TIME))   # the x8 part(s) of a wave (32G rows) may need a longer limit
 scope = [l.rstrip("\n").split("\t") for l in open(SCOPE) if l.strip() and not l.startswith("#")]
@@ -193,7 +211,9 @@ if PASS in ("pick", "pb"):
         sys.exit("mkreq: no lines in %s for %s" % (FM, " ".join(miss)))
     man = None
 else:
-    man = [l for l in open(os.path.join(OUTD, "front_milp_manifest.sha256"))]
+    fmm = os.path.join(OUTD, "front_milp_manifest.sha256")
+    man = [l for l in open(fmm)] if PASS != "om" or os.path.exists(fmm) else []
+    man += [l for l in open(FM)] if os.path.exists(FM) else []   # the union: lines of earlier waves stay
 for kf, k, form, front, fx, mf, env, st in (scope if man is not None else []):
     if refused.get((k, front), "").startswith("on-merges"):
         continue
@@ -205,11 +225,11 @@ for kf, k, form, front, fx, mf, env, st in (scope if man is not None else []):
 if man is not None:
     man = sorted(set(man), key=lambda l: l.split("  ", 1)[1])
     open(FM, "w").writelines(man)
-rf = os.path.join(OUTD, "routes_%s.tsv" % (SUPP or PASS))
+rf = os.path.join(OUTD, "routes_%s.tsv" % WNAME)
 with open(rf, "w") as fo:
     fo.write("# n\tkernel\tseed\tform\tfront\tmanifest\tenv\tref_sta_ps\tref_edge_ps\ttables (helper dynbuf2 mkreq.py wave %s; "
              "front_milp/* = a staged MILP placement; manifest = derived by the request body from "
-             "research/data/dynbuf/fronts_manifest.sha256)\n" % WAVEN)
+             "%s/fronts_manifest.sha256)\n" % (WAVEN, RREL))
     for r in rows:
         if SCAN.get((r[1], r[4]), ("",))[0] == "portb":
             fo.write("# portb: %s %s: %s\n" % (r[1], r[4], SCAN[(r[1], r[4])][1]))
@@ -227,10 +247,11 @@ for i, r in enumerate(rows, 1):
     cur.append(i)
 if cur:
     chunks.append((cls, cur))
-base = "dynbuf_" + (SUPP or PASS)
+base = "dynbuf_" + WNAME
 HD = os.path.dirname(os.path.abspath(__file__))
 RQ = os.path.join(HD, "req")   # the request headers and the route body (research/tools/dynbuf/req/)
-hdr = open(os.path.join(RQ, "header_%s.txt" % ("supp" if SUPP else {"f20": "milp", "f22": "milp"}.get(PASS, PASS)))).read() \
+hf = os.path.join(RQ, "header_%s.txt" % WNAME)   # a named wave's own header, else its WAVE's (a supplement: supp)
+hdr = open(hf if os.path.exists(hf) else os.path.join(RQ, "header_%s.txt" % ("supp" if SUPP else {"f20": "milp", "f22": "milp"}.get(PASS, PASS)))).read() \
     + open(os.path.join(RQ, "header_common.txt")).read()
 # placeholders: the wave's own numbers, then OUTDIR/header_vars.txt (KEY<TAB>value: the start-test's result, the date of
 # the manifest check); a placeholder left unfilled stops here (no request goes out with one)
@@ -264,10 +285,16 @@ PT = {l.split("\t")[0]: int(l.split("\t")[1]) for l in open(ptf) if l.strip() an
       and l.startswith(base)} if os.path.exists(ptf) else {}
 PT = {k: v for k, v in PT.items() if (k[len(base):].isalpha() and len(k) == len(base) + 1) or (SUPP and k == base)}
 hv = dict(DATE=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), NKF=str(len(okf)), NK=str(len({x[1] for x in okf})),
-          PORTB=portb_summary(), NROWS=str(len(rows)), NPORTB=str(sum(1 for r in rows if (r[1], r[4]) in SCAN and SCAN[(r[1], r[4])][0] == "portb")), NREFUSED=str(len(REFUSED_ROWS)), NGLS=str(sum(1 for r in rows if r[7].endswith(",gls"))), WAVE=PASS, TIME="@PART_TIME@" if PT else str(TIME) if TIME8 == TIME else "%d (x8 parts %d)" % (TIME, TIME8),
+          PORTB=portb_summary(), NROWS=str(len(rows)), NPORTB=str(sum(1 for r in rows if (r[1], r[4]) in SCAN and SCAN[(r[1], r[4])][0] == "portb")), NREFUSED=str(len(REFUSED_ROWS)), NGLS=str(sum(1 for r in rows if r[7].endswith(",gls"))), WAVE=WNARG or PASS, TIME="@PART_TIME@" if PT else str(TIME) if TIME8 == TIME else "%d (x8 parts %d)" % (TIME, TIME8),
           ALG={"f20": "fpga20", "f22": "fpl22"}.get(PASS, "-"), PREDDATE="2026-12-23T07:17:18Z")
 if SUPP:
     hv.update(SUPV)
+PSD = os.path.join(os.environ.get("R") or os.getcwd(), "research/data/static/patches/dynsta")
+PSF = sorted(f for f in (os.listdir(PSD) if os.path.isdir(PSD) else []) if f.endswith(".patch"))
+if not PSF:
+    sys.exit("mkreq: no dynsta patch set in %s: the header names its md5" % PSD)
+import hashlib as _hl
+hv["DYNSTAMD"] = _hl.md5(b"".join(open(os.path.join(PSD, f), "rb").read() for f in PSF)).hexdigest()[:12]
 for vf in [os.path.join(OUTD, "header_vars.txt")] + ([os.path.join(OUTD, "header_vars_%s.txt" % SUPP)] if SUPP else []):
     if os.path.exists(vf):
         hv.update((a, b.replace("\\n", "\n")) for a, b in (l.rstrip("\n").split("\t", 1) for l in open(vf) if "\t" in l and not l.startswith("#")))
@@ -287,9 +314,10 @@ for j, (x8, ids) in enumerate(chunks):
     arr = "%d-%d" % (ids[0], ids[-1])
     txt = "#!/bin/bash\n#CLUSTER array=%s cores=2 mem=%s time=%d\n" % (arr, "32G" if x8 else "16G", PT[nm] if PT else TIME8 if x8 else TIME)
     txt += "# %s: tasks %s of %s (%d rows, %s); the other parts of this wave: @PARTS@\n" % (
-        nm, arr, os.path.relpath(rf, os.path.dirname(os.path.dirname(OUTD))) if False else "research/data/dynbuf/routes_%s.tsv" % (SUPP or PASS),
+        nm, arr, "%s/routes_%s.tsv" % (RREL, WNAME),
         len(ids), "x8 forms, mem 32G" if x8 else "x2 / x4 / p8 forms, mem 16G")
-    txt += hdr + body.replace("@NAME@", nm).replace("@ROUTES@", "research/data/dynbuf/routes_%s.tsv" % (SUPP or PASS))
+    txt += hdr + body.replace("@NAME@", nm).replace("@ROUTES@", "%s/routes_%s.tsv" % (RREL, WNAME)).replace(
+        "@FMS@", "%s/fronts_manifest.sha256" % RREL)
     open(os.path.join(REQD, nm + ".sh"), "w").write(txt)
 for nm in names:
     p = os.path.join(REQD, nm + ".sh")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """stage2.py SCOPE RUNS DEST OUTDIR -- the farm inputs of dynbuf_all from the MILP sweep. RUNS = a local sweep.py tree
 (RUNS/<kf>/<arm>/) or dynbuf_milp's $SHARED/dyn38/milp_out (<kf>/<arm>.tar.gz, one tar per arm holding <arm>/; the
-frequencies then in milp_out's sibling milp_in/<kf>/freq_vec.csv):
+frequencies then in milp_out's sibling milp_in/<kf>/freq_vec.csv, or milp_in_rolled/ for the rolled-C scope):
   * every DISTINCT MILP placement (hw.mlir md5) of every kernel/front whose on-merges reproduced, copied as a
     front.sh-style K dir to DEST/<front>__<arm>/<K>/ (v/, export.mlir, est.txt, vsim.txt, vec.src, vec.hex, hw.mlir,
     shape.txt, line.txt: what build38.sh reads); <arm> = the placement's first arm (fpga20 before fpl22, CP ascending);
@@ -13,7 +13,7 @@ frequencies then in milp_out's sibling milp_in/<kf>/freq_vec.csv):
     model-kind group (algo, cycles, buffer census) and whether it is that group's smallest-CP member);
   * OUTDIR/refused.tsv: kernel/fronts with no MILP rows, and why.
 Nothing is routed here."""
-import collections, hashlib, os, re, shutil, sys, tarfile
+import collections, glob, hashlib, os, re, shutil, sys, tarfile
 
 SCOPE, RUNS, DEST, OUT = sys.argv[1:5]
 FILES = ["export.mlir", "est.txt", "vsim.txt", "vec.src", "vec.hex", "hw.mlir", "shape.txt", "line.txt"]
@@ -93,7 +93,8 @@ for kf, k, form, front, fx, mf, env, st in scope:
     arms.sort()
     omd = parse(AO["om"].read("line.txt").decode().strip()) if "om" in AO else None
     om_md5 = hashlib.md5(AO["om"].read("hw.mlir")).hexdigest() if omd and omd["status"] == "ok" else None
-    freq = [os.path.join(d, "freq_vec.csv"), os.path.join(os.path.dirname(os.path.normpath(RUNS)), "milp_in", kf, "freq_vec.csv")]
+    # milp_out's sibling milp_in/ (scope_all) or milp_in_rolled/ (the rolled-C scope: milp_in/ is read-only)
+    freq = [os.path.join(d, "freq_vec.csv")] + glob.glob(os.path.join(os.path.dirname(os.path.normpath(RUNS)), "milp_in*", kf, "freq_vec.csv"))
     if omd is None or omd["status"] != "ok":
         ref_rows.append((k, front, form, "on-merges did not reproduce the staged front / failed: " + (omd or {}).get("reason", "no om line")))
     elif not any(os.path.exists(f) for f in freq):

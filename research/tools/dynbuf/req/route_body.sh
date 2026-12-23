@@ -16,6 +16,13 @@ for p in $PS/*.patch; do
   elif git apply --check "$p" 2> /dev/null && git apply "$p"; then echo "applied $p" >> "$OUT/patches.txt"
   else fail "patch-$(basename "$p")-neither-applies-nor-is-present"; fi
 done
+# v34.1b guards (helper dynwave's four lines, byte-identical to its drafts research/data/dynbuf/dynwave/drafts/dynrj341b_*):
+# a Dynamatic route judged without the fasm2net const-LUT fix, dyn_sta --clock band, the CARRY4 DI arcs or port-B
+# READ_FIRST is refused (status=FLOW-FAILED reason=<guard>); test_body_guards.sh
+grep -q "driven on the board by a LUT whose function is that" cells/gls/fid/fasm2net.py || fail "fasm2net-constlut-fix-not-in-checkout"
+grep -q -- "--clock band" research/tools/static/dynsta_cols.sh || fail "dynsta-clock-band-not-in-patch-set"
+grep -q "def carry_di_lines" cells/gls/fid/xray_delay.py || fail "carry4-di-arcs-not-in-checkout"
+grep -qF '.WRITE_MODE_B(\"READ_FIRST\")' research/tools/dyn38/wrap38.py || fail "portb-read-first-not-in-checkout"
 PMD5=$(cat $PS/*.patch | md5sum | cut -c1-12)
 grep -q '^DB_ORDER = ' cells/gls/fid/xray_delay.py && grep -q 'def dsp_loop_arcs' research/tools/suite/dyn_sta.py \
   && grep -q 'DYNSTA_GLS_CHECK' research/tools/static/dynsta_route.sh && [ -f research/tools/static/strip_dsp_checks.py ] \
@@ -23,11 +30,11 @@ grep -q '^DB_ORDER = ' cells/gls/fid/xray_delay.py && grep -q 'def dsp_loop_arcs
 IFS=$'\t' read -r _ K S F FR MF _ _ _ TB < <(grep -v '^#' "$RT" | awk -F'\t' -v n="$TASK" '$1 == n')
 [ -n "${K:-}" ] || fail "no-route-$TASK"
 # the row's front ($SHARED/dyn38/FRONT/K: a staged MILP placement front_milp/<front>__<arm>, or the on-merges front the
-# static table routes): its lines of the one committed manifest (research/data/dynbuf/fronts_manifest.sha256, paths
+# static table routes): its lines of the one committed manifest (@FMS@, paths
 # relative to $SHARED/dyn38), re-rooted at the front dir and written where the routes row names it; dynsta_route.sh
 # checks every staged file against them (status=NO-CHECK if one differs)
 mkdir -p "$(dirname "$MF")"
-grep -F "  ./$FR/$K/" research/data/dynbuf/fronts_manifest.sha256 | sed "s|  \./$FR/|  ./|" > "$MF"
+grep -F "  ./$FR/$K/" @FMS@ | sed "s|  \./$FR/|  ./|" > "$MF"
 [ -s "$MF" ] || fail "no-manifest-lines-for-$FR/$K"
 SMP=0; case ",$TB," in *,gls,*) SMP=1;; esac
 export TC=$NT NP_WANT=e5015ac1c00ecc25 XRAY_DB_ORDER=1 DYNSTA_U_FRAC=0.03 DYNSTA_HOLD_U_PS=0

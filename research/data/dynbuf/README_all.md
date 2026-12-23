@@ -112,6 +112,31 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    mk_milp_tasks.py --cps turns them into milp_tasks_next.tsv for a dynbuf_milp-style request (same body, TB =
    that file); then stage2 / mkreq / pick again. An edge closes once its next step was tried (an infeasible 1.5 closes
    it). Decision rule: PREDICTION_all.txt.
+   Rolled C (PROGRAM 4.2 "including the original rolled C"; audit T272 A4-1b): a second scope with its own files,
+   research/data/dynbuf/rolled/ (scope_all.tsv and its waves' files are not touched). scope_rolled.tsv = the rolled-C
+   front ($SHARED/dyn38/front/<k>, files = research/data/dynsil/k38/front_manifest.sha256) of the 23 headline kernels
+   scope_all.tsv lacks; fixroot = $SHARED/dyn38/milp_in_rolled/fixhist/<k>@front (fixhist.sh's fixture whose on-merges
+   hw.mlir = the staged front, 23 / 23) and milp_in_rolled/<k>@front/freq_vec.csv (mkfreq.py), sha256 in
+   milp_in_rolled.sha256 (milp_in/ is read-only; stage2.py finds frequencies in any milp_in*/ beside MILP_OUT). The
+   on-merges arms are staged in $SHARED/dyn38/milp_out/<k>@front/om.tar.gz. Requests: dynbuf_milp_r (the sweep, TB =
+   rolled/milp_tasks_rolled.tsv, body = dynbuf_milp_edn's with the input names changed), dynbuf_omra (on-merges seeds
+   1-5) and dynbuf_omrpba (port B, the 6 store kernels); after dynbuf_milp_r:
+       python3 research/tools/dynbuf/stage2.py research/data/dynbuf/rolled/scope_rolled.tsv $SHARED/dyn38/milp_out \
+           $SHARED/dyn38/front_milp research/data/dynbuf/rolled
+       python3 research/tools/dynbuf/mkreq.py f20 research/data/dynbuf/rolled/scope_rolled.tsv \
+           research/data/dynbuf/rolled/placements.tsv research/data/dynbuf/rolled research/cluster/requests --wave-name f20r
+   (f22 likewise, --wave-name f22r). mkreq.py --wave-name NAME writes OUTDIR/routes_NAME.tsv and dynbuf_NAME<a..>.sh,
+   whose body reads OUTDIR's routes file and OUTDIR/fronts_manifest.sha256 (a union: lines already there stay;
+   test_rolled_scope.sh). The rolled rows join the pick as candidates of their kernel: collect_cols.py takes the rolled
+   waves' result dirs with the others; pick.py takes ONE placements / arms file, so append rolled/placements.tsv and
+   rolled/arms_all.tsv (headers dropped) to scope_all's copies first (the pick over the joined files is not tested yet).
+   CBC limit sensitivity (audit T272 A4-6d): research/tools/dynbuf/cbc_resolve.py writes the task table of a re-solve at
+   CBC 3600 s (dynbuf_milp_l3600a/b: dynbuf_milp_edn's body, MILP_TIMEOUT=3600, output $SHARED/dyn38/milp_out_l3600 so
+   the 300 s arms stay). Before the pick: the 5 kernel/fronts with no ok arm solved to optimality + the 10 largest-gap
+   arms (milp_tasks_l3600.tsv, 103 arms, worst case 113.7 CPU h); after it: cbc_resolve.py ... --picks <pick.py table>.
+   Compare each arm's line.txt (cbc code, cycles_sum, hw md5) with the 300 s arm's; a changed best arm of a picked
+   kernel/front is staged and routed as a pick wave.
+
 
 ## Checks (each can fail; files here)
 - cbc_check.txt: the CBC dynamatic-opt's on-merges output = the cluster binary's on 174 / 174 fixtures;
@@ -127,5 +152,6 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
 - No route exists yet: no figure, factor or pick. The MILP's CP is Dynamatic's clocked-circuit model, not our routed
   period; the sweep only generates candidates.
 - CBC stopped on its 300 s limit on many arms (43 of 77 at CP 3): those placements are incumbents, not optima (as in
-  Dynamatic's own flow).
+  Dynamatic's own flow). Over all arms: 752 of 1619 ok MILP arms have >= 1 MILP time-limited; the 3600 s re-solve
+  (cbc_resolve.py) is a sensitivity on a subset, not a re-run of the sweep.
 - Arms are reused across machines (local CP 3, farm the rest); a time-limited MILP's incumbent can depend on CPU speed.

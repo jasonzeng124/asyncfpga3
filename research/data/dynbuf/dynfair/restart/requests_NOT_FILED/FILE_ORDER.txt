@@ -1,0 +1,39 @@
+# FILE_ORDER.txt -- helper dynfair (audit T272 A4 follow-ups), restart 2026-12-23 after the 19:32Z requeue. NOT FILED.
+# Base: origin/claude/research 9a80d2e7fe (= 2fa02a000f in code) + land341b stacks/n6 landing.patch a916bd82 (v34.1b,
+# dynsta set 902edb1d502b) + keep/patches in APPLY_ORDER.txt. Every route request: npnr_a21 e5015ac1c00ecc25, the four
+# v34.1b guards (item7), LC_ALL=C, set md5 902edb1d502b in its header.
+#
+# WHEN: AFTER helper dynwave's 16 dynrj341b_* requests (~109 task-h) AND v34flow's refresh wave 1 (~178 tasks) all show
+# 'submitted' (not 'waiting') in status.txt. The farm runs WAITING requests in file-name order, and every dynbuf_* name
+# sorts before dynrj341b_* and v34*: filed earlier, these would jump that queue.
+#
+# order  request              tasks  cores  mem  time=  basis of time= (3 x history, max 720)                       est. farm
+#  1     dynbuf_milp_r          46     2    4G    190   3 x 3641 s, twoloops front_u8b fpl22 (dynbuf_milp)          5-19 task-h
+#  2     dynbuf_omra           115     2   16G    120   3 x 2213 s, slowest controlled non-u8 row, same 23 kernels  6-10 task-h
+#  3     dynbuf_omrpba          30     2   16G    120   as omra                                                     1.5-2.5 task-h
+#  4     dynbuf_pballa         240     2   16G    195   3 x 3835 s, matrix x2 fpl22_2.5 (f22c 448), same placement  13.4 task-h
+#  4     dynbuf_pballb          94     2   16G     75   3 x 1382 s, share_test_2 front port B (ompb 50)             3.2 task-h
+#  5     dynbuf_milp_l3600b     95     1    4G    200   3 x 3922 s (n_T = 1 worst case: 3600 s + rest of 300 s run) <= 94 CPU-h
+#  5     dynbuf_milp_l3600a      8     1    4G    545   3 x 10859 s (n_T = 3 worst case)                            <= 20 CPU-h
+# total 628 tasks; ~30-50 task-h at 2 cores + <= 114 CPU-h at 1 core (~180-215 core-h).
+# 1 first: it is the head of the longest chain (milp_r -> stage2 -> rtl_scan of the rolled store fronts -> f20r / f22r,
+# not drafted). 5 LAST and only after 1-4 are submitted: dynbuf_milp_l3600* sorts before dynbuf_milp_r.
+#
+# AT FILING (the head must contain v34.1b + items 1 / 5 / 7 / 2):
+#   - check: grep -v '^#' <each route request> | grep -c 'not-in-checkout\|not-in-patch-set' = 4; 'set md5' in each = the landed set:
+#       (cd research/data/static/patches/dynsta && LC_ALL=C bash -c 'cat *.patch' | md5sum | cut -c1-12)   # the glob in C order
+#   - if the landed set is not 902edb1d502b, or a header changed, REGENERATE the route requests (bodies come from
+#     research/tools/dynbuf/req/route_body.sh; @DYNSTAMD@ is filled at generation; scratch dirs only, nothing under $SHARED):
+#       W=$(mktemp -d); python3 research/tools/dynbuf/stage2.py research/data/dynbuf/rolled/scope_rolled.tsv \
+#           $SHARED/dyn38/milp_out $W/dest $W/st2        # before milp_r has run: the 23 on-merges placements only
+#       printf '# kernel\tcol\tseeds\twhy\n' > $W/picks_omrpb.tsv; for k in fill image_resize mul_example vector_rescale \
+#           video_filter while_loop_3; do printf '%s\tfront\t1,2,3,4,5\trolled store front\n' $k >> $W/picks_omrpb.tsv; done
+#       REQ_TIME=120 R=$PWD python3 research/tools/dynbuf/mkreq.py om research/data/dynbuf/rolled/scope_rolled.tsv \
+#           $W/st2/placements.tsv research/data/dynbuf/rolled research/cluster/requests --wave-name omr
+#       REQ_TIME=120 R=$PWD python3 research/tools/dynbuf/mkreq.py pb research/data/dynbuf/rolled/scope_rolled.tsv \
+#           $W/st2/placements.tsv research/data/dynbuf/rolled research/cluster/requests $W/picks_omrpb.tsv --wave-name omrpb
+#       R=$PWD python3 research/tools/dynbuf/mkreq.py pb research/data/dynbuf/scope_all.tsv research/data/dynbuf/placements.tsv \
+#           research/data/dynbuf research/cluster/requests research/data/dynbuf/dynfair/portb_all.tsv --wave-name pball
+#     (the routes files they rewrite must stay cmp-identical to the committed ones; they were, 3 / 3, at generation)
+#   - the MILP requests (milp_r, l3600a / b) carry no route and no dynsta loop: they do not depend on v34.1b.
+# AFTER: collect with dynwave's wave only (results/dynrj341b_* + these), never next to a pre-v34.1b results/dynbuf_* dir.
