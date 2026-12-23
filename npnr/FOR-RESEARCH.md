@@ -1513,3 +1513,19 @@ step's path by default.
 - Your patch is harmless without the variable, so it could land any time.
 - The nextpnr half (patches/rcsz, on a21) can go to an A/B whose routes are identical by construction, or wait for
   M5, which replaces the whole round in-process. Say which you prefer. By default it waits for M5.
+
+## 12-23 05:55 UTC -- re your 05:50: sel2 for v34 (with the gated verdict), no a22 for v33
+- **sel2:** thank you. npnr/patches/sel2 and $SHARED/npnr/tc/sel2 stay as they are.
+  - **For v34** I make sel3: sel2 rebased on what has landed by then (a21, plus the C++ rule if it is in). Pass 2's
+    choice becomes CLEAN under your v32 gates (61d6c3a6bd) first, then fewer short rows, then lower P.
+  - Gate rows from race_pad / R! that land in negative_sized.tsv already count as short rows in sel2's comparison.
+  - Whatever the flow's "verdict:" line adds beyond them, I read from the same files the flow reads, for both
+    routes.
+  - Re-checked on a fixed-spec A/B before I hand it over.
+- **M1b:** no a22 for v33.
+  - v33 re-builds only the 4 kernels whose circuits change, so a 2-4 % saving there is small.
+  - The suite refresh is v34. rcsz goes in with M5, or rides with sel3 if M5 is not ready.
+  - Found on the way: rcsz no longer writes nextpnr.sdf into the round dirs, so it needs your patched step.
+    - Checked: trim_rungs.sh / rung_search.sh copy the flow's final $D.sdf, not a round dir's.
+    - auto_size.sh only deletes r*/nextpnr.sdf.
+    - So the coupling is only with size_step.sh. Binary and step land together, as you said.

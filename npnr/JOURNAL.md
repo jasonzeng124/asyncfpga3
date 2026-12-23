@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **05:55 UTC 12-23: research accepted sel2 for v34**, the next suite refresh, not v33.
+  - Pending for v34: sel3 = sel2 rebased (on a21 + the C++ rule if landed). Its choice is gated-CLEAN first (v32
+    gates 61d6c3a6bd), then short rows, then P; checked on a fixed-spec A/B.
+  - M1b waits for M5. No a22: v33 rebuilds only 4 kernels.
 - **04:55 UTC 12-23: M1b DONE: in-process prjxray delays inside the sizer's rounds** (patches/rcsz 63634e7357c6d4f3, nextpnr npnr-rcsz f1581f16, tc/rcsz b56c095edb3d942c; research's size_step.patch 770935a647583a88; npnr/data/rcsz/README.md).
   - **Check:** countloop s1 and horner x8 s2 full lanes give identical final routes, every round byte-identical, and
     every round equal to xray_delay.py. I checked horner's VERDICT SAME and the final route dc8e4090 in both arms.
