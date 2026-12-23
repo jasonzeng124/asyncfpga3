@@ -24051,3 +24051,19 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     time limit on 35-60 % of arms with CP <= 8.
 - Next, when dynbuf_milp is done: stage2.py over milp_out, then mkreq.py writes the f20 / f22 route waves (README_all.md
   step 4), start-test, file.
+
+### progress 08:54 (yosys-abc hang fix landed: cells/hw/build_bench.sh and build_hw.sh export COLUMNS=1000; checked at full-build scale both ways)
+- Cause (helper dynbuf2, reproduced by me 08:3x on a tiny design): yosys-abc talks to yosys through readline (TERM=dumb,
+  80 columns). A TMPDIR longer than ~36 characters pushes its echoed "source <TMPDIR>/yosys-abc-XXXXXX/abc.script"
+  past 80 columns, readline redraws, yosys never sees YOSYS_ABC_DONE, and the build sleeps to its time limit. This was
+  the 12-22 "TMPDIR on scratch hangs" reading: $SHARED paths are long.
+- Check, binary_search s1 (research/data/tripfuse/board_cutall/binary_search_s1.spec), npnr_a18 8eb763d9512916cd,
+  TMPDIR 57 characters:
+  - unpatched (board_rebuild's lane worktree checks out HEAD): yosys-abc asleep, utime 3 ticks over 370 s; killed;
+  - patched (committed only in the private test worktree): rc 0, sdf 46615871, trimmed fasm 6f7a4c07 = the spec,
+    bit 49dee544, ~10 min.
+- Not shown / not changed:
+  - farm tasks leave TMPDIR unset and were never affected;
+  - research/tools/dyn38/build38.sh does NOT get the export: rcache's Dynamatic key hashes that folder. Local Dynamatic
+    builds keep a TMPDIR of 30 characters or fewer (COMMON.txt says so);
+  - build_bench.sh is not in rcache's key for ours, so no cache entry changes meaning.

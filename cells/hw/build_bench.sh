@@ -245,6 +245,11 @@ fi
 
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
 YOSYS=$TC/openxc7/bin/yosys
+# yosys-abc talks to yosys through readline (TERM=dumb, no tty, 80 columns): when TMPDIR is longer than ~36
+# characters its echoed "abc 01> source <TMPDIR>/yosys-abc-XXXXXX/abc.script" passes 80 columns, readline redraws, and
+# yosys never sees YOSYS_ABC_DONE: the build hangs to its time limit (helper dynbuf2, 2026-12-23; reproduced at TMPDIR
+# length 49, not at 17; the netlist with COLUMNS=1000 is byte-identical). The farm leaves TMPDIR unset, local runs do not.
+export COLUMNS=1000
 NEXTPNR=$TC/openxc7/bin/nextpnr-xilinx
 CHIPDB=$TC/openxc7/xc7z010clg400.bin
 CELLS_SIM=$TC/openxc7/share/yosys/xilinx/cells_sim.v
