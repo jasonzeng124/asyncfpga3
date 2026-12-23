@@ -25872,3 +25872,13 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - No change here: divack_recut was already held out of v34 and v34.1, and prime's n_index_31 / 29 stay NOT-CLEAN.
 - npnr (4c634d16bf, 17:3x): they build v34b for the farm after its checks. The speed-only build is a yes (a compat mode
   for byte equality); they do the C++ round at the v34.1 pin first.
+
+### 17:39Z FILED val_dyn_pr5 (prime s2's Dynamatic edge at the current pin; array=19, 8 cores, time 180)
+- Start-test (/tmp/bot/tmp/st5, at 1aa177f1d4, J=4):
+  - The rebuilt route id equals the old state's (fasm 523301d3, sdf 28487198), so it is the route the 61 vvp rows ran on.
+  - Generator rows run at 71 s each. They are saved with simulator checkpoints in the tagged dir
+    (st5_prime_s2_x2_g0f0c8cdc). First rows: 16270 and 14100 m0 PASS. The stamp is
+    gensim@c6722b54/faithful/ea374ddf62+dirty, as ckpt's README says for patched starts.
+  - The row comparison with m1 follows when the start-test's 1500-s stop comes.
+- assemble_val.sh's default VAL_DYN does not list val_dyn_pr2..pr5. The table run must pass them in order
+  (pr2, pr4, pr5), as the 19:47 figure did.
