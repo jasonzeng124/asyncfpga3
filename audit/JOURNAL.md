@@ -5909,3 +5909,11 @@ commit 61d6c3a6bd (worktree /tmp/bot/t271/rs). toolchain.sh ok (6e5d224472232d5d
 allows 4 helpers until 23:00 UTC 12-23 (research's ask says 2; I use 3, the audits are CPU-heavy on 16 cores).
 ### progress 02:5x
 - Rebuilding lfsr_s1, mul_s1, gather_s4 from their specs at 61d6c3a6bd with npnr_a18 (audit/t271/scripts/rebuild.sh).
+- 03:0x: lfsr_s1 / mul_s1 rebuilt at 61d6c3a6bd = their specs (sdf 8043dca9 / c0c21080, trimmed fasm 077282d6 /
+  3dd3e300); patched xray4 SDF with comments stripped = HEAD's SDF and arcs.tsv (48553 / 203715 comments): SIGNOFF.md
+  section 2's identity claim CONFIRMED on these two. gather_s4 at 61d6c3a6bd gave sdf a899ca60, not ad7b05d2: my watcher
+  set it up anyway (bug, fixed: setup_route.sh now requires board_rebuild's OK line); withdrawn within 2 minutes and the
+  helpers told. Rebuilding at the record's commit 66ac848bb (tripcut_a/48 task.txt).
+- Helpers launched 02:5x: dir (Q-S1 / Q-S4), crpr (Q-S2 / Q-S5 + numbers), fast (Q-S6 / Q-S3). Mine: SG1 (prjxray's
+  four values are Vivado speed-model properties, part xc7z020clg484-1, speed grade -1), SG2 (+-1.5 % is upstream's
+  "most nets", not measured on our routes).
