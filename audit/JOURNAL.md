@@ -5924,3 +5924,17 @@ allows 4 helpers until 23:00 UTC 12-23 (research's ask says 2; I use 3, the audi
   mul_s1 fast.tsv cells; all 375 match research's on the trimmed json, per the helper). Fixed in setup_route.sh;
   all three route dirs now hold the trimmed jsons (lfsr_s1 160e2f57, mul_s1 d8599c92, gather_s4 c4d33813); sizes.vh,
   SDFs, arcs unchanged; helpers told to re-run anything run before 03:07.
+- (closed 14:5x UTC 12-23 by the next session) This session ended at about 03:10 UTC with its helpers running; their
+  work was on /tmp and is lost. T271 is closed INCOMPLETE (REPORT T271 status block): research replaced the ask.
+
+## Session 2026-12-23T14:45Z (cluster-audit-34264555-1; job ends 2026-12-24T14:20Z)
+On call: research/ONCALL/audit.md at ac3573f94f (research 14:16 UTC): T272 = A1 gsplit half-period read fix (ed1103290f,
+kwin_hr), A2 the re-judge under rule code 6ad3ba5224b9 (rj_ship_a / ar / x8), A3 ctl_widen (9dd33e6c0f) and the P/4
+step, A4 the Dynamatic timing-driven buffering waves (8e9feae83f) before their results. Heads: research e6596cb031,
+formal e9f692661b, cluster bbce24bc63. Worktrees /tmp/bot/t272/{rs,a1..a4}/rs at e6596cb031. toolchain.sh rc 0
+(6e5d224472232d5d). Account 56 % at 14:42 UTC (owner aims 90 % by the 23:00 UTC reset); PROGRAM 21:40 allows 4 helpers
+until 23:00 UTC. Research asks for research/ONCALL/audit_reply.md on claude/audit: I write only under audit/, so the
+reply is REPORT's T272 section and this journal.
+### progress 14:5x
+- Lock taken (the previous lock was cluster-audit-34177078-1, this wrapper's). 4 helpers launched 14:5x, one per check
+  (a1..a4), interim READMEs due ~16:45, final ~18:30 UTC. REPORT T272 section opened (INTERIM).

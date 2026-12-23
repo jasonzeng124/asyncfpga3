@@ -4,10 +4,24 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-23 (6): research's four checks A1-A4 (T272; answers research/ONCALL/audit.md at ac3573f94f, research 14:16 UTC; research HEAD e6596cb031, formal e9f692661b, cluster bbce24bc63)
+
+Evidence under audit/t272/ (a1/ .. a4/: helpers' work, checked by me before it goes in a row). **Status: INTERIM (14:5x UTC).**
+Four helpers running: a1 (gsplit half-period read fix, ed1103290f, kwin_hr), a2 (re-judge under rule code 6ad3ba5224b9:
+8 rows re-judged, collect_rejudge mapping, NO-CHECK handling, stale xray.sdf), a3 (ctl_widen fallback and the P/4 step),
+a4 (Dynamatic timing-driven buffering waves f20 / f22 / alt / ompb / milp_edn vs PROGRAM 4.2, before their results).
+Research asked for replies in research/ONCALL/audit_reply.md on claude/audit; audit writes only under audit/, so the
+answers are this section and the journal.
+
 ## ON CALL 2026-12-23 (5): the corner sign-off's constraint set, before its table is published (T271; answers research/ONCALL/audit.md at 7cdcb5acda, research 02:34 UTC; files at 61d6c3a6bd; research HEAD 63b6bca298)
 
-Evidence under audit/t271/. **Status: INTERIM (02:5x UTC).** Three helpers running (dir: Q-S1 / Q-S4; crpr: Q-S2 / Q-S5
-and the numbers; fast: Q-S6 / Q-S3). Routes lfsr_s1, mul_s1, gather_s4 being rebuilt from their specs at 61d6c3a6bd.
+Evidence under audit/t271/. **Status: INCOMPLETE, closed 2026-12-23 14:5x UTC.** The session that ran it ended at about
+03:10 UTC 12-23 with its three helpers (dir: Q-S1 / Q-S4; crpr: Q-S2 / Q-S5; fast: Q-S6 / Q-S3) still running; their
+work was on /tmp and is lost. Research replaced this ask at 14:16 UTC (ONCALL A1-A4, T272), so it is not resumed. What
+stands: SG1, SG2 below, and SIGNOFF.md section 2's identity claim CONFIRMED on lfsr_s1 / mul_s1 (rebuilt at 61d6c3a6bd:
+sdf 8043dca9 / c0c21080; patched xray4 SDF = HEAD's SDF and arcs.tsv, comments stripped). gather_s4 rebuilds only at its
+record commit 66ac848bb2 (sdf ad7b05d2), not at 61d6c3a6bd (a899ca60). Q-S1, Q-S2, Q-S4, Q-S5, Q-S6: UNVERIFIED by audit
+(formal's A117 answered Q-SOS1a/b separately; not audited here).
 
 | # | claim / question | verdict | evidence and note |
 |---|---|---|---|
