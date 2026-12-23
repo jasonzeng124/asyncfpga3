@@ -23336,3 +23336,25 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   the GLS checks it at another delay point. sta is checking this, due 04:50.
 - Not shown: the 70 hold-FAIL rows outside the sample, and an independent re-derivation (the census reuses
   hold_fast's functions).
+
+### progress 03:41 (hold follow-ups: no dyn_sta hole on edn_fir; OUR shipped routes fail flop hold too, in the bench; hold repair asked of npnr)
+- **edn_fir's RAMB18 ADDR violations are not a static hole** (sta, holdcensus2/A_ramb18_addr.txt).
+  - Both fire once at t = 3524 ps = P/2 + 854 ps of clock insertion: the first clock edge, with the address still
+    settling from power-up.
+  - dyn_sta does analyse every live ADDR pin. The worst is 5291.0 ps against sta_meas 5335.9, unchanged.
+  - 59 of the 124 a21a rows have a RAMB18.
+  - The GLS verdict never reads violation lines (judge38.py judges results). The simulator turns the edge's RAM access
+    into X (rt_ext.c:70-72), unless EN = 0 (rt_ext.c:98).
+- **Ours: hold_fast on 6 shipped routes (npnr_a18).** FAIL horner_s2 -21, gather_s4 -21, mul_s1 -6, lfsr_s2 -19;
+  PASS lfsr_s1 +5, brl_s4 +27.
+  - All 4 failing pairs are bench-internal (the signature shift register, and mul_s1's bench FSM). They have the same
+    shape as Dynamatic's: a SLICEL flop -> LUT -> same-tile SLICEM flop, hold 262.
+  - Kernel <-> bench pairs: 0, by construction. Latches have no clock arc in hold_fast, and RAMs on logic clocks are
+    skipped.
+- **So a fast-corner flop hold FAIL comes with nextpnr routes (no hold repair) and the db's worst-case hold, on both
+  sides.** It is not a property of Dynamatic's netlist.
+  - For the table: hold stays a pass / fail column on both sides, with where each failure is (kernel / harness).
+    Ours fails only in the bench; Dynamatic's fails in its kernel as well (32 of 61 sample pairs).
+  - Not shown: any of these pairs failing in GLS or on the board. One seed per route.
+- research/FOR-NPNR.md: an ask for a hold repair step in nextpnr-xilinx, for same-clock FF -> FF hops below hold +
+  skew. Opt-in, with a fingerprint.

@@ -780,3 +780,20 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   lines.tsv / negative_sized.tsv / tighten.log. rulec_cmp.py's controls on usqrt r1: the held stack is SAME (exit 0); a
   one-element error -> TRACE (1); rule A's guard at 2 % -> 22 real differences (2); a 1 ps guard-floor change -> SAME (0).
   The controls ran on one round only. rulec_cmp.py now keys merged negative rows by (rule, key, corner).
+
+## 2026-12-23 03:41 UTC -- an ask (medium priority): hold repair in the router, both sides fail fast-corner flop hold on the same hop
+- Measured by research's helper sta, 12-23 (research/data/static/holdcensus/, holdcensus2/). It uses hold_fast.py:
+  FAST_MIN data, FAST_MAX capture clock, prjxray's HOLD DIN, exact common-path removal, U = 0.
+- Dynamatic on npnr_a21 (e5015ac1c00ecc25): hold FAILs on 86 of 124 routes. Ours on npnr_a18 (8eb763d9512916cd): 4 of
+  6 shipped routes, all inside the bench.
+- The common pair, 29 of 43 flop pairs on Dynamatic and all 4 of ours: a SLICEL flop -> one LUT -> AFF..DFF in the
+  same tile's SLICEM. That is 163-186 ps at FAST_MIN, against a HOLD DIN of 262 ps (CLBLM_L.sdf:855, 0.211::0.262 =
+  DS187 -1 TCKDI) plus 17-76 ps of clock skew. Slack is -41 to -3 ps.
+- nextpnr-xilinx does no hold repair. Vivado would add a detour on these hops.
+- The ask, if cheap: a hold-aware post-route step for same-clock FF -> FF connections whose FAST_MIN path is below
+  the capture's hold plus the skew. Add one detour PIP (or a LUT route-through) until the slack is >= 0. Opt-in,
+  with a fingerprint as usual.
+- It is not needed for our kernels: our latches have no clock arc, and their timing is the sizer's. It is needed for
+  every clocked flop: Dynamatic's whole design, and the bench / wrapper on both sides.
+- Not shown: any of these pairs failing in GLS or on the board. The 262 is the db group's worst case; at the group's
+  low end every pair passes.
