@@ -23945,3 +23945,25 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - Stated with the prediction: under the full-seed rule x2 becomes the only complete form of 4 kernels, so their rows
     get SLOWER (flagged) until the p8 / x4 complements have references (needs a build-only reference mode: designed by
     table, not built).
+
+### progress 08:26 (kwin_ship_r30 done: 20 / 32 OK, 12 REBUILD-FAILED; helper repro on why shipped routes stop rebuilding; dynbuf2's sweep to the farm)
+- kwin_ship_r30 (32 tasks at 269c884c2c, npnr_a18): **20 OK** (19 gs=ROWS-VVP with the forced vvp shadow SAME, 1 SAME),
+  **12 NO-CHECK, every one REBUILD-FAILED** ("sdf X, not Y: NOT the route judged"): branchloop s1 p8, collatz64 s1 / s2
+  p8, fold64 s4 x4, horner s1 x4, iterative_division s2 / s3 p8, share_test_2 s1 / s2 / s4 x2, sqrtsub s4 p8,
+  while_loop_3 s2 p8. table_kw with --rerun: research/data/kwin/table_kw_r30_0830Z.{md,tsv} (statuses over all routes:
+  OK 165, NO-CHECK 44, SHIP-FAILED 2, NOT-TASKED 1).
+  - Against the PREDICTION: (a) OK / ROWS-VVP on all 26: WRONG on 7 (all rebuilds); (b) share_test_2 OK / SAME on 4:
+    WRONG on 3 (rebuilds); (c) routes 43 / 48 OK: WRONG on both (rebuilds). The prediction named this failure mode; its
+    premise ("none of these 32 REBUILD-FAILED in kwin_ship") was wrong: kwin_ship stopped those tasks before the rebuild
+    (e.g. route 5: reason=reference-has-no-rung-trims), so they had never been rebuilt.
+  - These were fresh builds (yosys + nextpnr ran; route 5's synth gives other cell counts than its spec's route), not
+    cache hits: not an rcache regression.
+- **Shipped routes that no longer rebuild to their judged SDF:** kwin_ship 28, r30 12, ship_v32s234 18 / 84, x8 4 / 18,
+  bp_u8s1 2 / 7. Each is a NO-CHECK hole in the table and cannot reach the board by a rebuild (item 79 ships judged bits,
+  which avoids it there). **Helper repro**: original build vs rebuild stage by stage (MLIR, emission, netlist, sizes,
+  nextpnr flags, env), a rebuild at the original build commit, then a fix that makes spec -> same route hold, with a NEG.
+- dynbuf2 asked for 10 cores (its local MILP sweep: ~19 h at 5 cores, ~350k arm-seconds). Answered no (9 helpers on 16
+  CPUs, load ~50): the sweep becomes a farm request (farm tasks run this container and see $SHARED, so the CBC binary
+  in $SHARED/dynbuf_tc runs there), on the draft's 11-level CP grid unless the CP-3 data show it misses a pick; om
+  wave (on-merges seeds 1-5, 385 rows) + the sweep request delivered together, start-tested on pinned CPUs.
+- Helpers: icap, a114, dynbuf2, land4gh, board79, judge, fasm, ixrow, repro (table and store finished).
