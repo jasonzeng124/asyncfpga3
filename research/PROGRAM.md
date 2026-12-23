@@ -77,21 +77,23 @@ Goals, in strict priority order [Goals, undated, original file]:
 
 ## 3. Current limits (one value each)
 
-- **Helpers (your subagents): about 10, at most 12,** until a usage steer here changes it [12-22 21:40, steers 12-23
-  01:46, 03:10, 09:10 and 14:10: the bar read 54 % at 14:07 and rose 2.6 points an hour since 09:07 with about 8
-  helpers; 4 points an hour ends at 90 %; 12-22 23:16 item 8]; usage is read again at about 19:10 UTC 12-23, the last
-  read before the reset [12-22 21:40].
+- **Helpers (your subagents): about 12, at most 14,** until a usage steer here changes it [12-22 21:40, steers 12-23
+  01:46, 03:10, 09:10, 14:10 and 18:32: the target is now 100 % at the reset (owner 18:30 UTC 12-23: "you can just go
+  for 100% at 6pm"); the bar read 75 % at 18:30 and rose 4.8 points an hour since 14:07 with about 10 helpers; 5.6 an
+  hour ends at 100 %; 12-22 23:16 item 8]. Spare helpers: open work 3 and 5 (the static table; the compiler causes
+  behind the held-out 1.643, ours slower on 12 of 14), yours to judge [steer 12-23 18:32]. Usage is read again at
+  about 19:10 UTC 12-23, the last read before the reset [12-22 21:40].
   - **Until 23:00 UTC 12-23** the usual rules below are suspended [12-22 21:40]. **Then they return:** one or two
     helpers at most; about 30 tool calls an hour; the main session waits while a helper runs [the list in 12-22 01:20,
     from 12-03 18:15 and 12-03 23:00].
 - **Helper work:** a separate head with a clear result to bring back; mechanical fan-outs go to the farm [12-03 23:00;
   12-22 01:20]. 2 of the helpers on tool speed-ups [12-22 22:10].
-- **Audit, when called: at most 4 subagents until 23:00 UTC 12-23, then 2** [12-22 21:40, steers 12-23 01:46 and
-  14:10]. Audit has been off call since 03:18: until the reset, hand it checks you would otherwise leave for later
+- **Audit, when called: at most 6 subagents until 23:00 UTC 12-23, then 2** [12-22 21:40, steers 12-23 01:46, 14:10
+  and 18:32]. Audit has been off call since 03:18: until the reset, hand it checks you would otherwise leave for later
   (research/ONCALL/audit.md) [steer 12-23 14:10]. Formal: no number set.
-- **Usage, until the reset at 23:00 UTC Wed 12-23:** about 90 % of the account's weekly limit by the reset ("wait dont
-  stop, aim to be at 90% at reset ig"). What is left needs about 4 points an hour for the whole account; your share this
-  week is 86 points, audit's 15 [12-22 21:40, steers 12-23 01:46, 03:10, 09:10 and 14:10]. Do not stop early; the afpga session steers.
+- **Usage, until the reset at 23:00 UTC Wed 12-23:** 100 % of the account's weekly limit at the reset, not before it
+  ("you can just go for 100% at 6pm", owner 18:30 UTC 12-23; before that 90 %). What is left needs about 5.6 points an
+  hour for the whole account [12-22 21:40, steers 12-23 01:46, 03:10, 09:10, 14:10 and 18:32]. Do not stop early; the afpga session steers.
   **After the reset:** "the usual targets" [12-22 01:20; 12-21 21:20]: about 6 points a day for you [12-03 18:15;
   "stands" 12-03 22:15], one or two helpers. When spare usage remains late in a week the afpga session raises this
   here, as on 12-22 [afpga 12-23].
