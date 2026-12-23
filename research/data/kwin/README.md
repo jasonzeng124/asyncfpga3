@@ -91,5 +91,16 @@ SLOW_MAX FAIL 2/19, re-run with GENSIM_SHADOW=force at ec1908c88c: shadow SAME, 
 2" -- the route, not the simulator; v32 ships xorshift s2 as x8 (kwin_ship_x8). Task 41 (fold64 s2) meas PASS 10/10,
 SLOW_MAX FAIL 8/10; v32 ships fold64 as x4, so that row is the shipped form.
 
+## The x8 routes: kwin_ship_x8 (2026-12-23; DRAFT, not filed)
+routes_kw.tsv has no x8 rows (forms x2 136, x4 33, p8 28, u4 15); flow v32 ships x8 on 23 (kernel, seed) of 7 kernels
+(research/data/headline38/u8m_rule.txt). mkroutes_x8.py -> routes_x8.tsv: spec research/data/unroll8/specs/K_sS.spec,
+reference ref/K_sS_u8.ref: 10 full references (u8edge farm edges: gs SAME), 13 rows-only (local x8 edges: kw_task.sh v3's
+ROWS-VVP path; ref/quadrec_s4_u8.ref is new here, mkref.py from unroll8/edge_local/quadrec_s4, an edge finished by hand),
+plus one NEG task (xorshift s2 with one TRIMS line added, UCMPI0 = 5 where the rebuild has 9: must come out NO-CHECK
+by the fasm check). mkreq_x8.py ->
+requests_NOT_FILED/kwin_ship_x8.sh (kw_body.sh reading routes_x8.tsv; 2 cores, 32G, time 720 = the cap, 3 x the x8 farm
+history being above it). The v32 headline takes these x8 rows in place of kwin_ship's x4 / x2 rows for the same pairs:
+table_kw.py has no such merge rule yet.
+
 ## Evidence
 See keep/evidence/ of helper kwin ($SHARED/helpers/kwin/keep/), summarized in EVIDENCE.md beside this file.

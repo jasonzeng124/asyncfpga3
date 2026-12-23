@@ -70,13 +70,16 @@ def num(x):
         return None
 
 
-rows = []
+rows, negs = [], []
 for l in open(a.routes):
     if l.startswith("#") or not l.strip():
         continue
     f = l.rstrip("\n").split("\t")
     n, st_, k, s, fm, lrec = f[0], f[1], f[2], f[3], f[4], f[7]
     d = result(n) if n != "-" else None
+    if st_ == "neg":   # a negative-control task (routes_x8.tsv): not a table row; it must come out NO-CHECK
+        negs.append((n, k, s, (d or {}).get("status", "MISSING"), (d or {}).get("reason", "-")))
+        continue
     rows.append((n, st_, k, s, fm, lrec, d))
 
 ns = lambda v: num(v) / 1000 if num(v) is not None else None
@@ -171,6 +174,9 @@ for r in out:
     for key in ("shadow", "shadow_smax"):
         v = r[key].split("(")[0] if r[key] not in ("NA", "-") else None
         if v: sh[key + "=" + v] = sh.get(key + "=" + v, 0) + 1
+for n, k, s, stt, why in negs:
+    lines.append("NEG task %s (%s s%s, not a table row): %s %s -- %s" % (n, k, s, stt, why, "as required" if stt == "NO-CHECK"
+                 else "MISSING: the request's checks are not shown" if stt == "MISSING" else "NOT NO-CHECK: THE REQUEST'S CHECKS ARE VOID"))
 lines.append("simulator stamps (not the generator, and shadow checks): " + (", ".join("%s %d" % kv for kv in sorted(sh.items())) or "none"))
 txt = "\n".join(lines) + "\n"
 if a.md:
