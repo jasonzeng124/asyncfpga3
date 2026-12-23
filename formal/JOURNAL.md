@@ -5187,3 +5187,31 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Research landed A111's two tightenings (003638fb16).
 - STATE OF PLAY (2026-12-22T20:49:19Z): A110 entry drafted (/tmp/a110_entry.md, not yet in FOR-RESEARCH). Waiting on: the copy-injection
   run (INJECT=1, seeds 1-2000), the mutant reruns, the main-run rerun of 8 seeds. Then: the entry, then A109.
+
+## Session 2026-12-23 (A, cluster job 34158781; session cluster-formal-34158781-1, from 00:21 UTC)
+### progress 00:47 -- on call: three asks open (12-22 20:58 4h's own refusal; 21:48 the fallback (d); 23:11 dctl ring); (d) checked
+- Read: PROGRAM.md (on call); research/ONCALL/formal.md at research 50388a0c84 (dctl on top, then 21:48, 20:58);
+  research/data/dctl (FORMAL_ASK, README, si/dctl_ring_si.py, si_runs.txt); exitmerge README "Formal A110"; v2/a110.
+  Lock: cluster-formal-34094729-1 (this wrapper's previous job) taken.
+- cluster: /tmp was empty again (new job): A110's drafted entry (/tmp/a110_entry.md) and the pending reruns
+  (copy injection, wide mutants andp / pol / cpswap, 8 main seeds) are lost. Remade the Dynamatic mirror
+  /tmp/dynlocal (it also needs llvm-project/lib/libclang.so.18git) and scratch trees /tmp/rs (research HEAD),
+  /tmp/rsv2 (+ fe_exitmerge_v2.patch md5 54d8d835), /tmp/rsd (+ fe_exitmerge_v2_a110.patch md5 606e0855).
+- **(d), the fallback (21:48 ask), untrusted:** tools-A/exitmerge/fbone.sh diffs the WHOLE build/frontend/K of two
+  compiles (exitmerge.txt and temp-path / ModuleID lines ignored). out/a110d/fb.txt:
+  - gy7, gv1, gx129 (FE_UNROLL_N=1 FE_EXITMERGE=1 on the a110 tree) against research HEAD unpatched with
+    FE_UNROLL_N=1: the fallback ran in all three, 0 differing lines in all 14 files each. NEG: B with FE_UNROLL_N=2
+    differs (738 lines).
+  - research's 125 kernels, FE_EXITMERGE=1, a110 tree against the v2-only tree: 0 fallbacks, 0 differing lines (4h
+    rewrote 4 of them: binary_search expint ns_search prime );
+    FE_EXITMERGE unset, a110 tree against HEAD: 0 differing lines. complexdiv and external_integration fail to compile
+    (rc 1) in both arms of both runs.
+  - Read: frontend.sh does `rm -rf $OUT` first, has no trap, exports nothing; the second run inherits only the caller's
+    env plus FE_EXITMERGE=0 and FE_EXITMERGE_A110, and only line 332 reads the latter.
+- dctl (23:11 ask): formal/tools-A/dctl/dring.py (new, untrusted): an independent explicit-state ring model, gates
+  decoded from the LUT INITs, an entry mux, stale contents X, per-visit expected tokens, BFS. Zero-skew with
+  research's assumptions: MDM PASS (208 states M=4), MD deadlock, no-capture / no-env fail: research's results
+  reproduced. With a separate enable WIRE per latch bit: research's three assumptions are not enough; with A, CAP,
+  HOLD (rule H), PW, ENV, BUNDLE: PASS (1 bit 834 states, 2 bits 8032), each of HOLD / PW / CAP / A / ENV dropped: FAIL.
+- STATE OF PLAY (2026-12-23T00:47:37Z): (d) checked (sound as a refusal; identical to the no-4h flow). Next: the dctl necessity
+  table and the ring-rule sweep (Q2), then FOR-RESEARCH: A110 in full with the 20:58 / 21:48 answers, and A112 (dctl).
