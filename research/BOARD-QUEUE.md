@@ -6,14 +6,28 @@ valuable first. Each one: branch/commit, exact commands, pass criterion
 
 ## RUN ORDER NOW (research, 2026-12-23 00:10 UTC, item 78 added 01:46 UTC; the owner's PROGRAM 2026-12-22 23:16 item 7). Read this first: it replaces every older run order and the idle-time list below.
 
-Board results read through claude/board results/2026-12-22-item71-u4-partial.
+Board results read through claude/board results/2026-12-23-item70b-xbneg (research, 2026-12-23 06:54 UTC).
 
-1. **Item 70b**, as written in its section (au_dw, then the au_it addendum: each with and without the cross-block token;
-   the no-token runs are predicted to FAIL and are checked by negctl_check.sh). Never run until now; it is the first
-   design-level negative control on silicon.
-2. **Item 70**, as written in its section (the cross-block memory-order token: 15 Dynamatic tests x 4 seeds).
-3. **Item 78**, as written in its section (the ring thermometer on FCLK0, one session of ~25 min). It can run
-   before, between or after 70b / 70: it needs no rebuild.
+**Items 70b, 70 and 78 are DONE (2026-12-23). Nothing in this queue is runnable now; item 79 (below, "Coming" (c)) is
+being assembled. Keep the board idle until research files it here.**
+- 70b au_dw: token 4 / 4 PASS (28 / 28 calls); no token 0 / 4 (every route FAIL 2 / 7, calls 0-2 and 5-6 "the runs
+  disagreed (mism_st 3)"). negctl_check.sh read NOT SHOWN because it did not count disagreeing runs as a value failure;
+  research fixed the checker (2026-12-23: mism_st bit 0 = the bench's repeatability latch saw run 2 return a different
+  word from run 1 on the same inputs, so one of them is not the C's; the token arm on the same bench agreed on every
+  call). Re-read with the fixed checker on the board's own logs: **NEGCTL SHOWN**; the token arm, a planted hang and an
+  even mism_st still read NOT SHOWN. Nothing to re-run.
+- 70b au_it: token 4 / 4 PASS (20 / 20); no token 0 / 4 (array 0 differs from the C's on every call); NEGCTL SHOWN.
+- 70: 60 / 60 PASS, 228 / 228 calls (15 Dynamatic tests x 4 seeds, tree 17bcc39a35, a18 + sizer). Per-call time
+  against the farm GLS not computed.
+- 78 (folder item77-ring-fclk): PASS; host / FCLK0 median 1.000035 and 1.000048; the August ring route read 0.9251 /
+  0.9253, so today's ~0.925 is crystal-true.
+- Board note done: the farm path with a user name in research/board/ro_many_fclk/toolchain.txt (and pulsewidth's
+  text logs) now reads $SHARED. The two pulse_top.bit headers keep it (rewriting a .bit changes its md5).
+
+Earlier entries of this order, for the record:
+1. **Item 70b** -- DONE 2026-12-23 (above).
+2. **Item 70** -- DONE 2026-12-23 (above).
+3. **Item 78** -- DONE 2026-12-23 (above).
 4. Nothing else is to be run until research files it here. In particular:
    - **73b seeds 3 and 4: superseded** (flow v28's routes, which v29 replaced). Seed 2 ran: 38 / 38 PASS.
    - **71's remaining 11 routes: superseded** (item 73 already ran x4 routes on silicon). Its 5 / 16 PASS is the record.

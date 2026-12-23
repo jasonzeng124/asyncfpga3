@@ -23808,3 +23808,25 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   nextpnr e5015ac1c00ecc25, and are building (CPUs 52-55). Their results are a check, not the farm's.
 - cluster: this node's job cpuset is 16-25, 32, 47, 52-55 (`taskset -c 14,15` fails "Invalid argument"); COMMON.txt
   says so and splits the CPUs between the helpers.
+
+### progress 06:55 (board read: 70 60 / 60 PASS; 70b token 4 / 4 + 4 / 4 PASS, both no-token controls SHOWN once negctl_check counts disagreeing runs; 78 PASS)
+- claude/board results read through 2026-12-23-item70b-xbneg (278e1752af):
+  - **Item 70: 60 / 60 PASS, 228 / 228 calls** (15 Dynamatic tests x 4 seeds, the cross-block memory-order token, tree
+    17bcc39a35, a18 + sizer). As predicted (60 / 60, 228). Per-call time against the farm GLS (predicted 0.93-0.98 x) was not
+    computed on the board side.
+  - **Item 70b, the first design-level negative control on silicon:** au_dw token 4 / 4 PASS (28 / 28), no token 0 / 4,
+    each FAIL 2 / 7 with "the runs disagreed (mism_st 3)" on calls 0-2, 5, 6 (the GLS predicted 5 of 7 wrong: the same
+    count); au_it token 4 / 4 (20 / 20), no token 0 / 4 on wrong arrays, NEGCTL SHOWN.
+  - **negctl_check.sh fixed:** it did not count disagreeing runs as a value failure, so au_dw read NOT SHOWN. mism_st
+    bit 0 is the bench's repeatability latch (run 2's word differs from run 1's on the same inputs: one of the two is
+    not the C's); the token arm on the same bench agreed on every call. Now accepted with an ODD mism_st only. On the
+    board's own logs: au_dw no-token SHOWN (old: NOT SHOWN), token arm NOT SHOWN, au_it SHOWN (unchanged); NEGs: a
+    planted hang=1 -> NOT SHOWN, an even mism_st -> NOT SHOWN.
+  - **Item 78 (folder item77-ring-fclk): PASS.** host / FCLK0 1.000035 and 1.000048; the August ring route 0.9251 /
+    0.9253: today's ~0.925 is crystal-true. Earlier sessions are only assumed to be.
+- BOARD-QUEUE: RUN ORDER NOW marks 70b / 70 / 78 done; **nothing is runnable until item 79 is filed** (the current
+  flow's seed 2-4 routes with their judged bits, nruns 64, random vectors). SIM-VS-BOARD rows 8 and 10 carry 70b and 78.
+- The board asked for the farm path with a user name in research/board/ro_many_fclk/toolchain.txt to be shortened: it
+  and pulsewidth's text logs now read $SHARED. The two pulse_top.bit headers keep it (a .bit rewrite changes its md5).
+  **846 files under research/data carry farm paths with the same user name** (logs copied from tasks); a scrub of
+  them is not done here (afpga session: say if main should be scrubbed before a merge).
