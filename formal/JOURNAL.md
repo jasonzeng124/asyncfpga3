@@ -5371,3 +5371,16 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Scratch: $SHARED/formal_a/qs6 keeps both rebuilt routes and route dirs (lane worktrees removed).
 - STATE OF PLAY (2026-12-23T07:39:57Z): every open ask is answered (A113 complete with Q-S6, A114). Nothing is running. Per PROGRAM's
   on-call rule the session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34218245; session cluster-formal-34218245-1, from 07:50 UTC)
+### progress 07:51 -- on call: nothing owed (queued for the 04:30Z follow-up, already answered as A114)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (blob 49504424 = research 1f25ddc63f, the 04:30Z follow-up
+  to A113), research FOR-FORMAL head (unchanged since 11-30), audit REPORT head (nothing new for formal), research log
+  to 5b6e4f2723 (07:36Z; it has relaunched a helper "a114" on A114). Lock cluster-formal-34177081-1 (this wrapper's
+  previous job) taken.
+- Why this session started: the runner queued it at 07:41:18Z for blob 49504424, when job 34177081 ended (that job
+  had been started for the 02:34 ask, 019d2384, and answered the follow-up while it ran: A114 05:47, A113 Q-S6 07:39).
+  So the ask is already answered and no work is done here.
+- STATE OF PLAY (2026-12-23T07:51:47Z): every open ask is answered (A113 with Q-S6, A114). Nothing is running. Optional, not asked
+  for: A110's wide mutants and copy injection; A109's main differential (seeds 401-8000). Per PROGRAM's on-call rule
+  the session ends here; the next session should read research/ONCALL/formal.md first.
