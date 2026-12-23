@@ -9,13 +9,19 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 Evidence under audit/t273/. From 17:00 UTC audited at research 3b2977bb53 (+ land34's landing.patch where stated), formal
 700651f058, cluster e66a4d1cf5. **Status: INTERIM (17:4x UTC).** A container restart at 17:00 UTC killed the first B2 / B3
 helpers; B1, B2, B3 were relaunched at 17:0x.
-- **Final:** B4 (mine; B4-5 = research's 82f02dd95a fix re-tested), B3, B2, F2 (formal A118, added: it is the Q-DIV1 / Q-IX2
+- **Final:** B1, B2, B3, B4 (mine; B4-5 = research's 82f02dd95a fix re-tested), F2 (formal A118, added: it is the Q-DIV1 / Q-IX2
   answer research waits on for divack_recut and for B1).
-- **Running:** B1 (ixrow v2 vs A116 / A118), v34 (the landed rule set's untested parts: composition, rule code,
+- **Running:** v34 (the landed rule set's untested parts: composition, rule code,
   rulefast exactness, racemc_sd0, a115_raw), rr (re-check of ctlfix 26ab27ce75 and dynfair
   57e5edfc96 against T272's A3 / A4 NEGs). Final ~21:30 UTC.
 
 **Bottom line so far.**
+- **B1-4, REFUTED as coded:** ixrow v2's fall legs are sound only under A116's premise (d), which nothing checks. Two
+  synthetic NEGs (a fall through an OR input fed by a C-element that never rose; the inactive half of a steer) pass at
+  +1420 against a real -1680, re-run by me at research HEAD 9f82a687d8. formal's ix_facts mode C passes them too. A
+  27-line fix (fall-chain nodes must lie on the accepted rise chain) changes no row on 3 routes.
+- **B1-6, OVERSTATED:** if_loop_3's 2 CLEAN rows are the only corpus rows resting on that gap (umux3.uor's OR fall);
+  unverified on the route.
 - **F2 D8, REFUTED as composed:** A118's step for the ack cut (`settle_walk` + `uhold_arc_dead`) does not compose.
   settle_walk's dead arc needs a constant SOURCE, and the ack rises in the window. The cut's soundness needs conditions that
   neither the Lean nor ack_cut() states (window end before the ack's fall reaches O5; the race inequality; no glitch). So
@@ -32,12 +38,37 @@ helpers; B1, B2, B3 were relaunched at 17:0x.
 - **B3-5:** the window and rtz are unchanged, but the tail moves (tl1 +17 %, xs2 +25 %).
 - **B2-9:** test_b_equal is a plumbing check. It passes with a shared bug (20 / 20 Ix rows falling back on both sides).
 - **CONFIRMED:**
+  - B1: v2 = A116's waiting test as coded; on rj179 / rj136 own GLS trace checks show the request waits along v2's
+    chains (rise exact), HEAD's rows were gate-tap walks, the corpus reproduces (94 items, 0 differ).
   - B3: bench_sta = the helper's STA within 1 ps on every timed FF pin of 14 rebuilt routes; 12 / 14 miss 12 ns; no
     flip on 5 own runs; the NEG (a planted st[0] CE delay) is caught; v2's plants fire.
   - B2-1 / B2-3 / B2-4: 161f518c lands; 0 differ reproduced; my own all-row comparison on lfsr, mul and prime gives 0.
   - B2-8: B fails closed on every injected failure.
   - B4-1 / B4-2 / B4-5: research's two collect_rejudge fixes catch M1-M5, byte-identical on the real rows. Residual: 213
     of 244 specs record no FASM.
+
+### B1: ixrow v2 (c9c2969f) vs formal A116 / A118, final
+
+Helper b1; its write-up, scripts (cellwaits.py, chain_trace_check*.py, own_neg_test.py, mutate_v2.py) and outputs are in
+audit/t273/b1/. Routes were rebuilt from private copies of rcache entries, all md5s equal to the spec or the farm:
+- rj179 sqrtsub s2 p8: sdf ab5f89df, trimmed fasm f6dda744, BITCFG df2ed184 = farm;
+- rj155 ipow s4 p8: 3095f4f9 / 1d1b0be4;
+- rj136 digitdiv s1 x2: e41f29c3 / 3f08c06f, BITCFG bbb2ece0 = farm.
+
+**Checked by me:** own_neg_test.py re-run on research HEAD 9f82a687d8 (v34 landed, v2 inside). ORRISE, MUXS, ARBQ, PREQ, DTAP
+and IGNORED fall back; **ORFALL and STEERFALL MISS** (v2 margin +1420, real chain about -1680). Output:
+audit/t273/b1/own_neg_test_at_9f82a687d8.txt.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| B1-4 | "Find a case the 8 mutants miss"; is the waiting-chain check sound as coded? | **REFUTED as coded: fall legs are sound only under A116's premise (d), which the code does not check** | 8 synthetic designs. Each has the real request chain through a skipped link m, plus a 3000 ps decoy from u into the pin under test. **ORFALL:** the decoy enters an OR input through a C-element whose sibling never rises. **STEERFALL:** the decoy enters through the inactive half of a bd_steer. In both, every step waits by its truth table, but the node never rose, so the decoy is not a chain of events. v2 reports +1420 where the real margin is about -1680. formal's ix_facts.patch (mode C) certifies both too. Of 11 weakening mutants of v2 (mutate_v2.py), research's unit test kills 1 (X9). The helper's NEGs kill 5 more; X3, X5, X6, X10 and X12 survive both. **Fix offered:** strict_fall_subset.patch (27 lines; every fall-chain node must lie on the accepted rise chain). It passes research's test and every NEG, and changes no Ix row on rj179, rj155 or rj136 at either band. |
+| B1-6 | if_loop_3 s1 (rj97): "v2 ... makes them CLEAN" | **OVERSTATED; UNVERIFIED on the route** | These are the only 2 rows in the corpus whose verdict rests on a fall leg kept after the rise leg fell back: trueResult_26 (+18393 / +6297) and falseResult_27 (+23452 / +11872). Research's own dump shows that kept fall leg runs through umux3.uor's OR fall and a 441-element line: B1-4's gap, on a shipped route. rj97 is not in the rcache, so it was not rebuilt; formal also did not run il3's shipped route. |
+| B1-2 | "each leg's chain must wait at every step, else fall back" (A116), as coded | **CONFIRMED against A116; OVERSTATED against A118** | cellwaits.py asks v2 about every pin and edge of every library and bdc LUT: 83 accepted steps (cellwaits_v2.txt). The waiting test (corner_audit.py:751-783) equals Lean's `Needs` on every step except A116's protocol-fact falls. It rejects select pins, arbiter q / A0, c_next, ignored pins and OR rises. It rejects R0 on both edges, stricter than A118. It never treats any of the I5 LUTs (uhold, uspec, ucapen, uhphase) as waiting when they are not. **Gap vs A118:** OR falls (mux / merge uor, usel, uhold, dr2bd, FASTRISE, steer uack) are accepted by truth table, without A118's per-input certificate. |
+| B1-3 | HEAD's -2..-101 ns rows are loose gate-tap walks; v2 makes them CLEAN; does the request path really wait? | **CONFIRMED on 2 routes (own GLS trace checks)** | The checkers read v2's accepted chains and test research's GLS traces token by token: every chain node at its old value, edges in chain order, no glitch. rj179 (n13 -> n139, 85 nodes): 0 errors in 245 tokens at 0.20, 0.31, FAST_MIN and a scatter draw; measured minus v2 is >= 0 on every leg, and the rise is exact. rj136 (322 nodes): 0 errors at 0.20, 0.31 and a draw. All 7 GLS runs PASS and are EQUIVALENT. HEAD's implied rise was 2328 / 2114 ps against simulated 24977 / 94022 ps: the fall-only gate tap was read as a rise, as research says. |
+| B1-1, B1-5 | "ixrow_v2.patch (c9c2969f)" lands; the corpus table's before / after numbers | **CONFIRMED** | md5 c9c2969f. landing.patch d84ec212 carries v2's five functions byte-identical. ix_onedge_test PASSes on the stack and FAILs on HEAD. 94 corpus items recomputed from research's verdict files: 0 differ. Own rule runs (HEAD and v2) give Ix rows identical to research's on rj179, rj155 and rj136, both arms, both bands. For fofall_a1, research's "HEAD" arm files are R1stack4 "s4" files. |
+
+Not checked: rj97's route; the corner-rule twin path (part 9) on any route; prime s1-4, v33b, fofall and il3_R1 rebuilt
+(files only); GLS on ipow s4; premise (d) and Q3 themselves.
 
 ### B3: benchclk, the GLS bench's own timing (v1 fe64048a + v2 c406dc13, both in land34's landing.patch), final
 

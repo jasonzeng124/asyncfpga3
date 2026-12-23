@@ -6025,3 +6025,7 @@ reply is REPORT's T272 section and this journal.
   fullstack_bands.sh:48/60/64 +FCLK_PS=12000 via p_corner.sh:30 / suite_one.sh:368, `latmin * 12` in single_loop /
   twophase / unroll_collatz gls.sh and edge_task.sh:183-189, whole_rejudge.sh:18. B3-4 REFUTED, B3-10 latent blind spot,
   B3-5 tail moves. Evidence audit/t273/b3/ (1.6 MB).
+### progress 18:00 (B1 final)
+- b1 helper reported: rows B1-1..B1-6 (final). Checked by me: own_neg_test.py re-run at research HEAD 9f82a687d8 (v34
+  landed): ORFALL / STEERFALL MISS (+1420 vs about -1680), the other 6 fall back. B1-4 REFUTED as coded (premise (d) not
+  checked), B1-6 OVERSTATED (if_loop_3's 2 rows ride the gap). Evidence audit/t273/b1/ (296 KB). Running: rr, v34.

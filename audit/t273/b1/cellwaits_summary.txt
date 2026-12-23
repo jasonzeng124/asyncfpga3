@@ -1,0 +1,49 @@
+# v2 _waiting_pins on every library / bdc LUT (out/cellwaits_v2.txt condensed): ACCEPTED steps per cell output
+bd_c2 (ujoin)                        ujoin.u/O6             ACCEPT: I0(a) r, I0(a) f, I1(b) r, I1(b) f
+bd_c2_set FFE8                       ujs.u/O6               ACCEPT: I0(a) r, I0(a) f, I1(b) r, I1(b) f
+bd_c2_norst E8E8 (I3 tied 0)         ujn.u/O6               ACCEPT: I0(a) r, I0(a) f, I1(b) r, I1(b) f
+bd_c3                                uj3.u/O6               ACCEPT: I0(a) r, I0(a) f, I1(b) r, I1(b) f, I2(c) r, I2(c) f
+bd_c4                                uj4.u/O6               ACCEPT: I0(a) r, I0(a) f, I1(b) r, I1(b) f, I2(c) r, I2(c) f, I3(d) r, I3(d) f
+bd_link ctl (c2n_split O6)           ctl.u.u/O6             ACCEPT: I0(req_in) r, I0(req_in) f
+bd_c2n_set FFB2 as ctl               ctl.u.u/O6             ACCEPT: I0(req_in) r, I0(req_in) f
+bd_steer                             u$LUT5/O5              ACCEPT: I0(req) r, I0(req) f
+bd_steer                             u$LUT6/O6              ACCEPT: I0(req) r, I0(req) f
+bd_steer                             uack/O6                ACCEPT: I0(ack0) f, I1(ack1) f
+bd_mux                               uj0/O6                 ACCEPT: I0(x_req) r, I0(x_req) f, I1(ctl_req) r, I1(ctl_req) f
+bd_mux                               uj1/O6                 ACCEPT: I0(y_req) r, I0(y_req) f, I1(ctl_req) r, I1(ctl_req) f
+bd_mux                               uor/O6                 ACCEPT: I0(mx.uj0) f, I1(mx.uj1) f
+bd_merge uor 4'hE                    uor/O6                 ACCEPT: I0(x_req) f, I1(y_req) f
+bd_merge usel 4'hE (x_req|x_ack)     usel/O6                ACCEPT: I0(x_req) f, I1(x_ack) f
+bd_delay LUT1                        chain.g[0].u/O6        ACCEPT: I0(a) r, I0(a) f
+FASTFALL / gated element 4'h8        chain.g[3].u/O6        ACCEPT: I0(s_prev) r, I0(s_prev) f, I1(tap) r, I1(tap) f
+FASTRISE element 4'hE (uack lines)   uack.chain.g[3].u/O6   ACCEPT: I0(s_prev) f, I1(tap) f
+SYMTRIM element 4'hA                 chain.g[4].u/O6        ACCEPT: I0(s_prev) r, I0(s_prev) f
+trimmed entry 4'hC (O = I1)          chain.g[5].u/O6        ACCEPT: I1(tap) r, I1(tap) f
+compute.py uhold 4'he (I5)           uhold/O6               ACCEPT: I0(join) f, I1(ack) f
+compute.py dtap 4'h8 (I5)            dtap[3].u/O6           ACCEPT: I0(tp_prev) r, I1(tp0) r
+station udone                        udone$LUT6/O6          ACCEPT: I0(p_ack) r, I1(joined) r, I1(joined) f
+station udone                        udone$LUT5/O5          ACCEPT: I1(joined) r
+mem.py uhold 00EA (I5; ack path)     uhold/O6               ACCEPT: I0(z_ack) r, I0(z_ack) f, I1(p_ack) f
+mem.py uhphase (I5)                  uhphase$LUT6/O6        ACCEPT: I0(h_req) r, I0(h_req) f, I1(ack) f
+mem.py uhphase (I5)                  uhphase$LUT5/O5        ACCEPT: I1(ack) r
+arbiter                              ustate$LUT6/O6         ACCEPT: I0(r1) r, I0(r1) f
+arbiter                              ugrant$LUT5/O5         ACCEPT: I0(r1) r
+arbiter                              ugrant$LUT6/O6         ACCEPT: I1(r2) r
+bd_dr2bd either (O6 t|f)             u$LUT6/O6              ACCEPT: I0(t) f, I1(f) f
+
+# cell outputs with NO accepted step
+mem.py ucapen 4'h1 (I5)              ucapen/O6             
+emit.py uspec 8'hE4 (I5)             uspec/O6              
+arbiter                              ustate$LUT5/O5        
+bd_src LUT1 2'h1                     u/O6                  
+bd_link_dc ub F320                   ctl.ub/O6             
+bd_link_dc ua FA80                   ctl.ua/O6             
+bd_link_dc uld 0F08                  ctl.uld/O6            
+
+# accepted steps flagged by my script against A118 (OR falls: real gap; arbiter q / ugrant g1: my over-attribution, A118's precondition is on R0 = ustate O5, which v2 rejects; q's net is side for every sink)
+bd_mux uor/O6 I0 mx.uj0 f
+bd_mux uor/O6 I1 mx.uj1 f
+bd_merge uor 4'hE uor/O6 I0 x_req f
+arbiter ustate$LUT6/O6 I0 r1 r
+arbiter ustate$LUT6/O6 I0 r1 f
+arbiter ugrant$LUT5/O5 I0 r1 r
