@@ -26586,3 +26586,18 @@ Toolchain: $TC openxc7 .patches.sha 0d42657914fc25d3 (nextpnr 6e5d224472232d5d),
   if_loop_3 + collatz seed 1 arm vs control, A/B request vs the refresh; formal asked Q1-Q4 on the cell at 22:50Z
   (research/ONCALL/formal.md; selline's record in research/data/selline).
 - Helpers: 1 (selline). Limits from 23:00Z: PROGRAM 3's usual (1-2 helpers, ~30 tool calls an hour).
+
+### progress 23:52 (memtree2p_ab FILED after its start-test at the pin; selline interim: v3 rebased, collatz pair CLEAN at 1.007)
+- memtree2p_ab (8 tasks, t2p port-B tree, tm18 / tm10 x2 s1-4) filed 23:51Z. Start-test 2 through the request file at
+  30fd7899a0: PASS, CLEAN (so_slow a4/-751, so_fast a9/-586; gating 0), kwin_smax_ps 1228629, kwin_meas_ps 626008, k_lut 866 +
+  dline 196, collision 0, arm rule cc9cb669c67c vs ctl 9e84d69e6af3, flow 4d7c9b50b038, a21, 2310 s, 1.71 GB. Control rows
+  come from the refresh (v34w1s_*). Read with pair_v34.py; PREDICTION research/data/heldout5/heldout5/PREDICTION.md.
+- selline interim (23:4xZ, helper report, not re-run by main): selline_v3.patch (md5 fedd307a) = v2 rebased onto
+  1411481167b; the cell hunks byte-identical; the only conflict corner_audit.py rule_a_from_link (the per-leg launch filter
+  now runs before v34.1b's ack_cut). Unit tests pass at HEAD and HEAD+v3; arm rule code c0cf706efd71. The arm's rule judges
+  the collatz v34.1b control route identically (83 rows per corner). collatz x2 s1, npnr_a21: control CLEAN kwin_smax
+  21041415, arm CLEAN 21196304 (1.007), k_lut 1953 -> 1970, dline 129 -> 141. Open: the arm sizes umux2.uleg1 at 6
+  elements from input 1's link (A' +340) where the control's one line is 1 element with its A' worst from n8: either the
+  one-line rule never measures input 1's launch on the shipped cell (a hole) or the leg's row is an artifact; being
+  checked. if_loop_3's pair is in the sizer.
+- Farm: v34 PICK + dynwave rows running; 8 requests still "waiting" (dynfair files when none waits).
