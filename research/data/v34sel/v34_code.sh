@@ -22,8 +22,8 @@
 # RE-PIN: when the stack the refresh is filed at moves, set both codes from that checkout (rule_code.sh .; v34_flow_code)
 # and re-run checks/v34check_neg.sh there; nothing else holds a code.
 . research/data/v32/v32_code.sh
-V34_RULE_CODE=9e84d69e6af3      # set by research/data/v34sel/pin_codes.sh: v34.1b rule code at the stack the refresh is filed at
-V34_FLOW_CODE=4d7c9b50b038      # set by research/data/v34sel/pin_codes.sh at the stack the refresh is filed at
+V34_RULE_CODE=fd59c327dfeb      # set by research/data/v34sel/pin_codes.sh: v34.1b rule code at the stack the refresh is filed at
+V34_FLOW_CODE=51ceeaf175d1      # set by research/data/v34sel/pin_codes.sh at the stack the refresh is filed at
 V34_FLOW_PATHS="research/data/v34sel/arm.sh research/data/v34sel/selline.patch research/data/v34sel/v34_build.sh research/data/v34sel/tasks_v34.txt research/data/v34sel/fingerprints.txt research/data/v34sel/fingerprints_v33.txt
  research/tools/suite/suite_one.sh research/tools/auto/auto_size.sh research/tools/verdict research/tools/eventgraph/bench_gate.sh
  research/tools/eventgraph/gensim.sh research/tools/eventgraph/simagg.sh research/tools/margin/margin_gate.sh
