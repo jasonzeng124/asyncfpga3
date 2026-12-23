@@ -6,7 +6,7 @@
 set -uo pipefail
 T=$1; K=$2; SP=$3; O=/tmp/bot/t271; R=$O/rs; RX=$O/rsx; TC=$SHARED/research_tc/npnr_a18
 grep -q "^board_rebuild: .* OK -- sdf" $O/logs/rebuild_$1.log || { echo "rebuild_$1.log has no OK line: not the route"; exit 1; }
-J=$(find $O/bq_$T -name "${K}_bench_gen_routed.json" | head -1); S=${J%_routed.json}.sdf
+J=$(ls $O/bq_$T/hw/bq_${K}_*/${K}_bench_gen_routed.json | head -1); S=${J%_routed.json}.sdf  # the TRIMMED json board_rebuild writes (not the lane build output)
 [ -f "$J" ] && [ -f "$S" ] || { echo "no routed json / sdf under $O/bq_$T"; exit 1; }
 N=${4:-$T}; D=$O/routes/$N/seed1/pnr; mkdir -p $D; export TMPDIR=$O/tmp_$T
 echo "routed $J md5 $(md5sum < $J | cut -c1-8); sdf $S md5 $(md5sum < $S | cut -c1-8) (spec SDF=$(sed -n 's/^SDF=//p' $R/$SP))"
