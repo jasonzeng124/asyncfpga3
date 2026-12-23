@@ -6016,3 +6016,7 @@ reply is REPORT's T272 section and this journal.
   HERE ... the C-element return gate and the latch-fed steer race (RULE=clean)"), suite_one.sh:292-293 (both corners CLEAN
   AND RULE=clean); the row-class table's file:line refs for race (size_step.sh:43-61) / ceret (auto_size.sh:200-205).
   B2-2 OVERSTATED (wording; suite safe), B2-9 plumbing check. Evidence audit/t273/b2/ (132 KB). T273 status block rewritten.
+- 18:0x: research LANDED v34 at 5b6a08845e (rule code 8775aff33888; landing.patch d84ec212 = 11 parts + F4-F6), then
+  1aa177f1d4 (rule_code.sh LC_ALL=C: en_US.UTF-8 gave another code). 4th slot -> helper v34: composition and rule code,
+  rulefast's EXACT claim (own differential on routes research did not test), racemc_sd0, a115_raw, F4 / F5, the 7-route
+  tally. Out /tmp/bot/t273/v34/out, final ~22:00 UTC. Running: b1, b3, rr, v34.
