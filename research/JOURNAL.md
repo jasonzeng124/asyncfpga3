@@ -23146,3 +23146,40 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Usage (desk 02:47Z, PROGRAM 3's ~03:10 reading): 27 % of the weekly limit, +27 points in 8 h, projected ~97 % at the
   23:00Z reset against the goal of ~90 %. Helpers stay at 6 (dctl, rcache, dynbuf, selfork, kwin, heldab); finished
   ones (sta, genfast) are not replaced.
+
+### progress 03:03 (dynsta_a21a DONE, 124 Dynamatic rows on npnr_a21 with the fixed STA: 3 of 4 predictions hold; hold FAILs on 86; xbingcd's v32 jump is the input)
+- dynsta_a21a (rows 1-124 of research/data/static/dyn_routes.tsv) was submitted 02:30 and done 02:57. Tasks took
+  1-2.5 min on the farm, so the 90-min limit was ~40x the need.
+- Against the PREDICTION in the request:
+  - status OK on all: **124 / 124 OK.** Holds.
+  - GLS sample: **22 / 22 PASS at P and 22 / 22 FAIL at P/2.** Holds; the negative control fails on every sample row.
+  - sta_so_crpr within -2 % / +1 % of sta_so_slow: **-1.64 % to -0.14 %, median -0.85 %.** Holds.
+  - "hold FAIL on some routes, PASS on most": **WRONG. Hold FAILs on 86 of 124** (x2 58 / 84, x4 16 / 19, p8 7 / 15,
+    u8 5 / 6).
+    - Exact slack -250 to -6 ps, median -33. Many rows give exactly -33 exact / -9 same-tree / -68 crpr at one D pin.
+    - All rows PASS on one kernel only (if_convert); 11 of 26 kernels FAIL on every row.
+- **Where one of them is (local rebuild of task 5, bit_count s1, KEEP_BUILD=1, at ff2f3a1113; same numbers as the
+  farm):**
+  - The single exact failure goes from Dynamatic's output buffer `dut.buffer7.dataReg[29]` (SLICE_X9Y67/AFF) through
+    one LUT to the WRAPPER's result register `res[29]` (X8Y67/AFF).
+  - Data arrives 270 ps after the launch clock (clk->Q 99, 87 + 45 + 39). The capture needs 262 ps of FF D hold plus
+    17-76 ps of clock skew.
+  - So on this route the failure is at the kernel -> harness boundary, not inside the kernel.
+  - The other 85 are not located. Helper sta (resumed) does a census on a fixed sample (kernel-internal /
+    kernel->wrapper / wrapper), reads prjxray's 262 ps FF D hold against DS187, and checks whether our sign-off checks
+    hold at the same boundary.
+  - Until then the hold column stands as measured: FAIL on 86 of 124. TABLE_PLAN makes hold a pass / fail column, not
+    a speed, and it is not dropped.
+- **xbingcd s1, input vs toolchain (local, dynsta_a21b's body, task 238 = front_val, at 63b6bca298):**
+  - Both inputs on npnr_a21 with the fixed STA, so only the input differs:
+
+    | xbingcd s1 | old input (front_val) | v32's ifconv input (front_v32) |
+    |---|---|---|
+    | sta_meas | 8257.6 ps | 16095.0 ps (+95 %) |
+    | sta_so_crpr_u | 15450.5 ps | 30107.2 ps |
+    | hold exact | -1 ps | -21 ps |
+
+  - The input moves it. dynsta_v32's prediction (+-10 %) is WRONG on this row.
+  - Dynamatic's cycles over the 13 calls fall 1286 -> 134. At sign-off with U the call set goes ~19.9 us -> ~4.0 us:
+    Dynamatic is ~4.9x faster on the rewritten input (a period-times-cycles estimate; the table computes it).
+  - The rule "the same rewritten input" (v32 README section 4) therefore gives Dynamatic a large gain on xbingcd.
