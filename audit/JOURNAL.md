@@ -5504,7 +5504,7 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   (pred8_v29), collatz / collatz64 / ipow / sqrtsub at 128 in ENV (pred8c128).
 - Started: e2e.sh (suite_x4.sh unmodified at ca6b90703a, own clean worktree, no caps in env, pred8_v29.sh's request env,
   npnr_a18, toolchain.sh ok) on while_loop_3 s1, sqrtsub s1, branchloop s3 (expect p8 / p8 / x2 with p8=slower).
-### progress 01:2x
+### progress 01:1x
 - fusion_caps.py (in-process, NEW tree; compute_fusion wrapped to fuse each function at module caps 64 AND 128, fallback
   nested calls untouched): 190 cloud fixtures x the 64 combinations of the six fusion-affecting flags (CONST_DATA,
   FORK_FUSION, CAST_FUSE, FORK_DEDUP, RING_FUSE 0/2, SIBLING_FUSE): under the flow's combination only the 6 cap-dependent
@@ -5864,14 +5864,14 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   hold vs DS187, clock uncertainty source). Mine: table37 recomputed from ours_u8m / dyn_u8ms (37 / 37, geomeans as
   stated); 24 / 37 kernels at one median factor 1.1506; rows ST1-ST11 (Q5-Q10, Q13, Q14, Q16). Q1-Q4b / Q15 (DSP fill)
   to go to the dsp helper when it reports (same prjxray DSP data).
-### progress 01:0x
+### progress 01:0x (dsp)
 - dsp helper reported (00:5x): 0A3 rewritten (two errors partly cancel: slowest bit under-timed, false nextpnr DSP arcs
   B -> ACOUT 3850 / A -> BCOUT 5400 ps add ~3 ns; with both fixed horner s1 -237 / ipow s1 -357 ps on the rule's A'j;
   GLS passes, survives 1.0-1.3 x SLOW_MAX DSP; item 75 ran these exact routes (checked sdf / fasm md5) and passed).
   Evidence audit/t270/dsp/ (small files only). Same helper resumed on sta's Q1-Q4b / Q15 (registered DSP fill),
   output /tmp/bot/t270/dsp2/.
-### progress 01:2x
-- hold helper reported (01:2x): rows ST12-ST18. Checked by me: prjxray-db zynq7 tile_type_CLK_HROW_BOT_R.json, pip
+### progress 01:1x
+- hold helper reported (01:1x): rows ST12-ST18. Checked by me: prjxray-db zynq7 tile_type_CLK_HROW_BOT_R.json, pip
   CLK_HROW_CK_HCLK_OUT_L*->>CLK_HROW_CK_BUFHCLK_L* delay [0, 0.190, 0, 0] (FAST_MAX > SLOW_MAX). share_test_2's hold
   FAIL rests on it (passes +2 / +2 / +15 ps with it at 0); mul_example's is real (RAMB18 DI 0.67 ns = DS187 Table 65).
   CRPR on neither side is inconsistent; U = 3 % of P (AR 56156). Lead forwarded to the dsp helper: every 6e5d route
