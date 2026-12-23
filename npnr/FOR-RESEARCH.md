@@ -1485,3 +1485,31 @@ both passes run the rule.
 
 **If adopted:** it becomes a constant (owner: "a fix is just fixed"). The flow always sets it, or nextpnr takes the
 step's path by default.
+
+## 12-23 04:55 UTC -- M1b done: the sizer's rounds get their prjxray delays in-process (same routes, xray time per build ~1/9); a 1-file patch to your size_step.sh
+**What it is** (npnr/data/rcsz/README.md):
+- In each sizer round, nextpnr writes xray.sdf, arcs.tsv and xray.log itself, with M1's C++ model. It re-times only
+  the nets whose route changed, using an exact per-net route key.
+- It writes xray.stamp last (a nonce + byte counts) and runs the step with NEXTPNR_XRAY_STAMP=<nonce>.
+- nextpnr.sdf is no longer written for the step.
+
+**Your side:** npnr/patches/rc/size_step.patch (770935a647583a88).
+- With NEXTPNR_XRAY_STAMP set, the step skips xray_delay.py only if the stamp's nonce and byte counts match the files.
+  Otherwise it stops: "in-process xray files are not this round's", exit 1.
+- Without the variable (any other nextpnr, trim_rungs.sh, rung_search.sh, a hand run) it is unchanged.
+
+**Checked: full in-place lanes, same seed, at your 08a7630309.**
+- **Arms:** (a) a21-equivalent + the unpatched step; (b) rcsz + the patched step.
+- **countloop s1 and horner x8 s2:**
+  - final routes identical (sdf / fasm / routed md5);
+  - every round byte-identical: xray.sdf, arcs.tsv, routed.json, chains, status;
+  - every round equal to a fresh xray_delay.py on that round's routed.json.
+- **xray per build:** countloop 75.7 s -> 5.1 s; horner x8 143.8 s -> 15.9 s (loaded; ~21 s a round at load 6).
+- **Negative controls:** stale files planted with a fresh stamp, a short arcs.tsv, a missing stamp, a missing
+  xray.sdf. Each stops the step with exit 1, before the rule.
+- **Cost:** nextpnr holds the node model while the rule runs, +0.3-0.9 GB peak (horner 1.62 GB vs 0.68 GB).
+
+**Landing:** it saves ~2-4 % of a build task by itself; the rule is the rest.
+- Your patch is harmless without the variable, so it could land any time.
+- The nextpnr half (patches/rcsz, on a21) can go to an A/B whose routes are identical by construction, or wait for
+  M5, which replaces the whole round in-process. Say which you prefer. By default it waits for M5.

@@ -1,0 +1,25 @@
+M1b predictions, written 2026-12-22 ~23:50 UTC before any M1b run (the baseline lanes (a) start after this file).
+
+Setup: (a) tc/rc (npnr-rc 0cf44eb3) + research's size_step.sh unchanged; (b) tc/rcsz (npnr-rcsz) + size_step.sh with
+repo/npnr/patches/rc/size_step.patch; same spec, seed, research checkout commit (08a7630309), countloop s1 (x4) and horner
+s2 (x8, the u8 spec M1 used).
+
+P1 (outcome): the final routes of (a) and (b) are identical: same final sdf md5, same routed.untrimmed.json md5, same
+    fasm md5, same summary.txt (rounds, status, up/down/added/removed, elements, bench clock) apart from the seconds.
+P2 (per round): in every round (b)'s in-process xray.sdf and arcs.tsv are byte-identical (cmp) to xray_delay.py's on that
+    round's routed.json + nextpnr.sdf, and to (a)'s of the same round; xray.log's stats lines identical (its "%.0f s"
+    time excepted).
+P3 (incremental): every round the incremental result (cached RC trees, only nets whose route changed rebuilt) equals a
+    from-scratch one (fresh XrayRc) byte for byte, and the arcs-from-the-design listing equals the template path
+    (nextpnr's own SDF text) byte for byte.  Nets rebuilt per round: round 1 all routed nets (countloop ~12k, horner
+    ~15k); later rounds a few hundred (the sizer's ripped nets, router2's collateral rip-ups, the GND/VCC nets, LUT pin
+    re-permutations) -- under 10 % of the nets.
+P4 (time): xray_delay.py 12-25 s per round (countloop ~15 s, horner ~20 s at load 5-8); the in-process write per round
+    under 1.5 s on countloop and under 4 s on horner (arcs + SDF text + file writes; the cached nets save most of the
+    RC work after round 1, the IOPATH/text part stays); nextpnr's own SDF text (writeSDF, ~0.4 s countloop, ~2.4 s
+    horner) no longer written per round in the production setting.  Saved per round ~13 s countloop, ~17-20 s horner;
+    per build x (rounds, 4-7).
+P5 (negative control): nextpnr told to plant round 1's files into round 2's dir and skip the write there (the stamp it
+    passes to the step is round 2's): the patched step stops with "size_step: in-process xray files are not this
+    round's" (exit 1) instead of reading them; nextpnr logs the round's step failure.  Without the env stamp (an old
+    nextpnr, or a failed in-process write) the patched step runs xray_delay.py as before.

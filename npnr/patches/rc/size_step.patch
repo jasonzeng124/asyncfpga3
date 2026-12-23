@@ -1,0 +1,25 @@
+diff --git a/research/tools/inplace/size_step.sh b/research/tools/inplace/size_step.sh
+index 81379781a2..578c01e78c 100755
+--- a/research/tools/inplace/size_step.sh
++++ b/research/tools/inplace/size_step.sh
+@@ -14,9 +14,20 @@ DIR=$(cd "$1" && pwd); I=$2
+ R=${SZ_R:?SZ_R: a checkout of claude/research}; T=$R/research/tools/auto; H=$(cd "$(dirname "$0")" && pwd)
+ START=${SZ_START:?SZ_START: the sizes the design was synthesised with}
+ ST=$(dirname "$DIR"); tc=${TC:-$HOME/dev2/lib/fpgatoolchain}
++# nextpnr (npnr M1b, xilinx/line_size.cc) may have written xray_delay.py's xray.sdf / arcs.tsv / xray.log for this round
++# in-process; it then says so with NEXTPNR_XRAY_STAMP=<nonce>, and DIR/xray.stamp ("<nonce> <bytes of xray.sdf arcs.tsv
++# xray.log>") must match it and the files, else they are not this round's: stop.  No NEXTPNR_XRAY_STAMP: xray_delay.py.
++if [ -n "${NEXTPNR_XRAY_STAMP:-}" ]; then
++  read -r xs_n xs_s xs_a xs_l 2>/dev/null < "$DIR/xray.stamp"
++  [ "${xs_n:-}" = "$NEXTPNR_XRAY_STAMP" ] && [ "${xs_s:-}" = "$(stat -c %s "$DIR/xray.sdf" 2>/dev/null)" ] &&
++    [ "${xs_a:-}" = "$(stat -c %s "$DIR/arcs.tsv" 2>/dev/null)" ] && [ "${xs_l:-}" = "$(stat -c %s "$DIR/xray.log" 2>/dev/null)" ] \
++    || { echo "size_step: in-process xray files are not this round's (NEXTPNR_XRAY_STAMP $NEXTPNR_XRAY_STAMP, xray.stamp ${xs_n:-none})"; exit 1; }
++  echo "size_step: xray.sdf / arcs.tsv from nextpnr in-process (stamp $NEXTPNR_XRAY_STAMP)"
++else
+ PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$DIR/routed.json" \
+   --sdf "$DIR/nextpnr.sdf" --out "$DIR/xray.sdf" --arcs "$DIR/arcs.tsv" > "$DIR/xray.log" 2>&1 \
+   || { echo "size_step: xray_delay FAILED"; exit 1; }
++fi
+ python3 "$H/size_io.py" cur "$R" "$DIR/routed.json" "$START" "$DIR/sizes.vh" || exit 1
+ CA=$DIR/ca; rm -rf "$CA"; mkdir -p "$CA/seed1/pnr"
+ ln -sf "$DIR/xray.sdf" "$CA/seed1/pnr/soak_xray.sdf"; ln -sf "$DIR/routed.json" "$CA/seed1/pnr/soak_routed.json"

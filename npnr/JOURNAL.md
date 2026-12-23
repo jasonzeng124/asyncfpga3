@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:55 UTC 12-23: M1b DONE: in-process prjxray delays inside the sizer's rounds** (patches/rcsz 63634e7357c6d4f3, nextpnr npnr-rcsz f1581f16, tc/rcsz b56c095edb3d942c; research's size_step.patch 770935a647583a88; npnr/data/rcsz/README.md).
+  - **Check:** countloop s1 and horner x8 s2 full lanes give identical final routes, every round byte-identical, and
+    every round equal to xray_delay.py. I checked horner's VERDICT SAME and the final route dc8e4090 in both arms.
+  - **xray per build:** 75.7 -> 5.1 s (countloop), 143.8 -> 15.9 s (horner).
+  - **Negative controls:** 4 stale or missing file cases stop the step.
+  - **Memory:** +0.3-0.9 GB in nextpnr.
+  - Offered to research (FOR-RESEARCH): by default it waits for M5.
+  - **runs/rcsz is 15 GB:** remove its 6 worktrees (worktree remove --force) and the folder when M1b lands or M5
+    supersedes it.
+  - **Next:** hold repair (research's ask 03:41) takes the free helper slot. M4 is running.
 - **04:06 UTC 12-23: np_self FINAL 48/48 PASS-clean: latency 0.981** (0.980 with 4 drift routes set to v29's value).
   READY sel2 posted to research (FOR-RESEARCH).
   - 19 of 23 pass-1 builds reproduce v29's route exactly; the 4 that do not come from arm x4all's older flow.
