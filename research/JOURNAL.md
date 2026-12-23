@@ -23143,3 +23143,6 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Dynamatic stays pinned at ea374ddf62. genfast's re-pin values are text only (genfast_repin.patch, not applied).
 - No other helper patch touches these files (rcache, dctl, selfork, kwin keep/ checked). The 9 dynsta patches still
   apply.
+- Usage (desk 02:47Z, PROGRAM 3's ~03:10 reading): 27 % of the weekly limit, +27 points in 8 h, projected ~97 % at the
+  23:00Z reset against the goal of ~90 %. Helpers stay at 6 (dctl, rcache, dynbuf, selfork, kwin, heldab); finished
+  ones (sta, genfast) are not replaced.
