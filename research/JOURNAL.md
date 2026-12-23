@@ -22556,3 +22556,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     before routing Dynamatic with a18. They do something, so routing Dynamatic with a18 is a decision for the table,
     with both columns shown, not a free switch.
   - One -abc9 test route: 1040 vs 1184 LUTs, 6760 vs 7168 ps.
+
+### progress 00:30 (owner 00:28: withdrawal fixed, ruleval_v8 withdrawn; ruleval_v8s re-filed; val_dyn_pr4 done)
+- PROGRAM 6900db56e3 read. The runner's withdrawal works on started requests again: remove the file, and its remaining
+  tasks are cancelled. ruleval_v8 is withdrawn: task 2 COMPLETED, task 1 is finishing, the rest were cancelled or never
+  submitted.
+- ruleval_v8s re-filed as the owner says, with the same 32-route array and body. Before filing I checked at HEAD, which
+  now carries x8, v32, a21 and the switch: both patches' sha256s match the body's checks (04acc999c5263bdf /
+  08efd9786de27341), and both apply in order in a fresh sparse worktree. v8's tasks 1-2 count in the sample.
+- The memory note on withdrawal is updated: it works again since 00:28.
+- val_dyn_pr4 (prime s3's Dynamatic edge) is done, and gensuite_x2c_r7 and gendyn_a2_r109 started. The held-out
+  table's edge-vs-edge record waits for val_dyn_pr3 (prime s2).
