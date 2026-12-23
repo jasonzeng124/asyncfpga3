@@ -8,17 +8,36 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 Evidence under audit/t270/ (so/: mine; sweepA/, sweepB/, a110/, divack3/: helpers' work, checked by me before it goes in a row).
 
-**Status (INTERIM, 2026-12-23 00:1x UTC).** Items 0-5 answered below; one follow-up of item 0 (the SLOW_MAX hang's cause) still running.
-- Item 3 (divack3): both fixes sound and should land unconditionally; today's rounding is one element SHORT on prime r1.
-- REFUTED: 5b (the generator census's "every route is covered").
-- OVERSTATED: 1f (A110's acceptance test as complete), 4d (a comment), 5a (genbar's "no DIFFERS").
-- NOT MET: 4f (the six patches lack the owner's vvp fallback and stamp), 5d (the bar's coverage).
-- Item 0's sweep: see its two tables and bottom line further down. sta's AUDIT ASK (static method, matched margin,
-  re-based table): ST rows below, INTERIM; ST2 OVERSTATED (24 of 37 kernels carry one median margin factor), ST5 / ST7
-  not acceptable as headline columns yet; ST12: "Dynamatic fails hold on every route checked" holds for mul_example but
-  NOT for share_test_2 (one impossible prjxray-db pip entry, FAST 0..190 / SLOW 0..0 ps, decides it); ST21 the DSP setup
-  must be taken at max (the band is wrong); ST20 the two static patches together break the route check on DSP routes;
-  ST24 / ST25 the GLS still cannot check a DSP and the "0 below" argument is incomplete.
+**Status (2026-12-23 01:3x UTC).** Items 0-5 and sta's static-timing ask are answered below. One follow-up of item 0 is
+still running (the cause of a SLOW_MAX hang on a v27-shipped route).
+- **REFUTED:**
+  - 5b: the generator census's "every route is covered";
+  - ST12: "Dynamatic fails hold on every route checked", for share_test_2. One impossible prjxray-db pip entry decides
+    it; mul_example's hold failure is real.
+- **OVERSTATED:**
+  - 1f: A110's acceptance test as complete;
+  - 4d: a comment;
+  - 5a: genbar's "no DIFFERS";
+  - ST2: "matched margin" (24 of 37 kernels carry one median factor);
+  - 3a: "lines.tsv byte-identical" (lines move one element both ways).
+- **NOT MET / NOT ACCEPTABLE YET:**
+  - 4f: the chain lacks the owner's vvp fallback and simulator stamp;
+  - 5d: the bar's coverage;
+  - ST5: the SLOW_MAX column mixes v25 and current routes;
+  - ST7: the headline is bench-inclusive;
+  - ST20: the two static patches together break the route check on DSP routes;
+  - ST21: DSP setup must be taken at max;
+  - ST24 / ST25: the GLS cannot check a DSP, and the "0 below" argument is incomplete.
+- **Item 0's sweep, most important:**
+  - 4 random draws are the only ship gate;
+  - the SLOW_MAX GLS answers are never read;
+  - DSP timing is wrong on both sides. Ours is saved by false arcs: horner / ipow fail the rule once those are fixed,
+    though the GLS and the board pass;
+  - nextpnr's period is labelled SLOW_MAX;
+  - the headline kernels were tuned on (validation 1.741);
+  - the A/B rule's 3 % threshold sits below its own noise.
+- **Item 3:** both of divack3's fixes are sound and should land unconditionally. Today's rounding is one element SHORT
+  on prime r1.
 
 | # | claim / question | verdict | evidence / note |
 |---|---|---|---|
