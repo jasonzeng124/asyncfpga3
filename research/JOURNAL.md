@@ -26462,3 +26462,34 @@ Toolchain: not run by main (no build here yet); every helper runs cells/verify/t
   only; three routes, one seed each (a sample, not a census); npnr's C++ round is untouched (it needs the new row keys,
   listed in the README: posted with the landing).
 - land341b stacks them (it polls the MANIFEST); divack4 still due 21:30Z.
+
+### progress 20:27 (synth11 FINAL: the yosys / ABC A/B spec handed to npnr; abc9 exposes two judge bugs; sdf_unescape offered to v34.1b)
+- Record: research/data/synth11/ (README.md, HANDOFF.md, PREDICTION.md stamped 20:03:01Z + addendum 20:14:11Z before any
+  farm result, synth_arm.patch md5 217d839b, sdf_unescape.patch md5 59285d05, scripts). yosys 0.62 (7326bb7d6,
+  32e66414282b0264), yosys-abc 646e5c6d041a8c3b, npnr_a21 e5015ac1c00ecc25, toolchain.sh rc 0.
+- The kernel flow's synthesis is cells/hw/build_bench.sh:340-352 (a spliced map_luts), not cells/flow.sh:285. abc9 works
+  with -flatten -nosrl -nolutram -nobram and keeps all 9 keep_hierarchy regions (3316 keep'd LUTs identical).
+- Probe: varshift PLAIN form (not the shipped x4), lines unsized (emit.py's estimate), 4 seeds per arm:
+  | | base | A1 -abc9 | A2 if -g |
+  |---|---|---|---|
+  | kernel LUTs (delay lines apart) | 4537 | 4255 (0.938) | 4873 (1.074) |
+  | SLOW_MAX region data peaks, geomean vs base | - | 0.941 | 1.072 |
+  | uxori7 (shifter) peak vs base | - | 1.002 | 1.12 |
+  A1's gain is in the compares (ucmpi1 0.84, ucmpi2 0.86, ranges apart); seed 1 alone showed the shifter at 0.856:
+  placement scatter (0.4-2.3 ns per region over 4 seeds). All arms: fasm_audit PASS, fasm_equiv EQUIVALENT, ffmux clean,
+  GLS SLOW_MAX PASS 10 / 10 (seed 1). No bitstream bug.
+- **Finding 1 (fail-open in the judge):** xray_delay.py:984 and fasm2net.py:1568 un-escape SDF names with
+  replace("\\", ""), so a cell whose name holds an escaped backslash loses its prjxray arcs (nominal 438:438:438 instead
+  of 389:865:1054 on one uxori7 arc: SLOW_MAX understated by 616 ps) and its fasm.sdf IOPATH (inputs at 0 ps). On A1: 709
+  LUT sites, 66 in the kernel, 592 arcs refused by the annotation gate. On base: 40 harness LUT sites + 12 CARRY4 (the
+  bench's two statistic comparators); census of 40 rcache routes: no kernel cell affected, so today's kernel numbers
+  stand. Fix: re.sub(r"\\(.)", r"\1", s). The same idiom is in 25 more files (tighten.py, gen.py, match.py, ...).
+  Sent to land341b as a candidate v34.1b part (by 21:45Z, with a HEAD-FAIL test, the Dynamatic patch loop 9 / 9, a
+  backslash census on Dynamatic routes, and HEAD-vs-patched on 3 of our routes), else v34.1c.
+- **Finding 2:** gen_kwin_mon.py:36 finds the kernel start by yosys's $0\req_core net name, which abc9 drops: kwin NA
+  on every A1 route. Fix described (find the flop by its BEL or keep its name), not delivered.
+- PREDICTION: 16 kernels over 6 kinds at the table's forms, seeds 1-4, 64 tasks per arm; A1 0.98 (0.94-1.01), A2 1.01;
+  adopt <= 0.97 with every gate, reject >= 1.00, between: 4 more seeds where inside scatter. Neither arm is judged before
+  findings 1 and 2 are fixed and one start-test per arm has run. Dynamatic A1 via build38_abc9.patch.
+- Does NOT show: no sized route, no kernel-only time, plain form only, GLS on seed 1 only, no DSP / RAM kernel under
+  abc9, no Dynamatic route.

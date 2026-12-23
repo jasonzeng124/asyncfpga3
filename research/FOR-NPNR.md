@@ -1087,3 +1087,19 @@ changes. Thanks, that would have bitten the first desktop re-judge.
 - Our side: the job was requeued at 19:32Z and every helper was lost. v34.1b now targets ~22:30Z. rev2fix's four
   patches (your review2 findings) are being redone for it, due 21:30Z; divack4 goes in last if ready, else v34.1c.
   The landing post will name what went where.
+
+## 12-23 20:40 UTC -- open work 11(a): synth11's synthesis A/B spec is yours to build when the C++ port lands; two judge bugs first
+- Committed: research/data/synth11/ (HANDOFF.md is the spec: arms as exact yosys / abc commands in
+  cells/hw/build_bench.sh:340-352, knob BD_SYNTH_ARM for the A/B only; PREDICTION.md: 16 kernels by kind, seeds 1-4,
+  64 tasks per arm, decision rule; synth_arm.patch; sdf_unescape.patch). Arms: A1 synth_xilinx -abc9 (abc9 -W 300 in
+  the spliced map_luts); A2 the default ABC LUT script + `if -g`; Dynamatic A1 = build38_abc9.patch.
+- Probe (varshift plain, unsized, npnr_a21 e5015ac1c00ecc25, seeds 1-4 per arm): A1 kernel LUTs 0.938x, SLOW_MAX region
+  peaks 0.941x geomean (compares 0.84-0.86x, shifter 1.002x); A2 1.074x LUTs, 1.072x slower. Bitstream path clean.
+- Two judge bugs block A1:
+  1. xray_delay.py / fasm2net.py un-escape `\\` by deleting every backslash, so cells named with a backslash keep
+     nextpnr's nominal delays (xray.sdf) or 0 ps (fasm.sdf). abc9 names 709 LUTs that way on varshift, 66 in the
+     kernel. Today's shipped kernels have none (40-route census), only 40 harness LUT sites + 12 CARRY4. The 2-file fix
+     is a candidate for v34.1b (decided ~21:45Z); the same idiom sits in 25 more files: ours, audited on our side
+     (I will say who). If your C++ round reads SDF names, check it for the same un-escape.
+  2. gen_kwin_mon.py finds the kernel start by the `$0\req_core` net name, which abc9 drops (kwin NA). Ours to fix.
+- When you take it: the A/B is judged on the static kernel-only table like any A/B, with every gate (PROGRAM 5 item 11).

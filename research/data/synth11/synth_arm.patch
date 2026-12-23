@@ -1,0 +1,49 @@
+diff --git a/cells/hw/build_bench.sh b/cells/hw/build_bench.sh
+index 29ddb6720c1..f0f34b9b2d7 100755
+--- a/cells/hw/build_bench.sh
++++ b/cells/hw/build_bench.sh
+@@ -336,19 +336,39 @@ AUTONAME=""; [ "${BD_AUTONAME:-0}" = 1 ] && AUTONAME="autoname
+ "
+ DSPOPT="-nodsp"
+ [ "${BD_DSP:-1}" = "1" ] && DSPOPT=""
++# BD_SYNTH_ARM (open work 11(a)'s A/B arm, a define-style knob: unset, the yosys script is the same text; it comes out
++# when an arm is adopted or rejected).  The LUT mapping step of the spliced map_luts (xilinx_dffopt stays out, TOOLING.md
++# 4.2) is the only thing an arm changes:
++#   abc9   synth_xilinx -abc9's own map_luts (yosys 0.62): flip-flops mapped before ABC, abc9_model.v's xc7 boxes and
++#          LUT delays, abc9 -W 300 (synth_xilinx's xc7 wire delay), ABC script &scorr; &sweep; &dc2; &dch -f -r; &if -W 300; &mfs.
++#   depth  the flow's abc -luts call with its default LUT script plus one SOP-balancing pass before the final mapping
++#          (ABC 'if -g', Mishchenko et al. ICCAD 2011): ... dch -f; if -g; strash; dch -f; if; mfs2.  mfs2 keeps levels (-L 0).
++SYNTH_ABC="abc -luts 2:2,3,6:5,10,20
++clean
++techmap -map +/xilinx/ff_map.v"
++SYNTH_A9=""
++case "${BD_SYNTH_ARM:-}" in
++  "") ;;
++  abc9) SYNTH_A9=" -abc9"
++        SYNTH_ABC="read_verilog -icells -lib -specify +/xilinx/abc9_model.v
++abc9 -W 300" ;;
++  depth) SYNTH_ABC="abc -luts 2:2,3,6:5,10,20 -script +strash;&get,-n;&fraig,-x;&put;scorr;dc2;dretime;strash;dch,-f;if,-g;strash;dch,-f;if;mfs2
++clean
++techmap -map +/xilinx/ff_map.v" ;;
++  *) echo "build_bench.sh: BD_SYNTH_ARM=${BD_SYNTH_ARM} is not an arm (abc9, depth)" >&2; exit 2 ;;
++esac
++[ -n "${BD_SYNTH_ARM:-}" ] && echo "build_bench.sh: BD_SYNTH_ARM=${BD_SYNTH_ARM} (an A/B arm, not the flow)" >&2
+ 
+ "$YOSYS" -p "
+ read_verilog -lib -specify $CELLS_SIM
+ read_verilog -lib $CELLS_XTRA
+ read_verilog ${BD_DEFINES:-} $SRCS
+-synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf -top $TOP -run begin:map_luts
++synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf${SYNTH_A9} -top $TOP -run begin:map_luts
+ opt_expr -mux_undef -noclkinv
+-abc -luts 2:2,3,6:5,10,20
+-clean
+-techmap -map +/xilinx/ff_map.v
++${SYNTH_ABC}
+ techmap -map +/xilinx/lut_map.v -map +/xilinx/cells_map.v -D LUT_WIDTH=6
+ opt_lut_ins -tech xilinx
+-synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf -top $TOP -run finalize:
++synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf${SYNTH_A9} -top $TOP -run finalize:
+ ${AUTONAME}write_json $OUT/$TOP.json
+ stat
+ " > "$OUT/synth.log" 2>&1 || { echo "SYNTH FAILED"; tail -40 "$OUT/synth.log"; exit 1; }
