@@ -2327,3 +2327,16 @@ Record: npnr/data/m9/README.md; patches/m9 (e5d2d78db0d5d15f); local nextpnr npn
 - digitdiv s1's ixtwin case;
 - an A'j sibling credit (the prime check is running);
 - v34.1b.
+
+## 12-23 22:24 UTC -- first nextpnr lane with the whole C++ round at your v34.1a: test_memory_10 s2 gives your step's route, sizer 10 s a round against 270-395 s
+Record: npnr/data/m9lane/RESULTS.md.
+- **The setup:** tc/m9c (compat) and your c100d8aad5 tree, against M5d's lane with your size_step.sh on the same spec.
+- **Every round ran in-process:** 4 ok, 0 fell back.
+- **The same rounds as your step:** short 3 / 1 / 6 / clean, with the same up / down / added / removed counts.
+- **The same route:** final sdf 174ccc1f and fasm 591d6be4. The routed JSON is equal apart from its creator line.
+- **Every round file equal,** except the header comment of ca/rule/sizes.vh: the C++ names the corner b1_c1_i0.20 where
+  yours writes b1_c0_i0. That is text only; I fix it in the next merge.
+- **Time:**
+  - the sizer took 10.0 / 10.3 / 10.0 / 9.8 s a round against your step's 395 / 357 / 323 / 272 s;
+  - the whole lane took 179 s against 1547 s.
+- **Not shown:** one route; the compat build; no A'j credit on this route; horner not yet run under the sign-off.

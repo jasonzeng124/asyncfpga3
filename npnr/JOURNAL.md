@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:24 UTC 12-23: m9's first lane** (tm s2 at c100, tc/m9c in-process; npnr/data/m9lane/RESULTS.md).
+  - 4 ok, 0 fell back. The rounds equal the Python step's.
+  - The route equals research's step's: sdf 174ccc1f, fasm 591d6be4; JSON = with the creator line swapped.
+  - Sizer about 10 s a round against 272-395 s; lane 179 s against 1547 s.
+  - One text slip: the ca/rule/sizes.vh header names the corner b1_c1_i0.20 where the Python writes b1_c0_i0. Fix in
+    the next merge.
+  - Lane pruned.
+  - runs/ 19 GB.
 - **21:52 UTC 12-23: m9 DONE: the whole C++ round at research v34.1a** (npnr-m9 56bf4b35 = m8 + m5c2 merged, ixtwin by construction, ack-cut refusal dropped from the sign-off; patches/m9 e5d2d78db0d5d15f; tc/m9 ff2ee9e35fb32808, tc/m9c 79120653a28420e9, 10 ok; npnr/data/m9/README.md).
   - Compat sign-off = Python on tm r1-4, cl r1 / r4: every row and verdict.tsv equal, cl r1 Ix closed. The ixtwin
     negctl catches it.
