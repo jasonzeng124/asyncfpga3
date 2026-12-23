@@ -216,6 +216,24 @@ PASSes with rw=none and the form PASSes with a smaller lat_call_sum_ns, rule-cle
 - Requests val_edge_a1 / a2 (lines 1-21, the six long kernels, cores 4, time 720) and val_edge_b1 / b2 (lines 22-57, cores
   2, time 420). Not built: x2 edges where another form ships (the headline has none either).
 
+## RESULT, complete (2026-12-23 18:10 UTC): prime's Dynamatic row is in; 14 kernels with a ratio, 4 seeds per side (test_memory_18: 3 on Dynamatic's)
+- Command: `VAL_DYN="val_dyn_s1m val_dyn_s1r val_dyn_s2n val_dyn_s3n val_dyn_s4n val_dyn_pr val_dyn_pr2 val_dyn_pr4 val_dyn_pr5"
+  bash research/data/validation/assemble_val.sh`. Output: table/, with ours 60 rows, 0 MISSING; Dynamatic 96 tasks, 0 MISSING.
+- **Validation set: form-matched 1.643** (median 1.355; ours faster on 2 / slower on 12; 2.108 without the 4 biggest wins).
+  At Dynamatic's faster form it is 1.709. Before prime (13 kernels) it was 1.741 / 1.817. The 37's are unchanged:
+  0.830 / 0.841.
+- **prime: 0.771** (0.688-0.967). Ours 435120 ns over the call set, against Dynamatic's 564601. The Dynamatic edges are
+  s1 6700, s2 6745, s3 6770, s4 5875 ps.
+  - s1 / s3 / s4 come from the old tool pin (8acc13adfc's vvp): val_dyn_pr2 / pr4.
+  - **s2** comes from the current pin (ea374ddf62, the generator): val_dyn_pr5. prime_s2_xpin/ is the evidence that the
+    two pipelines agree on that route: 61 / 61 vvp verdicts are equal, 69 / 69 rows are equal to another
+    generator run, and it is the same route id.
+  - The PREDICTION (12-22: prime 0.50, 0.35-0.75) is wrong, on the high side.
+- ours_val.tsv changed only by three columns the current assembler adds (kwin / kwtail / kwin_edge, NA on these
+  rows). The values are unchanged.
+- Caveat found 12-23 (helper dyntool, carrydi measuring): xray.sdf has no CARRY4 DI -> CO / O arcs, so BOTH sides' GLS
+  charge prims.v's 100 ps placeholder on DI. The effect on either side's edge is not measured.
+
 ## RESULT, partial (2026-12-22 00:59 UTC; table/ by assemble_val.sh; flow v30, ours on nextpnr 8eb763d9512916cd, Dynamatic on 6e5d224472232d5d)
 
 **Update 2026-12-22 02:4x UTC: ns_search's s3 edge landed (val_edge_a1/10: EDGE d1, 0.902 of ship), so all 13 kernels with

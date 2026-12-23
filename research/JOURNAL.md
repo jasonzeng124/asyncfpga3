@@ -26023,3 +26023,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   (the RAMB18 clock pin arrives early). With --clock band, sta_meas 4436.6 / 5026.8, and the GLS PASSes at P' and FAILs
   at P'/2. So the setup gap of group A is clock skew, whatever the data pin. Row 8: draft dynbuf_ednarc, start-test
   running.
+
+### 18:10Z val_dyn_pr5 OK (prime s2 Dynamatic edge 6745, as predicted); the validation table is complete: 14 kernels, form-matched 1.643
+- val_dyn_pr5 task 19 (farm at 193647d4e1, pin ea374ddf62, nextpnr 6e5d224472232d5d): status=OK, edge 6745, first fail
+  6720, ratio 0.622, 70 runs, negctl FAIL, flip ok, 12.5 min. My prediction (17:35Z) held exactly.
+- assemble_val.sh with VAL_DYN + pr2 / pr4 / pr5: ours 60 rows, Dynamatic 96 tasks, 0 MISSING.
+  - **Validation form-matched 1.643** (median 1.355, ours faster 2 / slower 12). At Dynamatic's faster form 1.709.
+  - Without prime it was 1.741 / 1.817. The 37 are unchanged at 0.830 / 0.841.
+- **prime 0.771** (0.688-0.967). Its Dynamatic seeds are s1 6700, s2 6745, s3 6770, s4 5875 ps: s2 at the current pin,
+  the rest at the old one (prime_s2_xpin/ shows they agree on s2's route). The 12-22 prediction (0.50, 0.35-0.75) is wrong,
+  on the high side.
+- research/data/validation/README.md "RESULT, complete" and table/ are updated. ours_val.tsv gains three NA columns from
+  the current assembler; values unchanged.
+- Caveat: the CARRY4 DI placeholder (carrydi) applies to both sides' GLS. Not measured.
+- Next: suitejoin3 (joinrecut3's merge, "waits for val_dyn_pr3 and the held-out table") can now be re-checked at HEAD
+  and landed.
