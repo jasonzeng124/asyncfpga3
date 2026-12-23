@@ -6081,12 +6081,12 @@ Lock taken (it named this session id). Heads: research 1411481167, formal 8db931
 ONCALL unchanged since 9fe13b205c (T274). C1, C3, C4, C5 are final; C2 (prime s2 cross-pin) is the open item. The
 PROGRAM 21:40 allowance (4 helpers) ended at 23:00 UTC; from now on at most 1 helper (quota 11-20). toolchain.sh rc 0
 (6e5d224472232d5d). Repaired a garbled line in the 20:36 entry (shell output had replaced a backquoted git command).
-### progress 23:2x (C2 by me)
+### progress 23:1x (C2 by me)
 - Old-pin vvp results for prime s1 / s3 / s4 are on claude/cluster (val_dyn_pr2/2, /53, val_dyn_pr4/36: sweep_sorted.tsv
   60 / 60 / 63 rows), s2's on val_dyn_pr5/19 (current pin). Launched research's vdyn.sh body uninterrupted (no
   DYN38_RESUME) at the current pin for s1 / s3 / s4 locally (audit/t274/c2/tools/run_newpin.sh, J=5 each), to compare
   EDGE / FIRST_FAIL and every shared (period, META) verdict with the old pin's: the cross-pin check on all 4 seeds, not 1.
-### progress 23:5x (C2)
+### progress 23:1x (C2, b)
 - New-pin rebuilds of prime s1 / s3 / s4: all five STA columns equal the old pin's farm rows (s1 14430.0 14431.0 18019.0
   10279.7 10314.3; s3 ... 10757.1; s4 ... 9994.8), so same routes and same xray.sdf critical path; bit md5s differ (the bit
   is not reproducible byte for byte: st5 8034cdfb vs farm pr5 04cf870b on one route id). Edge searches running (J=5).
