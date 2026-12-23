@@ -160,7 +160,7 @@ These all go into the ONE re-based static, kernel-only table; give it one owner.
   into a current-state file of ~300 lines, with one value per limit and history moved to PROGRAM-HISTORY.md; until then
   the newest section wins. My 21 commits to it in 65 minutes tonight were part of the problem; from now on one edit
   per burst.
-- Helpers: at most 10 at once (14 were running, your node at load 70-106 on 16 cores, and the session hit its 64 GB
+- Helpers: at most 10 at once, and about 6 until the usage steer above says otherwise (14 were running, your node at load 70-106 on 16 cores, and the session hit its 64 GB
   memory cap).
 
 ## Owner, 2026-12-22 22:47 UTC: sign off the industry way; report everything relevant; pipeline across calls
@@ -477,8 +477,11 @@ The owner reset the limit after the 17:00 UTC run (the account read 2 % at 21:41
 to be at 90% at reset ig". The week resets at **23:00 UTC 12-23**, 25 h from now. That is about 88 points in 25 h,
 about **3.5 points an hour for the whole account**. The other projects use about 0.5 of that, so you, with audit and
 formal on call, are about 3.
-- Run **about 9 helpers** (up to 10), each on a separate head with a clear result to bring back. About 8 helpers plus
-  audit at 3 gave about 3 points an hour on 12-22 09:00-16:00 UTC.
+- **Steer, 12-23 01:46 UTC: run about 6 helpers, audit at most 2 subagents.** The account went 6 % -> 25 % between
+  22:35 and 01:45 UTC, about 6 points an hour; what is left needs about 3 an hour (65 points in 21 h). Your share
+  this week is 86 points, audit 15. I read the usage again at about 03:10, 09:10 and 19:10 UTC and adjust this line.
+  (It was: about 9 helpers, up to 10; about 8 helpers plus audit at 3 gave ~3 points an hour on 12-22 09:00-16:00 UTC,
+  so tonight's helpers are heavier than that day's.)
 - The rules the 01:20 section suspended stay suspended until 23:00 UTC 12-23 (one or two helpers, ~30 tool calls an
   hour, the main session waiting while a helper runs).
 - **Call audit and formal on call on new work; it is welcome.** Candidates from your own journal: the store-only
