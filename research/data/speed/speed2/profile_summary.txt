@@ -1,0 +1,53 @@
+# speed2 farm profile, written 2026-12-23T11:20:50Z. Source: origin/claude/cluster 00191b056b (fetched 10:55Z 12-23), results/<req>/:
+# status.txt (cores, per-task seconds), phases.txt (phase_prof), log.txt (kills), task.txt / gs_log / result (rebuilds).
+# Scope: 2540 tasks of 60 requests whose results/<req>/<task>/log.txt was first pushed after 2026-12-22T12:00Z.
+# core-h = cores x the task's status seconds (allocated). Tools: keep/tools/*.py (coreh -> phases -> kinds; restarts;
+# spec_repeats). Per-request rows: profile.tsv; by kind: profile_bykind.txt.
+
+TOTAL 3574 core-h allocated (+ >= 175 core-h of killed attempts, profile_killed.txt), ~155 cores on average.
+
+BY KIND (core-h, share)
+  our flow A/B arms (fofall, divack*, pm, pf, loopexit*, if, ffm, so)  1637  46 %
+  npnr-peer flow runs (np_*; v29 flow + their nextpnr; not ours)         437  12 %
+  gensuite (our edges; all pre-switch, vvp)                              362  10 %
+  Dynamatic edges (val_dyn_pr2/pr4, dynedge38_u4bc: 6 tasks x 8 cores)   339   9 %
+  rebuild + rule A/B (racefind_v1, ruleval_v8s)                          235   7 %
+  kwin (kwin_ship*)                                                      193   5 %
+  dynbuf (milp = CBC 84, om waves 25)                                    109   3 %
+  builds / ship (ship_v32s234*, v32r/b, v33b)                            101   3 %
+  u8 route checks (sm / sc / bp_u8s1)                                     87   2 %
+  gendyn 56, dynsta 17
+
+BY PHASE (1200 tasks with phases.txt, 2512 core-h; cpu_s of phase_prof, idle = allocated - sampled - unseen)
+  rule (corner_audit / ca_fast / merge / size_step / tighten ...)   960  38 %
+  unseen (short processes: ~74 % rule forks, ~21 % race_mc; speed/unseen) 447  18 %
+  gls-sim                                                           415  17 %  (388 of it vvp, all in pre-switch requests)
+  idle                                                              303  12 %  (val_dyn / dynedge38's 247 core-h are not
+                                                                               here: phase_prof saw none of their processes)
+  gls prep (xray_delay 42, fasm2net 11, fasm_equiv 13, gls-gen 12)   78   3 %
+  route (nextpnr 68, yosys 4)                                        72   3 %
+  python-other 30, bitstream 29, eventgraph 23, gls-compile 19, shell/other 37
+
+POST-SWITCH ONLY (requests submitted after the generator switch, 2026-12-23T00:13Z): 1648 core-h
+  rule 737 + unseen 352 = 66 %; unprofiled 374 (23 %: CBC 84, ship rebuilds 85, u8 checks 87, ruleval 75, dynsta 17);
+  idle 122 (7.4 %); route 49 (3.0 %); gls prep 39 (2.4 %); sim 28 (1.7 %); python-other 21; eventgraph 18; bitstream 14.
+  -> the rule is 2/3 of today's farm (rulefast / npnr's). The simulation share went from 17 % to under 2 % with the switch.
+
+REBUILDS OF THE SAME SHIPPED SPEC (profile_rebuilds.txt): 277 distinct specs were rebuilt by 811 tasks of 18 requests
+  (534 repeats; 75 specs 4 times, 47 five times). Those tasks cost 887 core-h. The rebuild is most of them: racefind_v1
+  rebuild 135.5 of 158 core-h (86 %, result.txt rebuild_s); kwin_ship rebuild_s 275302 of cpu_s 291498 (94 %).
+  The routed-file cache (landed 03:16Z) removes every repeat once filled; the farm's cache names 29 of rj_ship_a's 221
+  routes and 17 of rj_ship_x8's 23 (rcache lines in post-03:00Z farm results).
+
+KILLED ATTEMPTS (exit 143, then restarted; last 150 log lines only, so a lower bound): 162 attempts, 175 core-h:
+  np_np_self_a 29, gensuite_x2c 19, fofall_a2 18, fofall_a1 13, racefind_v1 12, sc_u8s1 9, np_np_self_b 9, fofall_a8 8.
+
+PROJECTION ONTO WHAT COMES NEXT (core-h; status of 10:55Z)
+  in flight: fofall_a2/a8/a8l 23 tasks ~120 (rule); divack3_ab / pm_ab / v33b / kwin_ship_x8 / dynbuf_milp ~20;
+    val_dyn_pr3 <= 96 (1 task x 8 cores x 720 min, prime s2's third start, at its 12-22 17:17 commit: nothing to change);
+    np_np_hold_dyn_a 124 tasks (npnr's, Dynamatic routes) ~10.                                       subtotal ~250
+  rj_ship_a (221): 191 misses (kwin_ship spent 118 core-h on these same routes, 0.62 each, ~94 % of it the rebuild)
+    + 29 farm-cached = ~120 (100-140); rj_ship_x8 (23): 17 farm-cached + 6 x8 misses (kwin: 2.1 core-h each) = 15-30
+  dynbuf f20 / f22: om-wave cost 0.06 core-h a task (dynbuf_omb 14.9 / 240) x ~150-300 tasks = 10-20
+  TOTAL ~400. By phase: rule (incl. the in-place sizer inside each rebuild) ~60 %, val_dyn_pr3's simulation ~25 %,
+  the rest (route, xray_delay, bitstream, idle) ~15 %, no item of which exceeds ~5 %.

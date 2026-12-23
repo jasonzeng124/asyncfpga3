@@ -137,6 +137,13 @@ build() {   # the flow's build: lane2.sh (+ nextpnr's sizer for INPLACE=1)
   # shellcheck disable=SC2086
   env LANE_NORUN=1 BDC_AUTO_REWRITES=0 "$CR/research/tools/fifteen/lane2.sh" "${BQ_LANE:-bq}" "$N" "$K" "$R/$Z" "$S" "$VF" \
     BDC_AUTO=1 $XE $SZE > "$RUNS/$N.build.txt" 2>&1 || { echo "board_rebuild: build FAILED ($(tail -1 "$RUNS/$N.build.txt"))"; exit 1; }
+  # r/xray.sdf is THIS checkout's product (the entry's r/xray_tool.txt = XT, which a hit and rejudge_static.sh trust), but
+  # a BUILD tree's lane2.sh made it with BUILD's cells/gls/fid code (before 0647ce6577: no FAST_MAX comments): made
+  # again here, from the untrimmed route, as on a hit with other code (speed2 12-23)
+  if [ "$CR" != "$R" ] && [ "$(cat "$CR"/cells/gls/fid/*.py 2>/dev/null | md5sum | cut -c1-16)" != "$XT" ]; then
+    rm -f "$RD/xray.sdf"; xray || { echo "board_rebuild: xray_delay.py FAILED on the built route (see $RD/xray.log)"; exit 1; }
+    echo "board_rebuild: r/xray.sdf made again here (xray_delay code $XT; BUILD's differs)"
+  fi
 }
 WHY=""
 checks() {   # everything after the build, up to the trimmed-fasm check; on a failure: WHY = the message, return 1

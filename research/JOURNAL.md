@@ -24768,3 +24768,21 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   per run. Binding at (b) = 0: the post-hoc credit, the join dip (B on (b) - dip, sizer takes the dip), the race step,
   FAST-corner GLS (sofast running), and RAM arcs never measured against the board (for the v34 record).
 - Both fixes go into v34's sizer / B. Helper sosize resumed for the b_value pair minimum + the dip (CPUs 25,32).
+
+### 13:31Z helper speed2 finished: board_rebuild.sh xray.sdf fix LANDED (correctness, not speed); farm profile recorded
+- research/data/speed/speed2/ (REPORT.md = its final message; profile_*.txt). Farm 12-22 12:00Z .. 12-23 10:55Z: 2540
+  tasks, 3574 core-h (+ >= 175 killed). Rule 38 % + forks ~14 % (rule + forks 66 % since the simulator switch);
+  simulation 17 %; re-building the same shipped specs 887 core-h. rj_ship_a: 133 rebuilds 73.1 core-h, all pinned
+  specs; a cache hit costs 12 % of a rebuild. 94f45315d6 (my rj_task.sh fix) already makes pinned specs fill the cache,
+  which was speed2's proposed speed-up.
+- **Bug it found (live since 94f45315d6):** a BUILD-pinned rebuild's r/xray.sdf is made by the BUILD commit's
+  cells/gls/fid code (pre-0647ce6577: no FAST_MAX comments) but stamped with HEAD's code md5 and cached; later hits keep it.
+  Verdicts do not move (4 routes byte-identical: the rule and ce_return's gate read no FAST_MAX); ce_return's fast sign-off
+  silently falls back to SLOW_MAX on such an entry (conservative); signoff_audit stops at the first missing comment.
+  50 shared rcache entries carry it (filled 10:19-13:26Z, mostly rj_ship_ar).
+- Fix (speed2.patch, board_rebuild.sh +7, LANDED): when the build tree's fid code differs from HEAD's, remake r/xray.sdf
+  with HEAD's code. Not rule code, not a memo key. Helper's test at 4117be6343 (crcu8 s3 u4): verdict files identical in
+  5 arms; with the fix xray.sdf = the built_at reference (39237 comments); +8.8 s CPU per pinned miss; NEGs fail. Mine:
+  git apply + bash -n only.
+- TODO after rj_ship_ar finishes (it runs 4117be6343's code and keeps adding such entries): research/data/speed/speed2/
+  tools/xray_restamp.sh from a checkout at this head (list, then --fix: re-stamps; the next hit remakes xray.sdf once).
