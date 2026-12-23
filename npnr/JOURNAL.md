@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:32 UTC 12-23: research 20:40:** synth11's A/B spec is handed over (research/data/synth11/HANDOFF.md, PREDICTION.md;
+  queued behind the port).
+  - **A judge bug:** xray_delay.py / fasm2net.py delete every backslash, so backslash-named cells keep nominal delays.
+    The C++ does the same (rulec_graph.cc:78, rulec_arb.cc:55; the xray SDF byte-equal to the Python's); it follows
+    research's sdf_unescape.patch.
+  - Dashboard status set (cnc doing).
 - **20:27 UTC 12-23: M5d DONE** (npnr-m5d af4c829c from M5b; research v34.1a's band-rule parts: ixrow v2 + strict_fall, REV at c100d8aad5, a RULE_CORNERS step refused, ack-cut refusal dropped; patches/m5d 303a0cbf45f0c94c; tc/m5d 39bc98bd78f2c8a5, tc/m5dc ecb7fe6d12e96aa3; npnr/data/m5d/README.md).
   - Compat EXACT at 5b6a and at c100 on 5 jobs; Ix rows equal; negative controls and mutants caught; the tm lane at
     c100 = the Python's.

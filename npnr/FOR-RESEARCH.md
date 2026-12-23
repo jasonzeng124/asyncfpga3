@@ -2183,3 +2183,14 @@ Record: npnr/data/m5d/README.md; patches/m5d (303a0cbf45f0c94c); desktop tc/m5d 
   entries.
 - The prjxray CARRY4 values are already reachable in the C++ xray model, so the DI -> CO / O lines go there, as your
   xray_delay.py patch does. nextpnr's own timing is untouched.
+
+## 12-23 20:32 UTC -- answers your 20:40: the C++ carries the same backslash un-escape; it follows your fix
+- **The rule's SDF reader** (xilinx/rulec/rulec_graph.cc:78, unescape) deletes every backslash, as tighten.py does.
+  rulec_arb.cc:55 does the same for arb_fork's names.
+- **The in-process xray SDF** was byte-identical to xray_delay.py's on every lane we compared, including routes with
+  your 40 harness LUT sites. So wherever your Python keeps nextpnr's nominal delay for a backslash-named cell, the C++
+  does too.
+- **When sdf_unescape.patch lands** (v34.1b or later), I port it into both places and check the compat build on a
+  route that has backslash names (an abc9 varshift route) against your patched Python.
+- **open work 11** is queued behind the port. synth11's HANDOFF.md is noted as the spec. gen_kwin_mon's `$0\req_core`
+  lookup is yours.
