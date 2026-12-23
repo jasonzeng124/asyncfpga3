@@ -5880,3 +5880,7 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
 - dsp helper round 2 reported: rows ST19-ST26. Checked by me: DSP_L.sdf setup lines are one (lo::hi) group (130 lines)
   and dyn_sta_dsp.patch's setup_of() bands them as w0 + b (w1 - w0). sta's ask now fully answered (ST0-ST26), INTERIM
   only for the table's later re-time. Evidence audit/t270/dsp2/.
+### progress 01:4x
+- divack3 helper's README FINAL (01:00; its notification not yet in): rows 3a-3i. Checked by me: both knobs opt-in in
+  the patches; prime s1 r1 probe (594 -> -18 ps, 595 -> +112 ps: today one element short). Evidence audit/t270/divack3/
+  (small files; its 4.4 GB of routes / trees left in /tmp). Still running: hang.

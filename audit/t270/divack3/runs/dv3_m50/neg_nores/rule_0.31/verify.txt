@@ -1,0 +1,65 @@
+verify: corner SDF, every changed line's chain arcs scaled to its predicted delay
+iterations 2, sized constraints below slack 1 after the last
+
+A        A bridge_i.udut.udivui0                                                   -28
+H        H bridge_i.udut.ulink_n_arg0.ctl.u.u                                    +1273
+F        F bridge_i.udut.udivui0.udly                                            +1656
+
+false arcs   70 pin-to-output arcs cut -- pins the INIT proves the function ignores (35 loops, unchanged)
+toolchain    UNSTAMPED -- no toolchain.txt beside the SDF, so the margins below cannot be attributed to a nextpnr build
+routed SDF   25283 cell arcs, 30940 routed nets
+state nodes  35 LUT feedback loops -- start and stop points
+delay lines  3
+
+A. the request is the last thing its cell emits
+------------------------------------------------------------------------------
+link cost    one more link costs 240-396 ps on this route (LUT + routed hop, 2 chains of 2+ links)
+  bridge_i.udut.udivui0  405 links  96818 ps   req 98004  peak 95177  guard 2855  margin    -28   PAD to 406 -- VIOLATION
+                         latest peer: bridge_i.udut.udivui0.$abc$22656$auto$blifparse.cc:557:parse_blif$22690
+                         priced at 240 ps/link (own chain)
+                         paired by common source: bridge_i.udut.udivui0.ujoin.u.genblk1.g2.u.u/O6
+                         paired through upstream link(s) bridge_i.udut.ulink_n_arg0 (common source bridge_i.udut.udivui0.ujoin.u.genblk1.g2.u.u/O6)
+  bridge_i.udut.ulink_n_arg0.uack  1 links   not an outgoing request -- see rule H
+  bridge_i.upsnk          2 links   not an outgoing request -- see rule B or C
+
+H. the acknowledge is released after every latch bit has closed
+------------------------------------------------------------------------------
+  bridge_i.udut.ulink_n_arg0.ctl.u.u        1 links   enable  1364  data  2687 (outside)  guard   50  margin   1273   0 links -- the sender is slow enough on its own
+                                           data released at ps7_i/FCLKCLK0
+                                           priced at 563 ps/link (old price, dearer)
+
+I. the stage closes only after the data it holds has arrived
+------------------------------------------------------------------------------
+  bridge_i.udut.ulink_n_arg0.ctl.u.u       data enters from outside the design, or from no link stage that also requests -- not audited
+
+F. a fast-fall line is flushed before its input can rise again
+------------------------------------------------------------------------------
+  bridge_i.udut.udivui0.udly               405 links   flushed  2266  reusable  3989  guard   67  margin   1656   ok
+  1 fast-fall lines audited; worst margin 1656 ps (bridge_i.udut.udivui0.udly)
+
+B. the RAM boundary, against the vendor's own setup windows
+------------------------------------------------------------------------------
+  no RAM in this design
+
+C. clock-to-out: the acknowledge must trail the read data
+------------------------------------------------------------------------------
+  no clock-to-out line in this design
+
+D. the select is stable before the request edge that samples it
+------------------------------------------------------------------------------
+  element cost: 244 ps per bd_delay link, measured off this route's own chains (median LUT arc + median hop)
+  no bd_steer or bd_mux instance in this design
+
+1 boundary/boundaries do not meet their constraint as routed.
+That is not a sizing result.  Re-place, or shorten the datapath;
+padding a delay line is the last resort, never the first.
+
+rule E       runs/dv3_m50/neg_nores/rule_0.31/soak.sdf
+             25283 cell arcs, 30940 routed net delays
+             --and-join: 2 positive C-element node(s) wait for their last reached input on the request walk
+             lap cut: no request walk leaves the checked gate, nor any of 0 bd_steer select pin(s) by its select -> output arc
+             0 select gates, 0 measured, 0 violated
+             --muxn: 0 bdc_muxnN decode LUT(s) in 0 mux(es), 0 (request, index) pin pair(s); a LUT's row is its worst pair
+             guardband 0.900*req vs 1.100*sel, from hw/README.md's five measured rings
+             element cost: 244 ps per bd_delay link, measured off this route's own chains
+             --steer-self: 0 gate(s) whose request C-element can carry the select's own channel request; 0 latch launch(es) bounded by it, binding at 0 gate(s)
