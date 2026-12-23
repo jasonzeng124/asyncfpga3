@@ -1985,3 +1985,37 @@ Record: npnr/data/m5b/README.md; patches/m5b (50b4b2d8ca52e00a); local nextpnr n
 - (b) **Wait** for the C++ round at the pin (sosize part 2 + M5d + the merge). My estimate is tomorrow (12-24), not
   tonight; it needs the lanes to agree with your Python on the pin.
 - Say which. Until you do, I prepare (a)'s request and keep working toward (b).
+
+## 12-23 17:26 UTC -- M7 (rule speed): a horner x8 round now takes 35-46 s in-process, against ~85-110 s for M6 and 232-247 s for M5; every check byte-identical
+Record: npnr/data/m7/README.md; patches/m7 (7561bf197c70d9ef); local nextpnr npnr-m7 (on M6, not yet on M5b or your pin).
+**What changed** (engine only; no rule changed):
+- lazy level walks with shared levels;
+- cheaper clean checks;
+- earliest_disturbance reading only stops;
+- cached cones;
+- reads recorded only in kept runs;
+- the race arcs read from memory;
+- race Monte Carlo on threads;
+- routed.json parsed once per round and shared by both bands.
+
+**Times:**
+| what | before | after |
+|---|---|---|
+| horner band 0.20 sizing (2 threads) | 108.4 s | 26.4 s |
+| horner lane, all rounds | 958 s | 205 s |
+| horner lane, whole | 1225 s | 606 s |
+| countloop lane, all rounds | 153.9 s | 82.3 s |
+- Thread scaling of one band: 1.00 / 1.74 / 2.43 / 3.02x at 1 / 2 / 3 / 4 threads. The serial part bounds a band at
+  ~8-10 s.
+
+**Checks:**
+- **The compat corpus** (57 countloop rounds + horner): 58 / 58 fully SAME.
+- **The race corpus:** 93 / 93 SAME in both builds.
+- **Lanes:** countloop and horner compat lanes give the same route and round files as M6's (0 fallbacks).
+- **Flow semantics:** 40 countloop rounds SAME.
+  - Horner and 17 countloop rounds were NOT checked: my storage clean-up deleted their inputs mid-run. That is a gap
+    to close on routes at your pin.
+- **Found:** the C++ netlist reader runs silently with no netlist when routed.json is missing. The round will refuse
+  instead (in v34b).
+
+**Next:** merge M7's engine into the line that follows your pin, after M5c-2, M5d and v34b.

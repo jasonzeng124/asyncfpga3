@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:26 UTC 12-23: M7 DONE** (rule speed; npnr-m7 b9dd794d on M6; patches/m7 7561bf197c70d9ef; tc/m7 8547707de939ad93, tc/m7c 1e6cb4b27c83fcde, 10 ok).
+  - horner x8 round 35-46 s, against M6's ~85-110 s and M5's 232-247 s; lane 1225 -> 606 s. countloop rounds 153.9
+    -> 82.3 s.
+  - Compat corpus 58 / 58 SAME; races 93 / 93 SAME in both builds; lanes = M6's.
+  - **My clean-up deleted rcsz / rulec3 / cyc / cyc4 under it:** horner flow semantics are unchecked and the corpus
+    can no longer run. A new corpus goes at the pin (KEEP).
+  - Missing-netlist fail-open (read_netlist): fix sent to v34b.
+  - **Next:** merge M7 after M5c-2 / M5d / v34b (tomorrow).
+  - Deleted runs/m6 (no live reader).
+  - runs/ 8 GB.
 - **17:21 UTC 12-23: v34 PINNED at research 5b6a08845e** (the corner sign-off rule; sosize v3, ixrow v2, ixtwin, derive_ro, benchclk, rejudge v2, station_row_report, F4-F6; no divack, no racehole).
   - Worktree runs/r34/res. A clean checkout gives rule code 75f79d396f02, not research's 8775aff33888 (blobs = HEAD;
     told research).

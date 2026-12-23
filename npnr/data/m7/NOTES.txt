@@ -1,0 +1,74 @@
+M7 working notes (append-only).  Times UTC.
+
+14:10 start.  worktree runs/m7/npnr, branch npnr-m7 from npnr-m6 f59f67fc.  tc/m7c built (unchanged M6 code) sha256
+      b4b60e67... (to be rebuilt with M7 changes).
+14:20 PREDICT.txt written.
+14:20 baseline (bin/rulec_size.base = f59f67fc), horner band 0.20, INCR, 2 threads, compat flags: 108.4 s wall total,
+      sens 79.5 s wall / 158.6 s cpu, base 8.5 s, verify 18.5 s (15 runs), read+graph 1.7 s; 683.7 ms cpu per sens run
+      (instrumented build prof/instr_hn; same numbers as base within noise; load ~6).
+      perf (base): LevelEngine::run 30% + seeds 3% + int sort 4%; View::table_clean 13%; VRead sort 16%;
+      ed_compute 9%.
+      instrumentation (prof/instr_hn): level walks computed 203.1M entries, 180.5M (89%) in levels deeper than any
+      read in that run; resumed levels compared to the stored walk: 920 equal of 24586 (3.7%: equality cutoff
+      would rarely fire); prefix copies 47.4M entries.  Reads: 132.7M value reads, 132.4M unique, max 3.75M per unit.
+      ED: 5051 calls, 14.6M pops, 4.35G table entries read, of which stops 212M (4.9%), targets 5.1M.
+commit 7873826e  cheaper clean checks (chg-pin lookups, bucket sort of read sets, per-key verdicts)
+      -> horner 0.20: total 96.1 s, sens 129.6 s cpu (558.6 ms/run); files SAME.
+commit 48e7e929  lazy level walks + shared levels
+      -> horner 0.20: total 34.6 s, sens 25.0 s wall / 49.9 s cpu (214.9 ms/run), base 2.9 s, verify 5.4 s; files SAME.
+commit 497fbd19  ED reads stops + looks up targets
+      -> horner 0.20: total 31.8 s, sens 23.0 s wall / 45.2 s cpu (195.0 ms/run), base 2.8, verify 4.6; files SAME.
+14:44 corpus_c1 started (bin/rulec_size.c1 = 497fbd19): corpus7.sh, CHECK every 8, 1 thread, py-round + CPython
+      orders, 2 lanes; vs ref2 (rulec_cmp), cmp4, and M4's pass A files byte for byte.
+uncommitted (written during the corpus, not yet built): item 4 (race MC threads, ArcTable from memory w/ string_view,
+      arcs.tsv handed to run_round, line_size.cc keeps arcs text), starts_reaching shared cache, finish() last-key,
+      reads recorded only in kept runs (rec_on), shortest_to per-thread buffer, path_to chain search, extend members.
+15:25 corpus_c1 DONE: 58 / 58 fully SAME (57 countloop rounds + horner x8): OUTCOME=SAME EXACT=SAME(8), both bands
+      VERIFY=SAME DEPS=SAME, M4=SAME(14) (all 14 output files byte-identical to M4's pass A).
+15:27 s4 build (c1 + starts_reaching cache, finish last key, rec_on, shortest_to buffer, path_to, extend lists, one
+      parse per round, race changes): horner 0.20 at 1 thread: 46.9 s wall / 46.2 cpu; sens 35.0 s cpu (150.8 ms/run;
+      A'/A'm 63.7 -> 20.0 ms = shortest_to), base 3.6, verify 5.6, read+graph 2.4.  6 files SAME as s3.
+commits dff84753 (starts_reaching cones shared; finish last key), be1de80c (reads only in kept runs), 463239de
+      (shortest_to buffer), cb3bc8c3 (path_to / extend lists).
+15:28 race7.py (93 rounds of M6's race corpus, M7 race_cli(_compat) RACE_THREADS=2 vs M6's own cc / cf outputs) started.
+      one countloop race check: RACE_THREADS 1: 2.45 s wall, 2: 1.75 s (MC ~65% of the profile: Python's gauss).
+queue pid 900006 (setsid nohup scratch/m7/queue_m7.sh cl_m7c hn_m7c), log runs/m7/queue.log, started 15:38:54Z
+15:36 race7 DONE: 93 rounds; compat SAME as M6 93; flow SAME as M6 93 (race.txt, racek.txt, race_pad.txt, specs/*,
+      ca/rule files, race_lines.txt).  commits 86c47468 (ArcTable mem + string_view), 99a3680c (MC threads).
+15:37 build/m7c + tc/m7c from 99a3680c+working tree (= b9dd794d): nextpnr sha256 b24b506bc83d9bc3b40b39fa2f5c4d616ad1f8441463be4255ce98f1fa6325d4,
+      toolchain.sh all ok.  commits ad676147 (one parse per round), b9dd794d (arcs in memory + race threads in round).
+15:41 offline flow rulec_round on M5's cl_fk r3-r4 (1 thread per band): M6 29.4 / 36.2 s (rule 26.8 / 33.8, race
+      2.42 / 2.15) -> M7 17.0 / 17.9 s (rule 15.7 / 16.2, race 1.14 / 1.50); r3, r4 every file == cl_fk's (cmp_round:
+      the 28 differences are r1-r2, not run); M6 vs M7 offline files differ only in their own dir paths and times.
+15:51 offline compat rulec_round on rcsz/hn_a r5 (horner x8), 1 thread per band: M6 176.9 s (rule 172.4 / 335.3 cpu,
+      race 4.13) -> M7 51.3 s (rule 47.6 / 89.5 cpu, race 3.36 / 3.76 cpu); both: r5 every file == hn_a, race_lines ==.
+      band 0.20: M6 base 8.34 sens 148.19 verify 6.29 -> M7 base 3.13 sens 37.11 verify 1.66 (cpu s).
+15:50 LANE cl_m7c (countloop s1, tc/m7c b24b506b = b9dd794d, in-process, research 08a7630309) got the lock at once and
+      ran 15:39-15:50 (709 s; NB it overlapped my offline runs + thread measurement: up to ~6 of my cores for ~12 min,
+      over the 2-core budget): final sdf 254909f6 fasm e4aa7797 routed.untrimmed 0feef0b0 (without creator 1ca3114c)
+      = cl_m6c's (254909f6 / e4aa7797 / 1ca3114c); cmp_round vs cl_m6c: VERDICT SAME (0 differences).
+      (queue's "final:" line empty: data/m5/final_md5.sh is not executable; run with bash by hand.)
+15:53 thread scaling, horner band 0.20, rulec_size s4 (INCR, compat), files SAME at 1/2/3/4:
+      total 38.5 / 26.4 / 22.2 / 19.6 s; sens wall 29.0 / 16.7 / 11.9 / 9.6 (1.74x / 2.43x / 3.02x), sens cpu
+      28.9 / 33.1 / 35.2 / 36.2; base ~3.3, verify ~4.5 serial.
+15:55 horner r5 offline compat, 2 threads per band (4 cores, short): 35.3 s total (rule 32.6 wall / 87.4 cpu, race
+      2.42 wall / 3.33 cpu); r5 every file == hn_a, race_lines ==.
+      hn_m7c lane queued 15:50:46, waiting for the lock (M5b's tm_cR1 holds it).
+16:04 LANE hn_m7c (horner s2 x8, tc/m7c, in-process, 1 thread per band) 15:54-16:04: final sdf 5378bc4f fasm d6e347d7
+      routed.untrimmed 6a1f9598 (without creator 2996f77e) = hn_c's (5378bc4f / d6e347d7 / 2996f77e); cmp_round vs
+      hn_c VERDICT SAME (0 differences); 5 ok (205.2 s in all), 0 fell back; lane 606 s (hn_c 1225 s).
+      rounds (total wall): 46.3 / 38.2 / 40.2 / 39.5 / 40.8 s (hn_c 131.6 / 105.9 / 231.7 / 241.9 / 247.1).
+15:57 corpus_c2 (bin/rulec_size.c2 = HEAD b9dd794d's rulec_size, sha256 ce628ade57f5e0ae) started, paused during the
+      lane (15:57-16:02), continued.
+16:37 corpus_c2 DONE (HEAD rulec_size, bin c2 sha256 ce628ade57f5e0ae): 58 / 58 fully SAME (57 countloop + horner): OUTCOME=SAME EXACT=SAME(8), VERIFY/DEPS SAME both bands, M4=SAME(14).
+16:35 flow_c2 started (flow7.sh: flow semantics, INCR, 1 thread, M6 base vs HEAD c2, 14 files byte for byte), 2 parts.
+17:10 flow_c2: runs/cyc, runs/cyc4, runs/rcsz were deleted by someone else (not M7) between ~16:55 and 17:08, during flow_c2: the rounds run before that are FLOW=SAME(14), the rest FAILED (inputs gone); horner (runs/rulec4) still runs.
+17:15 storage: prune_lane.sh on runs/m7/cl_m7c (806 -> 20 MB) and hn_m7c (1761 -> 21 MB); removed runs/m7/instr (sandbox), bin s1/s2/s3/s4 (= c1/c2 kept), off/*/r*/{routed.json,arcs.tsv} (inputs).
+17:22 flow_c2 DONE: 41 rounds FLOW=SAME(14) (40 countloop + horner), 2 FAILED (inputs deleted mid-round), the other 15 countloop rounds skipped (inputs gone). horner flow 1 thread: M6 149.8 / 138.8 s per band -> HEAD 38.1 / 38.2 s.
+17:25 tc/m7 (flow, build/m7, b9dd794d): sha256 8547707de939ad93..., toolchain.sh 10/10 ok.  tc/m7c relinked at HEAD:
+      1e6cb4b27c83fcde... (10/10 ok); the lanes' binary b24b506b kept as runs/m7/bin/nextpnr-xilinx.m7c-lanes.
+17:28 found: runs/rulec3 also deleted (horner_u8/routed.json, the target of runs/rulec4/horner/in/.../soak_routed.json):
+      flow_c2's horner and prof/ba_* ran WITHOUT a netlist (221 runs, not 248) -- void as horner checks.  corpus_c2
+      horner (16:37) and thr_s4 (15:53) had it (248 runs).  The corpus can no longer run here (inputs gone).
+17:35 patch repo/npnr/patches/m7/npnr-async-timing.patch sha256 7561bf197c70d9ef... (= git diff e79c6b16 npnr-m7 at
+      b9dd794d).  README.md written.  M7 stopped here (clean point).

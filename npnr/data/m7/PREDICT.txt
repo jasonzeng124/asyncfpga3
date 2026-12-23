@@ -1,0 +1,41 @@
+M7 predictions, written 2026-12-23 14:20 UTC, before any M7 measurement or code change.
+Base: npnr-m6 f59f67fc (rulec_size built from it = runs/m7/bin/rulec_size.base).
+
+Known before (data/rulec4, data/m5): horner x8 INCR sensitivity run 642-698 ms cpu, level walks ~half (317 ms of
+642); countloop 109 ms cpu per run (walks 35 ms).  horner rule stage 106-132 s wall per round (1 thread per band),
+81 s with 2 threads per band.  countloop rule 20-28 s.
+
+Item 1 (level walks: cutoff; exact)
+ P1a  Two exact levers I expect to matter: (i) levels computed only as deep as something reads them (a walk is
+      read to the first level holding the pin a rule asks for, mostly level 0-2 of up to 7); (ii) cleanliness checks
+      by looking up the few changed pins in a walk / table instead of scanning every entry.  An equality cutoff
+      (stop resuming when a level comes out equal to the stored one) should rarely fire on a sensitivity run:
+      zeroing a line moves every arrival behind it.
+ P1b  horner INCR sensitivity run: 642 ms -> 300-400 ms cpu (walks 317 -> < 120 ms).  countloop: 109 -> 75-90 ms.
+ P1c  Exactness: 57/57 countloop rounds EXACT and horner EXACT (8/8), cmp4 verify rows + deps same; rows byte
+      for byte vs FULL in CHECK mode, 0 differences.
+
+Item 3 (threads per band)
+ P3a  Sensitivity stage speed-up at 2/3/4 threads (one band): 1.8x / 2.4x / 2.9x (memory bandwidth and the
+      desktop's load); the round's wall also has the serial base run and verify runs, so 2 -> 4 threads gives
+      the round ~1.4x.
+ P3b  Sharing work between the two bands' base runs: the bands' weights differ on almost every arc, so tables and
+      walks cannot be shared; only weight-free data (graph topology, LevelStatic, regions, latch map): < 2 s a round.
+
+Item 2 (state across rounds)
+ P2a  Keeping the parsed netlist / graph / weight-free shared data across rounds saves the parse and graph build
+      (~1-3 s per band per round on horner, < 1 s countloop).  Re-timing only what the re-route changed (the base
+      run served from the previous round's state) saves most of the base run (horner ~9-13 s per band) on rounds
+      2+; the sensitivity runs (the bulk) are not helped unless their results are reused, which I do not expect to
+      make exact in this milestone.
+ P2b  Lanes: countloop s1 and horner x8 s2 with the compat build give cl_m6c's / hn_c's final routes (sdf 254909f6 /
+      5378bc4f) and every per-round file SAME.
+
+Item 4 (races)
+ P4a  arcs.tsv not re-read: horner race stage 3.5 -> ~1.3 s; countloop 2.0 -> ~1.6 s.  Monte Carlo on 2 threads:
+      race_find 1.6 -> ~0.9 s.  Files byte-identical.
+
+Item 5 (graph from memory): probably not reached; the parse is ~1-3 s of a round.
+
+Target: horner x8 round <= 60 s at 2 threads per band.  I expect to reach 60-80 s for the rule stage on rounds 2+
+(not clearly under a minute) unless item 1's lazy levels cut more than predicted.
