@@ -6049,3 +6049,7 @@ reply is REPORT's T272 section and this journal.
 ### progress 18:51 (C1 final)
 - c1 helper reported: rows C1-1..C1-14 (final). Checked by me: validation README.md:221-237 (no corner / fraction / model
   error beside the headline). C1-14 OVERSTATED (label), the numbers CONFIRMED by own recomputation. Evidence audit/t274/c1/.
+### progress 20:19 (C4 final)
+- c4 helper reported: rows C4-1..C4-9 (final). Checked by me: corner_audit.py:156-167 (CA_BENCHCAP event = 2 x 10000 - 1000
+  ps); spec census 1569 / 2310 with CA_BENCHCAP=1, board/v28 152 / 152, board/v16 0 / 219. C4-1 / C4-5 / C4-8 OVERSTATED,
+  C4-3 REFUTED (shipped bench captures on the 2nd sync edge), C4-4 checked where CA_BENCHCAP=1. Evidence audit/t274/c4/.

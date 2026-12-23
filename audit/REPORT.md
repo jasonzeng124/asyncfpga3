@@ -11,12 +11,34 @@ and the complete validation table), C2 (prime s2's Dynamatic row on another tool
 fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judge and selinit before adoption). Interim
 ~20:00, final ~22:00 UTC. The T273 follow-up v34 is still running (its rows go in T273).
 
-**Final so far:** C1. **Bottom line so far:**
+**Final so far:** C1, C4. **Bottom line so far:**
 - **C1-14, OVERSTATED (label):** the published 1.001 / 1.021 / 1.643 / 1.709 / prime 0.771 are GLS-edge figures, with no
   corner, passing fraction or model error beside them. 62.7 % of the ratio routes are re-judge CLEAN (prime 0 / 4), and
   0 are CLEAN under v34.
+- **C4:** the output port IS checked, by corner_audit's A'j clocked-capture row (+16.3..+19.7 ns on 3 routes; a +22 ns NEG
+  gates and pads). Its safety comes from the bench's 2-flop capture (17-21 ns margin), not from the kernel's line. "tighten
+  does not audit a port" is OVERSTATED (rule A fires but is demoted). "Previous call's value" is REFUTED for the shipped
+  bench. Gaps: the row exists only where the spec sets CA_BENCHCAP=1 (board/v16's 219 specs do not). bench_sta and the
+  GLS at 12-15 ns do not see a port defect that fails at the board's 10 ns. The input port is covered by argument only.
 - **C1, CONFIRMED:** every number recomputed from the farm rows (1.00067 / 1.02149 / 1.64272 / 1.70922 / 0.77067); the
   37 unchanged; the NA-only drop sound (latent: no (kernel, seed) uniqueness check).
+
+### C4: Q-PORT, does the shipped boundary check a kernel's OUTPUT port (data before request)? Final
+
+Helper c4. Write-up, own STA (from the upstream link's C node), rule runs, GLS NEGs and oracles are in audit/t274/c4/
+(400 KB). Routes: prime, crc32buf and fold64, rebuilt from their specs. **Checked by me** (research 9fe13b205c):
+corner_audit.py:156-167 (CA_BENCHCAP: an A'j clocked capture, event = request into the clock domain + 2 x 10000 - 1000
+ps, assuming FCLK0 100 MHz). Spec census: 1569 of 2310 committed *.spec files carry CA_BENCHCAP=1. board/v28: 152 / 152;
+**board/v16: 0 / 219**.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| C4-1 | pipe phase2 REPORT.md:56: "tighten.py does not audit a port" | **OVERSTATED** | emit.py _op_end (:5509-5596) makes out0 the last operator's own outputs. tighten's rule A on that operator measures data against request there, and fires on all 3 routes: -2829 / -2177 / -2808 ps "PAD to N -- VIOLATION" (slow corner). But the row does not gate: corner_audit.py:484-485 / :499-501 demote it to class 'a' in favour of A'j. The claim is literally true only for the prototype's K3 link. |
+| C4-3 | REPORT.md:55: with DELAY 0 "every call read the previous call's value", as a risk for the shipped boundary | **REFUTED for the shipped bench** | The bench captures out0 on the 2nd synchroniser edge (gen_bench.py:1143-1153), which gives 17.3-21.1 ns of capture margin at 10 ns. On shipped routes the data does trail its request at the port: fold64 +2260 / +1039 ps, crc32buf +1539 / +543 ps (SLOW_MAX / FAST_MIN; prime -1238 / -436). The GLS still passes fold64 (10 / 10) and crc32buf (12 / 12), at SLOW_MAX and at FAST_MIN with a 10 ns clock. gen_bench.py:1155-1176 records that the earlier raw read failed on the board (gcd) and that this capture is the fix. |
+| C4-4 | is the output port checked at all? | **YES, by one gating row, where the spec sets CA_BENCHCAP=1** | corner_audit's A'j clocked-capture rows under v34, slow / fast: prime +19720 / +19401, crc32buf +18007 / +18893, fold64 +16251 / +17583 ps. A +22 ns NEG drives them to -5429 / -4263, writes a negative_sized.tsv row and pads the line 1 -> 26 / 1 -> 48. The rule's data arrivals equal the helper's STA at the same pins. **Coverage depends on the spec:** CA_BENCHCAP is not a default. It is missing from older specs, including board/v16's 219 board routes (my census). |
+| C4-5, C4-8 | does any other gate cover the port? `build_ps.sh` / `gen_bundle_mon.py`: the host "cannot see an out0 bundling violation ... at all" | **No other gate. "At all" is OVERSTATED** | bench_sta.py:20-21 never times the port (its output is identical under every plant). The GLS runs at bench_sta's period (>= 12000 ps; 12000-15000 here), longer than the board's 10 ns. A +22 ns defect passes the GLS at 12 and 14 ns, and fails 9 / 10 at 10 ns. PS_BUNDLE is opt-in and nothing reads it. A violation is invisible to the host only up to the capture margin: +35 ns fails 7 / 10 at 14 ns. Real routes' violations are <= 2.4 ns, well inside it. |
+| C4-6, C4-7 | corner_audit.py:158-166's "at least two full clock periods ... less 1000 ps"; how out0 is covered | **CONFIRMED**; covered by a check plus the bench's structure; sized only in principle | gen_bench.py:576-580, :785-797, :1143-1153. The capture actually needs 310 ps (hold 241 + setup 109 - skew 40), so the rule's 1000 ps allowance is about 3x that. The rule assumes FCLK0 <= 100 MHz, the default in every board script. At the 250 MHz that run_all_bench.sh:34-35 lists, fold64 would still clear by about 5 ns. The output operator's line sits at floor 1, and the NEG shows that the sizer would pad it. |
+| C4-9 | input side, corner_audit.py:941-948: "the clocked bench registers a call's operands >= 1 bench cycle before S_ISSUE raises the request" | **CONFIRMED (conservative), but covered by argument only** | No rule times bench-to-kernel (tighten.py:2340-2341 "not audited"). A rule NEG with a +20 ns input plant gives a byte-identical verdict. The helper's STA: entry-link margin 16.1-16.4 ns at SLOW_MAX and 18.3-18.6 ns at FAST_MIN, at 10 ns with RUNGAP 0. GLS NEG at RUNGAP 0: +16 and +19 ns pass, +22 ns fails 8 / 10 (2 hangs). At the default gap, +26 ns passes. The shipped GLS never sets RUNGAP 0; it is a board option. |
 
 ### C1: suitejoin3's landing and the complete validation table (dce89878b4, 4939a168e2), final
 
