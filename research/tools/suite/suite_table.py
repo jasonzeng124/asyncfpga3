@@ -238,8 +238,11 @@ for k in sorted(set(rows) | set(listed)):
     for r in judged:
         v, fclk = route_lat(r)
         P = int(r["P"]) if r.get("P", "NA").isdigit() else None
-        if P is not None and P % (fclk or 12000) == 0:
-            hostP.append("%s seed %s P=%d = %d x %d ps" % (k, r["seed"], P, P // (fclk or 12000), fclk or 12000))
+        # P is the lane2 dump's (research/tools/eventgraph/fullstack_dump.sh), whose bench runs at 12 ns: it refuses any
+        # other (benchclk3, audit T273 B3-4). The draws' fclk_ps (route_lat) is their own bench clock, which bench_gate.sh
+        # makes longer where the bench misses 12 ns at a draw's delays, so it is not P's host clock
+        if P is not None and P % 12000 == 0:
+            hostP.append("%s seed %s P=%d = %d x %d ps" % (k, r["seed"], P, P // 12000, 12000))
             P = None
         b, se = slope_se(dl["execs"], v) if (v and dl and dl["execs"] and len(dl["execs"]) == len(v)) else (None, None)
         # refused only when the gap is also beyond 3 standard errors of the slope: a trip count that barely varies over

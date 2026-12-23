@@ -4,7 +4,8 @@ headline is STATIC timing on both sides; edges from test inputs are not a speed"
 (research/data/static/MARGIN.md).
 
   ours        per route: our time per call set of the route AS SHIPPED (--ours-col; default lat_ship = the bench's
-              latmin x 12 ns summed over the call set, i.e. WITH the bench's handshake; kwin's kernel window column once
+              latmin x its bench period summed over the call set, i.e. WITH the bench's handshake (12 ns at meas; at
+              --corner smax the period bench_gate.sh ran the bench at, edge_task.sh's latsum since benchclk3); kwin's kernel window column once
               it lands, owner 22:34) at the measured band (margin_gate.sh `meas`). Never a trimmed rung.
   Dynamatic   per route: cycles (the call set's, dyn TSV) x its STATIC period:
                 P_meas    dyn_sta.py at the measured band WITH the DSP fill (--cols: dynsta_cols.sh's sta_meas); a route

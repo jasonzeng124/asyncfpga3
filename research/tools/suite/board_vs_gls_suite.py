@@ -127,15 +127,22 @@ def grep_cluster(pats, glob_):
 
 
 def calls(txt):
-    """BENCHRES lines -> {batch: (latmin cycles, op0, op1)} for completed batches"""
+    """BENCHRES lines -> {batch: (latmin cycles, op0, op1, fclk_ps)} for completed batches.  fclk_ps: the bench clock of
+    that line (the GLS bench runs at bench_sta.py's period, longer than 12 ns where the bench misses it, e.g. at smax:
+    benchclk3, audit T273 B3-4); a board line without one: 12000 (the board's 83.33 MHz)"""
     out = {}
     for ln in (txt or "").splitlines():
         if not ln.startswith("BENCHRES"):
             continue
         d = dict(re.findall(r"(\w+)=(\S+)", ln))
         if "batch" in d and "latmin" in d and d.get("completed", "0") != "0":
-            out[int(d["batch"])] = (int(d["latmin"]), d.get("op0"), d.get("op1"))
+            out[int(d["batch"])] = (int(d["latmin"]), d.get("op0"), d.get("op1"), int(d.get("fclk_ps", 12000)))
     return out
+
+
+def ns(v):
+    """one call's bench-inclusive latency, ns: latmin x its own fclk_ps"""
+    return v[0] * v[3] // 1000
 
 
 def gm(v):
@@ -213,7 +220,7 @@ def items_main(argv):
     print(f"# board_vs_gls_suite.py --items: specs at {ref} ({subprocess.run(['git', '-C', R, 'rev-parse', '--short', ref], capture_output=True, text=True).stdout.strip()}), "
           f"claude/board {subprocess.run(['git', '-C', R, 'rev-parse', '--short', BOARD], capture_output=True, text=True).stdout.strip()}, "
           f"claude/cluster {subprocess.run(['git', '-C', R, 'rev-parse', '--short', CLUSTER], capture_output=True, text=True).stdout.strip()}; static = {stf}")
-    print("# per route: n = calls the board completed; sums over those calls of latmin x 12 ns (WITH the bench's handshake on"
+    print("# per route: n = calls the board completed; sums over those calls of latmin x its fclk_ps: 12 ns on the board and at meas (WITH the bench's handshake on"
           " every side); b/X = board / X; k-only = (board - 36 n) / (X - 36 n) for X = meas (else draws); slower k/n = calls"
           " with board latmin > the meas GLS's (12 ns resolution); FLAG = SLOWER(X) when board > X on the sum")
     cols = "item route form n board_ns draws_ns b/draws meas_ns b/meas k-only slower smax_ns b/smax static_ns b/static FLAG src"
@@ -221,7 +228,7 @@ def items_main(argv):
     per = {}
     flagged = []
     for r in routes:
-        b = r["board"]; n = len(b); bs = sum(v[0] * 12 for v in b.values())
+        b = r["board"]; n = len(b); bs = sum(ns(v) for v in b.values())
         key = (r["k"], r["seed"], r["sdf"])
         out = dict(item=r["item"], route=r["name"], form=r["form"], n=str(n), board_ns=str(bs))
         notes = []
@@ -249,24 +256,24 @@ def items_main(argv):
                 continue
             e = es[0]
             same = (sorted(e["calls"]) == sorted(b) and
-                    all(e["calls"][i][1:] == b[i][1:] for i in b))
+                    all(e["calls"][i][1:3] == b[i][1:3] for i in b))
             if not same:
                 out[f"{cor}_ns"] = "NA"
                 notes.append(f"{cor}: {e['src']} calls differ ({len(e['calls'])} vs {n})")
                 continue
-            es_ = sum(v[0] * 12 for v in e["calls"].values())
+            es_ = sum(ns(v) for v in e["calls"].values())
             out[f"{cor}_ns"] = str(es_) + ("" if len({x['latsum'] for x in es}) == 1 else f"(+{len(es) - 1} differ)")
             out[f"b/{cor}"] = f"{bs / es_:.3f}"
             notes.append(f"{cor} {e['src']}" + (f" (+{len(es) - 1})" if len(es) > 1 else ""))
             if cor == "meas":
-                sl = [i for i in b if b[i][0] > e["calls"][i][0]]
+                sl = [i for i in b if ns(b[i]) > ns(e["calls"][i])]
                 out["slower"] = f"{len(sl)}/{n}"
                 if es_ > BENCH_FIXED_NS * n:
                     out["k-only"] = f"{(bs - BENCH_FIXED_NS * n) / (es_ - BENCH_FIXED_NS * n):.3f}"
                 if sl:
-                    flags.append(f"calls-slower-than-meas:{len(sl)}(max +{max(b[i][0] - e['calls'][i][0] for i in sl) * 12}ns)")
-            elif cor == "smax":
-                sl = [i for i in b if b[i][0] > e["calls"][i][0]]
+                    flags.append(f"calls-slower-than-meas:{len(sl)}(max +{max(ns(b[i]) - ns(e['calls'][i]) for i in sl)}ns)")
+            elif cor == "smax":   # in ns: the smax bench may run slower than 12 ns (its own fclk_ps)
+                sl = [i for i in b if ns(b[i]) > ns(e["calls"][i])]
                 if sl:
                     flags.append(f"calls-slower-than-smax:{len(sl)}")
         if "k-only" not in out and out.get("draws_ns", "NA") != "NA":

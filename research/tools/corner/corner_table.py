@@ -25,6 +25,20 @@ R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".
 CORNERS = ("worst", "slowmax", "meas")
 
 
+def host_ps(rows_tsv, k, s):
+    """the bench clock of the `worst` P's run: the fclk_ps of the BENCHRES lines in corner_routes.sh's pc/K_S_worst.out
+    beside the rows file (research/tools/corner/fullstack_bands.sh runs the bench at bench_sta.py's period, benchclk3);
+    without one, 12000 -- the period of every worst P made before that, and of the flow's own (lane2's fullstack_dump.sh
+    refuses any other).  Two periods in one run: exit."""
+    out = os.path.join(os.path.dirname(os.path.abspath(rows_tsv)), "pc", "%s_%s_worst.out" % (k, s))
+    if not os.path.exists(out):
+        return 12000
+    ps = {m.group(1) for m in (re.search(r"\bfclk_ps=(\d+)", l) for l in open(out) if l.startswith("BENCHRES")) if m}
+    if len(ps) > 1:
+        sys.exit("corner_table: %s has BENCHRES at %s ps" % (out, ", ".join(sorted(ps))))
+    return int(ps.pop()) if ps else 12000
+
+
 def gmean(v):
     return math.exp(sum(math.log(x) for x in v) / len(v)) if v else float("nan")
 
@@ -93,7 +107,7 @@ def main():
             if t[2].isdigit() and "worst" in d and d["worst"].isdigit() and abs(int(d["worst"]) - int(t[2])) > 1:
                 dropped.append((t[0], t[1], "P at the flow column %s ps, the flow recorded %s" % (d["worst"], t[2])))
                 continue
-            if "worst" in d and d["worst"].isdigit() and int(d["worst"]) % 12000 == 0:
+            if "worst" in d and d["worst"].isdigit() and int(d["worst"]) % host_ps(f, t[0], t[1]) == 0:
                 # suite_table.py's rule: a P that is a multiple of the host clock is a marker clocked by the host (the
                 # memory's host port during the array fill), not the kernel's loop; the headline refused it
                 dropped.append((t[0], t[1], "P at the flow column %s ps = a multiple of the host clock" % d["worst"]))

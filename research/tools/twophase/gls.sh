@@ -22,14 +22,18 @@ t0=$(date +%s)
 v=$(GATE_ANNOTATE=1 GATE_TBATCH=${GATE_TBATCH:-60000} "$R/research/tools/margin/margin_gate.sh" "$HW" collatz "$R/$V" "$E" "$W/g" $C < /dev/null 2>&1 | tail -1)
 L=$(find "$W/g" -name run.log | head -1); A=$(dirname "$L")/annotate.log
 sl=$(python3 "$R/research/tools/suite/vec_slope.py" "$L" 2>&1 | head -1)
-lat=$(python3 - "$L" <<'PY'
+# latmin x the bench period of its BENCHRES line (fclk_ps: bench_gate.sh runs the bench at bench_sta.py's period, 12 ns
+# or longer at max -- benchclk3, audit T273 B3-4); a line without fclk_ps: 12 ns at meas, else NA (period not known)
+lat=$(python3 - "$L" "$C" <<'PY'
 import re, sys
 per = {}
 for l in open(sys.argv[1]):
     if l.startswith("BENCHRES"):
         d = dict(re.findall(r"(\w+)=(\S+)", l))
         if "batch" in d and "latmin" in d:
-            per[int(d["batch"])] = int(d["latmin"]) * 12
+            if "fclk_ps" not in d and sys.argv[2] != "meas":
+                print("lat_call_sum_ns=NA(no fclk_ps at %s)" % sys.argv[2]); sys.exit(0)
+            per[int(d["batch"])] = int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000
 print("lat_call_sum_ns=%d nvec=%d" % (sum(per.values()), len(per)) if per else "lat_call_sum_ns=NA")
 PY
 )

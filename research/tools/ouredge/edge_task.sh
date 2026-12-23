@@ -28,7 +28,8 @@
 # README.md), and the compiled simulators of the rungs are kept in that entry (restored before step 5, added at the end).
 # result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED|GENSIM-REFUSED, then
 #   kernel seed edge first_fail removed (kernel elements edge removes against ship) lat_ship lat_edge (suite_one.sh's
-#   lat_call_sum_ns: per call latmin x 12 ns, summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
+#   lat_call_sum_ns: per call latmin x the bench period of its BENCHRES line, fclk_ps -- 12 ns at meas, bench_sta.py's at
+#   smax -- summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
 #   call) ratio (lat_edge / lat_ship) ship_repro ke nextpnr runs, then (since 2026-12-22, owner 22:12 UTC) the simulator
 #   stamp "sim=... shadow=..." (research/tools/eventgraph/simagg.sh over rows.tsv's column 6: sim=gensim@<gen_md5>/<mode>/
 #   <commit> when every run was the generator's; a vvp fallback or a shadow that differed shows there; shadow=DIFFERS:...
@@ -180,14 +181,18 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
     "$(awk '{print $4}' "$O/h/$r/md5.txt")" "$st" >> "$O/rows.tsv"
   log "run $r META $m: $(head -1 "$W/verdict.txt" | cut -c1-120)"
 }
-latsum() {   # suite_one.sh's lat_call_sum_ns for one run (per call latmin x 12 ns, the last line of a batch)
-  python3 - "$1" <<'PY'
+latsum() {   # suite_one.sh's lat_call_sum_ns for one run (per call latmin x the bench period of that line, fclk_ps: bench_gate.sh
+  # runs the bench at bench_sta.py's period, 12 ns or longer at smax -- benchclk3, audit T273 B3-4; the last line of a batch).
+  # A line without fclk_ps: 12 ns at meas (bench_gate.sh's period there), else NA (the period is not known)
+  python3 - "$1" "$OCOR" <<'PY'
 import re, sys
 per = {}
 for l in open(sys.argv[1]):
     d = dict(re.findall(r"(\w+)=(\S+)", l))
     if l.startswith("BENCHRES") and "batch" in d and "latmin" in d:
-        per[int(d["batch"])] = int(d["latmin"]) * 12
+        if "fclk_ps" not in d and sys.argv[2] != "meas":
+            print("NA"); sys.exit(0)
+        per[int(d["batch"])] = int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000
 print(sum(per.values()) if per else "NA")
 PY
 }

@@ -18,15 +18,26 @@ Arrival model (cells/gls/ps/gsplit.py's interior check, extended to every bench 
              TCO = 100 ps after its MAXIGP0ACLK pin's edge.
   through    ICBUF D and the baked SLICE_LUTX / SELMUX2_1 / CARRY4 arcs T<in><out> (else prims.v's nominal), min / max.
   async      kernel cells (bridge_i.udut.), latches, RAMB18 / DSP48 outputs, harness comb loops, flops on another
-             clock or reset from an async source: no arrival; a pin whose cone reaches one is counted, not timed
-             (synchronised or bundled-data paths, not bench-clock paths).
-  endpoints  every bench flop on the clock, D / CE / synchronous SR: needs  P >= latest - ick + TSU  (setup) and
+             clock or reset from an async source: no arrival (synchronised or bundled-data sources, not bench-clock
+             launches).  A pin whose cone reaches one AND a bench-clock launch is timed on its synchronous part (the
+             async inputs of each cell left out: the latest / earliest bench-clock path; benchclk3, audit T273 B3-10:
+             a planted 20 ns on PS7 RDATA9, whose cone also holds a latch, passed unseen and the GLS at the printed
+             period failed 4 / 11); only a pin with no bench-clock path in its cone is counted, not timed.
+  endpoints  every bench flop on the clock (also one reset from an async source: its D / CE are still sampled on the
+             clock), D / CE / synchronous SR: needs  P >= latest - ick + TSU  (setup) and
              earliest >= ick + THD (hold; TSU / THD the baked SETUPHOLD, 25 ps when absent, as gsplit);
+             the asynchronous SR of such a flop, on its synchronous part (recovery / removal; the SDF bakes no
+             RECREM, so TSU / THD stand in: the release must land a setup time before the edge, as a D change);
              the PS7 model's inputs, read at its MAXIGP0ACLK pin edge: RVALID / BVALID / *READY / BID one cycle
              (P >= latest - pck); RDATA / RID two cycles from axi_araddr / axi_rid (ps7_bench.v reads RDATA on the edge
              it sees RVALID, two edges after the address register) and one cycle from every other source (a register
-             that moves while it is read: BSTATUS during the poll).
-Not modelled: recovery / removal of async resets, RAMB18 / DSP48 pin checks, any setup / hold of the real PS7 pins.
+             that moves while it is read: BSTATUS during the poll); the address registers found by name (MC2) on the
+             pins of a cone without async sources, by function (D cone reaches the PS7's ARADDR / ARID) on the others.
+  refused    a RAMB18 / DSP48 with a clock pin on the bench clock and a bench-clock path into it: its pin checks are
+             not modelled here, so bench_sta exits non-zero with no BENCHSTA line (bench_gate.sh: GENSIM-FAILED, exit 3)
+             rather than leave them out.  (None on the 14 routes of audit T273 B3: the memory host port is a 2-flop
+             synchronised handshake, gen_bench.py.)
+Not modelled: any setup / hold of the real PS7 pins.
 Prints SUMMARY, one line per failing endpoint (and the --top worst of each kind) with the register (the flop's Q net in
 the routed json) and the latest path, the VERDICT line (the registers bench_gate.sh's verdict reads, their worst slack,
 whether a failing flop reaches them through the bench's registers, and the failing bench flops that drive the
@@ -142,8 +153,10 @@ for v0 in hdep:
         if w is None: st.pop(); ORDER.append(u)
         elif w not in seen: seen.add(w); st.append((w, iter(sorted(hdep[w]))))
 
-def arrivals(qasync, keep=lambda i: True):
-    """keep(flop or PS7 cell): launches; the others are treated as constants (no arrival)"""
+def arrivals(qasync, keep=lambda i: True, sync=False):
+    """keep(flop or PS7 cell): launches; the others are treated as constants (no arrival).  sync: a combinational
+    cell's asynchronous inputs are left out (its output is the bench-clock part of its cone; ASY only when no input has
+    a bench-clock arrival), for the pins whose cone mixes both"""
     arr, pred = {}, {}
     for i in cells:
         if i.typ in SEQ:
@@ -179,8 +192,8 @@ def arrivals(qasync, keep=lambda i: True):
                 if a == ASY: asy = True; continue
                 if mn is None or a[0] + dl < mn: mn = a[0] + dl
                 if mx is None or a[1] + dl > mx: mx, pm = a[1] + dl, inet
-            if asy: arr[on] = ASY
-            elif mn is not None: arr[on] = (mn, mx); pred[on] = pm
+            if mn is not None and (sync or not asy): arr[on] = (mn, mx); pred[on] = pm
+            elif asy: arr[on] = ASY
     return at, arr, pred
 
 qasync = set()
@@ -192,61 +205,107 @@ while True:      # a flop reset asynchronously from an asynchronous source moves
     qasync |= more
 at_a, _, _ = arrivals(qasync, lambda i: i.typ in SEQ and bool(MC2.search(qname(i))))
 at_o, _, _ = arrivals(qasync, lambda i: not (i.typ in SEQ and MC2.search(qname(i))))
+# the synchronous part of the pins whose cone also reaches an asynchronous source (benchclk3, audit T273 B3-10)
+at_s, arr_s, pred_s = arrivals(qasync, sync=True)
+# RDATA / RID's address-side sources for those pins, found by function: every bench flop whose D cone reaches the PS7's
+# ARADDR / ARID outputs (loaded with the address on the AR handshake, ps7_bench.v's e1), which includes the copies yosys
+# makes of axi_araddr under auto names that MC2's name match misses (audit T273 B3-2b: on the 14 routes no PS7 pin fails
+# with this class).  The pins timed before benchclk3 keep the name class (an over-report, on the safe side: their periods
+# stay as they were); the newly timed pins use this one, as the name class would put a false 12.5 ns on quadrec s4 x8.
+def _ar_loaded(f):
+    seen, todo = set(), [f.ports["D"]]
+    while todo:
+        n = src(todo.pop())
+        if n in seen or n not in drv: continue
+        seen.add(n); c, p = drv[n]
+        if c.typ == "PS7_PS7" and re.match(r"MAXIGP0AR(ADDR|ID)\d", p): return True
+        if kind[c.name] == "HC": todo.extend(x for x in c.ins().values() if not x.startswith("1'b"))
+    return False
+C2F = {i.name for i in cells if i.typ in SEQ and kind[i.name] == "HS" and (MC2.search(qname(i)) or _ar_loaded(i))}
+at_sa, _, _ = arrivals(qasync, lambda i: i.name in C2F, sync=True)
+at_so, _, _ = arrivals(qasync, lambda i: i.name not in C2F, sync=True)
 
-def path(n, lim=30):
+def path(n, lim=30, sync=False):
+    A, PR = (arr_s, pred_s) if sync else (arr, pred)
     out = []
     while lim > 0:
         lim -= 1
-        s_ = src(n); a = arr.get(s_)
+        s_ = src(n); a = A.get(s_)
         if not isinstance(a, tuple): break
         c, _ = drv[s_]
         out.append("%s(%s %s)@%d" % (netname.get(s_, s_), c.typ, c.name, a[1]))
-        n = pred.get(s_)
+        n = PR.get(s_)
         if not n: break
     return " <- ".join(out)
 
-# endpoint: (kind, cell, pin, name, req_period, setup_slack_at_PERIOD, hold_slack, net)
-ends, nasync, nconst = [], 0, 0
+# endpoint: (kind, cell, pin, name, req_period, setup_slack_at_PERIOD, hold_slack, net); kind FF / PS7, or FFa / PS7a
+# (a pin whose cone also reaches an asynchronous source, timed on its synchronous part), REC (an asynchronous SR's
+# release, on its synchronous part: recovery / removal)
+ends, nasync, nconst, nrecx = [], 0, 0, 0
 for i in cells:
-    if i.typ in SEQ and kind[i.name] == "HS" and src(i.ports["CK"]) == CLK and i.name not in qasync:
+    if i.typ in ("RAMB18E1_RAMB18E1", "DSP48E1_DSP48E1"):
+        ck = [p for p in i.ins() if re.match(r"(CLK|CLKARDCLK|CLKBWRCLK)$", p) and src(i.ports[p]) == CLK]
+        if ck and any(isinstance(at_s(n), tuple) for p, n in i.ins().items() if not n.startswith("1'b")):
+            sys.exit("bench_sta: REFUSED: %s %s has %s on the bench clock and a bench-clock path into it; its pin checks "
+                     "are not modelled (no period)" % (i.typ, i.name, "/".join(ck)))
+    if i.typ in SEQ and kind[i.name] == "HS" and src(i.ports["CK"]) == CLK:
         tsu = int(i.param("TSU", "0")) or 25; thd = int(i.param("THD", "0")) or 25
         for p in ("D", "CE", "SR"):
-            if p not in i.ports or (p == "SR" and i.param("ASYNC") == "1'b1"): continue
-            a = None if i.ports[p].startswith("1'b") else at(i.ports[p])
-            if a is None: nconst += 1; continue
-            if a == ASY: nasync += 1; continue
+            if p not in i.ports: continue
+            if p == "SR" and i.param("ASYNC") == "1'b1":     # the release of an asynchronous reset: recovery / removal
+                a = None if i.ports[p].startswith("1'b") else at_s(i.ports[p])
+                if not isinstance(a, tuple):
+                    if a == ASY: nrecx += 1
+                    continue
+                k = "REC"
+            else:
+                a = None if i.ports[p].startswith("1'b") else at(i.ports[p])
+                if a is None: nconst += 1; continue
+                k = "FFa" if i.name in qasync else "FF"
+                if a == ASY:
+                    a = at_s(i.ports[p])
+                    if not isinstance(a, tuple): nasync += 1; continue
+                    k = "FFa"
             req = a[1] - ICK[i.name] + tsu
-            ends.append(("FF", i.name, p, qname(i), req, PERIOD - req, a[0] - NEGH - (ICK[i.name] + thd), i.ports[p]))
+            ends.append((k, i.name, p, qname(i), req, PERIOD - req, a[0] - NEGH - (ICK[i.name] + thd), i.ports[p]))
     elif i.typ == "PS7_PS7":
         for p, n in i.ins().items():
             m = re.match(r"MAXIGP0(RDATA|RVALID|BVALID|ARREADY|AWREADY|WREADY|BID|RID)", p)
             if not m: continue
-            a = at(n)
+            a = at(n); k = "PS7"; fa, fo = at_a, at_o
             if a is None: nconst += 1; continue
-            if a == ASY: nasync += 1; continue
+            if a == ASY:
+                a = at_s(n)
+                if not isinstance(a, tuple): nasync += 1; continue
+                k = "PS7a"; fa, fo = at_sa, at_so
             if m.group(1) in ("RDATA", "RID"):
-                aa, ao = at_a(n), at_o(n)
+                aa, ao = fa(n), fo(n)
                 req = max((aa[1] - PCK) / 2.0 if isinstance(aa, tuple) else 0, ao[1] - PCK if isinstance(ao, tuple) else 0)
             else:
                 req = a[1] - PCK
-            ends.append(("PS7", i.name, p, "PS7." + p, req, PERIOD - req, a[0] - NEGH - PCK, n))
+            ends.append((k, i.name, p, "PS7." + p, req, PERIOD - req, a[0] - NEGH - PCK, n))
 fs = [e for e in ends if e[5] < 0]; fh = [e for e in ends if e[6] < 0]
 R = max(e[4] for e in ends) if ends else 0
 P = PERIOD if R <= PERIOD else int(1000 * math.ceil(1.10 * R / 1000.0))
 if NEGP: P = NEGP
 w = lambda es, k: min((e[k] for e in es), default=0)
-print("SUMMARY %s period %d ps: endpoints %d (FF %d, PS7 %d), async pins %d, constant pins %d; setup FAIL %d (FF %d, PS7 %d), "
-      "worst setup slack %d ps; hold FAIL %d, worst hold slack %d ps%s; clock arrival PS7 %d ps, flops %d..%d ps" % (
-          env, PERIOD, len(ends), sum(1 for e in ends if e[0] == "FF"), sum(1 for e in ends if e[0] == "PS7"), nasync,
-          nconst, len(fs), sum(1 for e in fs if e[0] == "FF"), sum(1 for e in fs if e[0] == "PS7"), w(ends, 5), len(fh),
-          w(ends, 6), " (NEGATIVE CONTROL: %s)" % NEG.strip() if NEG else "", PCK, min(ICK.values()), max(ICK.values())))
+n_ = lambda es, *ks: sum(1 for e in es if e[0] in ks)
+wq = lambda ks: max((e[4] for e in ends if e[0] in ks), default=0)
+print("SUMMARY %s period %d ps: endpoints %d (FF %d, PS7 %d; on the synchronous part of an async-tainted cone: FF %d, PS7 %d, "
+      "async-reset release %d), async pins %d (no bench-clock path; async-reset releases %d), constant pins %d; setup FAIL %d "
+      "(FF %d, PS7 %d, async-tainted FF %d / PS7 %d / release %d), worst setup slack %d ps; hold FAIL %d, worst hold slack %d ps%s; "
+      "clock arrival PS7 %d ps, flops %d..%d ps; worst need of the async-tainted part %d ps (FF %d, PS7 %d, release %d)" % (
+          env, PERIOD, len(ends), n_(ends, "FF"), n_(ends, "PS7"), n_(ends, "FFa"), n_(ends, "PS7a"), n_(ends, "REC"), nasync,
+          nrecx, nconst, len(fs), n_(fs, "FF"), n_(fs, "PS7"), n_(fs, "FFa"), n_(fs, "PS7a"), n_(fs, "REC"), w(ends, 5), len(fh),
+          w(ends, 6), " (NEGATIVE CONTROL: %s)" % NEG.strip() if NEG else "", PCK, min(ICK.values()), max(ICK.values()),
+          round(wq(("FFa", "PS7a", "REC"))), round(wq(("FFa",))), round(wq(("PS7a",))), round(wq(("REC",)))))
 for tag, k in (("SETUP", 5), ("HOLD", 6)):
     lst = sorted(ends, key=lambda e: e[k])
     for e in [x for x in lst if x[k] < 0] + [x for x in lst[:TOP] if x[k] >= 0]:
         print("%s %s slack %d ps: %s %s pin %s (%s) needs period %d ps" % (tag, "FAIL" if e[k] < 0 else "ok", e[k], e[0], e[1],
                                                                        e[2], e[3], e[4]))
         if tag == "SETUP" and e[k] < 0:
-            print("   path: %s" % path(e[7]))
+            print("   path: %s" % path(e[7], sync=e[0] in ("FFa", "PS7a", "REC") and at(e[7]) == ASY))
 # the registers bench_gate.sh's verdict reads (BSTATUS done / completed, ODATA, MISM_ST, SIG, CYCLES; MEMSTAT and the host
 # port's read data on memory kernels), their worst slack, and the failing flops that reach them through bench registers
 VRX = re.compile(r"^bridge_i\.(result_hold|hold_valid|o_data_capture|runs_done|bench_done|mismatch_sticky|hold_fallback|sig|"
@@ -267,11 +326,11 @@ clos, todo = set(vff), list(vff)
 while todo:
     for g in srcflops(todo.pop()):
         if g not in clos: clos.add(g); todo.append(g)
-failff = {e[1] for e in fs + fh if e[0] == "FF"}
+failff = {e[1] for e in fs + fh if e[0] in ("FF", "FFa", "REC")}
 # the bench flops that drive the kernel (operands, the request): a wrong one changes what the kernel computes, which the
 # verdict compares with the expected value; the closure above stops at the kernel (asynchronous), so they are listed apart
 kin = srcflops(None, [n for i in cells if orig.get(i.name, "?").startswith(KPFX) for n in i.ins().values()])
-ve = [e for e in ends if e[0] == "FF" and e[1] in vff]
+ve = [e for e in ends if e[0] in ("FF", "FFa", "REC") and e[1] in vff]
 groups = collections.Counter(re.sub(r"\[\d+\]$", "", qname(byname[f])).replace("bridge_i.", "") for f in vff)
 print("VERDICT registers %d (%s); worst setup slack %d ps, worst hold slack %d ps; bench flops that can reach them %d; failing "
       "flops among those %d%s" % (len(vff), " ".join("%s:%d" % kv for kv in sorted(groups.items())), w(ve, 5), w(ve, 6),

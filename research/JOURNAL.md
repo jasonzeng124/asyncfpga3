@@ -26108,3 +26108,30 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - in hand: 1 ftap_late, 3 strict_fall, 4 benchclk3;
   - waiting: 2 racehole (20:00Z), 5 carrydi (21:45Z), 6 the fasm2net const-LUT fix (dyntool's our-route evidence,
     19:30Z).
+
+### 18:38Z v34.1a LANDED (ftap_late + strict_fall + benchclk3 + fasm2net const-LUT): rule code 8775aff33888 -> 38b998c0e8d1; dyntool final
+- Why split: dyntool's final shows the fasm2net const-LUT fix byte-identical on 11 of our shipped routes. Waiting for carrydi
+  (21:45Z) would hold it and the 43 Dynamatic lost-arc reruns until near the reset. v34.1b (racehole, carrydi's DI arcs,
+  dyntool's READ_FIRST and the dynsta clock band) follows at about 22:00Z, and the refresh is filed there.
+- Stack checks at 6fda88e0e9 + the 4 patches:
+  - land34's 45 unit tests give exit codes identical to the v34 landing's;
+  - strict_fall NEG PASS; ix_onedge PASS; fastfall 9 / 9; benchclk3 run_all rc 0;
+  - fasm2net from dyntool / dynbuf4's evidence (its test needs a Dynamatic build dir).
+  - Record: research/data/signoff/v34p1/landing_a/.
+- Memo keys rck / stk / vck move. No local AUTO_CKPT flow tracks HEAD; farm requests keep their commits.
+- **dyntool final** (all three tasks):
+  - **Task 1, fasm2net:** safe, landed now. f20b 123, f22d 552 and edn22 8 go from NO-CHECK to OK. Arc reruns f20arc (19),
+    f22arc (18), omarc (5) and ednarc (1) are drafted with guards; they are filed after start-tests at this commit.
+  - **Task 2, video_filter group B:** port B in READ_FIRST (wrap38.py + cells/gls fasm2net / xray_delay / gen.py; no
+    cells/rtl). f22d 672 rebuilt: EQUIVALENT, GLS PASS at 7370 / FAIL at 3680, 0 DIB hold violations (HEAD 40). The static
+    hold still fails on 2 DIB pins, by 13 / 7 ps. DS187 r1.21 at -1 = prjxray for every pin class, so both sides charge
+    the same. For v34.1b.
+  - **Task 3, group A:** dyn_sta's sta_meas assumed an ideal clock. The routed clock reaches RAMB18 pins at 854.2 ps and
+    slice FFs at 861-884, DSPs at 901.2, so FF -> RAMB18 needs +7..+29 ps.
+    - The fix, a dyn_sta / dynsta_cols re-cut with --clock band (patch dd6d3965, test fails at HEAD, 2 NEGs), passes all
+      7 group A rows and edn22 rows 3 / 18 at the new P, and fails them at P/2.
+    - OK rows move both ways (FF->DSP -39.9, FF->FF -22.3, RAM->FF -7.1, FF->RAM +7.1).
+    - Our rule B reads the RAM clock pin over its route, so we do not have this gap.
+    - For v34.1b with the DI patch (reruns f20clk / f22clk need both).
+  - **DI on Dynamatic:** 1242 / 1897 rows have a CARRY4 on the critical path. A random 12 gives 2 that move (+191, +39 ps);
+    roughly 200 rows (25-600) rise by 40-300 ps. The DI-less GLS was wrong at P on f20c 489 only, among the rows checked.

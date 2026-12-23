@@ -1635,7 +1635,18 @@ def rekey_sdf(des, jcells, bit, conns, names_json, sdf_in, sdf_out):
                 delay = "(0:0:0) (0:0:0)"
             else:
                 (sb, sp), delay = e
-                if (sb, sp) != (drv, dpin) and not (drv[0] == "$" and sb in ("$VCC", "$GND")):
+                # nextpnr ties a pin to its GND / VCC net and may route that net out of a LUT of a configured slice
+                # whose function is that constant (INIT all 0 / all 1; dynbuf 12-23, dynbuf_f20a 7 / dynbuf_f22b 180:
+                # a 5FF's D tied to GND, routed from an INIT-0 A6LUT in another slice; gls38.sh's delay gate refused
+                # the GLS on this "DRIVER MISMATCH"). The bits show the LUT as the driver; lut_const_drv() folds it to
+                # its constant, as check_dsp() and fasm_equiv.py's lut_const() do. Not a mismatch only if the folded
+                # constant is the SAME value as nextpnr's net; any other source still counts.
+                fc = des.lut_const_drv(("drv", k)) if k[0] != "$const" else None
+                fsrc = ("$VCC" if fc[1] else "$GND", "Y") if fc and fc[0] == "const" else None
+                if (sb, sp) != (drv, dpin) and fsrc is not None and (sb, sp) == fsrc:
+                    st["interconnect from nextpnr's GND / VCC net, driven on the board by a LUT whose function is that "
+                       "same constant (compared as that constant)"] += 1
+                elif (sb, sp) != (drv, dpin) and not (drv[0] == "$" and sb in ("$VCC", "$GND")):
                     st["DRIVER MISMATCH: nextpnr's arc has another source"] += 1
                     des.problem("SDF interconnect source differs from the bitstream's driver",
                                 "%s/%s: sdf %s/%s, bits %s/%s" % (cn, p, sb, sp, drv, dpin))

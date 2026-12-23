@@ -822,9 +822,13 @@ def audit_fastfall(edges, back, chains, timing):
                     if i > 0 and sp == prev:            # the ripple
                         ripple_in.append(fall + (arc_of(sp, ip) or 0))
                         cand.append(ripple_in[-1] + arc)
-                    elif sp == src:                     # the side tap (subtracted below: must be LATER, A113)
-                        tap_in.append(arc_later(sp, ip, arc_of(sp, ip) or 0))
-                        cand.append(tap_in[-1] + arc)
+                    elif sp == src:                     # the side tap
+                        d_tap = arc_of(sp, ip) or 0
+                        # subtracted below as the FASTEST tap: must be LATER, read at the corner's MIN (A113)
+                        tap_in.append(arc_later(sp, ip, d_tap))
+                        # but as a fall candidate it is an upper bound (fall = min(cand), t_flush must not be early):
+                        # the tap at its LATE arc, as the ripple and head candidates are (npnr 12-23 17:15, M5c)
+                        cand.append(d_tap + arc)
                     elif i == 0 and ip in late:         # the head's input
                         cand.append(late[ip] + arc)
             if not cand:

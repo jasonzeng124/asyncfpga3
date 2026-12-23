@@ -70,6 +70,8 @@ while read -r SPEC; do
   # setup, and three slow-point FAILs (ipow s1, image_resize s1, share_test_1 s1) were the harness's -- share_test_1's
   # traced to bench_o_ack set in a state its RTL never reaches -- so gsplit's slow PASSes were unverified too.  The whole
   # netlist does catch an o_req edge without a level (the audit's negative control).  About 4x gsplit's wall.
+  # (Since benchclk, v34, bench_gate.sh runs the bench and gsplit at bench_sta.py's period, so the gsplit verdict is no
+  # longer at 12 ns; whole_rejudge.sh refuses 24 ns if the point's bench needs more: benchclk3, audit T273 B3-4.)
   for p in "${PTS[@]}"; do
     IFS=: read -r NM X XC <<< "$p"
     awk -v x="$X" 'BEGIN { exit !(x >= 0.5) }' || continue
@@ -83,7 +85,8 @@ while read -r SPEC; do
     v=$(tail -1 "$W/$NM/gate.out" | cut -c1-200)
     if [ -f "$W/$NM/whole.out" ]; then
       wv=$(tail -1 "$W/$NM/whole.out" | cut -c1-200)
-      case $wv in PASS*|FAIL*) v="$wv | whole netlist, 24 ns; gsplit 12 ns: $(echo "$v" | cut -c1-60)";;
+      bp=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' "$W/$NM/env/bench_sta.txt" 2>/dev/null | tail -1)
+      case $wv in PASS*|FAIL*) v="$wv | whole netlist, 24 ns; gsplit at the bench period ${bp:-NA} ps: $(echo "$v" | cut -c1-60)";;
                   *) v="$v | whole netlist: NO VERDICT ($(echo "$wv" | cut -c1-60))";; esac
     fi
     row="$row	$NM(x $X, lines $XC, ${nc:-0} line cells)=$v"

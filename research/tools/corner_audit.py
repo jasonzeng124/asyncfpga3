@@ -824,6 +824,7 @@ def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl, o
 
     def old(up, falls):
         return T.earliest_disturbance(timing, up, set(), lambda p: False, falls=falls)[1].get(ctl)
+    _acc_rise = {}
 
     def fwd(up, falls, why):
         if not one_edge:
@@ -839,6 +840,16 @@ def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl, o
             pins = _leg_pins(timing, nodes, falls)
             w = "%s leg: its chain could not be rebuilt pin by pin" % leg if pins is None else \
                 _waiting_fail(T, pins, falls, waits)
+            # auditor b1 strict variant (T273 B1-4): a fall chain bounds the fall only if each of its nodes rose in this
+            # handshake; require every LUT output on it to lie on the rise chain this up's rise leg passed with
+            if w is None and pins is not None:
+                outs = {p for p in pins if re.search(r"/O[56]?$", p)} - {up, ctl}
+                if not falls:
+                    _acc_rise[up] = outs
+                else:
+                    extra = outs - _acc_rise.get(up, set())
+                    if extra:
+                        w = "fall leg: %d chain node(s) not on an accepted rise chain (e.g. %s)" % (len(extra), sorted(extra)[0])
             if w is None:
                 return t
             why.append(w)

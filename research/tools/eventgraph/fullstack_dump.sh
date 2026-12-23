@@ -38,6 +38,17 @@ cd "$W"
 # split drives it; it reads x until the split's 2 ns settle instead of 0.  netlist_baked.v stays (the graph tools read it).
 mb=$(awk '$2=="bridge_i.mem_busy"{print $1}' nets.map | head -1)
 { echo "module dump_keep;"; [ -n "$mb" ] && echo "  wire k_mem_busy = tb_ps.dut.$mb;"; echo "endmodule"; } > keep.v
+# THE BENCH'S OWN CLOCK (benchclk3, audit T273 B3-4): this run, its split (gsplit's interior check), dump_split.flag and
+# the readers of its run.log (suite_one.sh -> suite_table.py's lat x 12 and host-clock marker test, eval_task.sh ->
+# farm_pair.py, results_to_rows.py -> corner_table.py's `worst` host-clock test) all take the bench clock as 12 ns. That
+# holds only where every bench path meets 12 ns at this file's corner (the flow's worst column; DUMP_FIELD=min), which
+# cells/gls/ps/bench_sta.py checks here; where it does not (DUMP_FIELD=max, or a route whose bench misses 12 ns at worst)
+# the run would mis-time the bench (bench_gate.sh runs it slower; research/tools/corner/fullstack_bands.sh takes the
+# period), so it refuses: BENCHCLK-REFUSED, exit 3, no dump.
+python3 "$G/ps/bench_sta.py" "$W" "$HW/${D}_routed.json" --period 12000 > bench_sta.txt 2>&1 \
+  || { echo "BENCHCLK-REFUSED bench_sta.py failed: $(tail -1 bench_sta.txt | cut -c1-160)"; exit 3; }
+BENCH_P=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' bench_sta.txt | tail -1)
+[ "$BENCH_P" = 12000 ] || { echo "BENCHCLK-REFUSED the bench needs ${BENCH_P:-no period} ps at this corner, and this run and its readers take 12000 (bench_sta.txt: $(grep '^BENCHSTA ' bench_sta.txt | cut -c1-120))"; exit 3; }
 python3 "$G/ps/gsplit.py" "$W" "$HW/${D}_routed.json" netlist_split.v keep.v > gsplit.log
 # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
 # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).

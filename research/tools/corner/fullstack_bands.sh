@@ -3,6 +3,11 @@
 # (DUMP_BAND / DUMP_BAND_CELL / DUMP_BAND_CHAIN below), for research/tools/corner/p_corner.sh.  A copy, not an edit of
 # fullstack_dump.sh: the farm's resume memos (auto_size.sh AUTO_CKPT) are keyed on research/tools/eventgraph's git tree,
 # so any change there makes every in-flight flow's resumes recompute (2026-11-29).  Unset, it runs what that file runs.
+# THE BENCH'S OWN CLOCK (benchclk3, audit T273 B3-4): the bench runs at cells/gls/ps/bench_sta.py's period for THIS
+# corner, as bench_gate.sh does (12 ns when every bench path meets it, which leaves the run as before), and gsplit's
+# interior check, the split run, the whole-netlist redump and dump_split.flag all use that one period. At slowmax the bench
+# misses 12 ns on 12 of 14 shipped routes (research/data/benchclk/REPORT.md); p_corner slowmax on twoloops s1 x8 at
+# 12 ns showed LATMIN 54/118 (a bench-made drop) where 15 ns gives the kernel's. No bench_sta period: no run (exit 3).
 # Original header follows.
 # fullstack_dump.sh HWDIR DESIGN WORK VECFILE -- the itercost full-stack run (research/data/itercost/README.md), with
 # every top-level net of the decoded netlist dumped to WORK/dump.vcd for trace.py / eventgraph.py.
@@ -40,12 +45,19 @@ cd "$W"
 # section 7): kernel nets time for time the whole netlist's; keep.v drives bridge_i.mem_busy for eventgraph.py.
 mb=$(awk '$2=="bridge_i.mem_busy"{print $1}' nets.map | head -1)
 { echo "module dump_keep;"; [ -n "$mb" ] && echo "  wire k_mem_busy = tb_ps.dut.$mb;"; echo "endmodule"; } > keep.v
+python3 "$G/ps/bench_sta.py" "$W" "$HW/${D}_routed.json" --period 12000 > bench_sta.txt 2>&1 \
+  || { echo "fullstack_bands: bench_sta.py failed: $(tail -1 bench_sta.txt | cut -c1-160)"; exit 3; }
+BENCH_P=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' bench_sta.txt | tail -1)
+[ -n "$BENCH_P" ] && [ "$BENCH_P" -ge 12000 ] || { echo "fullstack_bands: no BENCHSTA period in bench_sta.txt"; exit 3; }
+export GSPLIT_PERIOD=$BENCH_P
 python3 "$G/ps/gsplit.py" "$W" "$HW/${D}_routed.json" netlist_split.v keep.v > gsplit.log
+grep -q "^interior timing (GSPLIT_PERIOD $BENCH_P)" netlist_split.v.split.txt \
+  || { echo "fullstack_bands: the split was not checked at the bench period $BENCH_P ps"; exit 3; }
 # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
 # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
 # The compiled simulator, as fullstack_dump.sh runs it (research/tools/eventgraph/gensim_dump.sh; GENSIM-REFUSED: exit 3).
 gr=0; "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" netlist_split.v keep.v run.log \
-    +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} || gr=$?
+    +FCLK_PS=$BENCH_P +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} || gr=$?
 rm -f netlist_split.v
 # The way back to the whole netlist (research/data/gsplit/README.md section 8): eventgraph.py, when its graph would read
 # a net the split runs at the cycle level (or its period is a whole number of bench clocks, so harness nets could be
@@ -57,11 +69,15 @@ rm -f netlist_split.v
   printf 'cd %q\n' "$W"
   echo 'echo "whole-netlist redump: ${1:-}" > whole.log'
   # the generator on the whole netlist, no keep.v (vvp's whole run had none); refused: the reason in whole.log, flag kept
-  printf '%q %q %q netlist_baked.v - run_whole.log +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s >> whole.log 2>&1\n' \
-    "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" "$VEC" "${GATE_PLUSARGS:-}"
+  printf '%q %q %q netlist_baked.v - run_whole.log +FCLK_PS=%s +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s >> whole.log 2>&1\n' \
+    "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" "$BENCH_P" "$VEC" "${GATE_PLUSARGS:-}"
   echo 'grep -q BENCHRES run_whole.log && [ -s dump.vcd ] && rm -f dump_split.flag && echo "whole dump done" >> whole.log'
 } > whole_dump.sh
-echo 12000 > dump_split.flag
+echo "$BENCH_P" > dump_split.flag
+# a run at another period (a +FCLK_PS in GATE_PLUSARGS loses: the first match wins) is a tool failure, as in bench_gate.sh
+BADP=$(grep '^BENCHRES ' run.log | grep -vc " fclk_ps=$BENCH_P " || true)
+[ "${BADP:-0}" = 0 ] || { mv run.log run.badperiod.log; echo "fullstack_bands: $BADP BENCHRES line(s) not at the bench period $BENCH_P ps (run.badperiod.log)"; exit 3; }
+[ "$BENCH_P" = 12000 ] || echo "bench period $BENCH_P ps (bench_sta.txt: $(grep '^BENCHSTA ' bench_sta.txt | cut -c1-120))"
 grep -o "VERDICT.*" fid/equiv.txt || true
 grep BENCHRES run.log | sed 's/sig=[0-9a-f]* //' | cut -c1-200 || echo "NO BENCHRES"
 exit $gr

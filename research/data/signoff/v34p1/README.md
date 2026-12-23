@@ -1,4 +1,7 @@
-# v34.1: the next rule-code move after v34 (5b6a08845e, rule code 8775aff33888). PENDING, not landed.
+# v34.1: the next rule-code move after v34 (5b6a08845e, rule code 8775aff33888)
+
+**v34.1a LANDED 2026-12-23 (parts 1, 3, 4, 6; rule code 38b998c0e8d1; landing_a/README.md).** v34.1b (parts 2, 5 and
+dyntool's port-B READ_FIRST / dynsta clock-band) is pending, about 22:00Z; v34's refresh is filed at v34.1b.
 
 Parts are collected here and land as ONE rule-code move, before v34's refresh is filed.
 

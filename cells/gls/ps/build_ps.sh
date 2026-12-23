@@ -69,6 +69,12 @@ if [ "${PS_RUNTS:-0}" = 1 ]; then python3 "$PS/gen_runt_mon.py" "$J" nets.map ru
 if [ "${PS_NO_RUN:-0}" = 1 ]; then echo "built in $WORK (PS_NO_RUN=1: no run_baked.vvp)"; exit 0; fi
 NB=netlist_baked.v
 if [ "$(basename "$HOST")" = ps7_bench.v ]; then
+    # The bench's own clock (benchclk3, audit T273 B3-4): this path splits at gsplit's default 12000 and leaves the run,
+    # and its +FCLK_PS, to the caller (signoff/ixrow vertex_gls.sh: 12000). Where the bench misses 12 ns at this corner
+    # (bench_sta.py; bench_gate.sh runs it slower, with PS_NO_RUN=1) that run would mis-time the bench: refused, exit 3.
+    python3 "$PS/bench_sta.py" "$WORK" "$J" --period 12000 > bench_sta.txt 2>&1 || { echo "BENCHCLK-REFUSED bench_sta.py failed: $(tail -1 bench_sta.txt | cut -c1-160)"; exit 3; }
+    BP=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' bench_sta.txt | tail -1)
+    [ "$BP" = 12000 ] || { echo "BENCHCLK-REFUSED the bench needs ${BP:-no period} ps at this corner; this path's split and its callers' runs take 12000 (bench_sta.txt; use PS_NO_RUN=1 and bench_gate.sh)"; exit 3; }
     # shellcheck disable=SC2086
     python3 "$PS/gsplit.py" "$WORK" "$J" netlist_split.v $MON > gsplit.log; NB=netlist_split.v
 fi
