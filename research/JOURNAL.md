@@ -24469,3 +24469,19 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   This is the repro class. Their u8s1 board specs are not pinned yet: pin_spec.py looks for <spec dir>/../local, but
   the task records are in research/data/unroll8/local.
 - Next: a diagnosis helper on the twoloops failure; a pinned re-run of the 6 NO-CHECK x8 kwin tasks.
+
+### progress 10:59 (helpers speed2, selab, tlfail launched; ckpt's rcache finding checked: not a correctness hole)
+- ckpt's "rcache does not hash the generator": gensim.sh looks a cached binary up as CACHE/<hash16>_<KEY>, and KEY hashes
+  the generated C + rt.c / rt_ext.c / bench.c / bench_dyn.c + gcc + options. A generator change misses it. Only the
+  entry name is generator-blind. Recorded in research/data/speed/ckpt/README.md.
+- **speed2** (PROGRAM 5 item 7, the second speed slot after ckpt; owner 22:10): re-profile the farm's core-hours since
+  12-22 12:00Z by request kind and phase, project onto the rj / dynbuf waves, then the biggest exact speed-up not owned
+  by rulefast / npnr (leads from ckpt: rcache in the run38 bodies, the checkpoint in our bench.c). CPUs 54-55.
+- **selab** (PROGRAM 5 item 10, owner 23:16 item 6 first lead): re-cut selfork's loop-header selects (selinit.patch) for
+  flow v33 / npnr_a21, census, prediction, start-test (fill x2 s1, twoloops x4 s1) with the NEG, a DRAFT 6-kernel x 4-seed
+  A/B in fofall's frame. It never had a speed A/B. CPUs 22-24.
+- **tlfail** (PROGRAM 5 item 2): reproduce twoloops s1 x8's SLOW_MAX failure, localize it, find why the rule and draws
+  passed it, check whether it is a class, and propose a general check with a NEG. CPUs 54-55, then 25+32.
+- complete was told to add the 6 pinned x8 kwin NO-CHECK re-runs to its drafts.
+- Helpers (9): board79, ixrow, a114 (finishing), complete, rulefast, sosize, speed2, selab, tlfail. Job cgroup at
+  59 of 68.7 GB (rulefast's corner_audit forks 5 x 6.5 GB); helpers told to check it before big runs.

@@ -63,3 +63,8 @@ deletes its own at a run's end; the wrappers delete the saved state when the tas
 
 ## Separate finding (open)
 rcache's key does not hash the generator, but a cached build holds a compiled simulator.
+Main session's check (2026-12-23): not a correctness hole. A cached compiled simulator is looked up by gensim.sh as
+CACHE/<hash16>_<KEY> (research/tools/eventgraph/gensim.sh), with KEY = md5 of the generated C (net_gen.c / net_tab.c),
+rt.c, rt_ext.c, bench.c, bench_dyn.c, gcc --version and the options (model.o: MKEY over model_gen.c, rt.c, gcc, options).
+A generator change that changes the C or the runtime misses the stored binary and recompiles; only the entry name is
+generator-blind.
