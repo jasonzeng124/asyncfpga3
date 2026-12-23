@@ -22679,3 +22679,32 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     corner sign-off (helper signoff).
 - rulepar FINISHED (rulec SPEC v1 + corpus of 22 rounds + compare tool with controls). Its late changes (SPEC.md,
   spec/00_overview.md, spec/50_sizing.md, tools/rulec_cmp.py, INDEX.tsv, controls.txt) follow in the next commit.
+
+### progress 01:22 (rulepar finished; audit T270 answers sta's Q17 / Q11 / Q12; sta resumed as the static-table owner)
+- rulepar FINISHED. Its last changes are committed under research/data/speed/rulec/ (SPEC.md, spec/00_overview.md,
+  spec/50_sizing.md, tools/rulec_cmp.py, corpus/INDEX.tsv, corpus/controls.txt) and research/data/speed/rule/par/
+  (profiling tools from before the redirect; the immortalize-before-fork prototype did NOT land). FOR-NPNR's entry is updated.
+  - Corpus: 22 rounds, 66 MB, packs on scratch ($SHARED/helpers/rulepar/keep/corpus/). u4_twoloops_1_0 is dropped
+    (its source was cleaned before packing). The five horner x8 rounds reproduce the 12-21 flow runs byte for byte.
+  - Controls on usqrt r1: the held stack SAME (exit 0); a one-element error TRACE (1); rule A's guard at 2 % DIFF
+    with 22 real differences (2); a 1 ps guard-floor change SAME (0).
+  - Python set order (PYTHONHASHSEED=2 vs 1) moved no size, negative or margin on usqrt r1 and fibcall r1. Horner x8 untested.
+  - Not shown: the controls ran on one round; the spec's citations were spot-checked, not audited line by line; the
+    ten rounds from local helper runs record no nextpnr (valid rule inputs, not routed results).
+- Audit T270 (claude/audit 820dfc424c, audit/REPORT.md rows ST0-ST18, evidence audit/t270/hold/):
+  - ST0: research's sign-off direction (must-be-later at the corner's MIN, must-be-earlier at its MAX) CONFIRMED.
+  - ST12: the hold numbers reproduce exactly. share_test_2's FAIL is REFUTED as a finding: it rests on one prjxray-db
+    entry (CLK_HROW_BOT_R pip HCLK_OUT -> BUFHCLK with FAST_MAX 0.190 > SLOW_MAX 0); it passes +2 / +2 / +15 ps with
+    that entry at 0. mul_example's FAIL is CONFIRMED (RAMB18 DI hold 0.67 ns, DS187 Table 65): a correctness flag on
+    Dynamatic's routes, not a speed figure (ST16).
+  - ST15: a second bad db entry, BRKH_INT pips (FAST_MIN 202 > FAST_MAX 105 ps), optimistic on both sides.
+  - ST17: common-path pessimism must be removed on BOTH sides (hold already uses exact removal; setup uses none).
+  - ST18: clock uncertainty is real, 3 % of P (AMD AR 56156); state it as a separate factor.
+  - ST2: "matched margin" is per-route on only 13 of 37 kernels; the rest carry one median factor 1.1506.
+  - ST5 / ST7: the headline waits for kernel-only ours (kwin_ship, filed 01:20) and current routes on both sides.
+  - ST9: one a18 arm for every Dynamatic kernel, fixed in advance, plus a GLS of a18-routed Dynamatic designs at their
+    static period before use.
+  - Lead: every 6e5d route rebuilt with both static patches reports ROUTE-DIFFERS (sta's "same routes" claim, Q4b).
+- sta resumed (rulepar's slot) to apply ST2 / ST9 / ST12-ST18 and the ROUTE-DIFFERS lead, and to make dynsta_a18 ready to file.
+- ASK OWNER: research/PROGRAM.md:172 still assigns "later at MAX, earlier at MIN" (the optimistic direction). Audit ST0
+  and research read it as a slip. Please correct the sentence, or say if the optimistic direction was meant.

@@ -46,6 +46,8 @@ D. PYTHONHASHSEED=1 pins it (auto_size.sh says so). A byte-exact port must repro
 order for that set (siphash13 keyed from seed 1, the set's open addressing, probing and resize history, given the
 insertion order: set(edges keys) then each arc list's dsts) -- or the reference is changed to a sorted order first
 (a flow change: A/B).
+MEASURED (controls.txt): PYTHONHASHSEED=2 vs 1 on usqrt_s1_x2_r1 and fibcall_r1, both bands: OUTCOME SAME. The same
+sizes, negatives and margins; only lines.tsv row order and one A'j row's printed tie path differ. Two rounds only.
 Per-link costs: c_lo = min of all steps of all chains (None if none); lut_lo = min of all luts (0 if none);
 means[b] = sum(steps)/len(steps) (double) for chains with steps.
 d_of(mac) = max over b in lines[mac] of (D or 0).

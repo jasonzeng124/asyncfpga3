@@ -23,7 +23,11 @@ and 5, and "> TARGET (60.x)" lines in 05-50 point to it where they differ.
   precision involved. Either the port reproduces CPython 3.12's set order for those sets (str hash = siphash13 keyed
   by PYTHONHASHSEED=1, plus the set's insertion / probing / resize history), or the Python is first changed to a
   canonical order (sorted names) and that goes through an A/B as a flow change; then the port follows the canonical
-  order. controls.sh measures the size of this: HEAD with PYTHONHASHSEED=2 (set order only) against the corpus.
+  order. MEASURED (controls.txt, run from 00:35 UTC 12-23): HEAD with PYTHONHASHSEED=2 instead of 1 (set order only),
+  both bands, gives OUTCOME=SAME on usqrt_s1_x2_r1 and fibcall_r1. Sizes, negatives and every margin are identical.
+  Only text moves: lines.tsv's row order among equal-D lines, and on fibcall one A'j row's printed path, a tie
+  between two equal-delay paths. So a port with its own order should pass OUTCOME. This is two small rounds, not a
+  proof: horner x8 (137-176 lines in D-ties) is untested.
 
 ## Parts (all written from the code at HEAD e1a3615e58, every statement with file:line; spot-checked, not audited)
 | part | what |

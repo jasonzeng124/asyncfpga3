@@ -1,4 +1,4 @@
-# research/data/speed/rulec/SPEC.md -- the sizing rule as math (assembled 2026-12-22T23:50Z from spec/*.md)
+# research/data/speed/rulec/SPEC.md -- the sizing rule as math (assembled 2026-12-23T01:18Z from spec/*.md)
 
 
 <!-- ===== spec/00_overview.md ===== -->
@@ -28,7 +28,11 @@ and 5, and "> TARGET (60.x)" lines in 05-50 point to it where they differ.
   precision involved. Either the port reproduces CPython 3.12's set order for those sets (str hash = siphash13 keyed
   by PYTHONHASHSEED=1, plus the set's insertion / probing / resize history), or the Python is first changed to a
   canonical order (sorted names) and that goes through an A/B as a flow change; then the port follows the canonical
-  order. controls.sh measures the size of this: HEAD with PYTHONHASHSEED=2 (set order only) against the corpus.
+  order. MEASURED (controls.txt, run from 00:35 UTC 12-23): HEAD with PYTHONHASHSEED=2 instead of 1 (set order only),
+  both bands, gives OUTCOME=SAME on usqrt_s1_x2_r1 and fibcall_r1. Sizes, negatives and every margin are identical.
+  Only text moves: lines.tsv's row order among equal-D lines, and on fibcall one A'j row's printed path, a tie
+  between two equal-delay paths. So a port with its own order should pass OUTCOME. This is two small rounds, not a
+  proof: horner x8 (137-176 lines in D-ties) is untested.
 
 ## Parts (all written from the code at HEAD e1a3615e58, every statement with file:line; spot-checked, not audited)
 | part | what |
@@ -1771,6 +1775,8 @@ D. PYTHONHASHSEED=1 pins it (auto_size.sh says so). A byte-exact port must repro
 order for that set (siphash13 keyed from seed 1, the set's open addressing, probing and resize history, given the
 insertion order: set(edges keys) then each arc list's dsts) -- or the reference is changed to a sorted order first
 (a flow change: A/B).
+MEASURED (controls.txt): PYTHONHASHSEED=2 vs 1 on usqrt_s1_x2_r1 and fibcall_r1, both bands: OUTCOME SAME. The same
+sizes, negatives and margins; only lines.tsv row order and one A'j row's printed tie path differ. Two rounds only.
 Per-link costs: c_lo = min of all steps of all chains (None if none); lut_lo = min of all luts (0 if none);
 means[b] = sum(steps)/len(steps) (double) for chains with steps.
 d_of(mac) = max over b in lines[mac] of (D or 0).

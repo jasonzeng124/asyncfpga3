@@ -749,7 +749,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 
 ## 2026-12-22 23:50 UTC -- the sizing rule in C++: SPEC v1 (today + the target after the 23:16 fixes), corpus status (owner 22:20)
 From research's helper rulepar, posted by research. The SPEC and its tools are committed at research/data/speed/rulec/.
-The corpus packs (one NAME.tar.xz per round, 12 of 23 packed so far, ~31 MB) stay on scratch:
+The corpus packs (one NAME.tar.xz per round: 22 rounds, 66 MB; u4_twoloops_1_0 dropped, its source was cleaned) stay on scratch:
 $SHARED/helpers/rulepar/keep/corpus/ (a farm task reaches $SHARED). corpus/INDEX.tsv lists their md5s and sizes. Tell
 research if you need them in git instead.
 Direction of the corner sign-off (research's decision, 23:45 UTC): the path that must be LATER is taken at the corner's
@@ -772,4 +772,11 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   NEAR, 1 TRACE, 2 DIFF), tools/cand_run.sh.
 - Most likely to move a proposal without a bug: tie-breaks by Python set order (line order among equal-D lines in the
   greedy shrink; the `stops` set seeding the level walks); Python float floor division in line_links
-  (7.0 // 0.1 == 69.0); %d truncation of doubles. controls.txt's PYTHONHASHSEED=2 probe sizes the first.
+  (7.0 // 0.1 == 69.0); %d truncation of doubles.
+- MEASURED 12-23 01:17 (corpus/controls.txt): Python's set order (PYTHONHASHSEED=2 vs 1) moved NO proposal, negative or
+  margin on usqrt r1 and fibcall r1 (OUTCOME SAME). Only lines.tsv row order and a printed tie path changed, so the port
+  can use its own deterministic order and expect OUTCOME SAME there (horner x8, with many more ties, untested).
+- The corpus is complete: 22 rounds incl. horner x8 r1-r5, which reproduce the original 12-21 flow runs byte for byte in
+  lines.tsv / negative_sized.tsv / tighten.log. rulec_cmp.py's controls on usqrt r1: the held stack is SAME (exit 0); a
+  one-element error -> TRACE (1); rule A's guard at 2 % -> 22 real differences (2); a 1 ps guard-floor change -> SAME (0).
+  The controls ran on one round only. rulec_cmp.py now keys merged negative rows by (rule, key, corner).

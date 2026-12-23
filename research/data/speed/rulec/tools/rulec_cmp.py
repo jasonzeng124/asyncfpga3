@@ -17,7 +17,8 @@ OUTCOME (the bar, owner 22:23 / 22:25 UTC: judge by outcomes, compute at full pr
           TRACE  any other one-element difference (shorter, or longer on a line bound elsewhere, "floor 1", PAD /
                  verify / trim histories): it must be traced (port bug, or the Python's rounding: then the port stands);
           DIFF   two or more elements, or a line only one side has.
-  negatives  rows of rule_B/negative_sized.tsv and rule/negative_sized.tsv keyed (rule, key, n-th repeat):
+  negatives  rows of rule_B/negative_sized.tsv and rule/negative_sized.tsv keyed (rule, key, the merged file's corner
+          column, n-th repeat):
           SAME equal row; NEAR margin within 1 ps (incl. a row one side lacks whose margin is within 1 ps of 0) with the
           same fix; DIFF otherwise.
   OUTCOME = the worst of all items. Exit 0 if SAME or NEAR, 1 if TRACE, 2 if DIFF.
@@ -77,7 +78,7 @@ def negs(p):
     for ln in list(open(p))[1:]:
         f = ln.rstrip("\n").split("\t")
         if len(f) >= 4:
-            k = (f[0], f[2]); seen[k] = seen.get(k, 0) + 1
+            k = (f[0], f[2] + (" @" + f[4] if len(f) >= 5 and f[4] else "")); seen[k] = seen.get(k, 0) + 1
             out[k + (seen[k],)] = (int(f[1]), f[3])
     return out
 
