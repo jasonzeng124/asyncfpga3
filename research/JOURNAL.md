@@ -24391,3 +24391,20 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     port.
 - a114 told that sosize and rulefast will rebase onto A115.
 - Helpers: board79, ixrow, repro, ckpt, a114, complete, rulefast, sosize (8).
+
+### progress 10:36 (dynbuf om wave done: 375 / 385 OK; every row that exists elsewhere reproduces exactly; the 10 NO-CHECKs are known failures)
+- dynbuf_oma (35), dynbuf_omb (240) and dynbuf_omc (110) are done: Dynamatic on-merges, seeds 1-5 of every
+  kernel / front, npnr_a21 e5015ac1c00ecc25 -> research/data/dynbuf/cols_om.tsv (collect_cols.py, 375 OK rows).
+  - The parts ran at different heads (omc f1a2454308, omb f095e385ee, after the sign-off landing changed xray_delay.py's
+    output). Fronts are staged and sha256-checked.
+- **Reproducibility (the PREDICTION's decision test):** every one of the 269 (kernel, form, front, seed) rows that
+  dyn_cols_a21 / v32 / cmp also have gives the same sta_meas and sta_so_slow to 0.1 ps. 0 differ. Keyed without the
+  front, countnegative x2 looked different: front_v32 and front_val are two fronts of one form.
+- NO-CHECK on 10 (2.6 %; predicted "at most 2 %": slightly WRONG):
+  - expint x2 front_val s1-5 REBUILD-FAILED (every expint build has failed: P&R);
+  - GLS-FAILED (fasm2net lost cell arcs) on the 5 routes that already failed in dynsta_a21b / dynsta_cmp: horner s2 x4,
+    ipow s4 p8, iterative_sqrt s3 u8, vector_rescale s4 x2, video_filter s4 x2. They are reproducible, not new.
+- 106 rows are new: seed 5, and fronts not routed before. They are the on-merges baseline that dynbuf's factor (pick /
+  on-merges) is computed against.
+- Next: dynbuf_milp is done at 146+ / 154. Then stage2 + the f20 / f22 waves (README_all.md step 4, the 7 checks in
+  research/data/dynbuf/helper_dynbuf2/REPORT.md).
