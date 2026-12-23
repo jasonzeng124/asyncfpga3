@@ -25475,3 +25475,20 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   what is signed off), for v34's refresh to pay.
 - I asked land34 to classify each NOT-CLEAN as (a) fixable by the corner-sized sizer, (b) a row class padding cannot fix,
   or (c) a tool failure, with (b) and (c) first. Its numbers decide whether the re-judge wave runs before v34's refresh.
+
+### 16:22Z land34: under the corner rule ixrow v2 always fell back (twinned walk vs untwinned chain search); ixtwin.patch = part 9
+- digitdiv s1 re-judged on all 8 parts: NOT-CLEAN, Ix -118597 ps SLOW / -54255 FAST on ulink_n24__0/1/2. On parts 1-5
+  (band rule) it is CLEAN (+26738 at 0.20). Under the twin, 15 of 15 Ix rows say "FELL BACK ... its chain could not be
+  rebuilt pin by pin".
+- Cause (land34, from the code): corner_audit._leg_pins re-derives the one-edge chain with its own Dijkstra over
+  timing.early_edges / fall_edges, and requires equality with timing.early() / early_fall(). Those come from T.walk,
+  which signoff_audit.install_twin points at the MIN twin, while _leg_pins searched the untwinned arcs. So the equality
+  never held under signoff_audit or signoff_size, in both B and the sizer.
+- ixtwin.patch (land34 prototype, 1e353d03, 13 lines in signoff_audit.install_twin): _leg_pins searches the same twinned
+  dicts. On digitdiv s1 at SLOW: 8 accepted and 7 fall back, exactly the band-rule split. The n24 rows go to +36317 /
+  +36873 / +36905. prime s1's n46 shows the same pattern; n_index_31 / n_index_29 unchanged (Q-IX2).
+- Accepted as part 9, needing a test failing on 1-8 and passing on 1-9, a NEG (twin-only arc perturbation must fall
+  back again), the same split at both corners on the dividers, and B = the sizer's rows with it.
+- Other land34 results: derive_ro's route test is 1-6 FAIL, 1-7 PASS, NEG FAIL; sosize's b_equal / equal / fork_eq 0
+  rows differ on lfsr and mul at both corners (NEGs 21 / 35); HEAD vs parts 1-5 so far moves only Ix rows (ixrow v2) and
+  Ch margins (a115_raw's own -224 / -301 ps on mul_example). Nothing unattributed.
