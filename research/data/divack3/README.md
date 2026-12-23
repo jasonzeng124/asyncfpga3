@@ -163,3 +163,159 @@ If dv3 fails (2) on test_divui again, read its divider lines and peaks first (li
   2 cores / 16G), nothing else published: consistent with an external kill (OOM or node), cause not determinable from the
   published files; the other arm divmods tasks spent 1633-4297 s in rule, so 3712 s is not a hang. Its ctl (37) is clean.
   At 16:09 UTC prime arm s1 (25) and prime ctl s2 / s4 (54 / 56) were still running (status 53 / 56).
+
+## 6. Re-cut for flow v32: two arms, base vs dv3 (helper heldab, written 2026-12-23T02:32Z, BEFORE any v3 result; NOT filed)
+
+**Why.** Section 5's body checked flow v30's code. It FLOW-FAILs at today's head, because the x8 landing changed
+suite_x4.sh's forms loop. Its tls arm is also obsolete: divack3's two tool fixes LANDED at 078d2d23c0 with no knob
+(corner_audit.scale_line_exact, ce_return.dead_lut_arcs, ceret_gate's ok branch).
+
+**The arms now** (divack3_ab.sh, tasks.txt):
+- `base` = the checkout as it is: flow v32 with the landed fixes, which is section 5's tls;
+- `dv3` = base + **research/data/divack3/divack_recut.patch**, committed in the task's private worktree. This is
+  divack.patch v2 re-cut on 61d6c3a6bd. signoff's gates.patch (landed there) inserts its gap triage in corner_audit.py at
+  the same place where divack inserts its ack cut, so v2 no longer applies (`git apply --check`: corner_audit.py:397). The
+  re-cut (`git apply --3way`, keeping both blocks: gap triage first, then divack's ACK CUT block and its
+  `rule_a_from_link(..., hrows=None)`) adds and removes EXACTLY v2's lines: 210 / 5 in corner_audit.py and 17 / 5 in
+  bdc/compute.py, as multisets (checked). It applies at 7cdcb5acda. research/data/divack/divack.patch stays as the record
+  of v2.
+- **divack's ratio is dv3 / base.** No CA_SCALE_EXACT / CERET_PRUNE_DEAD exports (the landed code reads neither; the body
+  unsets both), and no tls tasks.
+
+**Checks.**
+- v32_code.sh's v32_tc (npnr_a21 e5015ac1c00ecc25, toolchain.sh with BD_NPNR_REQUIRE=a21) and v32_check. Its
+  fingerprints include digitdiv emitting 20898c34 and corner_audit.py WITHOUT install_ackcut, so base cannot carry divack.
+- base must have scale_line_exact / dead_lut_arcs / ceret_gate's ok branch and no knob.
+- dv3 must have divack's uhold LUT6_2 + ack cut, the landed fixes, and nothing uncommitted in bdc / research/tools.
+
+**Emission at 04d5981408** (evidence/em_v32.txt, v32_emit's environment): base and dv3 emit EXACTLY v2's md5s on all
+7 kernels (research/data/divack/em_result.txt), e.g. digitdiv 20898c34 -> 62eca274, prime 507bf94b -> d69b8bb1. LUT6_2
+uholds: 0 in base, 1 in dv3 (2 in divmods). The census used v2's bdc hunk, which is byte-identical to the re-cut's, and bdc
+did not change between 04d5981408 and 7cdcb5acda.
+
+**Forms: unchanged, no x8.** None of the 7 kernels has an x4, x8 or p8 fixture (cloud/fixtures/frontend_u4 / _u8 / _p8,
+validation frontend_u4 / _u8 / _p8), so flow v32's step is x2 for all of them, as it was at v30. The body refuses a task
+whose kernel gains an x8 fixture: this A/B is priced without x8.
+
+**Tasks** (66, seeds as section 5; 66 added in 6c):
+- 1-28 dv3 and 29-56 base (7 kernels x seeds 5-8);
+- 57-64 test_divui seeds 9-12 x (dv3, base);
+- 65 if_loop_3 s3 dv3, the replay of divack_ab task 23 with the scale fix (now landed);
+- 66 if_loop_3 s3 base, the replay's partner for the amended test (3) (6c).
+
+**Price** (divack_ab, the same kind of task at 2 cores, per-kernel max of 8 tasks: digitdiv 190 min, digitsum 117, divmods
+119, divmodu 87, test_divui 32, if_loop_3 132, prime 415):
+
+| request | tasks | cores | mem | time= | why |
+|---|---|---|---|---|---|
+| divack3_ab | 1-24, 29-52, 57-66 (58) | 2 | 24G | 570 | 3x digitdiv's 190 min |
+| divack3_abp | 25-28, 53-56 (prime, 8) | 2 | 24G | 720 | 3x prime's 415 is over the cap |
+
+mem 24G (was 16G): divack_ab's divmods s3 arm (task 11) died at 1:32 with peak 7 processes on 16G and no exit line, which
+is consistent with an OOM kill. A silent OOM in the sizer gives a different sdf (12-20), so the extra 8G is cheap insurance.
+About 60 task-hours at history, ~120 core-hours.
+
+**PREDICTION and decision rule, restated (dated above, before any result).**
+- Section 5's PREDICTION is KEPT as committed (15:22 UTC 12-22).
+  - Its dv3 / tls rows now read **dv3 / base**: today's base IS the old tls, with the same tools, landed.
+  - Its tls / base row is dropped (there is no tls arm). The tools' effect is not measured here; 078d2d23c0's landing
+    check (OUTCOME SAME on its corpus rounds) is its only record.
+- The figure moves from lat_call_sum_ns to the **kernel window at ship** (kwin=, PROGRAM 4.1):
+  - divack3_judge.py takes kwin dv3 / base;
+  - a pair without a window on both sides is NA (never 0, never the bench figure);
+  - the bench ratio is a labelled column only.
+  - Because the window leaves out the bench's 36 ns per call handshake and the 12 ns round-up, the same circuit gain gives
+    a ratio farther from 1 on kwin. if_loop_3's 0.17 and prime's 0.53 should come out at or below those values, and the
+    ~1.00 kernels stay ~1.00 with somewhat wider scatter (test_divui's one-divide call has the largest bench share).
+- Decision rule, KEPT, on kwin dv3 / base:
+  - (1) no (kernel, seed) loses PASS, EQUIVALENT or a clean rule against base;
+  - (2) no kernel's 4-seed geomean above 1.03 (test_divui: on 8 seeds if 57-64 are run). A kernel with fewer than 4 kwin
+    pairs is UNDECIDED, not passed;
+  - (3) task 65 (the replay) rule clean. **AMENDED in 6c** (gates: a memory kernel is never clean): task 65 adds no gate
+    row its base (task 66) lacks and has the same NOT-CLEAN rows.
+  - The tools' own rule (tls / base) is gone with its arm.
+
+### 6b. Checks of the re-cut, and the START-TEST (helper heldab, 2026-12-23, by date -u)
+
+**The re-cut keeps both patches' behaviour.** rule()'s corner_audit command (the flow's knobs, guards 0.90 / 1.10,
+CA_FAST, band 0.31) was run on divack's own routes. Each variant had its own fresh seed1, with the route's pnr linked in
+(evidence/recut_checks/: dvcheck2.sh / dvcheck3.sh and each route's summary.txt). The variants:
+- `rc_on` = divack_recut.patch's corner_audit;
+- `rc_off` = the same with CA_ACKCUT=0;
+- `head` = 63b6bca298's corner_audit (gates, no divack);
+- `v2_on` = divack.patch v2's (before gates; divack's wt2).
+
+Results:
+- **prime s1, v2's final route** (/tmp/bot/runs/divack4, new uhold; routed json cef346a7, xray.sdf 0339b70f):
+  - `rc_off` = `head`: lines.tsv, negative_sized.tsv and gates' verdict.tsv are byte-identical. With the cut off, the
+    merge IS HEAD's corner_audit, gap triage included.
+  - `rc_on` cuts 1 arc into udivui0.uhold$LUT5: 70 ucmpi4 sites, 70 walk_floor, 14 walk (CA_DEBUG_FOREIGN).
+  - UCMPI4: 51 with the cut (PAD 50->51 for E ucond_br14, -92 ps), 925 without it (E ucond_br12..15 at -101.9..-102.3 ns,
+    A'j ucmpi4 -93.2 ns through the divider's ack). Kernel links: 601 -> 614 with the cut, 601 -> 1488 without it.
+  - gates' verdict: 13 sized rows below slack with the cut, 20 without it. 3 Ix gating rows in both.
+  - `rc_on` vs `v2_on`: lines.tsv is byte-identical (the same 10 lines, kernel links 601 -> 614). negative_sized.tsv
+    differs only by gates' 3 `Ix ... unfixable` rows (ulink_n46, n_index_29, n_index_31), which rc_off and head carry too.
+    So the merged corner_audit is v2's ack cut plus gates' rows, and nothing else changed.
+- **if_loop_3 s1, divack's patched route** (/tmp/bot/runs/divack2, new uhold): `rc_on` cuts 1 arc into udivsi0.uhold$LUT5
+  at umux3 (100 sites). UMUX3 stays at 6 links, bound by A'm with 151 ps left, which is section 5's / divack's README
+  figure. With the cut off, UMUX3 becomes 853 (A'm -111.2 ns through the ack;
+  kernel links 649 -> 1484 instead of 649 -> 637). gates' verdict shows `G 2` (I-capture at ulink_n_dataResult and _9) and Ix 3, with the
+  cut on or off.
+- **NEG, OLD uhold:** the A/B's own base route, start-test task 45 (test_divui s5 at 63b6bca298; route 02ebf3cb):
+  - `rc_on` = `rc_off`: lines.tsv and negative_sized.tsv are byte-identical. The cut finds no ack site: 8 udivui0 and 8
+    walk launches, each "through storage only".
+  - The dv3 route of task 17 (new uhold) gives the same: `rc_on` = `rc_off`, byte-identical. test_divui's one divide has
+    no row through the ack, so on this kernel the cut acts nowhere, and its dv3 route did not depend on it.
+  - This NEG is weaker than divack's negctl_oldhold. That one found the OLD uhold's ack site and refused it; here no row
+    reaches the ack at all.
+- The OLD-uhold route of divack's own NEG (negctl_oldhold.txt, ffm's il3 r1) is no longer usable: its xray.sdf is gone.
+
+**Memory kernels under gates:** see 6c. Test (3) is amended there.
+
+**START-TEST** (local, 1 CPU each, the request file's body with TASK set, own RUNS / OUT; build/frontend =
+cloud/fixtures/frontend):
+- task 17 (test_divui s5 dv3), tree 7cdcb5acda, 02:37-03:22Z:
+  - task.txt: "v32_check ok, at cabdc4f413 = HEAD^ + divack_recut.patch 07358728 ... nextpnr e5015ac1c00ecc25";
+  - built_from: "uhold-LUT6_2: 1 ack_cut: 1 scale_exact: 1 ceret_dead: 1";
+  - result: `status=PASS draws=4/4 rule=clean it=0 bits=EQUIVALENT luts=2317 sdf=8c581bf6 lat_call_sum_ns=1944
+    kwin=1382568 kwtail=524538/93900`.
+- task 45 (test_divui s5 base), tree 63b6bca298, 03:33-04:15Z:
+  - task.txt: "arm base ... v32_check ok, at 63b6bca298 ... nextpnr e5015ac1c00ecc25";
+  - built_from: "uhold-LUT6_2: 0 ack_cut: 0 scale_exact: 1 ceret_dead: 1";
+  - result: `status=PASS draws=4/4 rule=clean it=0 bits=EQUIVALENT luts=2295 sdf=c9e22c71 lat_call_sum_ns=1872
+    kwin=1294734 kwtail=450348/61044`.
+- divack3_judge.py --local reads both. The pair's row is: KWIN RATIO dv3 / base 1.068 (bench 1.038, label only), LUT6_2
+  uholds 1 / 0. It is ONE pair, so test (2) reads UNDECIDED.
+  - It is not a same-checkout pair: 17 ran at 7cdcb5acda, 45 at 63b6bca298. In between, genfast's cells/gls/gen.py
+    changed (3faf3388db, the wire model indexed per net; meant as a speed-up only). bdc, corner_audit and the suite are
+    the same.
+  - It is above section 5's test_divui range, 1.01 (0.96-1.06), and in the direction of v2's 1.049 (section 3: on
+    divack_ab's 4 routes it came from the divider line's length, not the ack). Here too the divider line is longer in dv3:
+    UDIVUI0 383 vs 362 elements (sizes_final.vh), each set by its own rule A. Whether that accounts for the whole 88 ns
+    was not measured. Test (2) reads test_divui on its 8 seeds (57-64 included); one pair is reported, not read.
+
+### 6c. Test (3) AMENDED (helper heldab for research, 2026-12-23 04:07Z by date -u; after start-test task 17's dv3 result (test_divui), BEFORE task 45's base result, any pair and any if_loop_3 result)
+**Why.** signoff's gates (61d6c3a6bd) add a `G I-capture` GATE row (fix "unfixable") at every load-result link. Their
+README says: "Every memory kernel will read NOT CLEAN the same way". if_loop_3 is the one memory kernel of the 7, and its
+route reads `G 2` (6b). Two things follow from the code:
+- auto_size.sh's clean test, `nneg()` (research/tools/auto/auto_size.sh:846), counts every row of negative_sized.tsv,
+  the gate rows included. ffm2_ab's start-test task 25 (test_memory_18 s1, 63b6bca298) shipped
+  `status=NOT-CLEAN rule=not-clean-unfixable` with 6 `G I-capture ... unfixable` rows.
+- So "task 65 rule clean" cannot pass in either arm, for a reason divack does not touch. Section 5's "rule clean in every
+  dv3 task" cannot hold for if_loop_3 either.
+
+**The amended test (3)** (research's decision, 04:0xZ). It is relative, as the gates allow:
+- **the replay dv3 task 65 (if_loop_3 s3) adds no gate row (fix "unfixable") that its base lacks;**
+- **and its NOT-CLEAN rows equal the base's: the same set of (rule, key), i.e. the same kinds at the same links, in the
+  shipped route's negative rows (auto/su/neg_<it>.txt). Margins and corners are not compared.**
+- The base partner is the new **task 66 = if_loop_3 s3 base**, added to tasks.txt at the end so that no other task
+  number moves, and to divack3_ab's array.
+- The 65 / 66 pair is also read by test (1). It is NOT in test (2)'s geomean, which stays on seeds 5-8 (test_divui 5-12)
+  as committed.
+- divack3_judge.py implements this. Self-test on synthetic pairs: evidence/judge3_selftest_v32.txt:
+  - equal gate rows: pass;
+  - an added unfixable A row: "dv3 adds gate row";
+  - an added E row: "rows differ";
+  - task 66 missing: "missing".
+- Tests (1) and (2) and the PREDICTION are unchanged.
+- if_loop_3's PASS / clean in the PREDICTION's correctness line will read NOT-CLEAN in both arms, for the reason above.

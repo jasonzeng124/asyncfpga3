@@ -23499,3 +23499,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     (randvec.py); SHIPPED.tsv and the bits on claude/bits; the 18 NOT SHIPPED and fold64 s2 decided; iterative_sqrt s2's
     runts (item 77) settled.
   - BOARD-QUEUE is unchanged: 70b, 70, 78.
+
+### progress 04:22 (divack3 A/B FILED for flow v32: divack3_ab 58 tasks + divack3_abp 8 tasks; fofall_a8 start-test 481 PASS)
+- heldab's re-cut over gates: divack3_v32.patch (md5 fa569820; research/data/divack3 only: body, tasks.txt with task 66
+  appended, divack3_judge.py, divack_recut.patch, README "Re-cut for flow v32" with test (3) amended as 6c) applied at
+  this commit. divack_recut.patch, which the dv3 arm applies in its private worktree, git apply --check OK here.
+- Checks (heldab, prime s1 route):
+  - With the cut off, the route reproduces HEAD byte for byte (lines, negative and verdict files).
+  - With the cut on, lines.tsv equals v2's byte for byte. The only extra negative rows are gates' 3 Ix rows.
+  - The cut still acts: UCMPI4 51 on vs 925 off; if_loop_3 UMUX3 6 vs 853.
+  - NEG (base route, task 45): on and off identical. Judge self-test: 4 synthetic cases.
+- Test (3), restated before any result (README 6c, this session's 04:1x rule): "task 65 rule clean" cannot pass under
+  gates (if_loop_3 is a memory kernel). It now reads: the dv3 arm adds no gate row the base lacks, and its NOT-CLEAN
+  rows equal the base's. It needs task 66 (if_loop_3 s3 base).
+- Start-tests: task 17 (dv3, 7cdcb5acda) and task 45 (base, 63b6bca298) both PASS, rule clean, EQUIVALENT. kwin
+  1382568 vs 1294734 ps: cross-commit, one seed, so reported, not read. The divider line is longer in dv3 (383 vs 362),
+  as in v2.
+- Filed: divack3_ab (array 1-24, 29-52, 57-66; 2 cores, 24G, 570) and divack3_abp (prime: 25-28, 53-56; 24G, 720).
+- fofall_a8 start-test 481 (fibcall s1 fof u8, 02:35-03:52Z): PASS 4 / 4, rule clean, EQUIVALENT, kwin 1579579. The u8
+  copy-out works and fof_judge lists it in the x8 form-matched table. No body or judge bug.
