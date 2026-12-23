@@ -337,7 +337,7 @@ store-only / if-converted x2 routes (11).** It is also the first item that (PROG
 
 **Toolchain:** the shipped bits were made by npnr_a18 8eb763d9512916cd (79 routes) and npnr_a21 e5015ac1c00ecc25 (11);
 each route's prjxray segbits md5 is d2da37c18c381f99 (ship.txt). The desk needs a toolchain ONLY for the rebuild sample,
-an a18 route: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`, as items 66-75. **Tree: exactly <the commit that adds this item>**,
+an a18 route: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`, as items 66-75. **Tree: exactly bcbb64264c** (the commit that adds this item; any later claude/research commit that only changes research/BOARD-QUEUE.md or the journal is the same tree for this item),
 with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend` and dynamatic linked, as item 67 (the
 shipped routes do not need them). **The bits are in the tree:**
 research/data/boardtool/bits/item79/K_sS.bit.xz (90 files, 12782888 bytes); no other branch is needed.
