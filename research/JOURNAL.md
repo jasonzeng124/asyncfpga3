@@ -24607,3 +24607,10 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - xorshift s1 and iterative_sqrt s2 REBUILD-FAILED (the repro class, specs not pinned): the same as in sm_u8s1.
   - Prediction "7 / 7 rebuilt; PASS at both points" wrong on the 2 rebuilds; twoloops passes in the whole netlist.
 - So item 77 (draft) waits for: tlfail's verdict on gsplit, and pinned u8s1 board specs for xorshift s1 / iterative_sqrt s2.
+
+### progress 12:03 (a115_raw ready: Ch's delta on the raw arc set per formal A116; no verdict moves; HELD for batch R1)
+- research/data/signoff/a115_raw/ (README = helper a114's report). Sign-off Ch (a) at FAST on gather_s4 now equals
+  formal's table exactly (+1789 / +2202 / +1632 / +1349). Margins drop by 154-504 ps; least plain-run margin +3647.
+  a116_q3_gather_test FAILs at a3cb05fa07, PASSes patched, and FAILs under its NEG.
+- Batch R1 stacks: divack_recut + racemc_sd0 + a115_raw + ixrow (v1 for now) apply in that order at 35d54d4d38.
+  Waiting on ixrow_v2.
