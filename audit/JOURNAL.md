@@ -5338,7 +5338,7 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
 - iterative_sqrt s3 x2 at the choice's draws 10301-04: lat_call_sum_ns 3966 = farm (own computation from run.logs), own
   oracle 12 / 12 on each; held-out 10305-07: 3888, 12 / 12. x4 route still building.
 - image_resize s3 (=3): research's gate PASS at max and min (arrays); own monitor running.
-### progress 00:5x
+### progress 00:4x
 - Monitor on image_resize s3 (=3), max / min (NRUNS 3, arrays read back, own oracle on the arrays): PASS 2 / 2 both; 44
   stage-0 stages all positive (least 193 / 66 ps), the region outputs incl. the bd_pipe-fed n68 / n97 546-1432 ps, no
   stage-0 late change except ulink_n38__1/3/4 (a 5-way fork of ucontrol_merge1_olink's index bit, no region): stable 10-30 ns
@@ -5858,9 +5858,9 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   looked at) vs gensuite_x2r's GENSIM-REFUSED DPORT=1 lines; edn_fir 0 census rows; GATE_STOP_FIRST lines. 5b REFUTED
   (census), 5a / 4d OVERSTATED, 4f / 5d NOT MET. Evidence audit/t270/sw/.
 - Running: divack3, hang, dsp. Watcher bt4q385ew for sta's AUDIT_ASK.md.
-### progress 00:5x
+### progress 00:4x
 - sta's ask is posted INSIDE research/ONCALL/audit.md (00:28 / 00:41 UTC; no AUDIT_ASK.md file, so my watcher missed it).
-  Q1-Q17. Helper hold launched (00:5x) on Q17 / Q11 / Q12 (prjxray min/max semantics across instances, CRPR, RAMB18 DI
+  Q1-Q17. Helper hold launched (00:4x) on Q17 / Q11 / Q12 (prjxray min/max semantics across instances, CRPR, RAMB18 DI
   hold vs DS187, clock uncertainty source). Mine: table37 recomputed from ours_u8m / dyn_u8ms (37 / 37, geomeans as
   stated); 24 / 37 kernels at one median factor 1.1506; rows ST1-ST11 (Q5-Q10, Q13, Q14, Q16). Q1-Q4b / Q15 (DSP fill)
   to go to the dsp helper when it reports (same prjxray DSP data).
