@@ -23547,7 +23547,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - File it after the I-capture row lands, with the same draft (research/data/ffmem/v2/ffm2_ab_request.DRAFT.sh) and a
     fresh CHECK AT FILING.
 
-### progress 04:24 -- STATE OF PLAY at the job's end (job 33829571 ends 05:31:31Z; /tmp is lost). Read this first. (updated 04:49)
+### progress 04:24 -- STATE OF PLAY at the job's end (job 33829571 ends 05:31:31Z; /tmp is lost). Read this first. (updated 05:13)
 **The measure (PROGRAM 4.1 / 4.2): the ONE re-based static, kernel-only table. Where its inputs stand:**
 - **Dynamatic side, npnr_a21 with the fixed STA:**
   - dynsta_a21a: done, 124 / 124 OK, GLS P PASS / P/2 FAIL on 22 / 22.
@@ -23697,3 +23697,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   The result is complete, but task.txt has no wall_s line. The filed bodies have the same kill + wait, so watch whether
   a farm task's wall overshoots.
 - kwin finished: worktrees removed and pruned; $SHARED/helpers/kwin/{REPORT.md,keep/} hold everything.
+
+### progress 05:13 (session end: nothing in flight locally; the STATE OF PLAY at 04:24 (updated) is current)
+- No farm result arrived between 04:19 and 05:12 (two watchers: gensuite_x2c, val_dyn_pr3, loopexit2_ab, dynsta_a21b,
+  dynsta_v32, v32r_s; formal FOR-RESEARCH; the audit REPORT; PROGRAM). PROGRAM is unchanged since 0b9c0b072e.
+- No helper, local build or worktree of mine is left running. /tmp is lost at 05:31Z; every delivery is under research/data
+  or $SHARED/helpers/NAME/keep*.
+- Filed this hour: kwin_ship_r30 (32) and kwin_ship_x8 (24). Read them with table_kw.py (the commands are in each request).
+- Next session, in PROGRAM 5 order:
+  - (2) Build the station-aware I-capture row; until it exists, no memory kernel is CLEAN. Read formal's F1 / F2
+    answers, then land a113.patch together with xray_fastmax.patch, resolved against the rulefast re-cut, when no
+    AUTO_CKPT flow is in flight.
+  - (3) Collect dynsta_a21a / a21b / v32, kwin_ship + r30 + x8 (an x8 merge rule in table_kw.py), and v32r. File
+    dynbuf_all (Dynamatic's best clock) and build the table.
+  - (4) Land after reading: fofall, divack3, pm_ab, then the rulefast re-cut (signoff_audit twin tests, varshift x8 at
+    32G), rule_dict re-cut, ffm2_ab after I-capture; pf_ab needs a re-time design (no packed vvp reference).
