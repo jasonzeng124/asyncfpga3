@@ -27,6 +27,11 @@ Plain-language statements (everything else in the file is proof):
    >= 0 at both corners and < 0 between them. Concrete legs with SLOW / FAST ratios 2.4, 2.0 and 2.12: +10 ps at both
    corners, -90 ps at t = 1/2. The same numbers, read with t as one element type's value between its MIN and MAX, refute
    the vertex argument of variant (c) when the later leg has a join.
+6. `join_dip_bound`: with a two-input join on the later side (inputs p1 + q1 t and p2 + q2 t) and an affine earlier
+   leg, the margin anywhere between the corners is at least (the smaller of the two corner margins) - |q1 - q2| / 4,
+   where q1, q2 are the two inputs' SLOW - FAST slopes. Tight: the example of 5 attains it (+10, +10, -90; |q1 - q2| =
+   400). So a two-corner sign-off covers the dies between them for such a row once its corner margins carry
+   |q1 - q2| / 4 per join.
 NOT covered: whether any route's rows have the shapes of 3 or 5 (that is a property of the walks and the netlist), rise
 versus fall (prjxray gives one band per arc), and anything about silicon.
 -/
@@ -126,5 +131,58 @@ def joinMargin (t : ℝ) : ℝ := max (joinIn1 t) (joinIn2 t) - dataLeg t
 theorem join_breaks_interior :
     joinMargin 0 = 10 ∧ joinMargin 1 = 10 ∧ joinMargin (1 / 2) = -90 := by
   refine ⟨?_, ?_, ?_⟩ <;> simp only [joinMargin, joinIn1, joinIn2, dataLeg] <;> norm_num
+
+/-! ## 6. How far a join can dip between the corners -/
+
+theorem join_dip_bound (p1 q1 p2 q2 r s t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    min (max p1 p2 - r) (max (p1 + q1) (p2 + q2) - (r + s)) - |q1 - q2| / 4
+      ≤ max (p1 + q1 * t) (p2 + q2 * t) - (r + s * t) := by
+  have hm1 : p1 + q1 * t ≤ max (p1 + q1 * t) (p2 + q2 * t) := le_max_left _ _
+  have hm2 : p2 + q2 * t ≤ max (p1 + q1 * t) (p2 + q2 * t) := le_max_right _ _
+  have ha : 0 ≤ |q1 - q2| / 4 := by positivity
+  have hmin : ∀ x y : ℝ, min x y ≤ (1 - t) * x + t * y := by
+    intro x y
+    rcases le_total x y with h | h
+    · rw [min_eq_left h]; nlinarith
+    · rw [min_eq_right h]; nlinarith
+  rcases le_total p1 p2 with h0 | h0 <;> rcases le_total (p1 + q1) (p2 + q2) with h1 | h1
+  · rw [max_eq_right h0, max_eq_right h1]
+    nlinarith [hmin (p2 - r) (p2 + q2 - (r + s))]
+  · -- input 2 is the later one at t = 0, input 1 at t = 1: they cross
+    rw [max_eq_right h0, max_eq_left h1, abs_of_nonneg (by linarith : (0:ℝ) ≤ q1 - q2)]
+    have hu : 0 ≤ p2 - p1 := by linarith
+    have hv : 0 ≤ (p1 + q1) - (p2 + q2) := by linarith
+    have key : (1 - t) * (p2 - p1) ≤ (q1 - q2) / 4 ∨ t * ((p1 + q1) - (p2 + q2)) ≤ (q1 - q2) / 4 := by
+      by_contra hc
+      push Not at hc
+      obtain ⟨k1, k2⟩ := hc
+      have hq : 0 ≤ (q1 - q2) / 4 := by linarith
+      nlinarith [mul_lt_mul'' k1 k2 hq hq, mul_nonneg (mul_nonneg hu hv) (sq_nonneg (2 * t - 1)),
+        sq_nonneg ((p2 - p1) - ((p1 + q1) - (p2 + q2)))]
+    rcases key with k | k
+    · nlinarith [hmin (p2 - r) (p1 + q1 - (r + s))]
+    · nlinarith [hmin (p2 - r) (p1 + q1 - (r + s))]
+  · -- input 1 is the later one at t = 0, input 2 at t = 1
+    rw [max_eq_left h0, max_eq_right h1, abs_of_nonpos (by linarith : q1 - q2 ≤ 0)]
+    have hu : 0 ≤ p1 - p2 := by linarith
+    have hv : 0 ≤ (p2 + q2) - (p1 + q1) := by linarith
+    have key : (1 - t) * (p1 - p2) ≤ -(q1 - q2) / 4 ∨ t * ((p2 + q2) - (p1 + q1)) ≤ -(q1 - q2) / 4 := by
+      by_contra hc
+      push Not at hc
+      obtain ⟨k1, k2⟩ := hc
+      have hq : 0 ≤ -(q1 - q2) / 4 := by linarith
+      nlinarith [mul_lt_mul'' k1 k2 hq hq, mul_nonneg (mul_nonneg hu hv) (sq_nonneg (2 * t - 1)),
+        sq_nonneg ((p1 - p2) - ((p2 + q2) - (p1 + q1)))]
+    rcases key with k | k
+    · nlinarith [hmin (p1 - r) (p2 + q2 - (r + s))]
+    · nlinarith [hmin (p1 - r) (p2 + q2 - (r + s))]
+  · rw [max_eq_left h0, max_eq_left h1]
+    nlinarith [hmin (p1 - r) (p1 + q1 - (r + s))]
+
+/-- the bound is attained by the example of section 5 -/
+theorem join_dip_bound_tight :
+    min (max 1500 1700 - 1690) (max (1500 + 2100) (1700 + 1700) - (1690 + 1900)) - |(2100:ℝ) - 1700| / 4
+      = joinMargin (1 / 2) := by
+  simp only [joinMargin, joinIn1, joinIn2, dataLeg]; norm_num [abs_of_pos]
 
 end Formal.Signoff

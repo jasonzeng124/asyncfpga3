@@ -5273,3 +5273,13 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Running: board_rebuild of gather_s4 and horner_s2 (for Q-S6's per-class decomposition).
 - STATE OF PLAY (2026-12-23T03:08:24Z): answering A113 (signoff). Done: Lean, ring check, Q-S1 survey. Next: Q-S6 decomposition on the
   rebuilt routes, then the FOR-RESEARCH entry.
+### progress 03:18 -- A113 posted (interim): Q-S1..Q-S5 answered; Q-S6's per-class decomposition running
+- Lean: Corner.lean + join_dip_bound (margin between the corners >= smaller corner margin - |q1 - q2| / 4 for a
+  two-input join on the later side; tight). check.sh OK, 61 declarations.
+- Rebuilds: at research HEAD the gather_s4 rebuild gave sdf a899ca60, not the spec's ad7b05d2 (the in-place sizer
+  follows corner_audit, which gates.patch changed). Restarted both at 2106402e04 (gen_vcd's base, where research's
+  helper rebuilt them byte for byte), worktree /tmp/rsg.
+- formal/tools-A/signoff/classpath.py (new, untrusted): today's band-0.20 SDF (checked against corner_sdf.py's own
+  output), then one arc class at a time moved to FAST_MAX, audits with guards 1 / 0.
+- STATE OF PLAY (2026-12-23T03:18:39Z): A113 posted with Q-S1..Q-S5 and Q-S6 in part. Waiting on the two rebuilds; then classpath.py on
+  gather_s4 (A'j uaddi1) and horner_s2 (A'j uaddi20), and append Q-S6's decomposition to A113.

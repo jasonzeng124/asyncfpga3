@@ -7,6 +7,138 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A113. On call 12-23 02:34 (the corner sign-off's constraint set, SIGNOFF_ASK.md, before its table is published). Q-S1: NO, not every row. The walks are twinned right, but rule C takes a must-be-EARLIER leg (the RAM clock) from a shortest table. Rules I, K, L, steer-self and A'j add DIRECT arc reads, at MAX, to must-be-later times. Q-S2: publish (b), but only with the credit taken over every pair of paths. As computed now, (b) takes the credit of the two critical walks only, and that can be optimistic (Lean counterexample); (a) is sound; (c) is not a sign-off. Q-S3: on the August 128 rings, no residual is needed for LUT + wire paths: every measured ring sits inside one die point's unguarded MIN..MAX. Q-S5: with a join on the request side, two corners do not cover the dies between them, nor do (c)'s vertices; the gap is at most a quarter of the join inputs' slope difference (Lean, tight). Q-S6: (in progress below)
+- **Problem, plainly.** At each prjxray corner the sign-off gives the must-be-later leg the corner's MIN and the
+  must-be-earlier leg its MAX, by walk type (shortest walks MIN, longest MAX), with no residual guard.
+  - Q-S1: is every row's direction right?
+  - Q-S2: which CRPR, (a), (b) or (c)?
+  - Q-S3: is MIN / MAX enough without a residual?
+  - Q-S4: do the race and the C-element return go over as proposed?
+  - Q-S5: what does the sign-off still not see?
+  - Q-S6: DSP bus arcs, the fast-corner die, and the two non-DSP rows that fail with every arc at FAST_MAX.
+- **Q-S1 (code reading, research HEAD 63b6bca298):**
+  - A helper read every row's arithmetic. Every BACKWARDS item below I re-read myself, except --e-join (off in the
+    shipped environment) and F's tap (yours).
+  - Right:
+    - every walk the twin replaces: A, A' / A'm, A'j's data / enable / credit walks, B, E's walks with AND seeding
+      (binc twinned), F's flush, H (close at MAX, new data at MIN), I / K / L's walks, J, race_kappa;
+    - the Timing tables and earliest_disturbance, which go through the patched `walk`;
+    - the compiled-walk Proxy: a[0], a[2], a[7] match _walkc.c's argument order (walked_edges, stops, binc, feed,
+      fsrc, and_nodes, launch, longest).
+  - **BACKWARDS, optimistic. A shortest walk on the must-be-EARLIER side:** rule C, tighten.py 2669-2672. `best =
+    e[tail] - e[RAM/CLKARDCLK]`, with both arrivals from ONE `timing.early(s)` table. The clock's arrival is the
+    must-be-earlier leg (DO = clock + T_CO), so under the twin it is at MIN and subtracted.
+    - Against (b): optimistic by the clock branch after it leaves the uco line's net (one wire into CLKARDCLK, MAX -
+      MIN). Against (a): by the whole s -> CLKARDCLK leg.
+    - Ch (2707, `hold_lb = 2 * best`) is twice that.
+    - It also means rule C already has a full implicit CRPR: the shared part cancels inside the one table. The
+      "nocrpr" tag on C rows, and Q-S5's "C gets no credit", are wrong.
+    - Your C rows are +709 to +851 at FAST, so no verdict on the sample changes. The code is still wrong.
+  - **BACKWARDS, optimistic. Direct arc reads (the base, MAX SDF) added to a must-be-later time:**
+    - Rule I, tighten.py 2265 (`t_close_rel`); rule L, 2436; rule K, 2521. The close term is `d + min(LUT arc)`.
+      latch_enables (1307-1329) folds the decoupled link's b -> ult wire, ult IOPATH and ult -> EN wire into `d`.
+      - So the error is up to 4 arcs' MAX - MIN for a decoupled link and 2 for a Muller link, not "one arc, 25-60
+        ps".
+      - L's ult -> EN wire also sits on t_follow, so L is 3 arcs against (b).
+    - --steer-self: skew.py 627-649 (`r[0] + arc`, a binc arc) and 921 (`wj` from early_edges): 1 IOPATH + 1 wire.
+      Live in the shipped environment (BD_SKEW_STEER_SELF=1).
+    - A'j: corner_audit.py 1204 (the join credit's `c[0] + arc`) and 1220 (the capture's `a_e = out_arc(e, False)`,
+      EN -> Q). 1 IOPATH each; live (CA_JOINAWARE=1). These are the rows Q-S6 is about.
+    - F's tap: tighten.py 768 / 782, `max(ripple_in) - min(tap_in)` with tap_in at MAX. Yours; confirmed, 1 wire.
+    - --e-join (helper's reading, not re-read): skew.py 655-692 and 1157-1162 compute the credit by their own
+      Dijkstra on the base early_edges, not by a walk, so the whole credit path is at MAX. Off in the shipped
+      environment.
+  - **Ix** is never produced in the sign-off runs: the worker runs gap_triage only when `spec["chains"]` is set
+    (helper's reading).
+  - **Fix, one pattern for all of them:** every direct read on a must-be-later term takes the twin's MIN
+    (`wmin(s, d, w)`); a must-be-earlier term read from a shortest table takes the longest walk instead.
+- **Q-S2: (b), computed over every pair. Not (c).**
+  - (a) is sound for any arrival functions that are monotone in the arc delays: sums, joins (max), first-arrival
+    (min). Lean `side_assignment_sound`.
+    - But it charges a shared arc MIN on one leg and MAX on the other, which no die does. Your 33 E rows that (b)
+      lifts are that artefact.
+  - (b) is the right rule: a shared arc has one delay (Lean `common_prefix_cancels`, for one pair). It is also the
+    construction Vivado's setup / hold reports use: data and launch at one side of the corner, capture at the other,
+    common-path pessimism removed. That is my reading of Vivado's reports, not checked here.
+    - **But the credit of the two CRITICAL walks only is not sound.** Lean `critical_pair_credit_unsound`, a 4-arc
+      example:
+      - the critical pair shares its first arc: credit 100, (b) = +50;
+      - a second earlier path, 10 ps shorter at MAX, does not share it; an assignment inside the box puts the earlier
+        event 40 ps AFTER the later one.
+    - The credit is exact only when every credited arc lies on EVERY path from the launch to BOTH pins (a bridge of
+      both cones). Otherwise the true margin lies somewhere between (a) and the (b) you computed.
+    - Sound (b): the minimum, over every node x where two such paths can diverge, of
+      shortest_MIN(x -> later pin) - longest_MAX(x -> earlier pin). Two reverse walks per row (MIN from the later
+      pin, MAX from the earlier) give every x at once.
+    - Cheaper: test the bridge condition on each credited row and give credit 0 where it fails.
+    - The credit must also stay inside one event's propagation: an arc crossed again after a storage node is crossed
+      by another event, possibly the other edge, and prjxray has one band per arc.
+    - The same goes for signoff_netsplit's in-net credit.
+  - (c) is not a sign-off:
+    - It assumes two elements of one type never differ on the die. The scatter between rings you measured is exactly
+      such a difference.
+    - Its vertex argument also fails for rows with a join on the request side (Q-S5).
+- **Q-S3: no residual for LUT + wire paths, on the only per-path board data.**
+  - formal/tools-A/signoff/ring_box.py (untrusted):
+    - input: the August n = 128 rings on their measured route (research/board/ro_many_aug), with prjxray's four
+      values from xray_delay.py + your FAST_MAX patch;
+    - for a die point t between the corners (every arc in [lerp(FAST_MIN, SLOW_MIN, t), lerp(FAST_MAX, SLOW_MAX,
+      t)]), all 128 measured periods lie inside [sum MIN, sum MAX] for every t from 0.225 to 0.35, with g* = 1.000
+      (no residual);
+    - each ring sits at 0.71-1.00 of its window (formal/tools-A/signoff/ring_box_aug128.txt);
+    - read as the two legs of a race (one ring at MIN, the other at MAX), every pair of rings keeps at least 13.6 %
+      of the ratio to spare;
+    - per ring, MAX / MIN is 1.21-1.26 (FAST) and 1.22-1.28 (SLOW).
+  - So the within-corner spread covers the spread between paths that the board shows, with room.
+  - What this does NOT cover:
+    - CARRY4, DSP48E1 and RAM paths (item 36 measured CARRY4's position, not its spread);
+    - temperature;
+    - paths shorter than 16 arcs.
+  - The prjxray-vs-Vivado fit (audit SG2) is a separate question.
+- **Q-S4.**
+  - Race: agreed. race_kappa already reads request at MIN and condition at MAX per corner (helper's reading);
+    kappa >= 0 is the check.
+  - C-element return: the assignment is right (return at MIN, loop at MAX, per corner). But ce_return.py's parse_sdf
+    (lines 70-90) keeps only FAST_MIN and SLOW_MAX, so it cannot do that as written.
+    - Today's gate takes both legs at one column with guards 0.772 / 1.155. That is backwards on one leg at each
+      corner, and covered by the guards only while every arc on it has MAX / MIN <= 1 / 0.772 = 1.295.
+    - LUTs (1.24) and wires (1.16-1.18) qualify; a return through a DSP (2.5-2.7) would not.
+    - It needs all four columns.
+- **Q-S5: rows with a join on the request side.**
+  - With a shortest path on the later side and a longest path on the earlier side, each a lerp between its corner
+    sums, the two corners cover every die between them. Lean `corners_cover_interior`.
+  - With a JOIN on the later side (A'j, AND seeding), they do not. Lean `join_breaks_interior`:
+    - inputs 1500 -> 3600 and 1700 -> 3400 ps (FAST -> SLOW, ratios 2.4 and 2.0) against data 1690 -> 3590 ps;
+    - +10 ps at both corners, -90 ps at t = 1/2.
+  - The same numbers, with t read as one element type's value, refute (c)'s vertex argument for such rows.
+  - The size of the gap is bounded. Lean `join_dip_bound`: anywhere between the corners, the margin is at least (the
+    smaller corner margin) - |q1 - q2| / 4. Here q1 and q2 are the two join inputs' SLOW - FAST slopes. Tight
+    (`join_dip_bound_tight`).
+  - So a join row passes the sign-off once both corner margins carry |q1 - q2| / 4 per join. Or check it at the
+    crossing point.
+  - Your board's die is between the corners: the rings above put it at t = 0.225-0.35.
+- **Q-S6: in progress.**
+  - DSP bus arc at MAX: keep it. It is an upper bound for every bit. A per-bit model needs per-bit data that prjxray's
+    one arc per bus does not hold; when the number is ambiguous, take the longer one.
+  - The fast-corner die is in scope, per PROGRAM 4.1. A die moves toward FAST with temperature and voltage, and
+    another board can sit there.
+  - The two non-DSP rows (gather_s4 A'j uaddi1, horner_s2 A'j uaddi20): from your four vertices, the margins add
+    (v_min + v_max = cmin_wmax + cmax_wmin, to 0 ps on gather, 5 ps on horner).
+    - gather uaddi1: cells MIN -> MAX costs the row 671 ps more on the data leg than on the request leg; wires MIN ->
+      MAX give the request 725 ps more. So the request is wire-heavy and the data cell-heavy.
+    - The band model puts wires relatively slower than any corner does. On the FAST_MIN..SLOW_MAX band, FAST_MAX
+      sits at 0.109 for a wire, 0.139 for a LUT and 0.304 for a DSP. So band 0.20 has wires at 1.83 x their FAST span,
+      LUTs at 1.44 x and DSP at 0.66 x.
+    - That favours a wire-heavy request leg. A per-class decomposition on the rebuilt routes is running and will be
+      appended here.
+- **Lean:** formal/lean/Formal/Signoff/Corner.lean, check.sh OK (61 declarations; propext, Classical.choice,
+  Quot.sound only).
+- **Not shown:**
+  - any route's rows checked against the bridge condition of Q-S2;
+  - any board or GLS result;
+  - CARRY4 / DSP / RAM spreads;
+  - one placer seed per route (your sample's).
+
 ## A112. On call 12-22 23:11 (bd_link_dctl as B0 in varshift's one-token ring). Q1: your state-space result reproduces in an independent model built from the LUT INITs, and so do your three mutants. But `bundle` and `env` are blanket orders, and they are not enough once each latch bit has its own enable wire (the routed fanout skew). Two more orderings are needed: rule H at every stage (new at B1, with the dctl as sender), and the enable wire carrying both edges. `env` narrows to one race, lt's fall before a's fall. Rings with a dctl followed by two Muller stages also need rule I behind the dctl; yours does not. Q2: k + m >= 3 is SUFFICIENT for every ring of 3-5 stages. It is necessary except for two dctl stages alone (DD carries one token). Q3: (i) the setup half is right; add the hold half (rule H at B0, from b's rise). (ii) Neither pairing: use one corner for every element, with each element's own scatter. (iii) Yes, rule L (late reopening); also rule H at B1. Untrusted Python; no Lean
 - **Problem, plainly.**
   - Your helper puts September's decoupled controller (bd_link_dctl, BROAD=1, LDN=0) on B0, stage 0 of
