@@ -23878,3 +23878,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   test_memory_10 half holds. The farm tasks will be read against the filed text as written.
 - Both full builds give routes different from the arm's and from v32r's INPLACE rebuild (loop_path: 794091b4 /
   20d57bff / bb177cb0); v32b's farm routes are the ones the table uses.
+
+### progress 07:36 (bp_u8s1 done, item 77's back-pressure check: 5 / 7 PASS at both points with lost 0; xorshift s1 and iterative_sqrt s2 do not rebuild)
+- bp_u8s1 (7 tasks at ec1908c88c; x8 board routes of research/data/unroll8/u8s1_list.txt; npnr_a18 as the specs), the
+  kernel's output acknowledge held 4 us from each rise, GLS at fast (x 0.046) and mid (x 0.29):
+  - countloop s1, quadrec s1, twoloops s1, varshift s1, horner s2: rebuilt byte for byte; PASS at both points
+    (10 / 10 or 11 / 11), bits EQUIVALENT, runts 0 / 0 / 0 (narrowest 1325-2741 ps), held 20-22, released = waited
+    = held - 1, late 0, **lost 0**, reissued 0.
+  - **xorshift s1 and iterative_sqrt s2: REBUILD-FAILED** (sdf 9f032851, not c3733279; 2aa9ec92, not 17bf97cb: "NOT the
+    route judged"). Not checked.
+- Against the PREDICTION: "7 / 7 rebuilt" WRONG on 2; PASS / EQUIVALENT / lost 0 on every rebuilt route: holds; the
+  iterative_sqrt s2 runt clause was not tested (no rebuild).
+- iterative_sqrt s2 x8 was already out of v32's shipped set (ship_v32s234x8 rebuilt it to another SDF too). xorshift s1 x8
+  is new: the x8 board item (77 draft) cannot rebuild it at this commit; with shipped bits (item 79's method) it would
+  not need to. Why x8 routes stop reproducing (22 of 102 seed 2-4 routes did too) is open.
+- sc_u8s1 5 / 7, sm_u8s1 submitted.
