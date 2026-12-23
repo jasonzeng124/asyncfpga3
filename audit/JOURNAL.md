@@ -5960,3 +5960,8 @@ reply is REPORT's T272 section and this journal.
   from the routes file, result's kernel= / seed= never compared; a task with no result is skipped), rule_code_recomputed.txt
   = 6ad3ba5224b9, the README's NEG M1 / M2 and the stale-SDF table. Removed the 9 worktrees rj_task.sh registered under
   /tmp/bot/t272/a2/runs. Evidence audit/t272/a2/ (1.4 MB).
+### progress 16:0x
+- a4 helper reported (15:3x): rows A4-1..A4-6g (A4 final). Checked by me: PROGRAM.md 4.2 text (rolled C, "port B for
+  Dynamatic where ours has them"); pick.py:87-89 edge flag only at 0.25 / 1000 vs README_all:52 "CP 2 or 100" and the
+  filed grid; edge_test.txt. DS187 values (0.67 / 0.41 ns, TCKDI 262) are the helper's read, not re-read by me. Evidence
+  audit/t272/a4/ (752 KB). Running: a1, f.

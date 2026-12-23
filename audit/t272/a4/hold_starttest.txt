@@ -1,0 +1,99 @@
+# hold_starttest.txt -- f22 row 670 (video_filter x2 front_v22__fpl22_6, port B, seed 1) rebuilt by me: tree = git archive 8e9feae83f (cells research/tools patches bdc cloud kernels research/data/{suite,validation/fixtures,validation/dyn,static/patches,dynbuf/routes_f22.tsv,fronts_manifest.sha256}) + the 9 dynsta patches (md5 b52ce8af1757, all 'applied' as in the start-test); npnr_a21 e5015ac1c00ecc25; XRAY_DB_ORDER=1; dynsta_route.sh with KEEP_BUILD=1, SDF-only GLS cut (scripts/run_st.sh)
+## my result.txt
+status=OK kernel=video_filter seed=1 form=x2 front=front_milp/front_v22__fpl22_6 nextpnr=e5015ac1c00ecc25 arm=critw=default,predict=default,abc9=0,order=1 tree= ref_sta_ps=- sta_meas_old=10147.3 sta_meas=10147.3 sta_rule=11201.8 sta_smax_old=18819.0 sta_smax=18819.0 untimed=PS7_PS7=1 sta_so_slow=19042.0 so_u_ps=0 sta_so_crpr=18949.0 u_frac=0.03 sta_so_crpr_u=19535.1 hold=FAIL hold_exact_ps=-137.0 hold_same_ps=-122.0 hold_crpr_ps=-170.0 hold_nfail_exact=22 hold_nfail_crpr=153 fasm_md5=b2eb69343d10 npsdf_md5=f8fa151eeff4 gls_p_ps=- gls_at_p=- gls_neg_ps=- gls_at_neg=- gls_dsp=1
+## start-test result.txt (research/data/dynbuf/helper_dynbuf3/starttest_f22_670_video_filter/result.txt)
+status=OK kernel=video_filter seed=1 form=x2 front=front_milp/front_v22__fpl22_6 nextpnr=e5015ac1c00ecc25 arm=critw=default,predict=default,abc9=0,order=1 tree=e755f19a1d ref_sta_ps=- sta_meas_old=10147.3 sta_meas=10147.3 sta_rule=11201.8 sta_smax_old=18819.0 sta_smax=18819.0 untimed=PS7_PS7=1 sta_so_slow=19042.0 so_u_ps=0 sta_so_crpr=18949.0 u_frac=0.03 sta_so_crpr_u=19535.1 hold=FAIL hold_exact_ps=-137.0 hold_same_ps=-122.0 hold_crpr_ps=-170.0 hold_nfail_exact=22 hold_nfail_crpr=153 fasm_md5=b2eb69343d10 npsdf_md5=f8fa151eeff4 gls_p_ps=10150 gls_at_p=PASS gls_neg_ps=5070 gls_at_neg=FAIL gls_dsp=iopath ctl_neg=ok ctl_flip=ok sample=1 patches=b52ce8af1757 rows=dynbuf_f22:fpl22:6,gls
+
+=> same route (fasm_md5 b2eb69343d10, npsdf_md5 f8fa151eeff4), same STA and hold numbers
+
+## hold_fast.py --worst 60 on my rebuild (same SDF: cmp of a fresh xray_delay --arcs SDF with gls/xray.sdf = same)
+hold_fast: dyn38/video_filter_s1/gls/xray.sdf
+  clock: 1 root(s), 5175 clock pins reached; FAST_MAX from /tmp/bot/t272/a4/st/arcs.tsv; U = 0.0 ps
+  endpoints: 14411 hold checks timed, 0 without a reached clock pin, 1098 not reached by any launch; 0 launch pins without a clock arrival
+  untimed cells (connected, no arc; their pins are not checked): IOB33_OUTBUF 2, PAD 2, PSEUDO_GND 1, PSEUDO_VCC 1
+  same   worst slack   -122.0 ps,    17 of 14411 checks < 0   (worst at mem_pixelR_0/DIBDI6)
+  crpr   worst slack   -170.0 ps,   153 of 14411 checks < 0   (worst at mem_pixelR_0/DIBDI6)
+  nocrpr worst slack   -187.0 ps,   235 of 14411 checks < 0   (worst at mem_pixelR_0/DIBDI6)
+  exact  worst slack   -137.0 ps,    22 of 14411 checks < 0   (worst at mem_pixelR_0/DIBDI6, launched by $auto$ff.cc:337:slice$18299/Q; clock tree from crpr.json; 0 pairs with a pin missing from it, credited the BUFG part only; 0 checks whose earliest launch the reverse search did not reproduce)
+  exact  checks < 0 by capture pin: D 10, DIBDI 12
+  hold_verdict FAIL  (exact common-path removal: PASS if exact >= 0)
+  worst 60 endpoints by the 'same' bound: slack_same slack_crpr slack_nocrpr | data clk(min/crpr/max) hold
+      -122.0   -170.0   -187.0 |  1086.0   541.0/  589.0/  606.0  667.0  mem_pixelR_0/DIBDI6
+       -96.0   -144.0   -161.0 |  1112.0   541.0/  589.0/  606.0  667.0  mem_pixelR_1/DIBDI15
+       -61.0   -109.0   -126.0 |  1147.0   541.0/  589.0/  606.0  667.0  mem_pixelR_0/DIBDI11
+       -18.0    -66.0    -83.0 |  1190.0   541.0/  589.0/  606.0  667.0  mem_pixelR_1/DIBDI0
+       -16.0    -64.0    -81.0 |  1192.0   541.0/  589.0/  606.0  667.0  mem_pixelB_1/DIBDI15
+       -15.0    -63.0    -80.0 |  1193.0   541.0/  589.0/  606.0  667.0  mem_pixelR_0/DIBDI2
+       -11.0    -59.0    -76.0 |  1197.0   541.0/  589.0/  606.0  667.0  mem_pixelR_1/DIBDI8
+        -9.0    -68.0    -85.0 |   798.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13258/D
+        -9.0    -68.0    -85.0 |   798.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13426/D
+        -9.0    -68.0    -85.0 |   798.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13432/D
+        -9.0    -68.0    -85.0 |   798.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13433/D
+        -9.0    -68.0    -85.0 |   798.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13437/D
+        -9.0    -68.0    -85.0 |   798.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13725/D
+        -9.0    -68.0    -85.0 |   798.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13740/D
+        -8.0    -67.0    -84.0 |   799.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13252/D
+        -6.0    -65.0    -82.0 |   801.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13436/D
+        -5.0    -53.0    -70.0 |  1203.0   541.0/  589.0/  606.0  667.0  mem_pixelR_1/DIBDI4
+         2.0    -46.0    -63.0 |  1210.0   541.0/  589.0/  606.0  667.0  mem_pixelR_1/DIBDI6
+         4.0    -44.0    -61.0 |  1212.0   541.0/  589.0/  606.0  667.0  mem_pixelR_0/DIBDI13
+         7.0    -41.0    -58.0 |  1215.0   541.0/  589.0/  606.0  667.0  mem_pixelG_0/DIBDI5
+        22.0    -26.0    -43.0 |  1230.0   541.0/  589.0/  606.0  667.0  mem_pixelR_1/DIBDI5
+        23.0    -25.0    -42.0 |  1231.0   541.0/  589.0/  606.0  667.0  mem_pixelR_0/DIBDI7
+        26.0    -29.0    -46.0 |   795.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$16426/D
+        26.0    -29.0    -46.0 |   795.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$18301/D
+        29.0    -26.0    -43.0 |   798.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$15203/D
+        31.0    -24.0    -41.0 |   800.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$14955/D
+        31.0    -24.0    -41.0 |   800.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$18498/D
+        31.0    -17.0    -34.0 |  1239.0   541.0/  589.0/  606.0  667.0  mem_pixelR_0/DIBDI4
+        33.0    -26.0    -43.0 |   819.0   545.0/  604.0/  621.0  241.0  $auto$ff.cc:337:slice$19257/D
+        34.0    -25.0    -42.0 |   841.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13241/D
+        34.0    -25.0    -42.0 |   841.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13245/D
+        35.0    -24.0    -41.0 |   842.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$17181/D
+        35.0    -20.0    -37.0 |   788.0   528.0/  583.0/  600.0  225.0  $auto$ff.cc:337:slice$18393/D
+        37.0    -18.0    -35.0 |   806.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$16788/D
+        37.0    -11.0    -28.0 |  1245.0   541.0/  589.0/  606.0  667.0  mem_pixelB_0/DIBDI9
+        38.0    -21.0    -38.0 |   845.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$15186/D
+        38.0    -17.0    -34.0 |   807.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$18336/D
+        38.0    -17.0    -34.0 |   807.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$18405/D
+        38.0    -17.0    -34.0 |   807.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$18501/D
+        38.0    -21.0    -38.0 |   845.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$18599/D
+        39.0    -20.0    -37.0 |   846.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13990/D
+        39.0    -16.0    -33.0 |   808.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$15766/D
+        39.0    -16.0    -33.0 |   808.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$15800/D
+        39.0    -16.0    -33.0 |   808.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$16298/D
+        39.0    -20.0    -37.0 |   846.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$16718/D
+        39.0     -9.0    -26.0 |  1247.0   541.0/  589.0/  606.0  667.0  mem_pixelG_0/DIBDI0
+        40.0    -19.0    -36.0 |   847.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13993/D
+        40.0    -15.0    -32.0 |   809.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$16286/D
+        40.0    -15.0    -32.0 |   809.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$16304/D
+        41.0    -14.0    -31.0 |   794.0   528.0/  583.0/  600.0  225.0  $auto$ff.cc:337:slice$12620/D
+        41.0    -18.0    -35.0 |   848.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$12791/D
+        41.0    -18.0    -35.0 |   848.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13428/D
+        41.0    -14.0    -31.0 |   810.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$16101/D
+        41.0    -18.0    -35.0 |   848.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$17808/D
+        41.0    -14.0    -31.0 |   794.0   528.0/  583.0/  600.0  225.0  $auto$ff.cc:337:slice$18601/D
+        41.0     -7.0    -24.0 |  1249.0   541.0/  589.0/  606.0  667.0  mem_pixelR_1/DIBDI10
+        42.0    -17.0    -34.0 |   849.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$13429/D
+        42.0    -13.0    -30.0 |   811.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$16785/D
+        43.0    -12.0    -29.0 |   812.0   528.0/  583.0/  600.0  241.0  $auto$ff.cc:337:slice$12378/D
+        43.0    -16.0    -33.0 |   850.0   545.0/  604.0/  621.0  262.0  $auto$ff.cc:337:slice$15126/D
+  shortest path to the worst endpoint (launch first):
+    $auto$ff.cc:337:slice$18299/Q (launch: clk 528.0 + clk->Q 99.0)
+    $abc$39006$auto$blifparse.cc:557:parse_blif$44067/A3 (+158.0)
+    $abc$39006$auto$blifparse.cc:557:parse_blif$44067/O6 (+45.0)
+    mem_pixelR_0/DIBDI6 (+256.0)
+
+## prjxray corner-ordering scan of the route's arcs (xray_delay --arcs TSV, XRAY_DB_ORDER=1)
+IC arcs 50605: fast_min>fast_max 0, slow_min>slow_max 0, fast_max>slow_max 0, fast_min>slow_min 0
+clock: ps7_i/FCLKCLK0 -> bufg_fclk0/I0  fmin/fmax/smin/smax 221/235/816/899 ps
+clock: bufg_fclk0/O -> mem_pixelR_0/CLKBWRCLK 294/342/793/900 (capture)
+clock: bufg_fclk0/O -> $auto$ff.cc:337:slice$18299/CK 281/336/844/974 (launch)
+data: slice$18299/Q -> LUT A3 (net dut.muli1_result[10]) 158/194/404/495; LUT O6 -> mem_pixelR_0/DIBDI6 (net pixelR_dw[6]) 256/299/539/640
+check: mem_pixelR_0/DIBDI* -> CLKBWRCLK setup/hold 737/667 ps (prjxray BRAM_L.sdf RAMB18TDP WRITE_MODE WF: HOLD (-0.737::0.667); READ_FIRST celltype: HOLD (-0.241::0.405))
+
+## DS187 v1.21 (Dec 2020) Table 65, speed grade -1 (xc7z010clg400-1), downloaded copy, text extracted by scripts/pdfgrep.py:
+TRDCK_DI_WF_NC/TRCKD_DI_WF_NCData input setup/hold time when block RAM is configured in WRITE_FIRST or NO_CHANGE mode\(9\)0.58/0.600.65/0.630.74/0.670.74/0.67ns, MinTRDCK_DI_RF/TRCKD_DI_RFData input setup/hold time when block RAM is configured in READ_FIRST mode\(9\)0.20/0.290.22/0.340.25/0.410.25/0.50ns, MinTRDCK_DI_ECC/TRCKD_DI_ECCDIN inputs with block RA
+## DS187 Table (CLB switching), flip-flop setup/hold:
+TAS/TAHAN  DN input to CLK on AD flip-flops0.07/0.120.09/0.140.11/0.180.11/0.28ns, MinTDICK/TCKDIAXDX input to CLK on AD flip-flops0.06/0.190.07/0.210.09/0.260.09/0.35ns, MinAXDX input through MUXs and/or carry logic to CLK on AD flip-flops0.59/0.080.66/0.090.81/
+(columns: -3, -2, -1C/-1I/-1LI, -1Q; setup/hold ns)
