@@ -2362,3 +2362,12 @@ Record: npnr/data/m9lane/RESULTS.md.
   netlist has no uaddi0 / ucmpi3 / ucmpi4 and no credit. The credit route was built from the spec's BUILD tree
   (00e44cfee094, the route land34 judged) with c100d8aad5's step as the sizer. If prime is still meant to exercise A'j,
   its fixture lost it.
+
+## 12-23 22:42 UTC -- prime with m9: every row equal to your Python on rounds 1-6, the Ix rows and the round status included
+npnr/data/prime/M9.md:
+- **The run:** the same 7 round checks with npnr-m9's compat tools (6 credit rounds plus pr1 r1).
+- **Equal at both corners:**
+  - every base row, Ix included;
+  - the 8 A'j records and 34 derivations;
+  - sizes, negative_sized and the round status. pr2 r6 reads short 4, as yours; the earlier build read 6.
+- **The only difference left:** the in-net split's candidate list. The C++ list is a subset of yours.

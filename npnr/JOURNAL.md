@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:42 UTC 12-23: prime re-checked with m9** (npnr/data/prime/M9.md).
+  - Every row, A'j record, size, negative_sized and round status equal to the Python on 7 rounds at both corners; the Ix
+    gap is closed.
+  - Only netsplit_cands is a subset.
+  - 42-55 s user a check.
+  - runs/ 19 GB.
 - **22:36 UTC 12-23: THE OWNER'S TARGET MET ON HORNER x8:** under the sign-off at c100, tc/m9 flow in-process, 5 ok / 0 fell back, 46-57 s a round, lane 567 s, final CLEAN (npnr/data/m9lane/RESULTS.md).
   - The sign-off adds about 25 % over M7b's band round.
   - No Python reference at c100 on horner.
