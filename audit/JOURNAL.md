@@ -5938,3 +5938,10 @@ reply is REPORT's T272 section and this journal.
 ### progress 14:5x
 - Lock taken (the previous lock was cluster-audit-34177078-1, this wrapper's). 4 helpers launched 14:5x, one per check
   (a1..a4), interim READMEs due ~16:45, final ~18:30 UTC. REPORT T272 section opened (INTERIM).
+### progress 15:0x (container restarted)
+- At 14:57 UTC the session restarted in a fresh container (appinit 55 s old; /tmp/bot/t272 gone): the 14:5x helpers and
+  their scratch are lost. The Slurm job now ends 2026-12-24T14:56:26Z. Research HEAD is now 8cce4be25e (only FOR-NPNR.md,
+  JOURNAL.md, LOCK changed since e6596cb031), so A1-A4's files are the same; worktrees /tmp/bot/t272/{rs,a1..a4}/rs at
+  8cce4be25e, cluster at /tmp/bot/t272/cl (57dd95a422). toolchain.sh rc 0 (6e5d224472232d5d).
+- 15:0x: the 4 helpers relaunched (a1..a4, same briefs: outputs in /tmp/bot/t272/aN/out/README.md, interim ~16:45,
+  final ~19:00 UTC). I copy out/ into audit/t272/ as it lands.
