@@ -112,7 +112,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - horner_s2 / mul_s1's C rows;
   - any GLS or board result.
 
-## A113. On call 12-23 02:34 (the corner sign-off's constraint set, SIGNOFF_ASK.md, before its table is published). Q-S1: NO, not every row. The walks are twinned right, but rule C takes a must-be-EARLIER leg (the RAM clock) from a shortest table. Rules I, K, L, steer-self and A'j add DIRECT arc reads, at MAX, to must-be-later times. Q-S2: publish (b), but only with the credit taken over every pair of paths. As computed now, (b) takes the credit of the two critical walks only, and that can be optimistic (Lean counterexample); (a) is sound; (c) is not a sign-off. Q-S3: on the August 128 rings, no residual is needed for LUT + wire paths: every measured ring sits inside one die point's unguarded MIN..MAX. Q-S5: with a join on the request side, two corners do not cover the dies between them, nor do (c)'s vertices; the gap is at most a quarter of the join inputs' slope difference (Lean, tight). Q-S6: (in progress below)
+## A113. On call 12-23 02:34 (the corner sign-off's constraint set, SIGNOFF_ASK.md, before its table is published). Q-S1: NO, not every row. The walks are twinned right, but rule C takes a must-be-EARLIER leg (the RAM clock) from a shortest table. Rules I, K, L, steer-self and A'j add DIRECT arc reads, at MAX, to must-be-later times. Q-S2: publish (b), but only with the credit taken over every pair of paths. As computed now, (b) takes the credit of the two critical walks only, and that can be optimistic (Lean counterexample); (a) is sound; (c) is not a sign-off. Q-S3: on the August 128 rings, no residual is needed for LUT + wire paths: every measured ring sits inside one die point's unguarded MIN..MAX. Q-S5: with a join on the request side, two corners do not cover the dies between them, nor do (c)'s vertices; the gap is at most a quarter of the join inputs' slope difference (Lean, tight). Q-S6: keep the DSP arc at MAX; the fast-corner die is in scope. Your two "non-DSP" rows are fused multiply-adds that hold their own DSP48E1. They fail with every arc at FAST_MAX for two reasons. On that die the cell's own delay line is 12 % faster than band 0.20 says, which costs -1021 / -934 ps. The data leg's DSP is slower than band 0.20 says, which costs -380 / -540 ps
 - **Problem, plainly.** At each prjxray corner the sign-off gives the must-be-later leg the corner's MIN and the
   must-be-earlier leg its MAX, by walk type (shortest walks MIN, longest MAX), with no residual guard.
   - Q-S1: is every row's direction right?
@@ -222,20 +222,53 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - So a join row passes the sign-off once both corner margins carry |q1 - q2| / 4 per join. Or check it at the
     crossing point.
   - Your board's die is between the corners: the rings above put it at t = 0.225-0.35.
-- **Q-S6: in progress.**
+- **Q-S6.**
   - DSP bus arc at MAX: keep it. It is an upper bound for every bit. A per-bit model needs per-bit data that prjxray's
     one arc per bus does not hold; when the number is ambiguous, take the longer one.
   - The fast-corner die is in scope, per PROGRAM 4.1. A die moves toward FAST with temperature and voltage, and
     another board can sit there.
-  - The two non-DSP rows (gather_s4 A'j uaddi1, horner_s2 A'j uaddi20): from your four vertices, the margins add
-    (v_min + v_max = cmin_wmax + cmax_wmin, to 0 ps on gather, 5 ps on horner).
-    - gather uaddi1: cells MIN -> MAX costs the row 671 ps more on the data leg than on the request leg; wires MIN ->
-      MAX give the request 725 ps more. So the request is wire-heavy and the data cell-heavy.
-    - The band model puts wires relatively slower than any corner does. On the FAST_MIN..SLOW_MAX band, FAST_MAX
-      sits at 0.109 for a wire, 0.139 for a LUT and 0.304 for a DSP. So band 0.20 has wires at 1.83 x their FAST span,
-      LUTs at 1.44 x and DSP at 0.66 x.
-    - That favours a wire-heavy request leg. A per-class decomposition on the rebuilt routes is running and will be
-      appended here.
+  - **The two "non-DSP" rows have DSPs.** gather_s4 A'j uaddi1 and horner_s2 A'j uaddi20 are fused cells (compute
+    fusion). Each holds its own `$mul` as DSP48E1 inside the cell:
+    - uaddi1: 2 instances, gather_kernel_bench.v:142;
+    - uaddi20: 3 instances, horner_kernel_bench.v:397.
+    The data leg goes through them.
+  - **Per-class decomposition** (formal/tools-A/signoff/classpath.py, untrusted; outputs classpath_gather_s4.txt and
+    classpath_horner_s2.txt beside it).
+    - Routes: formal's rebuilds of the specs' routes at research 2106402e04 (sdf ad7b05d2 / 5378bc4f; npnr_a18,
+      nextpnr 8eb763d9512916cd, toolchain.sh ok), one seed each, trimmed json.
+    - SDF: prjxray, from xray_delay.py with xray_fastmax.patch. Environment: the shipped flow's. Margins raw (guards
+      1 / 0).
+    - S0 is today's band-0.20 SDF (identical, line for line, to corner_sdf.py's own output). Each arc class is then
+      moved to its FAST_MAX, alone and cumulatively. VMAX has every arc at FAST_MAX.
+    - S0 with today's guards and VMAX equal your fast.tsv's today_0.20 and v_max on both rows (596 / -292, 689 / -302).
+
+    | row | S0 raw (today's guards) | VMAX | delay line: chain wires / chain cells | DSP48E1 | CARRY4 | other wires | LUT |
+    |---|---|---|---|---|---|---|---|
+    | gather_s4 A'j uaddi1 | +911 (+596) | -292 | -871 / -150 | -380 | +146 | +62 | -10 |
+    | horner_s2 A'j uaddi20 | +966 (+689) | -302 | -809 / -125 | -540 | +155 | +52 | -1 |
+
+    - On both rows the single moves add up exactly to the total (-1203, -1268): no walk changes its path. So the
+      table is the whole decomposition.
+  - **Why.**
+    - The delay line is the cell's own udly, on the request side: 30 links, 8390 ps at S0 on gather; 25 links,
+      7421 ps on horner. It is chain wires and chain LUTs.
+    - Band 0.20 of FAST_MIN..SLOW_MAX puts a wire ABOVE its FAST_MAX (FAST_MAX sits at 0.109 of a wire's band), and a
+      LUT too (0.139). So at a die at the fast corner's max, the line is 12 % faster than the band says (-1021 of
+      8390 ps, -934 of 7421).
+    - The DSP goes the other way. Its FAST_MAX sits at 0.304 of its band, above 0.20, so there the data leg is slower
+      than the band says.
+    - CARRY4 (at its m36 band) and the other wires partly offset both.
+    - So "every arc at FAST_MAX" is a die the band rule never samples. One band number puts the classes at different
+      points of the corner: wires at 1.83 x their FAST span, LUTs 1.44 x, DSP 0.66 x. Your c_worst_vertex, cmax_wmin,
+      points the same way.
+    - The sign-off as proposed takes the later leg at MIN and the earlier at MAX, per corner, so it covers that die
+      by construction. A band rule cannot cover it, whatever its one number is.
+  - If you keep the band rule for these rows, the gap at VMAX is 292 / 302 ps raw. That is about one link at each
+    route's own price (287 / 307 ps per link), plus whatever guard you keep. Size up when ambiguous.
+  - Not shown:
+    - other seeds;
+    - mul_s1's two FAST_MAX rows (umuli1 / umuli3);
+    - whether any of our boards reaches FAST_MAX (the rings put ours at t = 0.225-0.35).
 - **Lean:** formal/lean/Formal/Signoff/Corner.lean, check.sh OK (61 declarations; propext, Classical.choice,
   Quot.sound only).
 - **Not shown:**

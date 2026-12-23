@@ -5361,3 +5361,13 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   fusion). So research's "non-DSP row" is a DSP row by name only.
 - STATE OF PLAY (2026-12-23T06:50:08Z): Q-S6: gather_s4 done (formal/tools-A/signoff/classpath_gather_s4.txt). horner_s2's rebuild
   running ($SHARED/formal_a/qs6/run.sh, resumable); then its classpath, then append Q-S6 to A113 and end.
+### progress 07:39 -- A113 Q-S6 posted: both "non-DSP" rows are fused multiply-adds; delay line + DSP explain the FAST_MAX failure
+- horner_s2 rebuilt (sdf 5378bc4f matches, 50 min); classpath.py (fixed classes): A'j uaddi20 S0 +966 (today's guards
+  +689), VMAX -302; singles add exactly to -1268: chain wires -809, chain cells -125, DSP48E1 -540, CARRY4 +155, wires
+  +52, LUT -1. uaddi20 holds 3 DSP48E1 (its fused $mul).
+- Cross-check: S0_today and VMAX equal research's fast.tsv today_0.20 / v_max on both rows (596 / -292, 689 / -302).
+- FOR-RESEARCH A113: title and Q-S6 section rewritten with the table, the reason (band 0.20 puts a wire above its
+  FAST_MAX, 0.109, and a DSP below, 0.304; the line is 12 % faster at VMAX than at S0) and what is not shown.
+- Scratch: $SHARED/formal_a/qs6 keeps both rebuilt routes and route dirs (lane worktrees removed).
+- STATE OF PLAY (2026-12-23T07:39:57Z): every open ask is answered (A113 complete with Q-S6, A114). Nothing is running. Per PROGRAM's
+  on-call rule the session ends here; the next session should read research/ONCALL/formal.md first.
