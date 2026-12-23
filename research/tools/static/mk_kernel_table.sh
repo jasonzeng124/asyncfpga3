@@ -9,7 +9,7 @@
 #   ours_area.tsv                                  collect_ours_area.py (our area, where a kwin task wrote area.tsv)
 #   dyn_route_info.tsv                             collect_dyn_routes.py on the a21 / v32 / cmp Dynamatic re-time requests
 #                                                  (cycles from each route's own est.txt, area.tsv)
-#   rejudge.tsv                                    collect_rejudge.py on the static re-judge requests (rj_ship_a / rj_ship_x8,
+#   rejudge.tsv                                    collect_rejudge.py on the static re-judge requests (rj_ship_a, its rerun rj_ship_ar (replaces a row of a), rj_ship_x8,
 #                                                  research/data/reaudit/routes_rj_*.tsv): each shipped route's verdict under
 #                                                  the landed rule; kernel_table.py counts only rows carrying THIS checkout's
 #                                                  rule code (research/tools/static/rule_code.sh), so a rule change makes
@@ -63,7 +63,7 @@ done
 } > "$O/ours_area.tsv"
 # the static re-judge of our shipped routes (rj_task.sh): CLEAN needs every seed of the pick CLEAN under THIS rule code
 RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')
-RQ=(); for q in a x8; do has "rj_ship_$q" && RQ+=("rj_ship_$q=$R/research/data/reaudit/routes_rj_$q.tsv"); done
+RQ=(); for q in a ar x8; do has "rj_ship_$q" && RQ+=("rj_ship_$q=$R/research/data/reaudit/routes_rj_$q.tsv"); done
 RJ=(--rejudge-code "${RJC:-none}")
 if [ ${#RQ[@]} -gt 0 ]; then python3 "$TS/collect_rejudge.py" "${RQ[@]}" > "$O/rejudge.tsv" && RJ+=(--rejudge "$O/rejudge.tsv"); fi
 DQ=(dynsta_a21a dynsta_a21b dynsta_v32); has dynsta_cmp && DQ+=(dynsta_cmp)

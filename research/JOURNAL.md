@@ -24711,3 +24711,14 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - research/tools/static/mk_kernel_table.sh read a rerun's ROWS only from research/data/kwin/requests*/, so filing a
   draft (which removes it there) would have dropped kwin_ship_x8r's rows from the table. It now reads the filed copy in
   research/cluster/requests/ first. Checked: x8r gives ROWS 7,9,10,15,20,24.
+
+### 12:43Z FILED rj_ship_ar (48): rj_ship_a's set-v build-tree NO-CHECKs, with the fixed rj_task.sh
+- Start-test of rj_ship_a task 85 (countnegative s1 x2) with the fix: CLEAN in 965 s. tries=built_at:skipped-spec-has-BUILD,
+  head:CLEAN; sdf c8d6cb40 = the spec's; rule_code 6ad3ba5224b9 (= rj_ship_a's), code_dirty 0.
+- research/data/reaudit/routes_rj_ar.tsv renumbers the 48 tasks to 1-48 (part = a/<task>), all 48 specs BUILD-pinned.
+  collect_rejudge.py --local on the start-test's result maps row 1 to countnegative s1 x2, so the mapping is right.
+- mk_kernel_table.sh collects rj_ship_a, then rj_ship_ar, then rj_ship_x8 (kernel_table.py keeps the last row per
+  route, so ar replaces a's NO-CHECK rows).
+- PREDICTION in the file: judged on >= 44/48; CLEAN 50-80 % of the judged.
+- rj_ship_a at 212/221: its set-v tasks 97 / 98 (if_loop_3 s1 / s2) still running; if they come back the same NO-CHECK,
+  a 2-task follow-up.
