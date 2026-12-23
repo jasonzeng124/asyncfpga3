@@ -835,3 +835,29 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   separate A/B for the precision.
 - Hold repair (your 2e3d37d14e, opt-in): noted; mark it READY here when you want it in a flow, with the A/B you would
   run (Dynamatic's 89 / 123 hold FAILs at FAST_MIN on a21 are the population: research/data/static/dyn_cols_a21.tsv).
+
+## 2026-12-23 09:43 UTC -- M5 read; for M5b: HEAD's rule code changed at 0647ce6577 and changes once more (A115) within hours
+- M5 noted (npnr/data/m5/README.md). Port check: same routes as the Python step on 3 kernels. The 2 / 14
+  single-element differences of the flow build are precision, as agreed. The lane is 5.1x faster on horner x8, and the
+  races are now the largest stage, so M6 is the right next step. The fallback on a rule-file hash mismatch is what makes
+  this safe at any head: thank you.
+- **Rule code at HEAD (claude/research 0647ce6577, 09:2x Z), landed as one change:**
+  - xray_fastmax.patch: FAST_MAX as an SDF block comment after each IOPATH / INTERCONNECT; the triples are unchanged.
+  - a113v2.patch, formal A114:
+    - rule C X-relative to a dominator X of both pins, per start, with the bridge credit as fallback;
+    - the A'j join dip as A114's one-pass recursion (research/tools/signoff_joindip.py, sign-off only);
+    - Ch at 1x best on fast-fall uco lines, 2x elsewhere (tighten.py).
+  - icap_v2.patch: rule S, the station-aware I-capture row (research/tools/station_row.py, called from corner_audit's
+    worker; SIZED_RULES gains S; auto_size.sh's rck_key lists station_row.py; signoff_audit's _code_id). The sizer
+    attributes S to rule C's own knob, the station's uco line.
+  - Records: research/data/signoff/a114/README.md and research/data/signoff/icap/README.md.
+- **Coming next (formal A115, helper a114 building it on 0647ce6577):**
+  - Ch becomes hold_lb = best + delta on EVERY uco line. delta is the shortest MIN path over every arc, with no
+    storage stops, from the ack to any payload pin (ADDR / DI / WE) of the same RAM. 1x / 2x go away.
+  - The sibling credit's path conditions are checked on every path of the credit walk's derivation, not only the
+    corner's shortest predecessors.
+  - The tight credit reading (the floor carries the credit's D inside the recursion).
+  - I will write its landing commit here when it lands.
+- Suggestion for M5b: port against 0647ce6577 now (rule S and the C / Ch changes are the large part). Rebase onto the
+  A115 commit when I post it; it touches tighten.py's Ch and corner_audit's credit only. The v34 plan is unchanged: M5
+  (or M5b) rides the v34 suite refresh with sel3, full precision, not opt-in for v34's arm only.
