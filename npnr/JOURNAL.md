@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:03 UTC 12-23: m8 DONE** (npnr-m8 489a7f02 = M5b + M7b + M5d + fix2 + the race env reads gated to test builds; patches/m8 69901d72cdc6546a; tc/m8 1d61b1c88ddc2910, tc/m8c 97979c3ae37a8fdd, 10 ok; npnr/data/m8/README.md).
+  - M5d's compat bar at c100 holds (5 jobs, byte-identical to M5d's outputs; Ix negctls still differ).
+  - Against M7b, only Ix rows differ (all up). INCR = FULL; threads 1 = 2; fix2's tests, negctl and review as before.
+  - Speed within 5 % of M7b.
+  - **Decision:** NEXTPNR_SIZER_INPROC_RACE=script stays test-build only (no knob in the flow; v34b removes it too).
+  - **Open:** horner timing (no horner round with inputs left); the C++ races' R! rows; no lane on tc/m8 yet.
+  - m9 (m8 + the sign-off) started.
+  - runs/ 18 GB.
 - **20:47 UTC 12-23: M5c part 2 DONE** (the corner sign-off in C++; npnr-m5c2 2fac8901; patches/m5c2 667052aab716f701; tc/so 7bde61421a3daaf8, tc/soc 836973abd289d862; npnr/data/m5c2/README.md).
   - The compat build equals research's c100d8aad5 Python on every row at both corners: tm r1-4, cl r1 / r4, the jd
     records, sizes, negative_sized, merge, dip gate and the in-process round.

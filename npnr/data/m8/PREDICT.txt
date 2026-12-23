@@ -1,0 +1,28 @@
+m8 predictions, written 2026-12-23 ~20:40 UTC, after the merge (3 commits + 1 gating commit) and before any build or check result.
+
+Merge facts known when writing: m7b fast-forwards m5b; m5d's merge conflicts only in rulec_round.cc's comment above REV
+(rulec_verdict.cc auto-merged: M5d's new Ix code calls ed_all / T.early / T.early_fall, not ed_compute); fix2's merge
+conflicts in line_size.cc (2 regions) and the Makefile's clean line.  c100d8aad5's four race scripts have a3cb05fa07 + R1
+2's FNV-1a (checked before writing), so check_race_rev accepts them.  The ref1a corner SDFs were deleted; I use M7b's
+regenerated ones (runs/m7b/c1/in, rulec_round --corner --m36 = corner_sdf.py, unchanged at c100d8aad5).
+
+P0 build: the drivers and both nextpnr builds compile without a source fix (75 %); if one fails it is in rulec_verdict.cc
+   (an M7 API change M5d's code uses).
+P1 check 1 (M5d's compat bar, c100d8aad5, five jobs): all five OUTCOME=SAME, EXACT=SAME(8), verify SAME / SAME, verdict 2/2
+   (90 %); m8's 16 output files equal M5d's rc1a byte for byte once paths are masked (80 %; a miss would be the corner SDF
+   path in report.txt, or the regenerated SDF differing from the one M5d read).
+P1n negative control: a binary with the older Ix code (M7b's rulec_size = a3cb05fa07's Ix) against ref1a gives
+   EXACT=SAME(8), verdict 0/2 on tm_r1 (13 Ix rows per band, text) and rv_t0 (61 Ix rows per band, some margins).
+P2 check 2 (vs M7b's c1/m7b, 7 inputs): every file equal except verdict.tsv (both bands) and possibly negative_sized.tsv;
+   every differing line is an Ix row (rule column "Ix" / the I-cross gate); tm_r4 and tm_r1 differ in Ix text only;
+   rv_t0..t3 have Ix margin moves.  sizes.vh, lines.tsv, verify.txt, sens.tsv equal on all 7 (85 %).
+P2b INCR = FULL, threads 1 = 2, both semantics, on tm_r1, tm_r4, tm_r1_dead, rv_t0: 0 files differ (90 %).
+P3 tests: fix2's jstate 14/14 PASS and stepcmd 34/34 PASS on m8 (90 %).  negctl at pinband1a with
+   NEXTPNR_SIZER_INPROC_RACE=script: controls clean, 12/12 PASS, rows as M5d's negctl1a (85 %); with the default C++ races:
+   the 9 rule faults PASS, the 3 race faults refused rc 3 by check_race_rev (as M7b's negctl_cxx).  review 6/6 PASS with
+   ackcut rc 0 clean 0 (as M5d at 1a).
+P4 speed: m8 within 10 % of M7b on countloop r4 and horner r4 compat 1 thread (85 %); if slower, by the ixrow v2 legs
+   (the triage runs once per band in the base run, so < 2 %).
+P5 builds: tc/m8, tc/m8c toolchain.sh rc 0, all patch fingerprints ok (90 %); strings -a on build/m8: 0 of fix2's 17 hook
+   names as getenv strings, the one dead format string "RULEC_TRACE verify %d:%s" as on fix2 (so 1 of 17 whole-word
+   lines), and neither NEXTPNR_SIZER_INPROC_RACE (=script) nor NEXTPNR_SIZER_INPROC_RACE_NEGCTL after the gating commit.
