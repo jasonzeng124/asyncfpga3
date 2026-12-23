@@ -11,10 +11,14 @@ and the complete validation table), C2 (prime s2's Dynamatic row on another tool
 fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judge and selinit before adoption). Interim
 ~20:00, final ~22:00 UTC. The T273 follow-up v34 is still running (its rows go in T273).
 
-**Final so far:** C1, C4. **Bottom line so far:**
+**Final so far:** C1, C4, C5. **Bottom line so far:**
 - **C1-14, OVERSTATED (label):** the published 1.001 / 1.021 / 1.643 / 1.709 / prime 0.771 are GLS-edge figures, with no
   corner, passing fraction or model error beside them. 62.7 % of the ratio routes are re-judge CLEAN (prime 0 / 4), and
   0 are CLEAN under v34.
+- **C5-2, OVERSTATED:** sel_judge.py can never print DEFAULT. The twoloops x4 start-test pair is always UNDECIDED, so the
+  adoption call would be made by hand or after an edit. It also pairs by line order, never reading task.txt. The 16 / 16 and
+  the four ratios reproduce. But "clean" comes from two rule codes (the sel arm's tree amends the rule), the census guard does
+  not bound the change (28 undocumented select-link stage drops), and half of loop_path's gain is a search-chosen stage.
 - **C4:** the output port IS checked, by corner_audit's A'j clocked-capture row (+16.3..+19.7 ns on 3 routes; a +22 ns NEG
   gates and pads). Its safety comes from the bench's 2-flop capture (17-21 ns margin), not from the kernel's line. "tighten
   does not audit a port" is OVERSTATED (rule A fires but is demoted). "Previous call's value" is REFUTED for the shipped
@@ -22,6 +26,25 @@ fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judg
   GLS at 12-15 ns do not see a port defect that fails at the board's 10 ns. The input port is covered by argument only.
 - **C1, CONFIRMED:** every number recomputed from the farm rows (1.00067 / 1.02149 / 1.64272 / 1.70922 / 0.77067); the
   37 unchanged; the NA-only drop sound (latent: no (kernel, seed) uniqueness check).
+
+### C5: selab's judge (sel_judge.py) and selinit before an adoption decision, final
+
+Helper c5. Write-up, own judge, NEGs and run outputs are in audit/t274/c5/. The helper's own v34 pair was built with
+selab's sel_ab.sh in a private `git clone --shared` under /tmp; nothing was committed to any existing repo. **Checked by me**
+(research 9fe13b205c):
+- sel_judge.py:86-147. It pairs task i with line i + 1 and reads result dir i, never task.txt. A kernel form with fewer
+  than 4 kwin pairs goes into `undecided`, and `ok = not lost and not worst and not undecided and not void`.
+- tasks.txt's last two task lines are twoloops 1 x4 sel / ctl: the start-test pair, which is in no request (the header,
+  line 13).
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| C5-2 | sel_judge.py pairs, reads and decides as PREDICTION.txt says | **OVERSTATED (fails safe, but cannot decide)** | **D1:** the twoloops x4 start-test pair (its last two task lines) is always UNDECIDED (1 pair < 4), so the VERDICT can never be DEFAULT. NEG: 48 fabricated passing pairs give NOT YET, and DEFAULT once those 2 lines are removed. The adoption call will therefore be read by hand, or depend on an edit made after the x8 results are in. **D2:** pairing is by line order and result-dir number, and task.txt is never read. With ctl dirs 4 and 6 swapped, fill s2 is silently paired with s3 (the real data is consistent, 32 / 32). **D3:** built() never compares the compiled md5 with the guarded emission (see C5-7). Fix D1 and commit before selab_ab8 is read. |
+| C5-7 | the census guard refuses a changed emission / rule (3) "built what it says" | CONFIRMED for the hashed text; **OVERSTATED for the shipped routes** | 21 / 21 md5s recomputed at the farm commit match tasks.txt and the census. Three mutations (a 3-stage link, SDELAY +1, a WRONG reset) on 4 kernels are all refused; the unmutated patch is accepted. But nothing bounds sel to differ from ctl only by the intended change: in the 7 tasked forms, 28 header-mux select links also drop from 2 stages to 1. Neither the README nor selinit.py mentions this, though the ring floor still holds (4 >= 3). loop_path's shipped re-emission (md5 8d344527, not the guarded 74c129cd) passed on its init-link count alone. |
+| C5-8, C5-9 | journal: "clean" is under rule code 6ad3ba5224b9; would v34 call them clean? | **OVERSTATED (true for ctl only); v34 UNVERIFIED on the farm routes** | ctl ran under 6ad3ba5224b9. The sel arm's tree (2f6cb8163e + patch) hashes to c045ec76f867, because the patch edits emit.py, tighten.py and corner_audit.py: the sel arm is judged by a rule it amends (those hunks are only unit-tested, 13 pass). Pre-v34 routes are NOT-CLEAN under the corner rule (research's landing note), so test (1) would be vacuous if re-read under v34. The farm routes were not kept. The helper's own v34 pair (binary_search x2 s1): both arms PASS / EQUIVALENT / clean at SLOW and FAST, kwin ratio 0.948. v34 kwin is about 1.8x v33's: do not mix them. |
+| C5-4, C5-5, C5-6 | kwin geomeans "fill 0.919, collatz64 p8 0.973, binary_search 0.945, loop_path 0.899"; journal: collatz64 "above: less gain", loop_path "below: more gain" | figures **CONFIRMED** (0.9186 / 0.9726 / 0.9449 / 0.8992); readings **OVERSTATED** | Per call, fill's zero-trip call is slower under sel on every seed (geomean 1.077), hidden by the call-set sum. collatz64's 0.973 meets PREDICTION's own mechanism falsifier (>= 0.97). loop_path's gain above 3 % is the case PREDICTION said would mean its mechanism was wrong there, and about half of it comes from a search-chosen extra link stage on all 4 sel routes (only ctl s4 has one). The P ratio at iteration 0 is about 0.951. loop_path rests on one call per route. |
+| C5-1, C5-3 | PREDICTION.txt written before any routed result; "16 / 16 x2 / p8 pairs keep PASS / EQUIVALENT / clean" | **CONFIRMED** | The PREDICTION keep copy's mtime is 11:10Z (md5 7fe49c5d = committed), its first commit 16:06Z, the farm checkout 16:22Z, results 17:57Z. Own judge pairing by each task.txt: all 16 pairs PASS / EQUIVALENT / clean, 4 / 4 draws, ctl_fail / ctl_flip ok, 32 distinct sdf, patch md5 a723aec2, nothing skipped. |
+| C5-10, C5-11 | the loop-header select taken from the test's fork is safe; does x8 add what the rule needs? | **CONFIRMED at RTL with NEGs; UNVERIFIED routed / on silicon.** x8 is needed, but the judge cannot deliver it (D1) | 5 own converted loop shapes plus countloop and prime: sel passes like ctl, and the flipped-reset arm fails on every one. The shapes are a zero-trip inner loop, a test with a side effect, a do-while inside an if, a merged inner break, and a possibly-zero-trip second loop. 4 unmerged break shapes are refused; forcing one through fails RTL 5 / 13. Rules E / H are argued by reading. No routed GLS of these shapes (machine load) and no board run. Rule (2) needs twoloops x8 and countloop x8, where 1.03 can bite (start-test twoloops x4 was 1.027). 15 of the 28 dropped stages are in those two forms. |
 
 ### C4: Q-PORT, does the shipped boundary check a kernel's OUTPUT port (data before request)? Final
 

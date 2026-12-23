@@ -1,0 +1,147 @@
+T274 C5 item (4): the census guard (fork of helper c5; 2026-12-23 ~18:45-19:20Z)
+=================================================================================
+Trees: farm checkout 2f6cb8163e extracted by `git archive` into /tmp/bot/t274/c5/census/head. Patched copy at census/sel,
+made with `patch -p1 < research/data/selab/selinit_v33.patch` (md5 a723aec2 = the md5 the farm's task.txt names).
+- The patch applies with offsets only, no fuzz: tighten.py hunks at +32 lines, corner_audit.py hunk 2 at +40.
+Scripts (copies in out/scripts/):
+- guard.sh: replicates sel_ab.sh @2f6cb8163e lines 28-34, 46-56 and 76-81. It copies cloud/fixtures/frontend into
+  build/frontend and puts the form's fixture over build/frontend/K/comp. It then emits as v32_emit / sel_emit do (every
+  BDC_* unset, the same export list, BDC_AUTO=1 on emit.py, plus BDC_SEL_INIT=1 for sel), takes the md5 of kernel.v less
+  line 1, and runs `[ "$GOT" = "$EXP" ]`.
+- vdiff.py: a normalised diff of two emissions. Wire declarations are compared as multisets, the kernel's parameter
+  list as a dict, and the rest as a unified diff.
+
+1. Recomputed emission md5s (7 forms x 3 builds) against tasks.txt, census_raw.tsv and the farm
+-----------------------------------------------------------------------------------------------
+Columns: ctl = head tree; off = patched tree, knob unset; sel = patched tree with BDC_SEL_INIT=1.
+
+| kernel form      | ctl      | off      | sel      | tasks.txt ctl / sel | census_raw md5_head / md5_on |
+|------------------|----------|----------|----------|---------------------|------------------------------|
+| fill x2          | 02ae7ff1 | 02ae7ff1 | 8c1cd17d | 02ae7ff1 / 8c1cd17d | 02ae7ff1 / 8c1cd17d          |
+| collatz64 p8     | 30f390a3 | 30f390a3 | 5abce201 | 30f390a3 / 5abce201 | 30f390a3 / 5abce201          |
+| binary_search x2 | b59c170f | b59c170f | a4682c5c | b59c170f / a4682c5c | b59c170f / a4682c5c          |
+| loop_path x2     | a69aa858 | a69aa858 | 74c129cd | a69aa858 / 74c129cd | a69aa858 / 74c129cd          |
+| twoloops x8      | 69a787e5 | 69a787e5 | fc5c934d | 69a787e5 / fc5c934d | 69a787e5 / fc5c934d          |
+| countloop x8     | 53ee1021 | 53ee1021 | 031d5e1f | 53ee1021 / 031d5e1f | 53ee1021 / 031d5e1f          |
+| twoloops x4      | 6730dc75 | 6730dc75 | 528c7824 | 6730dc75 / 528c7824 | 6730dc75 / 528c7824          |
+
+- Every md5 is equal: 21 / 21 builds = tasks.txt = census_raw.tsv. The census was taken at 1bc7e86ca7; the farm ran at
+  2f6cb8163e, and the emission did not move between them.
+- The knob unset is byte-identical to head on all 7.
+- census_raw.tsv has no duplicate fixture keys. The judge's census dict, keyed f"{TAG[form]}_{k}" (sel_judge.py:89-93,
+  109), therefore cannot be overwritten. Its "converted" column equals init_links for these 7 rows: 1 / 1 / 2 / 1 / 4 / 2 / 4.
+- Farm, selab_ab tasks 1-32: in every task.txt the kernel / seed / form / arm match the tasks.txt line, and the line reads
+  "emits X (census X)" with X = the expect column.
+  - Sel tasks name "HEAD^ + selinit_v33.patch a723aec2 committed locally"; ctl tasks name 2f6cb8163.
+  - In every built_from.txt, "compiled kernel.v md5 X (emission check X)" has X equal on both sides.
+  - init links per routed netlist: sel 1 / 1 / 2 / 1 (fill / collatz64 / binary_search / loop_path) on every route; ctl 0 on
+    every route.
+
+2. What the knob changes (ctl vs sel, every changed line classified)
+--------------------------------------------------------------------
+Emit log, BDC_SEL_INIT lines (all 7 forms in census/sel_init_lines.txt):
+- fill: control_merge0 bb1, 6 selects, back 1, side 0 -> ulink_n_slt_cond_mem_controller1__2, reset 0.
+  - The select is taken from bdc's store-loop-token condition fork uslt_cond_mem_controller1, whose input is n72__3, a
+    branch of the test's fork.
+- collatz64 p8: control_merge0 bb1, 2 selects, back 1, side 1 -> ulink_n185__3, reset 1, swapped.
+- binary_search: control_merge0 bb1 (2 selects) -> ulink_n24__5, reset 0; control_merge2 bb3 (3 selects) -> ulink_n58__6,
+  reset 0.
+- In every form, every new link has 2 stages and the "fewest storage stages on a cycle through it" is 4 (floor 3).
+
+Classification:
+INTENDED, present in all three kernels:
+- the 4 new modules (bdc_c2n_split_init, bdc_link_ctl_init, bdc_link_init, bdc_pipe_init), 55 lines;
+- one bdc_pipe_init instance per converted header (4 lines each), N=2, with RESET_VALUE 0 (fill, binary_search) or 1
+  (collatz64);
+- the new channel's 4 wire lines;
+- 3 new parameters per link (DELAY_ULINK_<s>, _SDELAY, _UACK);
+- the test fork gets N+1 outputs (2 lines) plus `assign <s>_u_data = <cond>` (1 line);
+- the index fork's input changes from n_index to s (1 line of req/ack and 2-3 data assigns);
+- `bd_snk usink_siK` on the control_merge index (4 lines);
+- collatz64 only: 2 muxes have their x / y inputs swapped (4 lines), consistent with "back 1, side 1, swapped, reset 1".
+
+NOT IN THE STATED CHANGE, present in all three:
+- Some header-mux SELECT LINKS lose a stage. They go from `bd_pipe #(.W(1), .N(2), ... SDELAY ...)` to a 1-stage
+  `bd_link`, their _SDELAY parameter disappears, and the default DELAY_ULINK_<x> drops from 8 to 4.
+  - fill: ulink_n23__0, ulink_n23__2, ulink_n23__3 (3 of 5).
+  - collatz64: ulink_n15__1, now with .RFAST(1); every bare bd_link in this p8 netlist carries RFAST.
+  - binary_search: ulink_n46__2.
+  - twoloops x4 / x8: 8 links each. countloop x8: 7. loop_path: none.
+  - Each of these 28 links is fed by the init link's fork and read by exactly one mux .s() (checked). The cause is emit's
+    ring_depths / token floor, recomputed now that the control_merge ring is gone.
+  - It is a consequence of the rewrite, not a separate change, but it is a change to other channels' depth. README section 1
+    and selinit.py do not mention it. It is part of what the A/B measured.
+- fill only: the order of wire declarations changes (n76__*, n_slt_idx_* moved). The multisets are equal; this is cosmetic.
+
+UNINTENDED (any other cell, link or instance name): NONE in fill, collatz64 or binary_search.
+- Per-form summary: census/keep/*.vdiff. Body '-' lines: fill 8, collatz64 10, binary_search 12, loop_path 5,
+  twoloops x4 36, twoloops x8 36, countloop x8 24. Every one is one of the classes above.
+
+3. How the guard decides, and what it does not check
+---------------------------------------------------
+- sel_ab.sh:80-81 makes the refusal. GOT is ONE md5 (8 hex) of the whole kernel.v less line 1, from sel_emit (sel) or v32_emit
+  (ctl), run in a clean BDC_* environment on the copied fixture. `[ "$GOT" = "$EXP" ] || fail` writes FLOW-FAILED before
+  any build.
+  - EXP is tasks.txt's column 5, which the helper copied from census_raw.tsv md5_on / md5_head.
+- The judge's built() (sel_judge.py:70-83):
+  - It re-reads task.txt's `emits (\S+) \(census (\S+)\)` (line 73) and compares both with tasks.txt's md5 (line 76).
+  - It counts ` init links (\d+) muxes` in built_from.txt (line 78) and wants the census's "converted" count on sel and 0
+    on ctl (lines 81-83).
+  - It does NOT read built_from.txt's "compiled kernel.v md5 X (emission check Y)" line, which sel_ab.sh:102 prints.
+    Nothing compares X with Y. They are equal on all 32 farm tasks, but no code enforces it.
+- No check anywhere that md5_on differs from md5_head ONLY by the intended change:
+  - census_one.sh ($SHARED/helpers/selab/keep/census/) computes head_eq_off and on_eq_off (cmp), converted / refused /
+    joins (grep of the emit log), the bdc_pipe_init count and the two md5s. Nothing else.
+  - census_table.py only joins those rows to the shipped forms.
+  - So md5_on is "whatever the patched compiler emitted". The guard proves that the farm built the same text as the
+    helper's census, not that the text is the intended change. The select-link side change in section 2 passed unseen.
+
+4. NEGs
+-------
+(a) The guard must refuse a changed emission. In each case the expectation was REFUSE, and every case refused (census/res_neg.txt):
+
+| mutation                                                 | fill     | collatz64 p8 | binary_search | twoloops x8 |
+|----------------------------------------------------------|----------|--------------|---------------|-------------|
+| init link N=3 (emit.py:4457, max(...,2) -> 3)            | 3e618a7a | c5e4e28f     | 9d76cfed      | 3786110f    |
+| init link SDELAY default +1 (emit.py:5207; a "size")     | f14f6e66 | 094fb446     | 1ba2be73      | 023a6f15    |
+| BDC_SEL_INIT_WRONG=1 (RESET_VALUE flipped, 1 char)       | 35ddfa75 | 6376dc28     | 98614521      | da55003a    |
+| unmutated (POS control): ACCEPT                          | 8c1cd17d | 5abce201     | a4682c5c      | fc5c934d    |
+
+- The N=3 and WRONG builds differ from the census in one instance line. The SDELAY+1 build differs only in the kernel
+  module's parameter default.
+- So any change to the emitted text, down to a single parameter default, is refused.
+
+(b) A change the guard CANNOT see: anything after the emission it hashes.
+- The routed netlists come from auto_size.sh's own re-emission (auto_size.sh:1017-1018), and also, when the
+  eventgraph search picks an ENV, from `env $XENV ... emit.py` (auto_size.sh:1203-1204). Then sizes_final.vh supplies the
+  BD_SZ values, and trims follow.
+- That is by design, the same for both arms. But only the init-link COUNT is checked on those netlists.
+- Real case, in this A/B: all 4 loop_path SEL tasks (25 / 27 / 29 / 31) shipped it=1, a route built under the search's
+  `BDC_LINK_DEPTHS=ulink_n6__3=2`.
+  - That emission's md5 is 8d344527, not the guarded 74c129cd. My guard.sh, run with that env, REFUSES it.
+  - vdiff: only ulink_n6__3 goes from bd_link to a 2-stage bd_pipe, plus its _SDELAY parameter.
+  - The judge still says "built ok", because its init links = 1.
+  - On the ctl side, only task 32 (s4) shipped it=1, with the same ENV (7ae19fc7). The ctl searches on s1 and s2 chose
+    nothing; s3's chose the same stage but shipped it=0.
+- What this does to the loop_path ratio (outside item 4; for item 2), from auto/it_*.txt P:
+  - At it=0 (the guarded emission), P sel / ctl = 0.940 / 0.914 / 0.970 / 0.983 for s1-s4, geomean about 0.951.
+  - At ship: 0.919 / 0.823 / 0.935 / 0.922, about 0.899.
+  - About half of loop_path's shipped gain rides on a search-chosen extra stage that the sel netlist made worthwhile.
+  - PREDICTION's figure is "kwin at ship", so the rule allows this. The census guard does not cover it.
+
+5. Verdict: "Does the census guard really refuse a changed emission?"
+--------------------------------------------------------------------
+CONFIRMED for the emission it hashes:
+- It recomputes on the farm's checkout to the same 7 x 3 md5s.
+- It refuses an extra stage, a changed size default and a flipped reset value, each a one-line change, on all 4 kernels
+  tried.
+- All 32 farm tasks passed it with the census's md5, and the compile step's md5 equals it on all 32.
+
+OVERSTATED as "the request built what it says":
+1. The guard compares against the patched compiler's own output. Nothing checks that md5_on minus md5_head is only the
+   intended change, and in fact it is not:
+   - 28 header-mux select links lose their floor stage (bd_pipe N=2 -> bd_link) across the 7 forms;
+   - consequential, harmless by the emitter's own ring floor (4 >= 3), but undocumented.
+2. It does not cover the shipped netlist when the flow re-emits:
+   - all 4 loop_path sel pairs shipped the search's re-emission (md5 8d344527), which only the init-link count check saw;
+   - the judge never compares built_from's "compiled kernel.v md5" with the emission check.

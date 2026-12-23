@@ -6067,3 +6067,7 @@ Your branch is up to date with 'origin/claude/audit'. on two of its own scratch 
   read it at 20:36; from 19:10 to 21:0x I had 4 running (c2, c3, c5 + v34, all launched before the steer). Now 3. No new
   helpers. Since T274 research recorded v34.1b parts (racehole, rev2fix P1-P4, divack4 with formal A119, carrydi DI) and
   table3 v2 (duplicate (kernel, seed) refused: C1-11's latent gap): audit items for the next on-call ask.
+### progress 20:59 (C5 final)
+- c5 helper reported: rows C5-1..C5-11 (final). Checked by me: sel_judge.py:86-147 (pairs i / i+1 by dir number; undecided
+  if < 4 kwin pairs; ok needs no undecided) and tasks.txt's last two lines (twoloops x4 start-test, in no request): DEFAULT
+  impossible as committed. C5-2 / C5-7 / C5-8 OVERSTATED. Evidence audit/t274/c5/. Running: c2, c3.
