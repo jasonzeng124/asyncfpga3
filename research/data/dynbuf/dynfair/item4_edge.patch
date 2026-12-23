@@ -1,0 +1,286 @@
+--- a/research/tools/dynbuf/pick.py
++++ b/research/tools/dynbuf/pick.py
+@@ -15,8 +15,16 @@
+   A kernel with a seed-1 row missing for some candidate is picked among the rest and the missing ones are listed.
+ MODE table: per kernel, the pick (by MODE pick's rule) and its held-out figure = mean over seeds 2-5 (n given), the
+   on-merges held-out mean over seeds 2-5 IN THE PICK'S FORM, factor = pick / on-merges; also on sta_meas (typical
+-  silicon) as a sensitivity, whether the pick changes when chosen on sta_meas, and "edge: may improve" for a pick at
+-  the sweep's last CP step (0.25 or 1000), taken at the cap."""
++  silicon) as a sensitivity, whether the pick changes when chosen on sta_meas, and the edge column.
++EDGE (audit T272 A4-6c; --arms = stage2.py's arms_all.tsv, required): the grid is the CPs actually TRIED for the pick's
++  kernel/front and algorithm (every arm of arms_all.tsv: ok, infeasible or failed), read from the data, never a list
++  here. The picked placement spans the CPs of its arms (placements.tsv 'arms': the same hw.mlir). No tried CP below
++  that span -> "edge: may improve: CP <0.75 x its lowest>" (2 -> 1.5); none above -> "edge: may improve: CP <1.5 x
++  its highest>" (100 -> 150); a neighbour tried CP more than 1.5x away (the grid's doubling steps, 8 -> 100) ->
++  "refine: CP <midpoint>" (8|16 -> 12, 64|100 -> 82). An edge is closed once its next step was tried, whatever its
++  result (an infeasible CP 1.5 closes the low edge). --next FILE (any mode) writes those CPs per pick as
++  "kernel front algo cps why" rows: mk_milp_tasks.py --cps FILE turns them into milp_tasks rows for a dynbuf_milp-style
++  request (same body), after which stage2 / mkreq / pick run again on the larger grid."""
+ import argparse, collections, sys
+ 
+ ap = argparse.ArgumentParser()
+@@ -25,6 +33,8 @@
+ ap.add_argument("cols", nargs="+")
+ ap.add_argument("--refused", action="append", required=True,
+                 help="collect_cols.py --refused file (the routes not used, with status and reason)")
++ap.add_argument("--arms", required=True, help="stage2.py's arms_all.tsv: every arm tried (the CP grid of the edge rule)")
++ap.add_argument("--next", help="write the next CP steps of each flagged pick here (kernel front algo cps why)")
+ A = ap.parse_args()
+ MODE, PLC, COLS = A.mode, A.placements, A.cols
+ plc = {}   # (kernel, staged-front-col) -> dict
+@@ -33,7 +43,40 @@
+         continue
+     k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = l.rstrip("\n").split("\t")
+     col = front if rep == "om" else "front_milp/" + staged
+-    plc[(k, col)] = dict(kernel=k, front=front, form=form, col=col, staged=staged, alg=alg, cp=cp, cycles=int(cyc), rep=rep)
++    plc[(k, col)] = dict(kernel=k, front=front, form=form, col=col, staged=staged, alg=alg, cp=cp, cycles=int(cyc), rep=rep,
++                         arms=arms)
++tried = collections.defaultdict(set)   # (kernel, front, algo) -> every CP tried (any status)
++for l in open(A.arms):
++    if l.startswith("#") or not l.strip():
++        continue
++    p = l.rstrip("\n").split("\t")
++    if p[4] in ("fpga20", "fpl22") and p[5] != "-":
++        tried[(p[0], p[1], p[4])].add(float(p[5]))
++
++
++def edge(key):
++    """the edge rule (see the docstring): (text, [next CPs])"""
++    pl = plc[key]
++    if pl["rep"] == "om":
++        return "-", []
++    span = [float(a.rsplit("_", 1)[1]) for a in pl["arms"].split(",") if a.startswith(pl["alg"] + "_")] or [float(pl["cp"])]
++    lo, hi = min(span), max(span)
++    t = tried.get((pl["kernel"], pl["front"], pl["alg"]), set()) | set(span)
++    below, above = [c for c in t if c < lo], [c for c in t if c > hi]
++    ed, rf = [], []
++    if not below:
++        ed.append(lo * 0.75)
++    elif lo / max(below) > 1.5:
++        rf.append((lo + max(below)) / 2)
++    if not above:
++        ed.append(hi * 1.5)
++    elif min(above) / hi > 1.5:
++        rf.append((hi + min(above)) / 2)
++    g = lambda v: "%g" % round(v, 2)
++    txt = "; ".join((["edge: may improve: CP " + " ".join(map(g, ed))] if ed else []) +
++                    (["refine: CP " + " ".join(map(g, rf))] if rf else []))
++    return txt or "-", [g(v) for v in sorted(ed + rf)]
++
+ per = collections.defaultdict(dict)   # (kernel, col) -> seed -> row dict
+ for f in COLS:
+     hdr = None
+@@ -99,6 +142,15 @@
+         k, have[0][2][1], plc[have[0][2]]["alg"], plc[have[0][2]]["cp"], plc[have[0][2]]["form"], have[0][0],
+         om_best[2][1] if om_best else "-", om_best[0] if om_best else float("nan"), len(have), len(miss),
+         (" (" + " ".join(miss) + ")") if miss else "", rtxt), file=sys.stderr)
++if A.next:
++    with open(A.next, "w") as fo:
++        fo.write("# kernel\tfront\talgo\tcps\twhy (pick.py --next: the next CP steps of each seed-1 pick the edge rule flags)\n")
++        for k in kernels:
++            if picks[k]:
++                txt, cps = edge(picks[k])
++                if cps:
++                    fo.write("\t".join([k, plc[picks[k]]["front"], plc[picks[k]]["alg"], ",".join(cps),
++                                         "pick %s (CP span of its arms %s): %s" % (picks[k][1], plc[picks[k]]["arms"], txt)]) + "\n")
+ if MODE == "pick":
+     for k in kernels:
+         if picks[k] and plc[picks[k]]["rep"] != "om":
+@@ -140,9 +192,7 @@
+     print("\t".join(map(str, [k, pk[1], plc[pk]["alg"], plc[pk]["cp"], plc[pk]["form"], plc[pk]["cycles"], plc[omk]["cycles"] if omk in plc else "-",
+                               len(hp), len(ho), "%.1f" % mp if mp else "-", "%.1f" % mo if mo else "-",
+                               "%.3f" % (mp / mo) if mp and mo else "-", "%.3f" % fm if fm else "-", "yes" if alt == pk else "no",
+-                              # the sweep's caps: 0.25 is the last low step and 1000 the last high one, taken whatever
+-                              # their result -- a pick there may improve one step further
+-                              "edge: may improve" if plc[pk]["cp"] in ("0.25", "1000") else "-",
++                              edge(pk)[0],
+                               "pick", refused_counts(k), "OK",
+                               " ".join("%s:s%d" % (w, s) for w, key in (("pick", pk), ("om", omk)) for s in (2, 3, 4, 5)
+                                        if refused_seed(key, s)) or "-", "-"])))
+--- a/research/tools/dynbuf/mk_milp_tasks.py
++++ b/research/tools/dynbuf/mk_milp_tasks.py
+@@ -1,17 +1,32 @@
+ #!/usr/bin/env python3
+-"""mk_milp_tasks.py SCOPE MILP_OUT OUT_TSV -- the task table of dynbuf_milp (the MILP sweep on the farm; helper
+-dynbuf2). One task per (kernel/front of SCOPE, algorithm): fpga20 and fpl22 at the grid's CPs that have no arm yet in
+-MILP_OUT ($SHARED/dyn38/milp_out/<kf>/<algo>_<cp>.tar.gz: the arms run locally before the sweep moved to the farm --
+-on-merges and fpga20 CP 3 of every kernel/front -- are reused as they are, same tools and binaries).
++"""mk_milp_tasks.py SCOPE MILP_OUT OUT_TSV [--cps NEXT_TSV] -- the task table of dynbuf_milp (the MILP sweep on the
++farm; helper dynbuf2). One task per (kernel/front of SCOPE, algorithm): fpga20 and fpl22 at the grid's CPs that have no
++arm yet in MILP_OUT ($SHARED/dyn38/milp_out/<kf>/<algo>_<cp>.tar.gz: the arms run locally before the sweep moved to the
++farm -- on-merges and fpga20 CP 3 of every kernel/front -- are reused as they are, same tools and binaries).
++--cps NEXT_TSV (pick.py --next: "kernel front algo cps why"): instead of the grid, only those CPs of those
++(kernel/front, algorithm) pairs -- the edge rule's next steps (audit T272 A4-6c), for a dynbuf_milp-style request with
++the same body; a pair whose kernel/front is not in SCOPE stops the script.
+ Columns: n kf kernel form front fixroot algo cps. fixroot is repo-relative, or SHARED:<path under $SHARED/dyn38> for the
+-three kernel/fronts whose front was made from an older fixture (fixhist.sh). Rows sorted by the kernel/front's local
++kernel/fronts whose front was made from an older fixture (fixhist.sh). Rows sorted by the kernel/front's local
+ fpga20 CP 3 MILP wall time, longest first (the long tasks start in the farm's first round)."""
+-import os, re, sys
++import argparse, os, re, sys
+ 
+ GRID = ["2", "2.5", "3", "4", "5", "6", "8", "16", "32", "64", "100"]
+ ALGOS = ["fpga20", "fpl22"]
+-SCOPE, MO, OUTF = sys.argv[1:4]
+-rows = []
++ap = argparse.ArgumentParser()
++ap.add_argument("scope"); ap.add_argument("milp_out"); ap.add_argument("out_tsv")
++ap.add_argument("--cps", help="pick.py --next rows: only these CPs per (kernel/front, algorithm)")
++A = ap.parse_args()
++SCOPE, MO, OUTF = A.scope, A.milp_out, A.out_tsv
++want = None
++if A.cps:
++    want = {}
++    for l in open(A.cps):
++        if l.startswith("#") or not l.strip():
++            continue
++        k, front, algo, cps = l.rstrip("\n").split("\t")[:4]
++        want[("%s@%s" % (k, front), algo)] = cps.split(",")
++rows, seen = [], set()
+ for l in open(SCOPE):
+     if l.startswith("#") or not l.strip():
+         continue
+@@ -26,13 +41,18 @@
+             m = re.search(r"milp_wall_s (\S+)", t.extractfile("fpga20_3/line.txt").read().decode())
+             w = float(m.group(1)) if m and m.group(1) != "-" else 0.0
+     for a in ALGOS:
+-        cps = [c for c in GRID if not os.path.exists(os.path.join(MO, kf, "%s_%s.tar.gz" % (a, c)))]
++        grid = GRID if want is None else want.get((kf, a), [])
++        seen.add((kf, a))
++        cps = [c for c in grid if not os.path.exists(os.path.join(MO, kf, "%s_%s.tar.gz" % (a, c)))]
+         if cps:
+             rows.append((-w, kf, a, k, form, front, fx, ",".join(cps)))
++if want is not None and set(want) - seen:
++    sys.exit("mk_milp_tasks: --cps rows not in the scope: %s" % " ".join("%s/%s" % x for x in sorted(set(want) - seen)))
+ rows.sort()
+ with open(OUTF, "w") as fo:
+-    fo.write("# n\tkf\tkernel\tform\tfront\tfixroot\talgo\tcps (helper dynbuf2 mk_milp_tasks.py; grid %s; arms already in "
+-             "$SHARED/dyn38/milp_out are not rerun)\n" % " ".join(GRID))
++    fo.write("# n\tkf\tkernel\tform\tfront\tfixroot\talgo\tcps (helper dynbuf2 mk_milp_tasks.py; %s; arms already in "
++             "$SHARED/dyn38/milp_out are not rerun)\n" % (("grid " + " ".join(GRID)) if want is None else
++                                                          "CPs from --cps %s (the edge rule's next steps)" % A.cps))
+     for i, r in enumerate(rows, 1):
+         fo.write("\t".join(map(str, (i, r[1], r[3], r[4], r[5], r[6], r[2], r[7]))) + "\n")
+ print("%d tasks, %d arms" % (len(rows), sum(len(r[7].split(",")) for r in rows)))
+--- a/research/tools/dynbuf/test_pick_edge.sh
++++ b/research/tools/dynbuf/test_pick_edge.sh
+@@ -0,0 +1,78 @@
++#!/bin/bash
++# test_pick_edge.sh [TREE] -- audit T272 A4-6c (12-23): pick.py must flag a pick at the TRIED grid's edge (read from
++# arms_all.tsv, not a list in the code) and write the next CP steps as milp_tasks rows (mk_milp_tasks.py --cps).
++# Synthetic placements / cols / arms (no farm data); the grid 2 2.5 3 4 5 6 8 16 32 64 100 is tried on every kernel:
++#   E1  ka picked at CP 2 (low edge)              -> edge flagged, next CP 1.5
++#   E2  kb picked at CP 100 (high edge, span 100) -> edge flagged, next CP 150, and refine 82 (64 -> 100 is > 1.5x)
++#   E3  kd picked at CP 16 (8 and 32 tried)       -> refine CP 12 24, no edge
++#   E4  kf picked at CP 16 whose arms span 16-100 -> edge CP 150 (the span reaches the grid's top) + refine 12
++#   E5  the --next rows -> mk_milp_tasks.py --cps rows: ka 1.5, kb 82,150, kd 12,24, kf 12,150; none for kc / ke
++#   N1  NEG: kc picked at CP 4 (3 and 5 tried)    -> '-' (an interior pick on the dense grid is not flagged)
++#   N2  NEG: ke picked at CP 2 with CP 1.5 TRIED (infeasible) -> '-' (an edge closes once its next step was tried)
++#   N3  NEG: pick.py table without --arms stops (the grid cannot silently fall back to a list)
++# TREE defaults to this checkout; give a tree with HEAD's pick.py (990f17e0a7) to see E1-E5 fail (HEAD prints '-').
++# Prints PASS / FAIL per check; exit 1 on any FAIL.
++set -uo pipefail
++T=$(readlink -f "${1:-$(cd "$(dirname "$0")/../../.." && pwd)}")
++PK=$T/research/tools/dynbuf/pick.py; MK=$T/research/tools/dynbuf/mk_milp_tasks.py
++W=$(mktemp -d "${TMPDIR:-/tmp}/tpe.XXXXXX"); trap 'rm -rf "$W"' EXIT
++bad=0; ok() { echo "PASS $1"; }; no() { echo "FAIL $1"; bad=1; }
++GRID="2 2.5 3 4 5 6 8 16 32 64 100"
++H="kernel	seed	sta_meas_old	sta_meas	sta_rule	sta_smax_old	sta_smax	untimed	sta_so_slow	so_u_ps	sta_so_crpr	u_frac	sta_so_crpr_u	form	front	nextpnr	arm"
++echo "# kernel	front	form	env	manifest_of_front	staged	name	algo	CP	arms	cycles_sum	buffers	census	kind_group	kind_rep	hw_md5" > "$W/plc.tsv"
++echo "$H" > "$W/cols.tsv"
++echo "# kernel	front	form	arm	algo	CP	status	buffers	census	cycles_sum	milp_wall_s	cbc	vsim	wall_s	hw_md5	placement	reason" > "$W/arms.tsv"
++echo "# kf	kernel	form	front	fixroot	manifest	env	set" > "$W/scope.tsv"
++echo "kernel	seed	form	front	nextpnr	arm	status	reason	rows	dir" > "$W/refused.tsv"
++cols() { for s in 1 2 3 4 5; do printf '%s\t%s\t1\t1\t1\t1\t%s\tPS7_PS7=1\t%s\t0\t%s\t0.03\t%s\tx2\t%s\te5015ac1c00ecc25\ta\n' "$1" $s "$3" "$3" "$3" "$3" "$2" >> "$W/cols.tsv"; done; }
++kern() {  # kern K PICK_CP PICK_ARMS [EXTRA_TRIED_CP:STATUS ...]: om 10000 ns; the pick 2000 ns; every other grid CP a worse placement
++  local k=$1 cp=$2 parms=$3; shift 3
++  echo "$k@front	$k	x2	front	cloud/fixtures/frontend	m	-	headline" >> "$W/scope.tsv"
++  printf '%s\tfront\tx2\t-\tm\tfront\tom\ton-merges\t-\tom\t1000\t10\tA:10\t-\tom\th0\n' "$k" >> "$W/plc.tsv"; cols "$k" front 10000
++  printf '%s\tfront\tx2\tom\ton-merges\t-\tok\t10\tA:10\t1000\t-\t-\tplain\t1\th0\t-\t-\n' "$k" >> "$W/arms.tsv"
++  for c in $GRID; do
++    printf '%s\tfront\tx2\tfpga20_%s\tfpga20\t%s\tok\t20\tA:20\t500\t1\tO1\tplain\t1\th%s\tfpga20_%s\t-\n' "$k" $c $c $c $c >> "$W/arms.tsv"
++    case ",$parms," in *",fpga20_$c,"*) continue;; esac
++    printf '%s\tfront\tx2\t-\tm\tfront__fpga20_%s\tfpga20_%s\tfpga20\t%s\tfpga20_%s\t900\t20\tA:20\tg%s\trep\th%s\n' "$k" $c $c $c $c $c $c >> "$W/plc.tsv"
++    cols "$k" "front_milp/front__fpga20_$c" 9000
++  done
++  printf '%s\tfront\tx2\t-\tm\tfront__fpga20_%s\tfpga20_%s\tfpga20\t%s\t%s\t500\t20\tA:20\tgp\trep\thp\n' "$k" $cp $cp $cp "$parms" >> "$W/plc.tsv"
++  cols "$k" "front_milp/front__fpga20_$cp" 4000
++  for x in "$@"; do printf '%s\tfront\tx2\tfpga20_%s\tfpga20\t%s\t%s\t-\t-\t-\t1\t-\t-\t1\t-\t-\tMILP INFEASIBLE\n' "$k" "${x%%:*}" "${x%%:*}" "${x##*:}" >> "$W/arms.tsv"; done
++}
++kern ka 2 fpga20_2
++kern kb 100 fpga20_100
++kern kc 4 fpga20_4
++kern kd 16 fpga20_16
++kern ke 2 fpga20_2 1.5:infeasible
++kern kf 16 fpga20_16,fpga20_32,fpga20_64,fpga20_100
++help=$(python3 "$PK" --help 2>&1)
++if echo "$help" | grep -q -- --arms; then
++  python3 "$PK" table "$W/plc.tsv" "$W/cols.tsv" --refused "$W/refused.tsv" --arms "$W/arms.tsv" --next "$W/next.tsv" > "$W/table.tsv" 2> "$W/dec.txt"
++  python3 "$PK" table "$W/plc.tsv" "$W/cols.tsv" --refused "$W/refused.tsv" > /dev/null 2>&1; noarms=$?
++  mkdir -p "$W/mo"; python3 "$MK" "$W/scope.tsv" "$W/mo" "$W/tasks.tsv" --cps "$W/next.tsv" > /dev/null 2> "$W/mk.err" || cat "$W/mk.err"
++elif echo "$help" | grep -q -- --refused; then
++  echo "(this tree's pick.py has no --arms)"
++  python3 "$PK" table "$W/plc.tsv" "$W/cols.tsv" --refused "$W/refused.tsv" > "$W/table.tsv" 2> "$W/dec.txt"; noarms=0
++else
++  echo "(this tree's pick.py has HEAD's interface)"
++  python3 "$PK" table "$W/plc.tsv" "$W/cols.tsv" > "$W/table.tsv" 2> "$W/dec.txt"; noarms=0
++fi
++touch "$W/next.tsv" "$W/tasks.tsv"
++ec=$(head -1 "$W/table.tsv" | tr '\t' '\n' | grep -nx edge | cut -d: -f1)
++edge() { awk -F'\t' -v k="$1" -v c="$ec" 'NR > 1 && $1 == k {print $c; exit}' "$W/table.tsv"; }
++pick() { awk -F'\t' -v k="$1" 'NR > 1 && $1 == k {print $2; exit}' "$W/table.tsv"; }
++for k in ka kb kc kd ke kf; do echo "  $k: pick $(pick $k)  edge '$(edge $k)'"; done
++[ "$(pick ka)" = front_milp/front__fpga20_2 ] && [ "$(edge ka)" = "edge: may improve: CP 1.5" ] && ok "E1 CP 2 pick flagged, next 1.5" || no "E1 CP 2 pick: '$(edge ka)'"
++[ "$(edge kb)" = "edge: may improve: CP 150; refine: CP 82" ] && ok "E2 CP 100 pick flagged, next 150, refine 82" || no "E2 CP 100 pick: '$(edge kb)'"
++[ "$(edge kd)" = "refine: CP 12 24" ] && ok "E3 CP 16 pick: refine 12 24" || no "E3 CP 16 pick: '$(edge kd)'"
++[ "$(edge kf)" = "edge: may improve: CP 150; refine: CP 12" ] && ok "E4 span 16-100: edge 150 + refine 12" || no "E4 span 16-100: '$(edge kf)'"
++tk() { awk -F'\t' -v k="$1" '!/^#/ && $3 == k {print $7 ":" $8}' "$W/tasks.tsv"; }
++[ "$(tk ka)" = fpga20:1.5 ] && [ "$(tk kb)" = fpga20:82,150 ] && [ "$(tk kd)" = fpga20:12,24 ] && [ "$(tk kf)" = fpga20:12,150 ] \
++  && [ -z "$(tk kc)$(tk ke)" ] && [ "$(awk -F'\t' '!/^#/ && $2 == "ka@front" {print $5 "|" $6}' "$W/tasks.tsv")" = "front|cloud/fixtures/frontend" ] \
++  && ok "E5 milp_tasks rows: ka 1.5, kb 82,150, kd 12,24, kf 12,150; none for kc / ke" \
++  || no "E5 milp_tasks rows: ka '$(tk ka)' kb '$(tk kb)' kd '$(tk kd)' kf '$(tk kf)' kc '$(tk kc)' ke '$(tk ke)'"
++[ "$(pick kc)" = front_milp/front__fpga20_4 ] && [ "$(edge kc)" = "-" ] && ok "N1 CP 4 interior pick not flagged" || no "N1 CP 4 pick: '$(edge kc)'"
++[ "$(edge ke)" = "-" ] && ok "N2 CP 2 pick with CP 1.5 tried (infeasible): edge closed" || no "N2 closed edge flagged: '$(edge ke)'"
++[ "$noarms" != 0 ] && ok "N3 pick.py table without --arms stops (exit $noarms)" || no "N3 pick.py table runs without --arms"
++exit $bad
+--- a/research/data/dynbuf/README_all.md
++++ b/research/data/dynbuf/README_all.md
+@@ -40,8 +40,10 @@
+        python3 research/tools/static/collect_cols.py results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? \
+            --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
+        python3 research/tools/dynbuf/pick.py pick research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
+-           --refused research/data/dynbuf/refused_p1.tsv \
+-           > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt
++           --refused research/data/dynbuf/refused_p1.tsv --arms research/data/dynbuf/arms_all.tsv \
++           --next research/data/dynbuf/next_p1.tsv > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt
++       python3 research/tools/dynbuf/mk_milp_tasks.py research/data/dynbuf/scope_all.tsv $SHARED/dyn38/milp_out \
++           research/data/dynbuf/milp_tasks_next.tsv --cps research/data/dynbuf/next_p1.tsv   # the edge rule's next steps
+        python3 research/tools/dynbuf/mkreq.py pick research/data/dynbuf/scope_all.tsv research/data/dynbuf/placements.tsv \
+            research/data/dynbuf research/cluster/requests research/data/dynbuf/picks.txt     # dynbuf_pick*: seeds 2-5
+        # after dynbuf_pick:
+@@ -49,15 +51,21 @@
+            > research/data/dynbuf/cols_p2.tsv
+        python3 research/tools/dynbuf/pick.py table research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
+            research/data/dynbuf/cols_p2.tsv --refused research/data/dynbuf/refused_p1.tsv \
+-           --refused research/data/dynbuf/refused_p2.tsv > research/data/dynbuf/table_all.tsv
++           --refused research/data/dynbuf/refused_p2.tsv --arms research/data/dynbuf/arms_all.tsv \
++           > research/data/dynbuf/table_all.tsv
+    Refusals stay as rows (PROGRAM 4.2; audit T272 A4-6a): collect_cols.py --refused writes every route it does not use
+    (CONTROL-FAILED, NO-CHECK with GLS-FAILED / REBUILD-FAILED, ...) with its status and reason; pick.py requires the file
+    and shows each refusal as a table row (row=refused), counts them per kernel (column 'refused'), names a refused
+    held-out seed of the reported figure (column 'seeds'), and never picks a refused route.
+    Figure = cycles over the suite call set x sta_so_slow; pick on seed 1 over every candidate of every form (tie ->
+-   on-merges); reported = held-out mean over seeds 2-5; factor = pick / on-merges in the pick's form; a pick at CP 2 or
+-   100 is flagged "edge: may improve" and gets the next CP step (1.5 / 150) by a new dynbuf_milp-style request (new
+-   milp_tasks rows, same body). Decision rule: PREDICTION_all.txt.
++   on-merges); reported = held-out mean over seeds 2-5; factor = pick / on-merges in the pick's form. Edge rule (audit
++   T272 A4-6c; pick.py's docstring): the grid is the CPs TRIED for the pick's kernel/front and algorithm (arms_all.tsv,
++   any status), not a list; a pick whose placement's CP span has no tried CP below is flagged "edge: may improve: CP
++   <0.75 x>" (2 -> 1.5), none above "edge: may improve: CP <1.5 x>" (100 -> 150), and a neighbour more than 1.5x away
++   gets "refine: CP <midpoint>" (the doubling steps 8 -> 100: 12, 24, 48, 82). pick.py --next writes those CPs;
++   mk_milp_tasks.py --cps turns them into milp_tasks_next.tsv for a dynbuf_milp-style request (same body, TB =
++   that file); then stage2 / mkreq / pick again. An edge closes once its next step was tried (an infeasible 1.5 closes
++   it). Decision rule: PREDICTION_all.txt.
+ 
+ ## Checks (each can fail; files here)
+ - cbc_check.txt: the CBC dynamatic-opt's on-merges output = the cluster binary's on 174 / 174 fixtures;

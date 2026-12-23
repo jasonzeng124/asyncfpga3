@@ -38,19 +38,50 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    buffers, PASS at P / FAIL at P/2); alt (optional) = seed 1 of every alt.
 5. Pass 2:
        python3 research/tools/static/collect_cols.py results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? \
-           > research/data/dynbuf/cols_p1.tsv
+           --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
        python3 research/tools/dynbuf/pick.py pick research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
-           > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt
+           --refused research/data/dynbuf/refused_p1.tsv --arms research/data/dynbuf/arms_all.tsv \
+           --next research/data/dynbuf/next_p1.tsv > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt
+       python3 research/tools/dynbuf/mk_milp_tasks.py research/data/dynbuf/scope_all.tsv $SHARED/dyn38/milp_out \
+           research/data/dynbuf/milp_tasks_next.tsv --cps research/data/dynbuf/next_p1.tsv   # the edge rule's next steps
        python3 research/tools/dynbuf/mkreq.py pick research/data/dynbuf/scope_all.tsv research/data/dynbuf/placements.tsv \
            research/data/dynbuf research/cluster/requests research/data/dynbuf/picks.txt     # dynbuf_pick*: seeds 2-5
        # after dynbuf_pick:
-       python3 research/tools/static/collect_cols.py results/dynbuf_pick? > research/data/dynbuf/cols_p2.tsv
+       python3 research/tools/static/collect_cols.py results/dynbuf_pick? --refused research/data/dynbuf/refused_p2.tsv \
+           > research/data/dynbuf/cols_p2.tsv
        python3 research/tools/dynbuf/pick.py table research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
-           research/data/dynbuf/cols_p2.tsv > research/data/dynbuf/table_all.tsv
+           research/data/dynbuf/cols_p2.tsv --refused research/data/dynbuf/refused_p1.tsv \
+           --refused research/data/dynbuf/refused_p2.tsv --arms research/data/dynbuf/arms_all.tsv \
+           > research/data/dynbuf/table_all.tsv
+   Port B as a candidate (PROGRAM 4.2 "port B for Dynamatic where ours has them"; audit T272 A4-3, replaces the 15:08Z
+   global yes / no of ompb_decision.txt): after pass 1,
+       python3 research/tools/static/collect_cols.py results/dynbuf_ompb --refused research/data/dynbuf/refused_pb.tsv \
+           > research/data/dynbuf/cols_pb.tsv
+       python3 research/tools/dynbuf/pick.py pick ... --portb-cols research/data/dynbuf/cols_pb.tsv \
+           --portb-refused research/data/dynbuf/refused_pb.tsv --scan research/data/dynbuf/rtl_scan.tsv \
+           --portb-next research/data/dynbuf/portb_next.tsv
+       python3 research/tools/dynbuf/mkreq.py pb research/data/dynbuf/scope_all.tsv research/data/dynbuf/placements.tsv \
+           research/data/dynbuf research/cluster/requests research/data/dynbuf/portb_next.tsv     # dynbuf_pb*
+   then collect results/dynbuf_pb? with results/dynbuf_ompb into cols_pb.tsv / refused_pb.tsv and rerun the pick with
+   --portb-cols / --portb-refused (every later pick.py call takes them). A store placement's port-B wrapper is the
+   candidate '<col>+portb', picked by the same seed-1 rule (a tie goes to on-merges, then to the wave's wrapper); the
+   factor's on-merges baseline is the better on-merges wrapper by the same rule (column om_used). portb_next.tsv =
+   seed 1 of every default-wrapper store placement within 20 % of its kernel's best seed-1 figure (pick.py
+   PORTB_WITHIN; the largest per-seed port-B gain over ompb's 82 pairs was 13.7 %) + the on-merges port-B seed 5.
+   A MILP port-B pick's line in picks.txt ends in 'portb' and WAVE pick routes its seeds 2-5 with WRAP38_PORTB=1.
+   Refusals stay as rows (PROGRAM 4.2; audit T272 A4-6a): collect_cols.py --refused writes every route it does not use
+   (CONTROL-FAILED, NO-CHECK with GLS-FAILED / REBUILD-FAILED, ...) with its status and reason; pick.py requires the file
+   and shows each refusal as a table row (row=refused), counts them per kernel (column 'refused'), names a refused
+   held-out seed of the reported figure (column 'seeds'), and never picks a refused route.
    Figure = cycles over the suite call set x sta_so_slow; pick on seed 1 over every candidate of every form (tie ->
-   on-merges); reported = held-out mean over seeds 2-5; factor = pick / on-merges in the pick's form; a pick at CP 2 or
-   100 is flagged "edge: may improve" and gets the next CP step (1.5 / 150) by a new dynbuf_milp-style request (new
-   milp_tasks rows, same body). Decision rule: PREDICTION_all.txt.
+   on-merges); reported = held-out mean over seeds 2-5; factor = pick / on-merges in the pick's form. Edge rule (audit
+   T272 A4-6c; pick.py's docstring): the grid is the CPs TRIED for the pick's kernel/front and algorithm (arms_all.tsv,
+   any status), not a list; a pick whose placement's CP span has no tried CP below is flagged "edge: may improve: CP
+   <0.75 x>" (2 -> 1.5), none above "edge: may improve: CP <1.5 x>" (100 -> 150), and a neighbour more than 1.5x away
+   gets "refine: CP <midpoint>" (the doubling steps 8 -> 100: 12, 24, 48, 82). pick.py --next writes those CPs;
+   mk_milp_tasks.py --cps turns them into milp_tasks_next.tsv for a dynbuf_milp-style request (same body, TB =
+   that file); then stage2 / mkreq / pick again. An edge closes once its next step was tried (an infeasible 1.5 closes
+   it). Decision rule: PREDICTION_all.txt.
 
 ## Checks (each can fail; files here)
 - cbc_check.txt: the CBC dynamatic-opt's on-merges output = the cluster binary's on 174 / 174 fixtures;

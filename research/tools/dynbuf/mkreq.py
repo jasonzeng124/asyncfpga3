@@ -8,8 +8,13 @@ WAVE f20 / f22: seed 1 of every distinct fpga20 / fpl22 placement whose kind_rep
              smallest CP), seed 1: tables column gets ',gls'.
 WAVE alt:    seed 1 of every 'alt' placement (an equal-cost MILP optimum: the same algorithm, cycles and buffer census as
              a rep solved at a smaller CP) -> routes_alt.tsv, dynbuf_alt<a..> (optional).
-WAVE pick:   seeds 2-5 of each kernel's seed-1 pick (PICKS: "kernel staged" lines, pick.py pick; on-merges picks need
-             nothing), GLS on seed 2 of every pick -> routes_pick.tsv, dynbuf_pick<a..>.
+WAVE pick:   seeds 2-5 of each kernel's seed-1 pick (PICKS: "kernel staged [portb]" lines, pick.py pick; on-merges picks
+             need nothing; a 'portb' pick is routed with WRAP38_PORTB=1), GLS on seed 2 of every pick -> routes_pick.tsv,
+             dynbuf_pick<a..>.
+WAVE pb:     the port-B candidates still to route (PICKS = pick.py --portb-next: "kernel col seeds why"; audit T272 A4-3):
+             a MILP placement's seed 1, an on-merges front's missing seeds, each with WRAP38_PORTB=1 added to its env
+             -> routes_pb.tsv, dynbuf_pb<a..>; collect them apart (collect_cols.py results/dynbuf_pb? results/dynbuf_ompb
+             --refused refused_pb.tsv > cols_pb.tsv) and give them to pick.py as --portb-cols / --portb-refused.
 Rows are ordered x8 (u8) first, then the rest; requests of at most 240 tasks; mem 32G for x8 rows, 16G otherwise.
 WRAPPER PORTS (OUTDIR/rtl_scan.tsv, optional; written by rtl_scan.py from build38's zero-delay RTL check of every MILP
 front with a store memory, default wrapper against WRAP38_PORTB=1): decision 'portb' (the default single-port wrapper
@@ -56,6 +61,17 @@ def scan_env(k, fr, env):
 
 
 MILP = lambda staged: ("front_milp/" + staged, "-")
+
+
+def with_portb(k, fr, env):
+    """env + WRAP38_PORTB=1 (a port-B candidate; dynsta_route.sh reads "VAL,WRAP38_PORTB=1" as both)"""
+    if "WRAP38_PORTB=1" in env:
+        return env
+    if env in ("-", ""):
+        return "WRAP38_PORTB=1"
+    if env == "VAL":
+        return "VAL,WRAP38_PORTB=1"
+    sys.exit("mkreq: %s %s: cannot add WRAP38_PORTB=1 to env %s" % (k, fr, env))
 if PASS == "om":
     for kf, k, form, front, fx, mf, env, st in scope:
         if refused.get((k, front), "").startswith("on-merges"):
@@ -91,16 +107,41 @@ elif PASS == "alt":
                 continue
             rows.append((form == "u8", k, 1, form, "front_milp/" + staged, "-", env, "dynbuf_alt:%s:%s" % (alg, cp)))
 elif PASS == "pick":
-    pk = {tuple(l.split()[:2]) for l in open(PICKS) if l.strip() and not l.startswith("#")}
+    pk = {tuple(l.split()[:2]): l.split()[2:3] == ["portb"] for l in open(PICKS) if l.strip() and not l.startswith("#")}
     for p in plc:
         k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
         if (k, staged) in pk and rep != "om":
             env = scan_env(k, "front_milp/" + staged, env)
             if env is None:
                 continue
+            if pk[(k, staged)]:
+                env = with_portb(k, "front_milp/" + staged, env)
             for s in range(2, 6):
                 rows.append((form == "u8", k, s, form, "front_milp/" + staged, "-", env,
                              "dynbuf_pick:%s:%s" % (alg, cp) + (",gls" if s == 2 else "")))
+elif PASS == "pb":
+    want = {}
+    for l in open(PICKS):
+        if l.strip() and not l.startswith("#"):
+            x = l.rstrip("\n").split("\t")
+            want[(x[0], x[1])] = [int(v) for v in x[2].split(",")]
+    got = set()
+    for p in plc:
+        k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
+        col = front if rep == "om" else "front_milp/" + staged
+        if (k, col) not in want:
+            continue
+        got.add((k, col))
+        if rep != "om":
+            env = scan_env(k, col, env)
+            if env is None:
+                continue
+        env = with_portb(k, col, env)
+        for s in want[(k, col)]:
+            rows.append((form == "u8", k, s, form, col, "-", env,
+                         "dynbuf_pb:%s:%s" % ("om" if rep == "om" else alg, cp)))
+    if set(want) - got:
+        sys.exit("mkreq: --portb-next rows not in PLACEMENTS: %s" % " ".join("%s/%s" % x for x in sorted(set(want) - got)))
 else:
     sys.exit("unknown wave " + PASS)
 rows.sort(key=lambda r: (not r[0], r[1], r[4] != r[4].split("/")[0], r[4], r[2]))
@@ -109,9 +150,9 @@ rows.sort(key=lambda r: (not r[0], r[1], r[4] != r[4].split("/")[0], r[4], r[2])
 # depend on those campaign folders staying unarchived; the body re-roots a row's lines at its front dir
 import subprocess
 FM = os.path.join(OUTD, "fronts_manifest.sha256")
-if PASS == "pick":
-    # pass 2 reads the committed manifest of pass 1 (the on-merges campaign manifests may be archived by then); every
-    # pick row's front must have lines in it
+if PASS in ("pick", "pb"):
+    # pass 2 (and the port-B wave: no new front, a wrapper choice) reads the committed manifest of pass 1 (the
+    # on-merges campaign manifests may be archived by then); every row's front must have lines in it
     have = open(FM).read()
     miss = sorted({r[4] + "/" + r[1] for r in rows if "  ./%s/%s/" % (r[4], r[1]) not in have})
     if miss:

@@ -25492,3 +25492,34 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Other land34 results: derive_ro's route test is 1-6 FAIL, 1-7 PASS, NEG FAIL; sosize's b_equal / equal / fork_eq 0
   rows differ on lfsr and mul at both corners (NEGs 21 / 35); HEAD vs parts 1-5 so far moves only Ix rows (ixrow v2) and
   Ch margins (a115_raw's own -224 / -301 ps on mul_example). Nothing unattributed.
+
+### 16:32Z dynfair items 3 / 4 / 2 LANDED (refusals as rows, the edge rule, port B as a pick candidate); items 1 / 5 / 6 interim
+- Patches from helper dynfair (research/data/dynbuf/dynfair/): item3_refusals 5fdc3583, item4_edge cf6cbf0a,
+  item2_portb d971d38a. They touch research/tools/dynbuf/{pick.py, mkreq.py, mk_milp_tasks.py, req/header_*.txt, 3
+  tests}, research/tools/static/collect_cols.py and README_all.md. None is a DYN_TOOLS / rcache or memo key, and no
+  filed request reads them: waves read their generated routes files.
+- My checks before landing: each applies in order at 2f6cb8163e. Tests in a scratch worktree with the patches:
+  test_pick_refused 8 / 8, test_pick_edge 8 / 8, test_pick_portb 7 / 7 PASS. The same scripts on HEAD's tools: 7, 8 and
+  6 FAIL (rc 1).
+- What they do:
+  - collect_cols.py --refused writes every route it did not use; its stdout is byte-identical to HEAD's on the landed
+    dirs.
+  - pick.py's table carries refused routes as rows (never picked), with a per-kernel 'refused' count and a 'seeds' note.
+  - The edge rule reads the tried grid from arms_all.tsv (--arms): "edge: may improve: CP 1.5 / 150" and
+    "refine: CP <midpoint>" where the neighbour is more than 1.5x away. pick.py --next and mk_milp_tasks.py --cps write
+    the rows.
+  - Port B enters the pick as a candidate next to the default wrapper on every store kernel.
+  - Dry run on the interim results: 100 refused routes (61 CONTROL-FAILED, 39 NO-CHECK) on 28 of 54 kernels; 8 edge
+    flags, 27 refine-only.
+- Interim, not landed:
+  - item1_rolled: rolled-C scope for the 23 kernels, MILP and om drafts; start-tests from 19:30Z.
+  - item5_cbc: cbc_resolve.py; 103 arms, 113 time-limited MILPs, at most 113.7 CPU h at a 3600 s limit; drafts
+    dynbuf_milp_l3600a / b.
+  - Item 6 measured: ours has only 3 kernels with 2 or more complete forms (countloop, lfsrfind, varshift); in-sample =
+    leave-one-seed-out on all 3, so the selection bias measured is 0.000. Dynamatic's om is the same on its 19
+    multi-front kernels.
+  - Recommendation (i), ours held-out: 3 seed-5 routes, about 6 task-h. Seed-1 picking moves lfsrfind to x2, 21 % worse
+    on seeds 2-4: the protocol's own noise, symmetric.
+  - DECISION: (i), folded into v34's refresh plan (5 seeds on multi-form kernels; pick on seed 1, report seeds 2-5, as
+    Dynamatic).
+- Also: dynbuf_f22c done; audit report updated (read next).
