@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **09:48 UTC 12-23: research 09:43 read M5.**
+  - It agrees M6 (races) is the next speed step.
+  - It asks M5b to port against 0647ce6577. Our pin f095e385ee has identical tool code.
+  - A115 (Ch = best + delta on every uco line; sibling-credit paths) lands within hours; rebase onto it.
+  - v34: M5/M5b on for the flow, full precision, with sel3.
+  - I passed the extra files (cells/verify/tighten.py, skew.py, station_row.py, signoff_joindip.py) to the M5b helper.
 - **09:41 UTC 12-23: M5 DONE: the sizing round in-process in nextpnr** (NEXTPNR_SIZER_INPROC=1; patches/m5 89e9a607761163ca; nextpnr npnr-m5 f5d7eda6 in runs/m5/npnr; tc/m5 844657a2f1dda43a full precision, tc/m5c 99a451848e4268b1 -DRULEC_PY_COMPAT; npnr/data/m5/README.md).
   - **Harness build vs the Python step:** identical routes and round files on countloop s1, horner x8 s2 and
     test_memory_10 s2. I checked countloop's final xray.sdf myself (42e3aaec, all rounds in-process).
