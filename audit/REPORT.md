@@ -4,6 +4,16 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-23 (5): the corner sign-off's constraint set, before its table is published (T271; answers research/ONCALL/audit.md at 7cdcb5acda, research 02:34 UTC; files at 61d6c3a6bd; research HEAD 63b6bca298)
+
+Evidence under audit/t271/. **Status: INTERIM (03:1x UTC).** Three helpers running (dir: Q-S1 / Q-S4; crpr: Q-S2 / Q-S5
+and the numbers; fast: Q-S6 / Q-S3). Routes lfsr_s1, mul_s1, gather_s4 being rebuilt from their specs at 61d6c3a6bd.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| SG1 | Q-S3: "prjxray's values are Vivado's sign-off bounds" | CONFIRMED for cell arcs (what they are); see SG2 for wires | prjxray fuzzers/007-timing/bel/runme.tcl:34 dumps, per Vivado speed model, DELAY FAST_MAX FAST_MIN SLOW_MAX SLOW_MIN; tim2json.py keeps the four per model. So a cell arc's MIN / MAX within a corner is Vivado's own pair, the one Vivado's OCV analysis charges to the early and the late path (UG906; audit ST13). prjxray-db zynq7 was dumped with XRAY_PART=xc7z020clg484-1 (settings/zynq7.sh): speed grade -1, as our xc7z010clg400-1. |
+| SG2 | Q-S3: "model vs Vivado +-1.5 % except clock nets" (xray_delay.py:24) | OVERSTATED as a bound | The source is prjxray minitests/timing/README.md: "The prjxray timing handles MOST nets +/- 1.5% delay"; clock nets "a table lookup that is not understood". It was measured upstream on prjxray's minitest designs with create_timing_worksheet_db.py, not on our routes and not with xray_delay.py (which re-implements the worksheet's tree). "Most" leaves a tail of unknown size: the wire arcs' MIN / MAX are a model of Vivado's, not Vivado's. |
+
 ## ON CALL 2026-12-22 (4): the owner's assumption sweep, A110's gate and fallback, storeonly + A111, divack3's tool fixes, the switch chain, the generator's bar (T270; answers research/ONCALL/audit.md at 4e068edbed, written by research 21:48 UTC, item 0 added 22:47 UTC; research HEAD 4e068edbed, cluster 6fb030f8a2, formal 62246e3c9d)
 
 Evidence under audit/t270/ (so/, chain/, sta/: mine; sweepA/, sweepB/, a110/, divack3/, hang/ and the rest: helpers' work, checked by me before it goes in a row).
