@@ -26383,3 +26383,30 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   changes) and lcall (1621045b: LC_ALL=C in route_body.sh + test_body_locale.sh, fails on HEAD's template).
 - Filing order after v34.1b: dynwave's names sort before v34*, so filed together it takes the 250-task queue first.
 - Helpers (9): v34flow, carrydi, dynfair, heldout5, table3, land341b, synth11 (handoff 20:30Z), divack4, rev2fix.
+
+### progress 19:23 (v34flow interim: the v34 refresh draft is ready, 5 start-tests PASS / CLEAN; decision: plan B, filed at v34.1b; SELINIT variant prepared in parallel)
+- Draft (v34flow's worktree, to keep/ at its final): research/data/v34/. Rule code pinned in ONE place (v34_code.sh
+  V34_RULE_CODE=38b998c0e8d1; V34_FLOW_CODE=ce79b082d7ae with area.py added); v34_check passes at every head
+  a35021412d..67817c95f1 and its NEG gives rc 1 on a rule file edit, suite_one / size_step / area.py / kwin_sum.py edits,
+  RULE_CORNERS=slow, benchclk removed, a v33 fixture changed, and at dce89878b4 (code 8775aff33888).
+- Coverage: 53 kernels, 88 kernel-forms, set f (the 51 with a ratio + digitsum + modul64); out: expint (4 / 4
+  PNR-TIMEOUT), matrix, test_constant_array, matvec, complexdiv, external_integration.
+- Start-tests (fresh checkout, body as on the farm, 2 CPUs, npnr_a21 e5015ac1c00ecc25 in every task.txt), single seeds:
+  round 1 at 8775aff33888: x8 xorshift s1 38:11 kwin_smax 9276838; x2 memsum s1 56:01 kwin_smax 3944339 (1.086x its
+  a18 route); u4 lfsrfind s1 44:33 kwin_smax 11514048; p8 bit_count s1 26:30 kwin_smax 3500548: all PASS, so_slow
+  and so_fast CLEAN, rj CLEAN, classes a0 b0 c0. Round 2 at 38b998c0e8d1: p8b bit_count PASS with the same sdf / fasm
+  / kwin_smax as round 1; x2b, x8b, u4b running. The result line carries kwin_meas / rtz (both corners) / area tokens,
+  rule_code and flow_code. FASM = md5 of the trimmed fasm (T273 B4-5). CLEAN also needs verdict_meas=PASS with a
+  whole window; area reported, never gated. The pick waits for every form's seed 1 (guard test fails without it).
+  C1-11: an undeclared or conflicting duplicate exits 1; resume parts are declared --rerun NAME.
+- Cost (start-tests vs farm history x0.94-x2.07, mean x1.43, node load ~48): plan A (410 tasks, one wave) 1351 / 1999 /
+  2731 core-h; plan B (wave 1 178 tasks, wave 2 = picked forms' seeds 2-5, 92) 822 / 1224 / 1695; + up to ~480 core-h
+  of x8 resume parts.
+- **Decision: plan B.** Plan A's 410 tasks need two rounds of the 250-task farm anyway (same wall, ~775 core-h more),
+  and dynwave's 1833-row wave shares the farm. Wave 1 is filed right after v34.1b, before dynwave's wave.
+- SELINIT: selab_ab8 3 / 16 done (the rest 1.1-2.4 h in); verdict likely ~21:00Z. v34flow prepares the SELINIT variant
+  as a second patch (census, v34 fingerprints, mk_emits / mk_tasks, NEG, one x2 start-test); the verdict picks which is
+  filed; undecided at 22:15Z -> filed without, SELINIT later as its own A/B against this refresh. The owner's select
+  line (open work 3, first) will likewise be an A/B against this refresh as its control.
+- mk_kernel_table.sh must declare v34 reruns (resume parts): sent to table3.
+- Farm: dynbuf_omarc done; f20arc 18 / 19, f22arc 17 / 18; fofall_a2 63 / 64, fofall_a8 71 / 72.
