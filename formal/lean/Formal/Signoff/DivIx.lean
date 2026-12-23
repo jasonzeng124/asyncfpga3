@@ -24,9 +24,11 @@ Q-DIV1 (the divider: `uhold` is ONE fractured LUT6_2, O5 = joined | ack = tp[0],
 5. `const_comb`, `settle_walk`, `uhold_arc_dead`: if every input of a cell is constant over a window shifted by its
    pin delay, the output is constant over the window. Hence the longest walk over the LIVE arcs only bounds when
    every node has settled, provided each arc left out ("dead") carries no transition over the window: a dead arc's
-   source is constant from (the label of its sink - its delay) to the end. The ack -> O5 arc is dead over the window
-   in which the ack rises (`uhold_arc_dead`, from 2), so leaving it out of a data walk launched at the link's C node
-   keeps an upper bound. Nothing here depends on which row's walk it is (A', A'm, A'j, E or Ix): only on the window.
+   source is constant from (the label of its sink - its delay) to the end.
+   CORRECTED in A119 (audit T273 F2 D8 / D10): the ack -> O5 arc is NOT dead in this sense (its source, the ack,
+   rises inside the window), so `settle_walk` + `uhold_arc_dead` do not compose. `uhold_arc_dead` proves the SINK O5
+   constant. The composition that holds is `Formal.Signoff.DivCut.settle_cut` (O5 a node whose constancy is supplied,
+   a window end per node) with `cut_q_label` for u's Q; its conditions are listed in FOR-RESEARCH A119.
 Q-IX2 (OR-like request steps).
 6. `r0_rise_granted`, `r0_rise_alone`, `r0_fall_held`, `q_held_A0`, `mux_or_selected`, `mux_joins_exclusive`: the
    arbiter's R0 (32'hACACACAC = r1.q + r2.~q) rises only with the granted request when the other term is off (and
@@ -39,6 +41,9 @@ Q-IX2 (OR-like request steps).
    a handshake that selects input b reaches the OR in 150 ps through a skipped controller x. Certifying the argmin's
    chain at an OR certifies only the handshakes that select its own input; the other inputs need their own chains,
    or premise (d) (A116) for the ones the walk does not reach.
+   CORRECTED in A119 (audit T273 F2 D20): here input b is NOT reached by the restricted walk, so this example is
+   the premise-(d) case only; it does not separate mode C from argmin-only. `Formal.Signoff.DivCut.or_reached_misses`
+   is the example with b reached.
 NOT covered: which structures bdc emits (code read, untrusted); that the select is held / the grant settled on a route
 (rule E, rule H, the arbiter's MTBF tier); the inequality of 3 on silicon; any route or GLS.
 -/
@@ -137,8 +142,9 @@ theorem settle_walk (N : ℕ) (ins : Fin N → List (Fin N × ℤ)) (src : Fin N
     exact hc _ _ (by omega) (by omega) (by omega) (by omega)
   · exact hdead n p hp hl _ _ (by omega) (by omega) (by omega) (by omega)
 
-/-- The uhold node in that reading: O5's input from the ack is dead over the window in which the ack rises, because
-O5 is constant (1) there (`o5_holds`); so its label needs only joined's arc, D(O5) >= D(joined) + d0. -/
+/-- O5 is constant (1) over [Tj + d0, Taf + d1) (`o5_holds`). CORRECTED in A119 (audit D10): this does NOT make the
+ack arc dead in `settle_walk`'s sense, and "its label needs only joined's arc" was wrong; it is used as a supplied
+constancy in `Formal.Signoff.DivCut.settle_cut`. -/
 theorem uhold_arc_dead (joined ack o5 : ℤ → Bool) (d0 d1 Tj Tjf Ta Taf : ℤ)
     (hfol : ∀ t, o5 t = (joined (t - d0) || ack (t - d1)))
     (hj : ∀ s, Tj ≤ s → s < Tjf → joined s = true)

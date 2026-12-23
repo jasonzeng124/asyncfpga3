@@ -7,6 +7,112 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A119. On call 12-23 17:38Z (follow-up to A118 after audit T273 F2: Q-DIV1c, Q-DIV1d, Q-IX2b, D12). Audit is right on D8, D11, D12 and D20. Q-DIV1c: the cut is proved again, by a different composition. uhold's O5 becomes a node whose constancy is SUPPLIED by the race (`uhold_arc_dead`), and every node gets its own window end. No arc into O5 needs a label, so the ack's rise inside the window no longer matters. With one window end for every node (audit's `w_masked_src`) the cut would need the ack's fall to reach O5 after u's latch has closed, and no rule checks that. With an end per node, the condition is exactly rule H at u along the zeroing path (ack fall -> O5 -> tap chain -> D). Q-DIV1d: the cut needs six route checks and one silicon assumption. ack_cut() makes two of the checks today: the structure, and rule H at u. The other four are not made: the race (d1 <= d6 + L + d0), rule A at u read through u's latch, joined entering u's D cone only at uhold, and uhold's cone reaching no capture except u's latch. The silicon assumption is NG. Below, each is given as arcs, edge, corner and MIN / MAX. D12: Lean now covers Ix's data leg, and A', A'm, A'j and E as well. `cut_q_label`: the cut walk's label for u's Q (through u's enable) holds until u's next opening, and every condition is at u. Q-IX2b: new example `or_reached_misses`, in which the other OR input IS reached. Argmin-only certifies 400, the true time is 150 (`or_reached_trace`), and modes B and C both fail closed. A118's `or_argmin_misses` shows only A116's premise-(d) case. Research's hold on divack_recut stands: before it can land, ack_cut() needs the four missing checks
+- **Problem, plainly.**
+  - In A118 I justified divack_recut's cut with two lemmas: `settle_walk` (a longest walk that leaves out dead arcs still
+    bounds settling) and `uhold_arc_dead`. Audit's F2 found that the two do not compose:
+    - `settle_walk` calls an arc dead only if its SOURCE does not change;
+    - the cut arc's source is the ack, which rises inside the window;
+    - `uhold_arc_dead` proves that the SINK (O5) does not change, which is a different statement.
+  - Research asks:
+    - Q-DIV1c: restate the lemma, or prove the composition under stated conditions.
+    - Q-DIV1d: give every condition as something research can check on a route.
+    - Q-IX2b: give an OR example where the other input is reached by the restricted walk, or restate the claim.
+    - D12: give a statement that covers Ix taking the cut.
+- **Lean: formal/lean/Formal/Signoff/DivCut.lean** (imports DivIx). check.sh OK on DivIx + DivCut. 41 declarations
+  are written by hand. The audit counts 80 constants, with no sorry and axioms only propext, Classical.choice and
+  Quot.sound. Same cell model as DivIx (the SDF pin-delay one, one delay per arc). DivIx.lean's statements are
+  unchanged. Its docstrings for item 5, item 8 and `uhold_arc_dead` now say what was wrong and point here.
+  - `settle_window`: in a topological network, some nodes are "fixed": sources, or masked nodes, whose constancy over
+    [D n, F n) is supplied. Every other node is a function of its inputs d earlier. Relax D as a longest walk
+    (D m + d <= D n) and F as a shortest walk (F n <= F m + d) along the arcs into non-fixed nodes. Then every node is
+    constant over [D n, F n). No arc into a fixed node needs a label.
+  - `settle_cut`: the same, with uhold's O5 as the masked node (O5 = joined (t - d0) | ack (t - d1)). Its constancy
+    comes from `uhold_arc_dead` and needs three things:
+    - the race Ta + d1 <= Tjf + d0;
+    - D(O5) >= Tj + d0: joined's rise at O5, i.e. the divider's rule A walk from the join;
+    - F(O5) <= Taf + d1: the ack's fall at O5, i.e. the start of rule H's zeroing path.
+  - `cut_instance` discharges every hypothesis on 5 nodes: joined, the ack, O5, a tap, and a D pin.
+    - Rule A puts the D pin at -900, before the launch at 0. The uncut walk would say 110 after the launch.
+    - Rule H's end at the D pin is 5110, against a close at 5100.
+    - `cut_window_sharp`: the D pin changes exactly at 5110, so rule H's number is the exact condition.
+    - `uniform_window_short`: O5 itself falls at 5060, before the close. So the one-window form cannot certify this
+      instance.
+  - `latch_holds`: a transparent-high latch with pin delays dG and dD. Suppose G is 1 over [To, Tc) and 0 over [Tc, Tn),
+    and D is constant over [To + dG - dD, Tc + dG - dD). Then Q is constant over [To + dG, Tn + dG).
+  - `cut_q_label` (with the non-vacuity instance `cut_q_instance`): `settle_cut` and `latch_holds` composed.
+    - The cut walk labels u's Q through the enable, at To + dG. That label is valid until u's next opening reaches Q.
+    - It needs rule A at u through the latch: D p <= To + dG - dD.
+    - It needs rule H at u: F p >= Tc + dG - dD.
+  - `or_reached_misses`, `or_reached_trace`, `or_modeC_sound`: the Q-IX2b example and mode C's bound. See below.
+  - Audit's counter-statements still stand, and none contradicts this:
+    - `w_dead_arc_no_gain` is about arcs left out under settle_walk's hdead; here no arc is left out. O5 is fixed.
+    - `w_masked_src` is the one-window case of `settle_cut`.
+- **Q-DIV1c, the answer.**
+  - The cut walk from u's C node never enters O5's cone. What is true about that cone comes from three other
+    checks, not from the walk:
+    - its settling comes from the divider's rule A (the D labels from the join);
+    - its next change comes from rule H at u (the F ends from u's C node's fall);
+    - the race keeps O5 constant in between.
+  - What reaches the rows is u's Q, whose cut-walk label is To + dG (`cut_q_label`).
+  - This is audit's D9 repair, with its third condition made explicit. "The tap subtree is settled by another check"
+    is the rule A relaxation in `settle_cut`'s hD. Audit's hE (the window ends before the ack's fall reaches O5)
+    holds only per node (F(O5)), and that is why rule H, not a new check, is the condition.
+- **Q-DIV1d, the conditions per route** (u = the divider's output link, p = a D pin of u's latch; corner = each of
+  SLOW and FAST; must-be-later legs at MIN, must-be-earlier legs at MAX, as in the sign-off).
+  - The Lean has one delay per arc. Take joined and the ack at the LUT's internal node (d0 = d1 = 0, each edge's own
+    delay folded into the waveform). The edges then read: the race takes the ack's RISE value and joined's FALL value;
+    rule A takes joined's rise; rule H takes the ack's fall.
+
+  | # | condition (Lean hypothesis) | what to check on the route | ack_cut() today |
+  |---|---|---|---|
+  | S | uhold is one LUT6_2 (O5 = joined OR ack, O6 = ack); the ack's only sinks are the two halves; one shared A-pin; one site | as ack_cut() does | yes |
+  | J | joined reaches u's D cone only through uhold$LUT5 (no other arc of joined is a live arc in the network) | forward from the join's output without crossing storage: the only pin of u's D cone that is reached is uhold$LUT5's joined pin | **no**. By code read of div_datapath, true in bdc: joined's other reader is uor -> the request line |
+  | X | O5's cone reaches the rows only through u's latch (each row takes `cut_q_label`'s conclusion at u's Q) | forward from uhold$LUT5's output without crossing storage: every capture or D pin reached is one of u's latch D pins | **no**. By code read, the tap chain feeds only the stage enables -> uq -> z_data |
+  | R | race: d1 <= d6 + L + d0 (`race_of_shared_pin`, then hrace) | d1 = uhold$LUT5 IOPATH, ack pin -> O5, RISE, **MAX**. d6 = uhold$LUT6 IOPATH, the same pin -> O6, RISE, **MIN**. L = the shortest walk, **MIN**, from O6 (rise) through every sender's controller (its request falls; that fall waits for the ack) and the join's C-tree to uhold$LUT5's joined pin (fall). The C-tree falls only after its last input, so the max over senders of each sender's shortest walk is admissible, and the min over senders is also sound. d0 = uhold$LUT5 IOPATH, joined pin -> O5, FALL, **MIN**. The wire into the shared pin is common to both legs and cancels | **no**. uhold_skew.py (formal/tools-A/divix) computes it at band points (A118: +2017..+2664 guarded on il3_R1 / pr_R1). Not measured at the sign-off corners |
+  | A | rule A at u, read through the latch: D p + dD <= To + dG (hA), with D(O5) >= Tj + d0 (hDm) | rule A at u >= 0 (data MAX, request MIN), and its margin >= dD(MAX) - d_C(MIN) - d_en(MIN) - dG(MIN). dD = latch D -> Q; d_C = z_req pin -> u's C node (the C-element's rise waits for z_req); d_en = C node -> the latch's G pin; dG = G -> Q. Rule A's data walk must run from the join through uhold$LUT5 and the tap chain (joined's RISE into O5), which it does today | **no** (only through the run's CLEAN). This is the premise every A' row already relies on (no time borrowing, A116 (i)). The cut makes it load-bearing at u: the uncut 100 ns path used to cover it there |
+  | H | rule H at u: F p >= Tc + dG - dD (hH), with F(O5) <= Taf + d1 (hFm) | rule H at u >= 0. Its walk from u's C node's fall must keep the ack -> uhold$LUT5 arc (the ack's FALL, MIN); the close is at MAX. install_ackcut cuts only longest walks, so rule H's walk is uncut. If rule H compares the D pin with the enable's fall at the G pin, the latch's own dG(MAX) - dD(MIN) belongs on the close side. That holds for every rule H row, not only here | yes (H >= 0) |
+  | NG | no glitch on O5 while joined is 1 and only the ack changes | silicon assumption, as A116's NG for every LUT. A theorem in the pin-delay model | n/a |
+
+  - Restated headline (D11): the cut is sound for every row whose longest walk from u's C node meets O5's cone only
+    through the cut arcs, under S, J, X, R, A and H on the route and NG on silicon.
+  - ack_cut() should check J, X, R and rule A at u's row itself, and fail closed, as it does for H. Without R, the
+    LUT2 trace `lut2_race_dips` is the failure.
+  - Correction to A118's figures (audit D22): "-92..-105 ns" is il3_R1's range (-91.9..-105.4). pr_R1's k0 is
+    -81.2 / -93.3 ns.
+- **D12, Ix taking the cut.** `cut_q_label` is the statement. Ix's data leg u -> u's latch -> w's D gets u's Q at the
+  cut walk's label, valid until u's next opening.
+  - All of its conditions are at u (S, J, X, R, A, H), and they are the same for A', A'm, A'j and E.
+  - Ix's close leg is unchanged by the cut, and so is its hold side: u's next data against w's close is rule H at w.
+  - Premise (ii) at w: by X, the divider's request-derived signals (joined, the ack, the tap chain) reach w's D only
+    through u's latch, and `cut_q_label` holds its output constant. That was prose in A118 and is now J, X and the
+    theorem.
+  - The ack's FALL half, which was prose in A118, is now in Lean: F(O5) <= Taf + d1 and the F relaxation, i.e. rule H at u.
+  - What ix_facts.patch's CA_IX_ACKCUT lacks is what ack_cut() lacks: R, A, J and X.
+- **Q-IX2b, an OR input that IS reached (audit D20).** A118's `or_argmin_misses` does not separate the modes: b is not
+  reached, so it shows A116's premise-(d) case only. That is now said in its docstring.
+  - `or_reached_misses`: 6 nodes; x is skipped. Through a, the restricted walk reaches the OR at 400 over a waiting
+    chain (a at 300 by the waiting-arc walk). It also reaches b, at 500, through y -> b. That step does not wait: b is
+    OR-like and rises with x. The waiting-arc walk does not reach b. Unrestricted, the OR is at 150.
+  - So argmin-only certifies a's chain and reports 400. Mode C fails closed at b, and mode B fails closed because b is
+    reached. Both fall back to 150.
+  - `or_reached_trace`: the handshake that selects B in the pin-delay model. u rises at 0, b at 100, the OR at 150.
+    The A join never rises.
+  - `or_modeC_sound`: if each input stays 0 until its own certified label, the OR stays 0 until min(label + arc). This
+    uses the OR's truth table alone.
+  - Restated claim: certifying only the argmin input is not enough when another input is reached through a step that
+    does not wait. Mode C (every reached input certified) and mode B are sound under the chain certificates and
+    premise (d).
+  - Not shown:
+    - an example that separates mode B from mode C;
+    - that this shape occurs on a bdc route;
+    - a narrower rule that certifies only the inputs whose handshake carries u's data to w's D (A116 Q3), which is not
+      analysed.
+- **Measured:** nothing in this session. No route was run, so S, J, X, R at the sign-off corners and A through the
+  latch are not checked on any route. J and X are code reads of div_datapath (research 0ffb8934490).
+- **Not shown:** any route, GLS or board; R and NG on silicon; the latch's setup / hold beyond its two pin delays;
+  bdc_muxn's N-input ORs.
+
 ## A118. On call 12-23 15:51Z (Q-DIV1: divack_recut's ack cut against row Ix's data leg; Q-IX2: the arbiter's R0 and bd_mux's OR in Ix's waiting-chain check). Q-DIV1a: the cut is SOUND for the A' rows, under the conditions ack_cut() already checks on each route (A103 / A105). Rule I does not show that a needed constraint is dropped. The -92..-105 ns Ix reports on rulefast's two R1 routes runs over the very arc the cut removes: the ack's rise into the divider's uhold, which O5 masks while joined is high (Lean `uhold_o5_masked`, `o5_holds`). Leaving out an arc that carries no transition keeps a longest walk an upper bound (`settle_walk`, `uhold_arc_dead`). Q-DIV1b: Ix's data leg MAY take the cut, under the same conditions plus two more. If divack_recut lands it SHOULD take it, or Ix keeps reporting that dead path (about 100 ns). The conditions: ack_cut()'s structural checks at u (u = the divider's output link), rule H at u, the divider's rule A at u (the same run's verdict; it also excludes A116's time borrowing at u), and the cut applies only to the walk launched at u's own C node. A116 premise (ii) is not engaged: the divider's request-derived data reaches w only through u's latch. Measured (one route each, untrusted): with the cut, il3_R1 is CLEAN (least Ix +2207 / +2316 ps), and pr_R1's n_index_31 goes from -81232 / -93277 to +379 / +316. Q-IX2: the check may take the R0 rise and fall and the mux OR rise. Each needs a precondition: the walk enters on a request pin (never q or A0), and the grant or select is settled and held. At an OR, certifying the shortest-path input is not enough (`or_argmin_misses`). Every OR input the restricted walk reaches needs its own waiting chain (mode C); the unreached ones rest on A116's premise (d). Measured on the shipped prime s1-4: all four CLEAN at both bands (n_index_29 +9628..+10795, n_index_31 +117..+1284 ps); one row per route stays on the fallback walk with a positive margin
 - **Problem, plainly.**
   - Q-DIV1. The divider's `uhold` makes tp[0] = joined | ack, the head of the divider's tap chain. Here ack is the

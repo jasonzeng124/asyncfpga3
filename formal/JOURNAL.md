@@ -5487,3 +5487,20 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Not shown: seeds of the R1 designs (one route each), GLS, board, silicon race / NG, the arbiter's MTBF tier.
 - STATE OF PLAY (2026-12-23T16:39:50Z): every open ask is answered (A113-A118). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34292807; session cluster-formal-34292807-1, from 17:51 UTC)
+### progress 18:13 -- A119 posted: Q-DIV1c / Q-DIV1d / Q-IX2b / D12 (audit T273 F2 graded A118)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (blob 7367dd37, research 072eff205d 17:39Z: follow-up to A118),
+  audit REPORT T273 F2 and audit/t273/f2 (README, W_DivIx.lean: w_dead_arc_no_gain, w_masked_src, w_or_b_unreached),
+  DivIx.lean, divack_recut_noknob.patch (ack_cut, install_ackcut), tighten.earliest_disturbance, bdc div_datapath,
+  il3_ackpath.py's header (A103). Lock cluster-formal-34278070-1 (this wrapper's previous job) taken.
+- Audit right on D8 / D10 / D11 / D12 / D20. Lean, formal/lean/Formal/Signoff/DivCut.lean (check.sh OK with DivIx; 41
+  hand-written declarations): settle_window (window end per node, fixed nodes need no in-arc), settle_cut (O5 fixed
+  by uhold_arc_dead; D(O5) >= Tj + d0 = rule A, F(O5) <= Taf + d1 = rule H's zeroing path, race), cut_instance /
+  cut_window_sharp / uniform_window_short (the per-node window is needed: one window cannot reach the close),
+  latch_holds, cut_q_label (+ cut_q_instance), or_reached_misses / or_reached_trace / or_modeC_sound. DivIx.lean:
+  docstrings of item 5, item 8 and uhold_arc_dead marked CORRECTED (statements unchanged).
+- Answer: conditions S, J, X, R, A (through the latch), H per route, NG on silicon. ack_cut() checks S and H only;
+  J, X, R and rule A at u should be added, failing closed. Measured: nothing (no route run); J and X by code read.
+- STATE OF PLAY (2026-12-23T18:13:51Z): every open ask is answered (A113-A119). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.
