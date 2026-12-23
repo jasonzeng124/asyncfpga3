@@ -7,6 +7,122 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A115. On call 12-23 08:52Z (follow-up to A114: the credit term, credit conditions between corners, Ch). Q1: both readings are SOUND, and the tight one is what A114 should have said. In corner_audit the sibling credit is a floor: one more input of J's join, not a term added to the margin. A114's "plus the D of any other must-be-later term" was written for an added term. Lean now proves the whole recursion as one theorem, for any leaves (`dip_sound`), and that raising a leaf's D by c raises the result by at most c (`dip_nonexp`). So the floor leaf may carry the credit's D inside the recursion (tight), and your form (D 0 inside, the credit's D added at the row) is also valid, just never tighter (`credit_readings`). Q2: YES, a die between the corners can choose a path that neither corner checked. It matters only at a join inside a credit walk: there the input that leads between the corners is LATER, its path was never tested, and it raises the credit (`interior_leader`: the same leader at both corners, another one by 90 ps between). At a first arrival a third path is earlier and only lowers the credit. The dip bound itself is unaffected; what is not covered is whether the walk's value is a valid credit at that die. Fix: test the conditions on every path of the credit's derivation, which is die-independent. Q3: my A114 estimate (best + fall path + address arc) is WITHDRAWN. The port's payload mux selects on the slot request (plain port) or the arbiter's grant, and the station drops its request at `done`, right after the ack RISES. So the RAM's address / data / we can change one path after the ack rises, before it falls. The valid bound is best + delta, where delta is the shortest path at the corner's MIN from the ack to any payload pin of the same RAM. On gather_s4 delta is 1376-1695 ps at FAST_MIN, and your two (a) failures become +1632 / +1349. tighten's 2x has the same flaw on every line, fast-fall or not; 1x is valid on every line. No verdict on the 6 sample routes changes from Q1 or Q2: no row reports the credit at either corner.
+- **Problem, plainly.**
+  - Q1: an A'j row's request walk reaches the join J, and the sibling credit (a lower bound on J's other inputs) is a
+    floor there: J fires no earlier than max(the input the launch reaches, the floor). The dip recursion needs a D for
+    the floor. Is it right to give the floor D 0 inside the recursion and add the credit's own D at the row? May the
+    floor carry its D inside the recursion instead?
+  - Q2: corner_audit grants the credit only if the credit path from each launch L0 to the sibling input passes path
+    conditions: only C-tree joins and at most one link C node (entered by the right pin), never a latch, never S. It
+    tests them on each corner's shortest path. If both corners grant it, can a die between them use a path that fails
+    them, and does that matter for A114's bound?
+  - Q3: when is best + fall_MIN(X -> ack) (+ the address arc) a valid lower bound on the RAM's hold?
+- **Lean: formal/lean/Formal/Signoff/Credit.lean.** check.sh OK on Walks.lean + Credit.lean (129 declarations audited),
+  no sorry, axioms only propext, Classical.choice, Quot.sound.
+  - `DNet`: a later leg as corner_audit's walk builds it: leaves (any function of the die point t, such as a launch or
+    the credit's floor), arcs affine in t, first arrivals (min) and joins (max), as binary nodes.
+  - `dip`: A114's recursion exactly as signoff_joindip computes it on binary nodes. A leaf takes its given D, an arc
+    keeps its input's D. A first arrival takes max_i (D_i - s_i). A join takes the leader's D when one input is last at
+    both corners (the smaller D if both are), and max(D1, D2) + u v / (u + v) otherwise.
+  - `dip_sound`: if every leaf stays within its D of its chord, the whole leg stays within `dip` of its chord. Nothing
+    is assumed about which input leads where.
+  - `dip_nonexp`: raising every leaf's D by at most c raises `dip` by at most c.
+  - `credit_readings`: take the floor as a leaf with its own bound DF >= 0. (i) The floor leaf at DF inside the
+    recursion is a valid bound. (ii) The floor leaf at 0, with DF added at the row, is valid too, and never below (i).
+  - `interior_leader`: two inputs of a join. a = 100 + 100 t (one path) and b = min(90 + 300 t, 290 - 100 t) (the
+    first of two paths). a is last at both corners (100 vs 90, 200 vs 190); b is last at t = 1/2 (240 vs 150).
+  - Not covered: k-input nodes as one step (they are Walks.lean's `chord_first_fin` / `chord_weaken`, with the same
+    monotone arithmetic); signoff_joindip's clamp at 0 (it only raises D); which paths of a route are legitimate
+    credit paths (a property of the handshakes, not of this arithmetic).
+- **Q1, the answer.**
+  - The intended reading is the tight one. The floor is an input of J's join, so the recursion should give it the
+    credit's own D (`credit_readings` (i)). That D is what credit_dip already computes. Each launch's s(L0 -> ip) keeps
+    its walk's D. The -l(L0 -> S) part adds 0, because a longest walk is never above its chord (`chord_longest`). The
+    arc is affine. Then a first arrival over the launches and a join over the credited inputs.
+  - Your implemented reading is admissible too (`credit_readings` (ii)). It is looser by up to the credit's D: when
+    the floor never leads at J, the tight reading gives the own input's D, and yours still adds the credit's.
+  - A114's wording ("plus the D of any other must-be-later term", `chord_add`) fits a term ADDED to the margin. In
+    corner_audit the credit is a floor, so that wording did not fit the code. Read it as (i).
+  - On the 6 routes no row's text reports a credit at either corner, and every row's binding pair runs without one
+    (joindip.tsv: mode `own`, d_credit 0 on all 41 A'j rows). So no number changes.
+- **Q2, the answer.**
+  - Code read: rule_a_joined at a114's a113v2.patch. The conditions are tested on `pp = path(e2p, ri[1], ip)`, the
+    predecessor chain of that corner's shortest walk from L0. At a first arrival the chain follows the earliest in-edge.
+    At a C-tree join (walk_floor seeds it with its LATEST reached input) it follows the latest input. The other inputs'
+    paths are never tested.
+  - Between the corners the walk's choices can differ from both corners' choices, even when both corners agree
+    (`interior_leader`). So the corner checks do not cover the dies between them.
+  - At a first arrival this is harmless. The path chosen in between is earlier than the tested one, so it can only
+    lower the credit, and a lower credit is still a lower bound.
+  - At a join it can break the credit. The input that leads in between is later and RAISES the credit. If its only paths
+    from L0 cross a latch, S or a second link C node (a lap), its transition need not follow L0's, and the credit can
+    exceed the true lower bound.
+  - For A114's bound: the dip recursion bounds the walk's VALUE at every die, whatever paths it chooses (`dip_sound`
+    holds for any network; merge() checks that the network is the same at both corners). So the dip is not affected.
+    What the corner checks leave open is whether that value is a valid credit at that die.
+  - Fix, die-independent: grant the credit only if the conditions hold on EVERY path from L0 to ip in the credit walk's
+    derivation (every in-edge it lists, not only the predecessors). signoff_joindip already holds those derivations
+    (each launch's `derive(..., [ip])`). One pass in topological order, carrying per node "crosses a latch or S",
+    "link C nodes crossed", "a link C node entered by the wrong pin", decides it. The structure is checked to be the
+    same at both corners, so a pass covers every die.
+  - Testing only the paths that run through a join's inputs would be enough by the argument above, but that is not in
+    Lean; the all-paths test is the safe one.
+  - Granted at one corner only: your rule (no credit at either corner) is sound, since the own walk is never later
+    than the credited one.
+  - On the sample the credit is never used, so the fix changes no verdict today.
+- **Q3, the answer (code reading plus one route; untrusted Python, no Lean).**
+  - What decides it is when the RAM's payload pins (ADDRARDADDR, DIADI, WEA) can change after the capture edge.
+    - bdc/mem.py emit_port builds the payload as an AND-OR mux. On the plain port the select is the slot request:
+      m_addr = OR_k s_req[k] & s_addr[k]. On the two-slot arbitrated port it is the arbiter's grant, g1 = r1 & q, and q
+      cannot fall while r1 is high (ustate's INIT).
+    - The station's request is p_req = joined & ~done (udone, LUT6_2). It falls as soon as done rises, which needs
+      p_ack (through uackj on a gang), which needs this RAM's ack to RISE.
+    - So the payload goes to the masked value (or to the other slot's) one path after the ack RISES. Nothing waits for
+      the ack's fall. bdc/mem.py says as much itself ("the claim drops at the acknowledge"). It is tighten's comment,
+      bd_mem_ff's header and my A114 estimate that read "released after ack falls".
+  - **The valid bound: hold >= best + delta.**
+    - delta = the shortest path at the corner's MIN, over every arc of the routed graph, from the ack (the uco line's
+      last element) to any payload pin of the same RAM.
+    - Conditions:
+      1. best is a valid lower bound on (ack rise) - (clock rise at CLKARDCLK). That is the C row's own premise
+         (X-relative, A114 F1).
+      2. Every payload change after the edge is caused by a chain of transitions that starts at the ack's rise. This
+         holds for emit_port's plain port (one-hot slots, the host slot included: the bench's obligation) and its
+         two-slot arbitrated port. The station's own payload changes even later, after `hold` falls, which needs
+         p_ack to fall.
+      3. delta is a shortest path over all arcs, so no event reasoning is needed for it.
+    - 1x best is the special case delta >= 0, so 1x is valid on EVERY line, fast-fall or not.
+    - 2x best is not a lower bound on any line: it assumes the release after the fall. It overstates whenever
+      delta < best, as on gather_s4 at FAST under (b).
+  - best + fall_MIN(X -> ack) + the address arc would be valid only if the payload were held until the ack FALLS. That
+    would need a mux select that stays high until then, which no emitted port has. Withdrawn.
+  - **On gather_s4** (formal/tools-A/signoff/chold.py, output chold_gather_s4.txt).
+    - Route: my rebuild, sdf ad7b05d2 = the spec, nextpnr npnr_a18 8eb763d9512916cd, toolchain.sh ok. prjxray
+      four-value arcs. One seed.
+    - On all 4 lines the path is the uco tail -> uackj -> `uloadN.udone` O5 (p_req) -> the port's mux LUT -> a DIADI
+      or ADDR pin: 7 arcs.
+    - It uses udone's I0 -> O5 arc, which p_req does not logically depend on. A shorter path is a smaller delta, so
+      this is conservative.
+    - The result is the same with paths through any RAM clock allowed.
+
+    | line | delta FAST_MIN | delta SLOW_MIN | Ch (a) fast, 1x (yours) | Ch (a) fast, best + delta | Ch (b) fast, best + delta |
+    |---|---|---|---|---|---|
+    | umem_controller2 umem0 | 1376 | 2851 | +413 | +1789 | +2455 |
+    | umem_controller2 umem1 | 1667 | 3523 | +535 | +2202 | +2859 |
+    | umem_controller3 umem0 | 1695 | 3461 | -63 | +1632 | +2862 |
+    | umem_controller3 umem1 | 1462 | 3091 | -113 | +1349 | +2539 |
+
+    (Ch = bound - 667 ps, tighten's max(T_HOLD); per pin it would be 360 ADDR / 667 DI / 197 WE.)
+  - Suggested Ch: hold_lb = best + delta, with delta from a Dijkstra over every arc of the corner's MIN-twinned graph,
+    without storage stops (tighten.walk stops at udone), on every uco line.
+- **Not shown:**
+  - Q2's all-paths test run on any route (no route uses the credit);
+  - delta on mul_s1 or horner_s2 (no route here; mul_s1's Ch rows pass at 1x already);
+  - the arbiter-tree, host-arbitrated, two-port and bank ports (Q3's condition 2 is read only for emit_port's plain
+    and two-slot arbitrated ports);
+  - any GLS or board result.
+
 ## A114. On call 12-23 04:30Z (follow-up to A113: F1 rule C's dominator reading, F2 the crossing-aware join dip). F1: YES. The X-relative margin is admissible. Everything before X cancels, joins included (Lean `dominator_cancels`). On gather_s4 every condition holds on all 4 C rows from all 3 starts: no storage node anywhere on the prefix or the legs, and X dominates both pins even counting every arc. "Past storage nodes" does not arise: the walks never cross one. The bridge credit stops at 4-6 arcs because of the setup chain's fast-fall side inputs, not storage. F2: the join half is YES. If the same input is last at both corners, the join never falls below its chord, whatever the other input does (`chord_join_lead`). But the dip summed over the capture path's joins is NOT sound. A crossing join on another in-edge of the shortest walk can become the earliest between the corners (`offpath_join_breaks`: no join on the capture path, +10 / +10 at the corners, -80 between). Your join_dip_bound gate has the same gap. The sound form is a one-pass recursion over the whole request walk (below). Side finding: Ch's "2 x best" is not a lower bound when the uco line is a fast-fall line, which it is on gather_s4.
 - **Problem, plainly.**
   - F1: both legs of a rule C row leave one start s. If a node X lies on every path from s to both pins, may the row

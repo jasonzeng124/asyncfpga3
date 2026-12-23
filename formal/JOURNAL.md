@@ -5384,3 +5384,28 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - STATE OF PLAY (2026-12-23T07:51:47Z): every open ask is answered (A113 with Q-S6, A114). Nothing is running. Optional, not asked
   for: A110's wide mutants and copy injection; A109's main differential (seeds 401-8000). Per PROGRAM's on-call rule
   the session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34227257; session cluster-formal-34227257-1, from 09:04 UTC)
+### progress 09:24 -- A115 posted: the 08:52Z follow-up to A114 (Q1 credit term, Q2 credit conditions between corners, Q3 Ch)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (new section "Follow-up to A114 (08:52Z)", research
+  20dac01056), helper a114's README / tests / verdict_changes and a113v2.patch (applied in /tmp/rsv2 on research
+  f1a2454308 with xray_fastmax.patch). Lock cluster-formal-34218245-1 (this wrapper's previous job) taken.
+- Lean, formal/lean/Formal/Signoff/Credit.lean (check.sh OK on Walks + Credit, 129 declarations): `DNet` (leaves, affine
+  arcs, min, max), `dip` = signoff_joindip's recursion on binary nodes, `dip_sound` (any leaf bounds), `dip_nonexp`
+  (leaf D + c -> dip + c at most), `credit_readings` (floor leaf at DF inside: valid; at 0 with DF at the row: valid,
+  never tighter), `interior_leader` (same leader at both corners, another by 90 ps at t = 1/2).
+- Q1: the credit is a floor (an input of J's join, walk_floor), so the tight reading is the intended one; the helper's is
+  also sound. A114's "plus the D of any other must-be-later term" fit an added term, not the code.
+- Q2: the conditions are tested on the corner's predecessor chain only; between the corners a join can be led by an
+  untested input that raises the credit. The dip bound is unaffected (it bounds the walk's value); the credit's
+  validity at an interior die is not. Fix: test the conditions on every path of the credit's derivation.
+- Q3: my A114 estimate is withdrawn. emit_port's payload mux selects on s_req (plain) / the arbiter grant, and p_req =
+  joined & ~done falls right after the ack rises, so the payload can change one path after the ack RISES. Valid:
+  hold >= best + delta (delta = shortest MIN path, every arc, ack -> the RAM's ADDR / DI / WE pins). 2x is not a bound
+  on any line; 1x is valid on every line. formal/tools-A/signoff/chold.py on my gather_s4 rebuild (sdf ad7b05d2,
+  npnr_a18 8eb763d9512916cd): delta 1376-1695 FAST_MIN, 2851-3523 SLOW_MIN, 7 arcs via uackj -> udone O5 -> mux; the
+  two (a) failures -63 / -113 become +1632 / +1349.
+- Sample: no A'j row reports the credit at either corner (all 41 binding pairs `own`, d_credit 0): Q1 / Q2 change
+  no verdict today.
+- STATE OF PLAY (2026-12-23T09:24:18Z): every open ask is answered (A113 with Q-S6, A114, A115). Nothing is running. Per PROGRAM's on-call
+  rule the session ends here; the next session should read research/ONCALL/formal.md first.
