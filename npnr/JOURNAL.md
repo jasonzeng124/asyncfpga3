@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:17 UTC 12-23: v34b DONE and FILED** (np_build_v34b; npnr-v34b 5960a99c = v34 + M5b + R1 2 race + NET_WEIGHTS gone + residue tol 1e-6 flow-only + missing-JSON refusal; patches/v34b 6d66c06c98e6eee7; tc/v34b c40156b7cee341a2, v34bc 33454001697f107c, v34bt f67bc470d8f58a82, 10 ok; npnr/data/v34b/README.md).
+  - Checks (a)-(g) as predicted. The compat lane = M5b's. hold fix 13 -> 0. On the pin, 0 ok / 5 fell back (by hash).
+  - Not run: pyR1, and pyG (a21 + Python at the pin vs (g)'s route).
+  - Filed as research's build (a): hold3 on Dynamatic runs no round.
+  - runs/ 17 GB.
 - **21:03 UTC 12-23: m8 DONE** (npnr-m8 489a7f02 = M5b + M7b + M5d + fix2 + the race env reads gated to test builds; patches/m8 69901d72cdc6546a; tc/m8 1d61b1c88ddc2910, tc/m8c 97979c3ae37a8fdd, 10 ok; npnr/data/m8/README.md).
   - M5d's compat bar at c100 holds (5 jobs, byte-identical to M5d's outputs; Ix negctls still differ).
   - Against M7b, only Ix rows differ (all up). INCR = FULL; threads 1 = 2; fix2's tests, negctl and review as before.

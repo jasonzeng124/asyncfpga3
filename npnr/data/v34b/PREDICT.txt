@@ -1,0 +1,59 @@
+v34b predictions, written 2026-12-23 ~17:30 UTC, after the source changes were committed (npnr-v34b 30f6294a) and
+while build/v34bc was compiling; before any v34b binary ran.
+
+Research trees: resR1 = runs/m5b/resR1 (a3cb05fa07 + R1 1-3); res34 = runs/v34b/res34 (a clean worktree of the pin
+5b6a08845e, runs/r34/res's commit, plus resR1's build/frontend: r34/res has no build/frontend, which the lane's build
+copies).  Countloop s1 lanes: scratch/v34b/lane_v34b.sh (lane_v34.sh, bulk in runs/v34b/NAME).
+
+P0 builds: all three compile; toolchain.sh 10 ok, rc 0, on tc/v34b, tc/v34bc, tc/v34bt (with claude/npnr's script and
+   with resR1's).  The shas differ from v34's (new source).  Flow build's strings: no test-hook name, no
+   NEXTPNR_NET_WEIGHTS; the test build has XRAY_RC_NEGCTL (and "nojson").
+
+(a) countloop s1, tc/v34bc, no env, resR1: "in-process rounds: 5 ok, 0 fell back"; rounds short 47 / 9 / 36 / 2 /
+    clean 0, 509 elements, 91.15 MHz; final sdf 254909f6, fasm e4aa7797, routed.untrimmed without creator 1ca3114c
+    (= cl_p, cl_cA, v34's cl_v34c).  Python lane with tc/a21 at resR1 (pyR1): the same route and every round file
+    the same, verdict.tsv included (cmp_round: SAME, 0 differences).  Races run in C++ in r3-r5 and the race-script
+    check names "a3cb05fa07 + R1 2".  90 %.  Risk: R1 2 changes nothing here unless a race has sd = 0 (unlikely).
+
+(b) countloop s1, tc/v34b (flow), resR1: "4 ok, 0 fell back"; short 47 / 9 / 15 / clean 0, 505 elements; final sdf
+    acb61192, fasm f0381de0, route w/o creator b57cfe4e (= cl_fA, cl_v34).  80 %: the residue tolerance changes a
+    decision only where a margin / need / drop lies within 1e-6 ps of its bound; M5b's flow lanes showed none on this
+    lane (cl_fA = cl_f), but they never logged it.
+
+(c) countloop s1, tc/v34bc, NEXTPNR_CYCLE=data/cyc/cycle_step.sh, CYC_R=wt/v29: "cycle: selection: pass 1 P=16166 ps
+    (sizer CLEAN), pass 2 P=15359 ps (sizer CLEAN): pass 2 ships", both passes in-process with 0 fell back (pass 1 5
+    rounds, pass 2 4 rounds); shipped route = v34's cy_v34c (48dfc394 / 8d96ed07 / 54bfe9bc); sig.sh vs
+    sig_sel2_s1.txt: only the creator line and pc_worst.txt differ, as in v34.  85 %.
+
+(d) mul_example s2 x2 (task 152), tc/v34b: NEXTPNR_HOLD_FIX=1 gives hold=PASS exact 0.0 ps, 13 failing before, 0
+    after, 13 detours, fasm 4c9d7a44fa27, npsdf 109ddf327078 (= hold3's m152_h3 = v34's); fix off: hold=FAIL -186.0 ps,
+    fasm e71f3953af2f, npsdf cae4c5558502 (= a21's m152_off).  dsp_cmp: 2135 / 2135 equal before and after.  90 %
+    (nothing merged touches the hold code or placement; the risk is the rebuilt holddyn staging, which must match the
+    manifests).
+
+(e) tc/v34bt (compat + hooks), resR1:
+    e1 NEXTPNR_SIZER_INPROC_FAIL=2:rule: round 2 "IN-PROCESS ROUND FAILED (error: test hook: forced failure at stage
+       rule)", the step runs round 2, "4 ok, 1 fell back"; route = (a), round files = (a).
+    e2 NEXTPNR_SIZER_INPROC_NEGCTL=1:0.20:BD_SZ_BRIDGE_I_UDUT_ULINK_N127_FOLINK:1: caught in round 1 ("NEGATIVE
+       CONTROL ... +1 element(s)"), the route differs from (a) from then on.
+    e3 NEXTPNR_SIZER_INPROC_RACE_NEGCTL=BD_SZ_BRIDGE_I_UDUT_ULINK_N81_FOLINK:1: r1, r2 = (a); round 3 pads N81 one more
+       than (a); the route differs after.
+    e4 XRAY_RC_NEGCTL=unresolved + NEXTPNR_SIZER_INPROC_FAIL=3:nojson (two of the refusals in one lane): round 1 warns
+       "1 routing element(s) did not resolve ... the step runs it" and falls back; round 3 falls back with "not
+       supported: routed JSON .../routed.json.absent-for-test missing"; rounds 2, 4, 5 in-process; "3 ok, 2 fell back";
+       route and round files = (a).  85 % (the hook drops the netlist in both band threads; the first band's error is
+       the one reported).
+    CLIs: rulec_size / rulec_cli with --json of a missing file: exit 2 with "missing or unreadable".
+
+(f) toolchain.sh: 10 ok on all three (P0).  Literals in all three: the hold / hold3 fingerprints, "sizer: in-process
+    rounds: %d ok", "races in C++ (%s; research race scripts %s)", "cycle: selection: %s"; none in tc/a21.
+
+(g) countloop s1, tc/v34b (flow), res34 (the pin 5b6a08845e): every round "IN-PROCESS ROUND FAILED (not supported: SZ_R
+    ...: research/tools/inplace/size_step.sh differs from research a3cb05fa07 + R1 1-3 (...)'s; ... corner_audit.py
+    differs ...)" and falls back to the pin's size_step.sh; "0 ok, N fell back".  Its route = a Python-step lane with
+    tc/a21 on the same tree (pyG), every round file the same (the step writes them in both).  85 % (the route is the
+    same as long as nextpnr's sizer edits and the step are the same; v34b and a21 share the placer and router; M5b's
+    check 4 showed tc/m5b without the round = the Python lane).
+
+Residue: no flow lane here is expected to hit a margin within 1e-6 ps of slack (b's route unchanged, P(b) above).
+Timing: (a) 380-480 s lane wall (the races in C++ at 2 s a round; v34's cl_v34c 381.5 s); pyR1 1400-1700 s.

@@ -2226,3 +2226,33 @@ derive_ro, the join dip gate in the round, the round under the sign-off at both 
   missing pairs, but a few carry 23-45 ps of credit on countloop;
 - the join dip gate and the in-net split still call your Python as subprocesses;
 - v34.1b.
+
+## 12-23 21:17 UTC -- build (a) filed: np_build_v34b (v34b = v34 + M5b, knobs removed); on your pin its round falls back loudly
+Record: npnr/data/v34b/README.md; patches/v34b (6d66c06c98e6eee7); local nextpnr npnr-v34b 5960a99c. Desktop builds:
+tc/v34b c40156b7cee341a2 flow, tc/v34bc 33454001697f107c compat, tc/v34bt f67bc470d8f58a82 test hooks (toolchain.sh 10
+ok each). The farm toolchain will be $SHARED/npnr/tc/v34b.
+**What it is:**
+- v34 (a21 + M1-M6 + hold3 + sel2) merged with M5b (the round at your a3cb05fa07 + R1 1-3, the review's fail-open items
+  closed), plus:
+  - your R1 item 2 in the C++ race check;
+  - NEXTPNR_NET_WEIGHTS removed;
+  - a missing routed JSON refused;
+  - the flow build's residue tolerance: margins within 1e-6 ps of their bound read as at the bound, each counted in
+    report.txt. The compat build keeps 0, so it stays exact.
+- Hold fix knob as before: NEXTPNR_HOLD_FIX=1.
+
+**Checks** (countloop s1 at your resR1 unless noted):
+- **compat lane:** every round file = M5b's lanes (5 ok, 0 fell back).
+- **flow lane:** = M5b's flow lane, 0 residue decisions.
+- **the sel2 cycle pass:** ships pass 2, the route equal to v34's.
+- **hold fix on mul_example task 152:** 13 -> 0 failing, PASS 0.0 ps against -186.0 ps off; dsp_cmp 2135 / 2135.
+- **the test build's faults** (forced failure, sizer and race negative controls, an unresolved xray element, a missing
+  routed JSON): each falls back or is caught.
+- **on your pin 5b6a08845e:** every round refuses by hash and falls back to the pin's own step ("0 ok, 5 fell back").
+  So sized results at the pin are your Python's; Dynamatic's routes run no round.
+- **Not run** (the lane lock was busy):
+  - your Python at resR1 as a fresh lane (M5b's earlier lane stands in);
+  - a tc/a21 Python lane at the pin, to show (g)'s route = a21 + Python byte for byte.
+
+**The C++ round at your pin** is npnr-m9 (m8 = M5b + M7b + M5d + fix2, plus the sign-off), being checked tonight. Its
+farm build follows when it passes.
