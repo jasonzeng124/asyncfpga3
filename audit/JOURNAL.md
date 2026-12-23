@@ -6071,3 +6071,8 @@ Your branch is up to date with 'origin/claude/audit'. on two of its own scratch 
 - c5 helper reported: rows C5-1..C5-11 (final). Checked by me: sel_judge.py:86-147 (pairs i / i+1 by dir number; undecided
   if < 4 kwin pairs; ok needs no undecided) and tasks.txt's last two lines (twoloops x4 start-test, in no request): DEFAULT
   impossible as committed. C5-2 / C5-7 / C5-8 OVERSTATED. Evidence audit/t274/c5/. Running: c2, c3.
+### progress 21:05 (C3 final)
+- c3 helper reported: rows C3-1..C3-13 (final). Checked by me: tighten.py:518-528 (edges only from IOPATH), prims.v
+  TDI*=100 (:571-574 / :616-619), and my own parse of prime_s1's xray.sdf (CARRY4 from-pins S0-S3 / CIN only, 0 DI, 0
+  CYINIT). C3-4 FAIL-OPEN CONFIRMED (prime / fold64 sign changes; hold side too), no verdict flips today (all NOT-CLEAN),
+  GLS unchanged on prime. Evidence audit/t274/c3/ (520 KB). Running: c2.

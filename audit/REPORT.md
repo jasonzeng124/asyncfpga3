@@ -11,10 +11,16 @@ and the complete validation table), C2 (prime s2's Dynamatic row on another tool
 fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judge and selinit before adoption). Interim
 ~20:00, final ~22:00 UTC. The T273 follow-up v34 is still running (its rows go in T273).
 
-**Final so far:** C1, C4, C5. **Bottom line so far:**
+**Final so far:** C1, C3, C4, C5. **Bottom line so far:**
 - **C1-14, OVERSTATED (label):** the published 1.001 / 1.021 / 1.643 / 1.709 / prime 0.771 are GLS-edge figures, with no
   corner, passing fraction or model error beside them. 62.7 % of the ratio routes are re-judge CLEAN (prime 0 / 4), and
   0 are CLEAN under v34.
+- **C3-4, FAIL-OPEN CONFIRMED:** with no CARRY4 DI arcs in xray.sdf, the v34 rule's walks stop at DI. Adding the db's arcs
+  turns prime_s1 A'j ucmpi5 SLOW +163 -> -495, prime E ucond_br9 FAST +26 -> -34 and fold64 A'j uselect4 SLOW +134 -> -45.
+  The hold side reads too high too (quadrec rule H +7389 -> +5594). A +300 ps plant on the DI cone moves 0 HEAD rows. No
+  route's result flips today: all 6 tested were already NOT-CLEAN. The GLS (100 ps placeholder, 2.9-5.5x short) gives no
+  verdict change on prime. The patch's arcs are right on all 39 routes, with two latent flaws (same-site O5 of another
+  letter; backslash harness names).
 - **C5-2, OVERSTATED:** sel_judge.py can never print DEFAULT. The twoloops x4 start-test pair is always UNDECIDED, so the
   adoption call would be made by hand or after an edit. It also pairs by line order, never reading task.txt. The 16 / 16 and
   the four ratios reproduce. But "clean" comes from two rule codes (the sel arm's tree amends the rule), the census guard does
@@ -26,6 +32,25 @@ fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judg
   GLS at 12-15 ns do not see a port defect that fails at the board's 10 ns. The input port is covered by argument only.
 - **C1, CONFIRMED:** every number recomputed from the farm rows (1.00067 / 1.02149 / 1.64272 / 1.70922 / 0.77067); the
   37 unchanged; the NA-only drop sound (latent: no (kernel, seed) uniqueness check).
+
+### C3: CARRY4 DI arcs, a possible fail-open in our sign-off; final
+
+Helper c3, independent of research's carrydi. Write-up, scripts, own arc inserter and evidence are in audit/t274/c3/
+(520 KB). **Checked by me** (research 9fe13b205c):
+- tighten.py:518-528: an edge is added only for an IOPATH line.
+- cells/gls/prims.v:571-574 / 616-619: CARRY4 TDI*=100 for every DI -> CO / O.
+- My own parse of the v34 helper's prime_s1 xray.sdf: CARRY4 IOPATH from-pins S0 1828, S1 1371, S2 914, S3 457,
+  CIN 1456; DI 0; CYINIT 0.
+
+| # | claim / question | verdict | evidence and note |
+|---|---|---|---|
+| C3-4 | is the missing DI arc a fail-open for the corner rule, or does another path always cover DI? | **FAIL-OPEN CONFIRMED; "always covered" REFUTED** | v34 rule at HEAD vs with the DI arcs: **prime_s1** A'j ucmpi5 SLOW +163 -> **-495**; E ucond_br9 (both rows) FAST +26 -> **-34**. **fold64_s1** A'j uselect4 SLOW +134 -> **-45**. Gate rows: prime 7 -> 8 slow, 13 -> 15 fast; fold64 20 -> 21 slow. Sizer proposals grow (UCMPI5 10 / 11 -> 13, USELECT4 25 -> 26). The helper's traces on HEAD's own parser reproduce each move exactly. Every missed path enters a comparator's generate LUT O5 -> DI -> CO3 (e.g. DI1 -> CO3 427 ps), a LUT cone different from the S side. fold64's uxori7 adds +844 ps across 4 DI pins. All 6 routes tested were already NOT-CLEAN at HEAD, so no route's result flips today. |
+| C3-5 | how often, and on which side | **both sides; route-dependent** | 6 routes: a sign change on 2 (prime, fold64); rows move on 5 (quadrec 27 / 28, digitdiv 1 / 1, twoloops 1 / 2; countloop 0). **Hold side (rule H)**: quadrec n108__0_folink +7389 -> +5594, through uaddi16 DI1 / DI2. HEAD reads hold margins too high wherever a DI path is faster than every S path. Of 8325 live DI pins, all are driven from the same site's O5 and none through the X bypass. |
+| C3-13 | NEG | **CONFIRMED** | +300 ps planted on the LUT that feeds only DI1: 0 of 165 rows move at HEAD; A'j ucmpi5 -495 -> -795 with the arcs. HEAD cannot see any delay on the DI cone. |
+| C3-6, C3-7 | "The GLS uses prims.v's 100 ps placeholder"; does a GLS with the db's DI arcs change a verdict? | CONFIRMED; **no verdict change on prime** | prims.v TDI*=100, where the db gives 289-550 ps at SLOW_MAX (2.9-5.5x more). HEAD's baked netlist has 0 TDI params; the patched one sets all 16 on 159 CARRY4s. prime_s1 GLS in 9 columns: max / min BENCHRES identical, worst 81963 vs 81958 cycles, draws 1-6 PASS 12 / 12 (cycles move 13-140). fold64 was not simulated. |
+| C3-8, C3-9, C3-10, C3-12 | the patch's arc choice (CY0 from O5 vs the X bypass), its corner mapping, its reach; dyntool's test | CONFIRMED for every real pin; **two latent flaws** | The helper's own inserter (class from the route's CY0 pip, own db parse) matches the patch's kernel lines on all 39 routes (0 differ). The corner mapping is read the same way as every other arc. **Latent:** (i) the patch checks "driver is an O5 in the same site", not the CY0 pip: a same-site O5 of another letter would get CARRY4_O5 instead of CARRY4_BX, 93 ps short (0 occurrences in 39 routes). (ii) 116 harness DI lines per route on `$flatten\bridge_i...` carries are skipped, because xray_delay's unesc() drops the backslash (outside bridge_i.udut., pre-existing). dyntool's test fails at HEAD and passes patched, but its nets carry ROUTING "x", so it cannot see (i) or (ii). |
+| C3-1..C3-3 | "nextpnr's SDF has only S / CIN / CYINIT arcs for CARRY4 ... xray.sdf has 0 IOPATH DI"; "parse_sdf makes cell edges only from IOPATHs" | **CONFIRMED** | Over 39 nextpnr SDFs: CIN 35340, S0..S3 42704 / 32028 / 21352 / 10676, DI 0, CYINIT 0 (no route has a live CYINIT pin, so CYINIT itself is UNVERIFIED). 0 DI in all 39 cached and re-made xray.sdf. Built example on HEAD's parser: longest path 1332 ps without the arc, 3954 ps with it. CellArcs.lookup's DI fallback (455-462) never runs, and would pick the X-bypass class if it did. |
+| C3-11 | other cell types missing arcs the same way (F7 / F8, SRL, RAMB / DSP) | **REFUTED for kernel cells** | F7 / F8, CARRY4 S / CIN, every read LUT pin and every DSP input have arcs. No SRL or LUTRAM in any route; RAMB port B is unused. Harness only: 78 LDCE latches lack D -> Q and SR -> Q, and FDCE / FDPE lack SR -> Q (outside the rule prefix). DSP values are still nextpnr's (0A3). |
 
 ### C5: selab's judge (sel_judge.py) and selinit before an adoption decision, final
 
