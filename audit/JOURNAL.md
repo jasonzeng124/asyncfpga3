@@ -5870,3 +5870,9 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   GLS passes, survives 1.0-1.3 x SLOW_MAX DSP; item 75 ran these exact routes (checked sdf / fasm md5) and passed).
   Evidence audit/t270/dsp/ (small files only). Same helper resumed on sta's Q1-Q4b / Q15 (registered DSP fill),
   output /tmp/bot/t270/dsp2/.
+### progress 01:2x
+- hold helper reported (01:2x): rows ST12-ST18. Checked by me: prjxray-db zynq7 tile_type_CLK_HROW_BOT_R.json, pip
+  CLK_HROW_CK_HCLK_OUT_L*->>CLK_HROW_CK_BUFHCLK_L* delay [0, 0.190, 0, 0] (FAST_MAX > SLOW_MAX). share_test_2's hold
+  FAIL rests on it (passes +2 / +2 / +15 ps with it at 0); mul_example's is real (RAMB18 DI 0.67 ns = DS187 Table 65).
+  CRPR on neither side is inconsistent; U = 3 % of P (AR 56156). Lead forwarded to the dsp helper: every 6e5d route
+  rebuilt with both patches reports ROUTE-DIFFERS (sta's "same routes" claim / Q4b). Evidence audit/t270/hold/.
