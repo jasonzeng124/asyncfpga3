@@ -7,6 +7,154 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A116. On call 12-23 11:11Z (Q-IX1: is row Ix's patched forward walk a lower bound?) and 11:17Z (Q-A115-1: pruned or raw graph for delta). Q-IX1: YES for the patched rise and fall legs, on every structure we found that bdc's default and auto flows emit, with three corrections to the argument and one change to the patch. (a) is false as worded: the arbiter (in every amerge and every arbitrated port) inverts through q and A0, the station's p_req inverts done, and the link controller's c_next pin is inverting. The bound needs something weaker, and that holds: on the chain from u's transition to w's, each step WAITS for the step before it, in the same polarity. Lean proves, from each frozen cell's INIT, which pins its rise and its fall wait on. Every inversion bdc emits is on a side pin that the chain never enters through. Where the truth table gives no wait (an OR's rise, an AND's fall), a protocol fact does: the select is held, the grants are exclusive, q is held while A0 is high. (d) is right about bdc, but the patch needs it in a stronger form than stated: a WAITING chain must avoid the skip set. "Some walk avoids it" is not enough, and the fallback does not catch the difference (Lean `fallback_misses`: 6000 ps against a 200 ps chain). The skip set also holds a node the argument does not cover: each load station's `udone`. corner_audit makes udone the "controller" of the capture latch `ucap`, and udone sits on the station's forward request. Take it out of the skip set. Q3: rule I has no hole here. On every OR-like element bdc emits, u's data is not selected at w's D while w is open in another input's handshake. Q4: sound, repeated nodes included. Q-A115-1: the pruned graph is admissible under an assumption the whole flow already makes: a LUT output does not glitch when the only pin that changes is one its function ignores. In the SDF pin-delay model that is a theorem. For silicon it rests on statements by Xilinx engineers, not on a datasheet. Take delta on the raw arc set anyway: it costs no verdict today, and a glitch at the RAM payload select would not be harmless
+- **Problem, plainly.**
+  - Row Ix bounds w's close from below: close(w) >= rise(u+ -> w+) + ack(w+ -> u-) + fall(u- -> w-) + w's enable arc.
+    Each leg is a shortest walk in which every storage node fires at its first reached input. ixrow.patch gives the
+    rise leg rise-only arcs (Timing.early) and the fall leg fall-only arcs (Timing.early_fall) at every node. Neither
+    leg may cross another latch-enabling controller or a latch. Only when no such walk reaches w does the patch fall
+    back to the polarity tables through every node.
+  - A smaller graph gives a larger minimum. So the patch is a lower bound only if a real chain of events from u's
+    transition to w's is still inside the restricted graph, with arc weights no larger than the real delays.
+  - Q-A115-1: hold_delta (A115's delta) runs on tighten's graph. That graph drops each LUT arc whose pin the routed
+    INIT ignores. Is that admissible for a lower bound?
+- **Lean: formal/lean/Formal/Signoff/Ix.lean.** check.sh OK (45 declarations), no sorry, axioms only propext,
+  Classical.choice, Quot.sound. Times are integers (ps). The cell model is the SDF IOPATH one: a cell's output at t is
+  its LUT function of each pin's value d_pin earlier.
+  - `Needs k init fix i c b`: with the pins in `fix` held (rst at 0, tie-offs, a C-element's state pin at its present
+    value b), the output can turn !b only when pin i is c. `decide` evaluates it on the INIT.
+  - `stays_state` (a cell with its own loop, d_q >= 1) and `stays_comb`: if the output can turn !b only when pin i is
+    c, and pin i stays !c until T, then the output stays b until T + d_i. The step waits.
+  - `chain_bound`: write one leg's real events as a chain. Each event waits on the one before it through an arc of
+    the walk's table whose weight is at most the real step, and every node on the chain is one the walk may cross.
+    Then any labelling relaxed along the table (what Dijkstra leaves) is at most the real time from the first event
+    to the last. Nodes may repeat.
+  - `fallback_misses`: 4 nodes. The only waiting chain is u -> x -> w (100 + 100 ps), and x is in the skip set. A
+    second walk, u -> a -> w (3000 + 3000), enters w through a pin w does not wait on. With x skipped, Bellman-Ford
+    gives 6000; with nothing skipped, 200. The fallback is not taken, because a walk exists.
+  - The cells, each INIT restricted to its used pins with its ties held (all `decide`):
+    `c2_waits` / `c3_waits` / `c4_waits` / `link_ctl_waits` / `steer_waits` / `mux_join_waits` / `or_waits` /
+    `delay_waits` / `station_waits` / `arbiter_waits`, and `preq_ignores_pack`.
+  - `ignored_pin`: in the pin-delay model a pin the function ignores changes nothing.
+  - Not covered: which structures bdc emits (a code read by a helper, untrusted; file:line refs in the journal),
+    whether rule F / rule D / the merge's exclusivity hold on a route, silicon.
+- **Q1 (inverting elements), the answer.** Here is what each cell's INIT says (Lean). "Waits" means the output cannot
+  make that transition before the pin has.
+  - **Both edges wait on every request pin:**
+    - every C-element: bd_c2 / c3 / c4, i.e. every bd_ctree join (`ujoin`, `<inst>_j`, the station's `ujoin`, the
+      port's `uackj`, muxn's `uj{k}`) and the C(g, A0) acknowledges;
+    - the link controller on req_in;
+    - LUT1 buffers (`uor`, each chain's head).
+  - **Waits, with an inverting pin:**
+    - the link controller waits on c_next INVERTED: the rise needs c_next = 0, the fall needs c_next = 1;
+    - the station's done: the rise waits on joined and p_ack, the fall on joined.
+  - **Only the rise waits:**
+    - the steer's halves, on req;
+    - bd_mux's joins, on the data request and ctl_req. Their fall waits on the data request only: s moving can release
+      ctl_req's side;
+    - the FASTFALL and bd_delay_gated elements, on both inputs;
+    - the grants g = r.q;
+    - p_req, on joined.
+  - **Only the fall waits:** an OR of requests (bd_mux's `uor`, muxn's `|j`, the arbiter's R0) and the FASTRISE element.
+  - **Inversions bdc emits:** q and A0 in the arbiter, done in p_req, c_next in the link controller, s in the steer and
+    the muxes, and bd_src's req = ~ack (a constant source). Each is a SIDE pin. The chain from u never enters through
+    one, so on a rise it can only delay a step. On the steps where the truth table gives no wait, a protocol fact is
+    needed. None is new:
+    - steer fall, and a mux join's fall on ctl_req: s is held until the steer's / the mux's acknowledge falls. That
+      follows w's own fall, because the select's source stage cannot reopen before its c_next falls.
+    - an OR's rise in a mux: only the join that s selects can rise.
+    - the arbiter's R0: grants exclusive, q held while A0 is high (bd_arb.v's header); A0 is w's acknowledge.
+    - a FASTFALL element's fall: the first of the element before it and the tap / gate. Both are on the chain, and
+      the fall table keeps both arcs.
+  - **So the rise chain is all rises and the fall chain all falls (your (b)).** Neither needs a tap of the other
+    polarity:
+    - A FASTFALL element's rise waits on the element before it, so the chain can always go that way. That step is a
+      real one only if the element before it was low when the rise started, i.e. the line had drained. That is rule
+      F's check, which covers bd_delay_gated (tighten.py, rule F's header). So (b) is "rule F passes".
+    - A FASTRISE tap sits only on `uack`, never on a forward request.
+  - **Not checked:** bd_link_dc (only under BD_SYN_DEFS=-DBD_LINK_DC). b's rise also needs ld and ~ack_out, and the
+    skip set keeps one of its nodes per latch. emit_top's spine and the host slot's `uhphase` were not checked either.
+- **Q2 ((d): a controller on the request while the data skips its latch), the answer.**
+  - **The inventory found none in what bdc emits** (helper's read of emit.py / mem.py / compute.py, default and
+    BDC_AUTO):
+    - bd_pipe "many" latches the full word at every stage.
+    - The source-literal and BDC_CONST_DATA links do bypass the latch, but their data is a constant, not an upstream
+      latch.
+    - The token and memStart links carry no data.
+    - Fork-output, RING_FUSE=2, merge out / result, oplink and FIFO links latch their whole channel. Where one sits on
+      a request path from u to w, u's data reaches w along an unlinked sibling branch, and that branch's request
+      enters the same join. A C-element waits on every input, so the sibling branch is a waiting chain that avoids
+      the skipped controller.
+    - bd_mlink, bd_flink and bd_merge are never instantiated.
+  - **The patch's own condition is stronger than (d):** some WAITING chain from u to w must avoid the skip set.
+    `fallback_misses` shows why "no walk at all, then fall back" does not catch a chain that is cut while a
+    non-waiting walk survives.
+  - **One node in the skip set is not covered by the argument: `<station>.udone`.**
+    - lat_ctl maps each load's capture latch `ucap` to its station's udone (corner_audit.py:637-642), because ucap's
+      enable is ~done & ~z_ack (bdc/mem.py CAPTURE).
+    - But udone is on the station's forward request, joined -> done -> z_req, and both of its edges wait on joined
+      (`station_waits`). It is neither another stage's controller nor a latch.
+    - Today no Ix pair needs a chain through a station: u's data reaches w only on a channel whose request joins at w.
+      Still, nothing in the patch's argument justifies skipping udone.
+    - Fix: skip only bd_link `.ctl` nodes and latch stops (or drop `.udone` from `skip`).
+  - **A check that turns (d) from an argument into a test, cheap to add:** dump the restricted walk's predecessor chain
+    and accept the row only if every step enters through a waiting pin per the table above. That means:
+    - a C-element or LUT1 on any input;
+    - a delay element on its chain pin (rise) or chain / tap pin (fall);
+    - a link controller on req_in;
+    - a steer or mux join on its request pin, never on s;
+    - never through A0, q, done or c_next on a forward leg.
+  - **The sample row passes it.** In your r4_n73_dump_0.31.txt (ulink_n10 -> ulink_n73_folink), I read the three
+    patched legs pin by pin:
+    - rise: join g3 on A4 -> `uor` (LUT1) -> chain g[0..36] through the chain pins -> n73's req_in;
+    - fall: join -> g[36]'s gate tap -> n73's req_in;
+    - ack: n73 -> uack g[0] -> the fork-ack C g4 -> n10's c_next.
+    All three are waiting chains.
+- **Q3 (a merge on the request path), the answer.** Rule I has no hole here. In another input's handshake, u's data
+  is not selected at w's D while w is open:
+  - bd_mux / bdc_muxn: the data mux selects on s, and s is held from ctl_req's rise until ctl_ack (= z_ack) falls.
+  - bdc_amerge (every merge / control_merge with 2+ inputs): the data mux selects on `index`, built from the grants
+    and acknowledges (won[k] = g2[k] | in_k_ack). index moves to k with R0, which is why R0 goes through the gated
+    line ("the mux output is NOT valid when R0 rises", emit.py:571-574). It stays at k until in_k_ack falls, after A0
+    (w's acknowledge) has fallen.
+  - Two races remain. They are not rule I's: index switching before w opens is the merge's own rule A on its gated
+    line, and index reverting after w closes is rule H's race at w (earliest_disturbance crosses storage, so it can
+    reach index through the merge's acknowledge C-elements; I did not check that it does on a route).
+  - The ports' payload selects (s_req, the grants, tsel) feed only the RAM's clocked pins.
+- **Q4 (the same C-element twice), the answer.** Sound. A shortest-walk label is at most the length of ANY chain in
+  the graph, with repeated nodes (`chain_bound`). A one-edge leg cannot need a join twice anyway: that would be a rise
+  and a fall of it within one leg. bdc has no cycle through a join that avoids another link controller: slack.py
+  requires storage on every cycle, and a ring needs at least 3 stages. The in-cell loops (udone's O6 -> I2 -> O5, the
+  arbiter's ustate) are separate graph nodes.
+- **Not asked: two premises on the DATA side, which no Ix leg covers (shipped and patched alike).**
+  - **(i) Time borrowing.** The data leg enters u's latch at its ENABLE (l_up[f]). If u's own D settled after u
+    opened, u's Q settles later than that leg says, by up to D_u's latest - u+ - the enable path + the latch's D->Q
+    arc. This is fine when rule A times u's request against its data. It is not covered when u's D is itself timed
+    only by rule I / Ix: bd_pipe's internal stages, or an Ix stage feeding another Ix stage. Not measured on any route.
+  - **(ii) Data derived from the request.** Examples: the divider's enable chain (tp[0] = joined | z_ack, gating every
+    quotient bit, compute.py:249-272) and amerge's index. These reach w's D from a C-element, not from u's latch, so
+    rule A from that C-element is what times them, not Ix. If some w is covered by Ix alone, its data leg misses them.
+- **Q-A115-1, the answer.**
+  - **Admissible, under one assumption, NG:** a LUT output does not glitch when the only pin that changes is one its
+    function ignores.
+  - **In the pin-delay model this is a theorem** (`ignored_pin`): the output waveform does not depend on that pin at
+    all, so the pruned walk is exact there.
+  - **Your case:** O5 (p_req = joined & ~done, 32'h0C0C0C0C) ignores p_ack (`preq_ignores_pack`). When p_ack rises,
+    joined is steady high and done follows only after the O6 arc and the loop wire. So it is a single change on an
+    ignored pin, and the real path is the one you found: O6 -> A5 -> O5.
+  - **For silicon, NG rests on public statements by Xilinx engineers,** not on a datasheet. The LUT is described as
+    glitch-free when a single input changes and both addressed bits are equal ([comp.arch.fpga thread](https://groups.google.com/g/comp.arch.fpga/c/F6AYhYzDmi0),
+    [fpgarelated](https://www.fpgarelated.com/showthread/comp.arch.fpga/32950-1.php)). The flow already makes NG for
+    every rule on tighten's graph.
+  - **Recommendation: take delta on the raw arc set anyway.**
+    - It changes no verdict on these routes (least Ch (a) +1349 ps under the raw numbers).
+    - A glitch at the port mux select is exactly what would corrupt the sampled payload.
+    - The board-fidelity GLS can settle NG later.
+    - If you keep the pruned graph, say "pruned, under NG" in the row's text.
+- **Not shown:** any new route, seed, GLS or board run; the structural claims beyond the cells' truth tables (the
+  inventory is a code read); bd_link_dc, emit_top, uhphase; whether rules F / D / H hold on the Ix routes; the two
+  data-side premises on any route.
+
 ## A115. On call 12-23 08:52Z (follow-up to A114: the credit term, credit conditions between corners, Ch). Q1: both readings are SOUND, and the tight one is what A114 should have said. In corner_audit the sibling credit is a floor: one more input of J's join, not a term added to the margin. A114's "plus the D of any other must-be-later term" was written for an added term. Lean now proves the whole recursion as one theorem, for any leaves (`dip_sound`), and that raising a leaf's D by c raises the result by at most c (`dip_nonexp`). So the floor leaf may carry the credit's D inside the recursion (tight), and your form (D 0 inside, the credit's D added at the row) is also valid, just never tighter (`credit_readings`). Q2: YES, a die between the corners can choose a path that neither corner checked. It matters only at a join inside a credit walk: there the input that leads between the corners is LATER, its path was never tested, and it raises the credit (`interior_leader`: the same leader at both corners, another one by 90 ps between). At a first arrival a third path is earlier and only lowers the credit. The dip bound itself is unaffected; what is not covered is whether the walk's value is a valid credit at that die. Fix: test the conditions on every path of the credit's derivation, which is die-independent. Q3: my A114 estimate (best + fall path + address arc) is WITHDRAWN. The port's payload mux selects on the slot request (plain port) or the arbiter's grant, and the station drops its request at `done`, right after the ack RISES. So the RAM's address / data / we can change one path after the ack rises, before it falls. The valid bound is best + delta, where delta is the shortest path at the corner's MIN from the ack to any payload pin of the same RAM. On gather_s4 delta is 1376-1695 ps at FAST_MIN, and your two (a) failures become +1632 / +1349. tighten's 2x has the same flaw on every line, fast-fall or not; 1x is valid on every line. No verdict on the 6 sample routes changes from Q1 or Q2: no row reports the credit at either corner.
 - **Problem, plainly.**
   - Q1: an A'j row's request walk reaches the join J, and the sibling credit (a lower bound on J's other inputs) is a

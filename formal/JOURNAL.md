@@ -5409,3 +5409,28 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   no verdict today.
 - STATE OF PLAY (2026-12-23T09:24:18Z): every open ask is answered (A113 with Q-S6, A114, A115). Nothing is running. Per PROGRAM's on-call
   rule the session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34244756; session cluster-formal-34244756-1, from 11:17 UTC)
+### progress 11:43 -- A116 posted: Q-IX1 (row Ix's patched forward walk) and Q-A115-1 (pruned vs raw graph for delta)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (new: Q-IX1 11:11Z, follow-up to A115 11:17Z with Q-A115-1;
+  research a3cb05fa07), ixrow README / patch / dump r4_n73_dump_0.31.txt, a115 README and delta_raw_vs_pruned.txt,
+  cells/rtl (bd_link, bd_ce, bd_ctl, bd_latch delays, bd_merge, bd_mux, bd_arb), bdc/mem.py station (udone, CAPTURE),
+  corner_audit rule_i_cross / lat_ctl, tighten rule I / rule F / Timing. Lock cluster-formal-34227257-1 (this
+  wrapper's previous job) taken.
+- One helper (general-purpose, read-only) inventoried bdc's forward-request elements (emit.py / mem.py / compute.py).
+  Key refs it gave: amerge emit.py:571-618,647,657-666,703-709; muxn emit.py:768-801; cond_br steer emit.py:5428-5436;
+  station udone mem.py:471-489; ucap mem.py:317-321 and corner_audit.py:637-642; divider tp chain compute.py:249-272;
+  bd_src bd_end.v:86; BD_LINK_DC only via cells/flow.sh:278-283; bd_merge / bd_mlink / bd_flink never instantiated.
+- Lean, formal/lean/Formal/Signoff/Ix.lean (check.sh OK, 45 declarations): `Needs` (truth-table waiting, decided on the
+  INIT), `stays_state` / `stays_comb` (pin-delay model: a waiting step's output lags its input by d_i), `chain_bound`
+  (a relaxed labelling is at most any waiting chain's real time, repeated nodes allowed), `fallback_misses` (skip cuts
+  the only waiting chain, a non-waiting walk survives: 6000 vs 200), per-cell facts for every request cell bdc uses,
+  `ignored_pin` / `preq_ignores_pack`.
+- Answer: the patched legs are lower bounds given (a') every chain step waits in the same polarity (truth table, or
+  select held / grants exclusive / q held while A0 high), rule F (drained lines), and (d') a waiting chain avoids the
+  skip set. Fix: drop `.udone` from skip (it is there only via ucap). Suggested per-row pin-role check of the walk's
+  predecessor chain; the sample row (n10 -> n73) passes it by reading. Q3 no hole in rule I; Q4 sound. Not asked:
+  time borrowing and request-derived data on the data side. Q-A115-1: pruned admissible under NG (no glitch from an
+  ignored pin; a theorem in the pin-delay model; vendor engineers' statements for silicon); recommend raw for delta.
+- STATE OF PLAY (2026-12-23T11:43:01Z): every open ask is answered (A113-A116). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.
