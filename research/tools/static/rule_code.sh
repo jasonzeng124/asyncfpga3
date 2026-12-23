@@ -12,6 +12,9 @@
 # static table (kernel_table.py --rejudge-code) refuses re-judge rows made under another one.
 # --detail FILE: every "<path> <blob>" line and the function md5, for the record.
 set -uo pipefail
+# sort -u orders the file list: under en_US.UTF-8 the order (and so the code) differs from C's (npnr 12-23 17:21: a
+# desktop checkout of 5b6a08845e gave 75f79d396f02 against the farm's and this node's 8775aff33888, both C.UTF-8)
+export LC_ALL=C
 DET=""; [ "${1:-}" = --detail ] && { DET=$2; shift 2; }
 R=${1:-$(cd "$(dirname "$0")/../../.." && pwd)}
 cd "$R" || { echo "rule_code=NONE code_head=NONE code_dirty=1 (no repo $R)"; exit 1; }

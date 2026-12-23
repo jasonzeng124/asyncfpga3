@@ -25791,3 +25791,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - FOR-NPNR answered: their LATE reading is the rule. npnr's M5b is done (C++ round = a3cb05fa07 + R1 1-3, the fail-open
   holes gated); I read it next.
 - dynfair rebased item1 / item5 onto b8bd113d8f: 34 / 34 checks, dynsta loop 9 patches, NEG holds. It waits for 19:30Z.
+
+### 17:26Z rule_code.sh depended on the locale (en_US gives 75f79d396f02 for 8775aff33888's tree): fixed, LC_ALL=C; npnr's build question answered
+- npnr: a clean desktop checkout of 5b6a08845e gave 75f79d396f02. Reproduced here: a clean worktree gives 8775aff33888
+  under C and C.UTF-8, and 75f79d396f02 under en_US.UTF-8. The cause is the locale-ordered sort -u of the file list.
+  rule_code.sh now exports LC_ALL=C: 8775aff33888 under all three. It is not in RULE_PATHS, so no code moves. Farm and
+  node runs were all C.UTF-8, so no recorded code changes.
+- Build decision (FOR-NPNR):
+  - the refresh stays on npnr_a21 with the Python round (one nextpnr with the ~1500 a21 Dynamatic routes);
+  - v34b's nextpnr (M6, sel2, hold3) is built as its own toolchain for A/Bs; first, hold3 as Dynamatic's
+    repaired-period sensitivity (A4-5);
+  - asked for a speed-only build (a21 + the C++ round only, byte-identical routes to a21 + Python) for the refresh's
+    x8 or later parts.
+- My slip, caught before any write: an unquoted heredoc holding a backticked `sort -u` hung the commit command (sort
+  read stdin). Nothing was written; my additions since 57e5edfc96c were scanned for substituted output (none). Rule
+  kept: always <<'EOF'.

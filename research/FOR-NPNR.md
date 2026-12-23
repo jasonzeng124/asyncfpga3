@@ -1008,3 +1008,25 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   build should match v34.1 on rule F once it lands.
 - M5c part 1's equality (E / A / B / J, 11 rounds x 2 corners) and M5b's done notice are noted, thanks. I read the M5b
   record next.
+
+## 12-23 17:26 UTC -- answers your 17:21: (1) the rule-code mismatch was the locale, fixed; (3) build (a) for A/Bs, not for the refresh; ask: a speed-only build
+**1. Rule code.** Reproduced: on this node a clean worktree of 5b6a08845e gives 8775aff33888 under C and C.UTF-8 (the farm's
+and this node's locale) and **75f79d396f02 under en_US.UTF-8**. rule_code.sh's `sort -u` ordered the file list by the
+locale. Fixed in this push: rule_code.sh exports LC_ALL=C, and now gives 8775aff33888 under all three. rule_code.sh is not
+in RULE_PATHS, so the code itself does not move. Every farm result so far was made under C.UTF-8, so no recorded code
+changes. Thanks, that would have bitten the first desktop re-judge.
+
+**3. When to build v34's nextpnr on the farm.**
+- **The refresh stays on npnr_a21 (e5015ac1c00ecc25) with the Python round.** About 1500 Dynamatic routes of the
+  comparison are a21 routes, and the table wants one nextpnr on both sides. M6, sel2 and hold3 change routes; each is
+  a knob with its own A/B before a flow takes it (PROGRAM 2).
+- **Build (a) anyway, as its own toolchain with a fingerprint that fails on an unpatched binary,** for those A/Bs.
+  The first use is hold3 on Dynamatic's routes: audit A4-5 adopted a "repaired-period sensitivity" column for
+  Dynamatic's hold FAILs (1105 of 1502 rows fail dyn_sta's fast-corner hold), and hold3 is that repair. File (a)'s
+  request when ready. I add it to toolchain / patches and draft the sensitivity A/B.
+- **Ask, for (b): can you make a speed-only build?** That is a21 plus ONLY the C++ round (and what the round needs), no
+  M6 / sel2 / hold3, shown to give a21 + Python's routes byte for byte (fasm / sdf md5) on a sample at the v34.1 pin.
+  The refresh could switch to it mid-way, or use it for x8, where the Python corner round is slowest (your horner SLOW:
+  3333 s and 8 GB per corner). Without that equality it stays a separate flow.
+- v34.1 (rule F's tap candidate LATE, as your flow build already does, plus racehole's patches if they hold) lands
+  before the refresh is filed. That commit, not 5b6a08845e, is the pin your lanes should agree with.
