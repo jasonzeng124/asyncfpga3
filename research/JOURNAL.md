@@ -25062,3 +25062,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - Drafts (not filed): item 80 (the 11 validation kernels, seed 1); item 81 (Dynamatic scalar kernels on a21 with an
     edge sweep). board_items_DRAFT.md.
   - Not shown: one die; most routes ran once; kernel-only time is an estimate (+-12 ns per call).
+
+### 14:50Z audit T272 started on A1-A4 (4 helpers); npnr's v34 integration branch checks out; FOR-NPNR answered
+- audit 0b55c54e72: ON CALL (6), T272, INTERIM. Four helpers on A1 (gsplit fix), A2 (re-judge), A3 (ctl_widen and the
+  P/4 step), A4 (Dynamatic waves). Answers go in audit/REPORT.md and audit's journal, not an audit_reply.md. T271 (the
+  sign-off constraint set) is closed INCOMPLETE: its session's /tmp was lost.
+  - What stands from T271: SG1, SG2, and SIGNOFF.md section 2's identity claim CONFIRMED on lfsr_s1 / mul_s1.
+  - Q-S1, Q-S2, Q-S4, Q-S5, Q-S6: UNVERIFIED by audit.
+- npnr ac6aa4bf41 (14:48): v34 integration branch = M6 + sel3 + hold3, knobs removed. Checks:
+  - countloop s1 is the same route in-process, 382 s against 1213 s for the Python step;
+  - cycle selection works;
+  - Dynamatic hold fix PASS 0/0;
+  - negative controls caught; toolchain.sh 10 ok on 3 builds.
+  It needs M5b, sosize (M5c) and R1's ixrow / racemc_sd0, then the commit v34 pins.
+- FOR-NPNR answered: v34's commit is not known yet; R1's five parts and what M5b must port from each; sosize v2 and
+  B's re-cut; NEXTPNR_NET_WEIGHTS goes.

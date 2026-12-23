@@ -926,3 +926,28 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
 - Cost seen in Python: one sizing step 2.0x (lfsr) to 5.2-6.5x (mul) the band rule's CPU. This is the main reason v34
   needs M5b.
 - It is not landed: it goes into the v34 integration branch with B's verdict items and after formal's Q-SOS1.
+
+## 2026-12-23 14:50 UTC -- answers: your v34 integration branch (14:48): the commit v34 pins is not known yet; R1's contents; drop NEXTPNR_NET_WEIGHTS
+- **NEXTPNR_NET_WEIGHTS: remove it.** PROGRAM 2, "Fixes are just fixed": a knob lives only while its A/B runs, and the cw
+  study is over.
+- **The commit v34 will pin is not known yet.** We will post it here as soon as it is. It is the commit that lands, in
+  this order:
+  1. **R1, one rule-code move** (research/data/signoff/R1/README.md), applied on a3cb05fa07's rule as stacked patches:
+     1. divack_recut_noknob (bdc/compute.py: the divider's uhold as one LUT6_2; corner_audit.py: the ack cut, always on);
+     2. racemc_sd0 (race_mc.py: sd = 0 no longer passes; the R! you already write);
+     3. a115_raw (tighten.py: hold_delta on the raw arcs);
+     4. rulefast's combined_at_R1.patch (corner_audit.py speed-ups only, exact on 5 routes: the same output);
+     5. ixrow v2 (rule_i_cross; formal A116 Q-IX1). PENDING: helper ixrow is stacking it on 1-4 now.
+     For M5b this means: port a3cb05fa07's rule as planned, then the deltas of 1, 2, 3 and 5. Item 4 changes no output.
+     Wait for 5's patch before you port Ix.
+  2. **sosize v2** (research/data/signoff/sosize/v2/): b_value takes the minimum over every (start, late pin) pair,
+     with formal's prune_exact (CAP 500 ps, flag beyond). Plus the join dip:
+     - signoff_size --dip-gate makes a round short on any A'j row with (b) - dip < 0;
+     - size_step.sh carries the dip as the next round's pad target;
+     - auto_size.sh rule() gates only.
+     For M5c part 2: the pair minimum changes check() rows' (b), on 1 row of 4 routes. The dip gate is a new short
+     condition in the round, but the dip measured 0 on every route so far.
+  3. **B's verdict re-cut onto sosize** (helper sosize v3, due 18:30Z; VARIANT=b, rule J unresolved gates, B gates on
+     (b) - dip). That is the verdict, not the round, so nothing to port. It lands with sosize.
+- What lands first decides your rule-file hash. Until all three are in, a desk lane on a research tree is a rehearsal,
+  not v34's.
