@@ -1,0 +1,20 @@
+ckpt helper -- PREDICTION, written before any measurement of a stopped run (stamp below from date -u).
+
+Context read so far (not measured by me): farm gensim-era Dynamatic sweeps (origin/claude/cluster results/gendyn_a1,
+75 tasks): the longest single run is 51 s wall (iterative_division s1 p8), collatz64 p8's whole sweep 1453-3856 s;
+the vvp-era prime runs were 7000-10200 s each (dynstate/val_prime_s2_x2 sweep.tsv). Today's resume path (vdynr.sh /
+dynedge38_u8r.sh saver + DYN38_RESUME=1 + edge38_cache_gensim.patch) saves edge/sweep every 300 s and re-routes on every start.
+
+PREDICTION for one real Dynamatic edge task on today's pin (gensim), stopped by SIGKILL mid-search and restarted:
+  lost work per stop = (a) re-route at the restart (build38 + gls38: 4-15 min wall for an x2 kernel)
+                     + (b) rows finished since the last 300-s save (0-300 s x J cores, mean ~150 s x J)
+                     + (c) the runs in flight at the stop (mean half a run x J; <= 1 min per run on x2 validation kernels).
+  (c), the only part a simulator snapshot can save, is < 25 % of the lost work per stop on gensim x2 kernels;
+  (a) is > 50 %. On the old pin (vvp, e.g. val_dyn_pr3 prime s2 still on the farm) (c) is > 90 % but vvp has no snapshot.
+DECISION RULE: if the measured (c) share is < 25 % on the gensim path, deliver the in-run checkpoint at the levels that
+pay -- the build dir and every finished row persisted at once (no 300-s window), resumed only on an exact key match --
+together with the simulator snapshot (exact, keyed, refused when stale), whose saving is stated separately and is
+expected to matter only for runs longer than the snapshot interval (x8 / p8 forms, our long rungs).
+Expected saving per stop after the change: (a) -> ~0 on a key match (unpack + verify, < 30 s), (b) -> 0, (c) -> at most
+one snapshot interval x J. Net: lost work per stop down by > 80 % on the gensim path.
+written 2026-12-23T09:14:47Z

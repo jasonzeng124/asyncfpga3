@@ -71,6 +71,13 @@ if [ "${DYN38_RESUME:-0}" = 1 ]; then
   git apply "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.sha256" \
     || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache_gensim.patch did not apply to the pin's edge38.sh)" > "$OUT/result.txt"; exit 0; }
   echo "research/tools/dyn38c/edge38_cache_gensim.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
+  # the simulator checkpoint (research/tools/ckpt, helper ckpt 2026-12-23; rt.c "checkpoint / resume"): the pin's
+  # generator with research/tools/ckpt/gen_ckpt_pin.patch, so a run killed mid-way resumes from its last checkpoint
+  # (OUT/sweep/mem_pP_mM.ckpt, every 30 s at a call boundary, saved with the rows by the wrapper's sweepsave.sh) and
+  # gives the uninterrupted run's log, dumps and row byte for byte; a checkpoint of other inputs is refused
+  git apply "$OLDPWD/research/tools/ckpt/gen_ckpt_pin.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/ckpt/gen_ckpt_pin.sha256" \
+    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/ckpt/gen_ckpt_pin.patch did not apply to the pin's generator)" > "$OUT/result.txt"; exit 0; }
+  echo "research/tools/ckpt/gen_ckpt_pin.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
 fi
 echo "nextpnr $NP" >> "$OUT/task.txt"
 export DYN38_J=${JOBS:-4}

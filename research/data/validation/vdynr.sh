@@ -1,8 +1,9 @@
 #!/bin/bash
 # vdynr.sh -- research/data/validation/vdyn.sh (one Dynamatic validation task, task N = line N of tasks_dyn.txt) under the
 # resume wrapper of research/cluster/requests/dynedge38_u8r.sh (the local runner's, research/data/unroll8/local_tools/
-# job_dyn.sh): vdyn.sh runs unchanged in a worktree at this checkout with DYN38_RESUME=1, inside a 690-min timeout; every
-# 5 min its edge sweep and the route's fasm / sdf md5 go to $SHARED/local_parts/val_dyn/dynstate/NAME; a task that finds
+# job_dyn.sh): vdyn.sh runs unchanged in a worktree at this checkout with DYN38_RESUME=1, inside a 690-min timeout; within
+# 15 s of any change (since 2026-12-23, research/tools/ckpt/sweepsave.sh: a finished row, a simulator checkpoint; it was
+# every 5 min) its edge sweep and the route's identity go to $SHARED/local_parts/val_dyn/dynstate/NAME; a task that finds
 # saved state re-enters the sweep only if its rebuilt route has the same fasm and sdf md5 (run38.sh then runs only the
 # periods not yet run). So a Dynamatic validation edge longer than one farm task (prime: the call set is ~86600 cycles
 # with a divider on the loop's exit test) finishes over several starts. EDGE does not depend on the number of starts.
@@ -23,13 +24,14 @@ git worktree add -q --detach $WT $COMMIT || { echo "status=FLOW-FAILED $NAME (wo
 # the build dir in yosys names of ordered compares (fold64 / fibcall ...), so `md5sum *.fasm *.sdf` differed between the
 # local runner's and the farm's dirs for the SAME route (dynedge38_u4bc, helper dynroute 2026-12-22).
 RID=$B/route_id.sh; cp research/tools/dyn38c/route_id.sh $RID || { echo "status=FLOW-FAILED $NAME (no research/tools/dyn38c/route_id.sh)" > "$OUT/result.txt"; exit 0; }
+SAVE=$B/sweepsave.sh; cp research/tools/ckpt/sweepsave.sh $SAVE || { echo "status=FLOW-FAILED $NAME (no research/tools/ckpt/sweepsave.sh)" > "$OUT/result.txt"; exit 0; }
 RES=no
 if [ -s $ST/sweep/sweep.tsv ] && [ -s $ST/route.md5 ]; then
   mkdir -p $B/resume_sweep && cp -r $ST/sweep/. $B/resume_sweep/ && RES=pending
   echo "$(date -u +%FT%TZ) $NAME (farm ${RQ:-val_dynr}): saved sweep found ($(wc -l < $ST/sweep/sweep.tsv) rows), waiting for the rebuilt route" >> $ST/resume.log
 fi
 saver() {   # dynedge38_u8r.sh's saver, unchanged but for the log tag
-  local bp=$1 last=0
+  local bp=$1
   while kill -0 $bp 2>/dev/null; do
     if [ "$RES" = pending ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/route/route.txt ]; then
       bash $RID $W > $B/route.md5.new 2>/dev/null; ( cd $W/route && md5sum *.fasm *.sdf ) > $B/route.md5.raw 2>/dev/null
@@ -42,10 +44,8 @@ saver() {   # dynedge38_u8r.sh's saver, unchanged but for the log tag
     if [ "$RES" != pending ] && [ ! -s $ST/route.md5.cur ] && [ -s $W/route/route.txt ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/gls/xray.sdf ]; then
       bash $RID $W > $ST/route.md5.cur
     fi
-    if [ $(( $(date +%s) - last )) -ge 300 ] && [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then
-      rsync -a --max-size=200M $W/edge/sweep/ $ST/sweep.tmp/ && rm -rf $ST/sweep.old && { [ -d $ST/sweep ] && mv $ST/sweep $ST/sweep.old; true; } \
-        && mv $ST/sweep.tmp $ST/sweep && cp $ST/route.md5.cur $ST/route.md5 && rm -rf $ST/sweep.old; last=$(date +%s)
-    fi
+    # every poll: research/tools/ckpt/sweepsave.sh saves what changed (rows, the simulator's checkpoints) incrementally
+    if [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then bash $SAVE $W/edge/sweep $ST $ST/route.md5.cur; fi
     sleep 15
   done
 }
@@ -55,6 +55,8 @@ T0=$(date +%s)
 ( cd $WT && export DYN38_RESUME=1 && TASK=$T OUT=$B/out RUNS=$B/runs JOBS=${JOBS:-4} RQ=${RQ:-val_dynr} timeout -k 120 ${VR_TIMEOUT:-41400} bash $BODY ) > $B/out/request.log 2>&1 &
 BP=$!; saver $BP & SP=$!
 wait $BP; RC=$?; wait $SP
+# a last save after the body ends (the 690-min stop kills its runs: their checkpoints and the rows since the last poll)
+[ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ] && bash $SAVE $W/edge/sweep $ST $ST/route.md5.cur
 RES=$(cat $B/resume.state 2>/dev/null); [ "$RES" = pending-or-no ] && RES=$( [ -s $B/resume_sweep/sweep.tsv ] && echo never-checked || echo no)
 W_S=$(( $(date +%s) - T0 ))
 cp $B/out/*.txt $B/out/*.tsv $B/out/*.log "$OUT/" 2>/dev/null

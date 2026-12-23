@@ -24432,3 +24432,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - reaudit's rj_task.sh tries HEAD's board_rebuild first, so pinned specs now rebuild at their BUILD through it; its
   built_at fallback becomes the rare path. rj_ship_a / x8 are still held for A115.
 - v33 is a fresh class-E case for binary_search: its pinned specs resolve the old fixture at their BUILD.
+
+### progress 10:52 (helper ckpt finished: a stopped Dynamatic edge loses 131 core-s instead of 542; LANDED without the generator hunks)
+- research/data/speed/ckpt/ (README, tests, m1 / m2 kill records). prime s2 x2 at pin ea374ddf62, 3 stops each arm:
+  lost core-s 620 / 547 / 459 (mean 542) before, 131 / 115 / 148 (mean 131) after. The 69 rows are equal in columns
+  1-12 and 15 after a resume inside the simulator (EDGE 6745, first fail 6720).
+- Two parts: sweepsave.sh (saves rows and checkpoints within one 15-s poll, replacing the 300-s copy in vdynr.sh /
+  job_dyn.sh) and gen_ckpt_pin.patch (the simulator checkpoint, applied to the PIN's generator under DYN38_RESUME=1,
+  sha256-checked). HEAD's rt.c / bench_dyn.c unchanged: no memo key moved; rcache key dirs untouched.
+- Helper NEGs: one byte not restored -> resume differs (FAIL); an unregistered static -> checkpointing off; 9 kinds of
+  wrong checkpoint refused, each run then equal to an uninterrupted one.
+- **My check:** the pin patch applies at ea374ddf62 and its sha256 check passes; bash -n of all 6 scripts; read the
+  saver (route id written before rows, tables renamed in last). NOT re-run end to end (no build dir left); no farm run.
+  In-flight requests (val_dyn_pr3 etc.) pin their own commit and are unaffected.
+- Open: rcache's key does not hash the generator, but a cached build holds a compiled simulator (helper's finding).
+  The checkpoint for our own bench.c is the next lead (63% of gensuite time is in runs over 60 s).
