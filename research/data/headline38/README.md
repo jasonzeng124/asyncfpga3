@@ -166,8 +166,13 @@ table_v25.txt.
   latency (countloop ours -31.5 %, ratio -9.4 %).
 - **Geomean over 36 kernels 0.996 -> 0.982.** Above 1.5x: 10 -> 7 (collatz, collatz64, fold64, iterative_division,
   quadrec, sqrtsub, varshift). countloop and xorshift are just under (1.492, 1.487) with route extremes above 1.5.
-- Does NOT show: silicon for the x4 routes (board item 71 waits for sc_u4s5); the shipped column (0.607) is v24's
-  ship-to-ship figure carried with the same rows.
+- Silicon (corrected 2026-12-23): board item 71 ran 5 of these 16 x4 routes, all PASS (countloop s5-s8 and quadrec s5,
+  10 / 10 calls each; claude/board results/2026-12-22-item71-u4-partial), and was stopped on purpose; its other 11 are
+  superseded (BOARD-QUEUE RUN ORDER NOW). x4 routes of later flows passed too: item 73 (v28 s1: countloop, twoloops,
+  xorshift), 73b s2 (countloop, quadrec, twoloops, xorshift), item 75 (v29 s1: 8 x4 routes). These are pass / fail runs
+  of the shipped bits on the gate's vectors, not the edge rows' timing.
+- Does NOT show: silicon for 11 of v25's 16 x4 routes (quadrec s6-s8, twoloops and xorshift s5-s8); the shipped
+  column (0.607) is v24's ship-to-ship figure carried with the same rows.
 
 ## Flow v25's row with share_test_2's Dynamatic edge (2026-12-10 02:1x UTC): geomean 0.946 over 37 kernels
 
@@ -276,5 +281,9 @@ table_v29best.txt. Comparison: research/tools/headline38/cmp_tables.py table_v26
   Dynamatic's clock on the x4 input is per kernel (horner x0.99-1.17, iterative_sqrt x0.93 / 1.11, varshift x1.42-1.72,
   fold64 x1.69).
 - At ship (not the headline): shipped column 0.518.
-- Does NOT show: silicon (BOARD-QUEUE item 75, v29's 35 seed-1 routes, not run); fold64 seeds 2-4 on Dynamatic's side;
-  digitsum s1 on ours (covered by digitdiv s1, the same circuit).
+- Silicon (corrected 2026-12-23): BOARD-QUEUE item 75 ran v29's 35 seed-1 shipped routes on 2026-12-22: 35 / 35 PASS
+  (8 of the 35 are x4), 277 / 277 calls (claude/board results/2026-12-22-item75-v29-seed1). A pass / fail check of the shipped
+  bits on the gate's vectors (1-19 calls per route), not of this table's edge figures.
+- Does NOT show: silicon for v29's seeds 2-4, or for the edge-trimmed bits the rows are measured on; the board's time per
+  call against the model (not computed for item 75); fold64 seeds 2-4 on Dynamatic's side; digitsum s1 on ours
+  (covered by digitdiv s1, the same circuit).

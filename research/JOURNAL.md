@@ -22724,3 +22724,50 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     would be dropped silently, and 133 rows of 19 multiply kernels were never re-timed.
   - ST26: old DSP-kernel edges must be re-measured or marked before any edge column is shown.
   - All forwarded to sta, which owns the fixes and the dynsta_a18 request (it files nothing; research files).
+
+### progress 01:46 (boardtool finished: shipped bits, random vectors, item 77 FCLK0 filed, board vs model; doc corrections)
+- Helper boardtool's five patches are applied at 257abe7999 (each `git apply --check` clean, singly and together;
+  bash -n / py_compile clean here). Its texts are in research/data/boardtool/ (MANIFEST.txt). Nothing ran on the board.
+  - (a) Shipping the judged bits: research/tools/suite/{ship_bit.sh, bitcfg.py, attach_bits.py}; board_suite.sh
+    gains BIT= / BITCFG= in a spec, BQ_SHIPPED / BQ_SAMPLE; board_rebuild.sh's OK line names BITCFG, and a spec's BITCFG must
+    equal the rebuilt bits'. A spec without BIT= behaves as before.
+    - BITCFG is the md5 of the configuration payload. The .bit file's md5 changes with every rebuild (the header
+      carries the date). An a18 rebuild of share_test_2_s2 gave BITCFG 9d396d9c, as 5 earlier rebuilds with 5
+      different file md5s did.
+    - Mock board run: 6 / 6 PASS. The negatives (a flipped bit, truncation, a base64 change, a sample naming another
+      route's file) are refused.
+    - v32_route.sh: a SAME-ROUTE task also ships its bits (ship=<BITCFG/8> in result.txt); landed before v32r is filed.
+  - (b) Random vectors: research/tools/suite/randvec.py. Every call is distinct; fir / sumi3_mem use their file's own
+    random ranges. The RTL demo (lfsrfind x4, countloop x8, memsum) passes, and each one-word NEG fails exactly that
+    call. The board path's oracle equals the generator's expected values on 114 routes. Four large-array kernels get
+    87-97 calls, because the GLS bench's vector memory caps the file.
+  - (c) The seed-2-4 item: DRAFT only (research/data/boardtool/c_item_DRAFT.txt, request draft
+    research/data/boardtool/requests_NOT_FILED/ship_v32s234.sh). It is not in BOARD-QUEUE until its bits are shipped
+    and checked.
+    - Mock dry run: 114 / 114 PASS at nruns 64, 12,204 calls.
+    - Board time: 19M JTAG accesses, 5.3 h at 1 ms per access or 53 h at 10 ms. The access time is not recorded, so
+      board_suite.sh now writes a per-route time.txt.
+    - Next: a local start-test of the request body on one small x2 route, then filing.
+  - (d) FILED as BOARD-QUEUE item 77: the ring thermometer on FCLK0, one session of about 25 min. The route is
+    research/board/ro_many_fclk/ (bit 906aa521, payload b18e8252, sdf d6136b18, fasm 8bd14a8f; a18; rebuilt identically;
+    README + toolchain.txt, whose md5 41a965db equals the route record's).
+    - Checks without the board: an RTL sim of the new top (POS counts FCLK0 over exactly the window; NEG with the
+      counter ungated fails); the measure script's default TCL byte-identical; August's raw logs give the committed
+      measured.tsv.
+    - PREDICTION in the item: host / FCLK0 = 1.0000 +- 0.001.
+    - RUN ORDER NOW: 70b, 70, 77 (77 needs no rebuild).
+  - (e) Board against the model (board_vs_gls_suite.py --items; 337 routes from git, matched by sdf md5):
+    - board / farm judge: 0.957 geomean, never slower.
+    - board / SLOW_MAX ship rung: 0.523, never slower.
+    - board / measured-band GLS ship rung: 0.983 geomean over 228 routes, range 0.950-1.010.
+    - FLAGGED: silicon is slower than the measured-band GLS on 15 routes. Beyond one bench cycle per call on:
+      share_test_1_s1 +0.8 %, image_resize_s2 +0.9 / +1.2 %, sumi3_mem_s1 +0.7-0.9 %, video_filter_s1,
+      sumi3_mem_s2, mul_example_s2.
+    - Every flagged route is a memory kernel or mul_example. The RAMB18 read path has never been timed on silicon,
+      and the GLS models the DSP's clock-to-out as nominal (audit ST24).
+    - A LEAD, not a finding of which cell is slow. It says the measured-band GLS is not a bound on RAM / DSP paths;
+      the static sign-off (helpers signoff, sta) must hold against silicon there.
+  - Docs: SIM-VS-BOARD rows 1 and 10, and headline38/README's v25 and v29 silicon lines, are corrected (WHY in
+    research/data/boardtool/docs_corrections_WHY.txt).
+    - The ring window is timed by the host's clock, so "the operating point moved" is not shown.
+    - Items 71 (5 / 16) and 75 (35 / 35) did run.

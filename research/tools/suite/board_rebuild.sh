@@ -10,6 +10,10 @@
 #   ENV    the build's bdc knobs besides BDC_AUTO=1 (the loop's search structure, e.g. BDC_FORK_OUT_LINK=...), and
 #          the trim step's naming (TRIM_STAGEFIX=1 / BD_DEFINES=-DBD_SYMTRIM for a route of flows v11 on)
 #   SDF    md5 (first 8) of the route's SDF   FASM   md5 (first 8) of the trimmed FASM (the bits the flow judged)
+#   BIT / BITCFG (optional, 2026-12-23; research/tools/suite/attach_bits.py) the route's SHIPPED bitstream (repo path of
+#          a .bit.xz) and the md5 of its configuration payload (research/tools/suite/bitcfg.py: the .bit file's own md5
+#          changes with the path and date in its header). board_suite.sh programs BIT without a rebuild; here, a spec
+#          with BITCFG is a rebuild SAMPLE: the rebuilt bits' BITCFG must equal it, or nothing is copied (exit 1).
 #   INPLACE (optional, 2026-12-05; mk_board_specs.py --inplace) 1 for a route of flow v17t8 on, sized INSIDE nextpnr:
 #          SIZES is the iteration's start_I.vh and the build runs nextpnr's sizer (NEXTPNR_SIZER=research/tools/inplace/
 #          size_step.sh, a fresh NEXTPNR_SIZER_DIR, SZ_R, SZ_START), exactly as research/tools/auto/auto_size.sh's build()
@@ -26,7 +30,7 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); SPEC=$(readlink -f "$1")
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; export TC
 get() { sed -n "s/^$1=//p" "$SPEC" | head -1; }
 K=$(get K); S=$(get SEED); Z=$(get SIZES); TR=$(get TRIMS); M=$(get MLIR); XE=$(get ENV); WS=$(get SDF); WF=$(get FASM)
-IP=$(get INPLACE)
+IP=$(get INPLACE); WB=$(get BITCFG)
 [ -n "$K" ] && [ -n "$S" ] && [ -n "$Z" ] && [ -n "$WS" ] && [ -n "$WF" ] || { echo "board_rebuild: $SPEC lacks a key"; exit 2; }
 "$R/cells/verify/toolchain.sh" > /dev/null 2>&1 || { echo "board_rebuild: cells/verify/toolchain.sh FAILED: nothing built here is the route"; exit 1; }
 export RUNS=${BQ_RUNS:-$HOME/runs/bq}; N=bq_${K}_$S; D=${K}_bench_gen; H=$RUNS/hw/$N
@@ -82,7 +86,14 @@ PYTHONPATH="$PX:$TC/openxc7/lib/python" python3 "$PX/utils/fasm2frames.py" --db-
 "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$H/$D.frames" \
   --output_file "$H/$D.bit" > "$H/bit.log" 2>&1 || { echo "board_rebuild: bitstream FAILED (see $H/frames.log, bit.log)"; exit 1; }
 python3 research/tools/ffmux_scan.py "$H/$D.fasm" > "$H/ffmux_trimmed.txt" 2>&1 || { echo "board_rebuild: ffmux_scan flags the trimmed fasm (see $H/ffmux_trimmed.txt)"; exit 1; }
+# a spec that ships its bits (BITCFG): this rebuild is the reproducibility sample, and its bits must be the shipped ones
+# (bitcfg.py: the configuration payload, not the header with its path and date). A mismatch is a different toolchain,
+# prjxray database or fasm2frames on one side: neither file is the bits judged until research knows which.
+bc=$(python3 research/tools/suite/bitcfg.py md5 "$H/$D.bit" | sed -n 's/^BITCFG=\([0-9a-f]*\).*/\1/p')
+if [ -n "$WB" ]; then
+  case $bc in "$WB"*) ;; *) echo "board_rebuild: bits BITCFG ${bc:-unreadable}, not the shipped $WB: the shipped bits are NOT this rebuild's (use neither)"; exit 1;; esac
+fi
 O=$R/cells/build/hw/$D; mkdir -p "$O"
 [ -f "$O/$D.bit" ] && cp "$O/$D.bit" "$O/$D.bit.before_bq"
 cp "$H/$D.bit" "$H/$D.sdf" "$H/$D.fasm" "$O/"
-echo "board_rebuild: $K seed $S OK -- sdf $sdf, trimmed fasm $fa, bit $(md5sum < "$O/$D.bit" | cut -c1-8) in cells/build/hw/$D/ (an older bit there: $D.bit.before_bq)"
+echo "board_rebuild: $K seed $S OK -- sdf $sdf, trimmed fasm $fa, bit $(md5sum < "$O/$D.bit" | cut -c1-8) BITCFG ${bc:0:8}${WB:+ = the shipped} in cells/build/hw/$D/ (an older bit there: $D.bit.before_bq)"

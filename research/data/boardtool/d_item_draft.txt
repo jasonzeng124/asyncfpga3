@@ -1,0 +1,62 @@
+DRAFT (helper boardtool, fork d, 2026-12-23; research files it, with its own number; NOT runnable until the route below
+is built and committed). Paste-ready for research/BOARD-QUEUE.md.
+
+## 2026-12-2x: item NN -- the ring thermometer on the crystal's clock: ro_many_fclk_top (FCLK0 counted inside the ring window) beside the August ring route, one session of ~25 min
+
+**Why:** the ring "thermometer" times its window with the host's wall clock (cells/hw/ro_many_measure.py: `clock
+microseconds` around `after 4000` between the run / stop JTAG writes; ro_many_top has no on-chip time reference), while
+the kernels count FCLK0 cycles on the chip. So the August -> 2026-11-29 move (0.9229, uniform at every ring length,
+while item 48's on-chip-timed August kernel did not move, R 1.0005) is the die OR the host clock: open (JOURNAL
+2026-11-29 20:50; owner PROGRAM 2026-12-22 23:16 item 7). Every session since has read 0.9229-0.9257 on the board
+agent's desktop. ro_many_fclk_top is ro_many_top's 128 rings plus one counter clocked by FCLK0 in the SAME window (same
+run / clear bits and synchronisers, address 14). Its rings are then timed by the crystal, and every window prints the
+host's clock against the crystal. Research data: research/data/boardtool/d_fclk0_design.txt.
+- New route (its rings are not the August rings), built by helper boardtool 2026-12-23 00:37-00:39 UTC and rebuilt
+  identically (sdf / fasm / routed json / bit payload): research/board/ro_many_fclk/ (bit 906aa521e9472e3d27617fe4aa657561,
+  payload b18e8252cb5e171faa081035cf10c81d, sdf d6136b187f0e09beedf06d10875409ca, fasm 8bd14a8f62855b26f06fb0bd1dfe54d3;
+  nextpnr a18 8eb763d9512916cd, NEXTPNR_FREQ=200, seed 1; Fmax slot counters 232-266 MHz, fclk0 208 MHz; ffmux clean;
+  research/data/boardtool/d_ro_many_fclk_route.txt). <research: commit the shipped files there, with a README.>
+- Checked without the board: the measure script's default path is unchanged (the TCL it writes is byte-identical, and
+  August's raw logs give measured.tsv 5b0eee1c as committed). Fed August's raw logs with a host clock made 7.7 % fast,
+  the FCLK timebase returns the August periods exactly and prints host / FCLK0 1.077000; the host timebase gives them
+  x 1.077 (the negative control). A poisoned or zero FCLK read, no PS clock readback, or a bypassed IO PLL each exit 1.
+  An RTL simulation of the new top (iverilog, the TCL's scan protocol) counts FCLK0 over exactly the run window, and
+  fails when the counter is forced ungated.
+
+NN. **The ring thermometer on FCLK0** -- one session. `XRAY_DB` is not needed (no rebuild). From cells/:
+
+        mkdir -p build/hw/ro_many_fclk_top && cp ../research/board/ro_many_fclk/{ro_many_fclk_top.bit,ro_many_fclk_top.sdf,toolchain.txt} build/hw/ro_many_fclk_top/
+        md5sum build/hw/ro_many_fclk_top/ro_many_fclk_top.bit      # must print 906aa521e9472e3d27617fe4aa657561 (else stop)
+        F() { RO_DESIGN=ro_many_fclk_top RO_FORCE=1 RO_MEAS_TSV=$PWD/build/hw/ro_many_fclk_top/measured_$1.tsv \
+                hw/board.sh python3 hw/ro_many_measure.py > build/hw/ro_many_fclk_top/ring_$1.log 2>&1; echo "fclk $1 exit $?"; }
+        # order: August ring (as every session: common_n.sh's ring()), F a, August ring, F b
+        ring before; F a; ring mid; F b
+
+   (`ring` = the board agent's August-route function, RO_FORCE=1, ratio to August by tools/ring_ratio.py, unchanged.)
+   The first group of each F session catches CPU0 in the BootROM (`rst -system`, as every bench run does), programs
+   the bit, sets FCLK0 = IO PLL / 10 and the level shifters, and reads the PS clock registers back (PSCLK line).
+   **Pass:** both F runs exit 0, and each log has a line
+   `timebase    fclk: periods from the FCLK0 count (the crystal); host / FCLK0 median X (range A-B) over 32 windows`.
+   Please paste those two lines, the PSCLK line of raw/g00.log, the two August ratios, and send
+   build/hw/ro_many_fclk_top/{ring_a.log,ring_b.log,measured_a.tsv,measured_b.tsv} and raw/ back.
+   **PREDICTION (written 2026-12-23, before any build or run):**
+   - PSCLK: io_pll_ctrl 0x0001e008 (FDIV 30), fpga0_clk_ctrl 0x00100a00, pll_status 0x3f: f_FCLK0 = 100.000 MHz
+     (hw-docs/02-zynq-ebaz4205.md).
+   - host / FCLK0: median 1.0000 +- 0.0010, range within +- 0.002 of it (an NTP-disciplined desktop; JTAG latency
+     enters both ends of a 4 s window alike: ~1e-4).
+   - The two F runs' median FCLK-timed ring periods agree to 0.2 %, as the August route's two readings do (they span
+     0.3 % over 25 days).
+   **What a result means:**
+   - host / FCLK0 inside 1.000 +- 0.002: the desktop's clock is right. Every August-route ratio since 2026-11-29
+     (0.9229-0.9257) is then a crystal-true ratio, and August's own window stays the only open term.
+   - Outside: every ring ratio since 11-29 carries the desktop's clock error. Correct them by that factor (the same
+     session's August ratio x host / FCLK0), and from then on the FCLK route is the thermometer.
+   - Exit 1 with "FCLK0 count 00000000" or a PSCLK refusal is FCLK0 not reaching the PL (level shifters, clock off),
+     and exit 2 with "could not catch CPU0" is the PS setup. Neither is a measurement: send raw/g00.log. Liveness /
+     order / constants failures mean what they mean for the August route.
+   **Optional, owner (the only way to touch August itself):** if the machine that ran the August session still exists,
+   run `F owner` once FROM IT. host / FCLK0 near 1.077 there makes "August's 7.7 % was the host clock" likely. It is
+   not proven, because a VM / WSL guest's drift need not reproduce. Near 1.000 points at the die, or at a host state
+   that is gone.
+   **Does not show:** anything about August's host clock (except the optional step); temperature or supply (the XADC
+   reads 0 on this board); the new route's rings against the August rings ring for ring (different routes).

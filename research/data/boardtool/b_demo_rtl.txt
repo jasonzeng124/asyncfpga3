@@ -1,0 +1,145 @@
+# (b) demo: random vectors through the existing RTL bench, then NEGs. Tree 0d4af59b0d + keep/ab_board_tools.patch,
+# 2026-12-23 00:51-01:42Z (date -u), 3 shared CPUs. Bench: research/tools/suite/rtl_bench.sh (the RTL of the bench each
+# route is built from: BDC_AUTO=1, the form's MLIR via RTL_MLIR, judged by bench_gate.sh's verdict code), expected
+# values from the C computed in the script (the oracle exactly as board_suite.sh / suite_one.sh call it).
+# The three files ARE the (c) item's (cmp with research/data/suite/board/v32s234/vec: identical):
+#   lfsrfind, x4 form (cloud/fixtures/frontend_u4): an early exit by break, the loop-exit race kind (items 61 / 54 / 55);
+#   countloop, x8 form (research/data/unroll8/fixtures/countloop.mlir); memsum, x2: a load in a loop, 32-word array.
+# RTL here runs ~0.5-1.3 us of circuit time per wall second (lfsrfind x4, 12 vectors x 64 runs = 873 us: 693 s),
+# so each kernel runs its WHOLE file at nruns 2 and a prefix (memsum: a small randvec file) at nruns 64.
+# RESULTS: all 6 runs PASS; each NEG (one expected word flipped; memsum also one expected array word) FAILS exactly
+# that call, named by the board's own judge (board_vec_judge.py) on the same run.log; the unflipped files re-judged PASS.
+# The NEG re-judges the same run.log (the bench never reads expected values, so a re-run with the flipped file would
+# print the same run.log). memsum's NEG call (37 / 3) is its n = 0 edge call (answer 0): it still fails exactly there.
+# NOT shown: RTL is zero wire delay: no timing, no race can show here; the full files at 64 runs (est. 0.5-7 h each in
+# RTL here) and any routed GLS on random vectors were not run; the board runs them (c).
+
+## RTL demo log (rtl/run3.sh)
+start 2026-12-23T01:03:03Z tree 0d4af59b0d + the patch (uncommitted)
+lfsrfind_p12_n64: the oracle here = the exp file that run was judged with
+lfsrfind_p12_n64 POS (nruns 64, 693 s wall, 873 us circuit time; rtl/cal, 00:51-01:02Z): lfsrfind rtl PASS 12/12 cycles 58561 RTL (route 0 ps/arc)
+lfsrfind_p12_n64 NEG (call 9's expected word 00000064 -> 00000065): FAIL 11/12 cycles 58561 RTL (route 0 ps/arc)
+lfsrfind_p12_n64 control (the unflipped file re-judged): PASS 12/12 cycles 58561 RTL (route 0 ps/arc)
+lfsrfind_all_n2: lfsrfind, 110 calls, nruns 2, expected values from the C here (oracle rc 0, 0 bytes stderr); vec md5 285367d6
+lfsrfind_all_n2 POS (nruns 2, 300 s wall, 717 us circuit time): lfsrfind rtl PASS 110/110 cycles 38554 RTL (route 0 ps/arc)
+lfsrfind_all_n2 NEG (call 53's expected word 000000c2 -> 000000c3): FAIL 109/110 cycles 38554 RTL (route 0 ps/arc)
+lfsrfind_all_n2 control (the unflipped file re-judged): PASS 110/110 cycles 38554 RTL (route 0 ps/arc)
+countloop_all_n2: countloop, 110 calls, nruns 2, expected values from the C here (oracle rc 0, 0 bytes stderr); vec md5 a1da5057
+countloop_all_n2 POS (nruns 2, 760 s wall, 420 us circuit time): countloop rtl PASS 110/110 cycles 13944 RTL (route 0 ps/arc)
+countloop_all_n2 NEG (call 71's expected word a54a89e9 -> a54a89e8): FAIL 109/110 cycles 13944 RTL (route 0 ps/arc)
+countloop_all_n2 control (the unflipped file re-judged): PASS 110/110 cycles 13944 RTL (route 0 ps/arc)
+countloop_p12_n64: countloop, 12 calls, nruns 64, expected values from the C here (oracle rc 0, 0 bytes stderr); vec md5 928ab1ea
+countloop_p12_n64 POS (nruns 64, 1103 s wall, 472 us circuit time): countloop rtl PASS 12/12 cycles 25088 RTL (route 0 ps/arc)
+countloop_p12_n64 NEG (call 11's expected word 00008315 -> 00008314): FAIL 11/12 cycles 25088 RTL (route 0 ps/arc)
+countloop_p12_n64 control (the unflipped file re-judged): PASS 12/12 cycles 25088 RTL (route 0 ps/arc)
+memsum_all_n2: memsum, 105 calls, nruns 2, expected values from the C here (oracle rc 0, 0 bytes stderr); vec md5 8aa3958f
+memsum_all_n2 POS (nruns 2, 55 s wall, 1662 us circuit time): memsum rtl PASS 105/105 cycles 6272 RTL (route 0 ps/arc)
+memsum_all_n2 NEG (call 37's expected word 00000000 -> 00000001): FAIL 104/105 cycles 6272 RTL (route 0 ps/arc)
+memsum_all_n2 control (the unflipped file re-judged): PASS 105/105 cycles 6272 RTL (route 0 ps/arc)
+memexp: call 37 array word 0 flipped
+memsum_all_n2 NEG (call 37's expected array word 0 flipped): FAIL 104/105 cycles 6252 RTL (route 0 ps/arc) | MEMORY wrong in batch(es) 37
+randvec: memsum -> /tmp/bot/tmp/boardtool/rtl/memsum_small/memsum.hex (memory: 9 call(s) (5 of the file's 5 templates first, then drawn from the file's 5 random template(s)), 33 words per call, range 
+memsum_small_n64: memsum, 9 calls, nruns 64, expected values from the C here (oracle rc 0, 0 bytes stderr); vec md5 08aac310
+memsum_small_n64 POS (nruns 64, 120 s wall, 441 us circuit time): memsum rtl PASS 9/9 cycles 16576 RTL (route 0 ps/arc)
+memsum_small_n64 NEG (call 3's expected word 00000000 -> 00000001): FAIL 8/9 cycles 16576 RTL (route 0 ps/arc)
+memsum_small_n64 control (the unflipped file re-judged): PASS 9/9 cycles 16576 RTL (route 0 ps/arc)
+memexp: call 3 array word 0 flipped
+memsum_small_n64 NEG (call 3's expected array word 0 flipped): FAIL 8/9 cycles 15936 RTL (route 0 ps/arc) | MEMORY wrong in batch(es) 3
+end 2026-12-23T01:42:13Z
+
+## the same run.logs, board judge (rtl/judge2.sh)
+lfsrfind_p12_n64 POS  board judge: PASS 12/12
+lfsrfind_p12_n64 NEG  board judge, one expected word flipped: FAIL 11/12 | 9: odata 00000064, the C says 00000065
+lfsrfind_all_n2 POS  board judge: PASS 110/110
+lfsrfind_all_n2 NEG  board judge, one expected word flipped: FAIL 109/110 | 53: odata 000000c2, the C says 000000c3
+countloop_all_n2 POS  board judge: PASS 110/110
+countloop_all_n2 NEG  board judge, one expected word flipped: FAIL 109/110 | 71: odata a54a89e9, the C says a54a89e8
+countloop_p12_n64 POS  board judge: PASS 12/12
+countloop_p12_n64 NEG  board judge, one expected word flipped: FAIL 11/12 | 11: odata 00008315, the C says 00008314
+memsum_all_n2 POS  board judge: PASS 105/105
+memsum_all_n2 NEG  board judge, one expected word flipped: FAIL 104/105 | 37: odata 00000000, the C says 00000001
+memsum_all_n2 NEGm board judge, one expected array word flipped: FAIL 104/105 | 37: array 0 after the call differs from the C's
+memsum_small_n64 POS  board judge: PASS 9/9
+memsum_small_n64 NEG  board judge, one expected word flipped: FAIL 8/9 | 3: odata 00000000, the C says 00000001
+memsum_small_n64 NEGm board judge, one expected array word flipped: FAIL 8/9 | 3: array 0 after the call differs from the C's
+
+## rtl/run3.sh
+#!/bin/bash
+# (b) demo: random vectors (randvec.py, keep/b_*) through the existing RTL bench (research/tools/suite/rtl_bench.sh: the
+# bench each route is built from, BDC_AUTO=1, the form's MLIR via RTL_MLIR), expected values from the C computed HERE (the
+# oracle exactly as board_suite.sh / suite_one.sh call it), then the NEG: the SAME run.log re-judged by the bench's own
+# verdict code (rtl_bench.sh leaves bench_gate.sh's verdict.py in its work dir) with ONE expected word flipped (memory: also
+# one word of one call's expected array); it must fail exactly that call, and the unflipped file re-judged must PASS.
+# RTL runs ~1 us of circuit time per wall second here (lfsrfind x4, 12 vectors x 64 runs = 873 us: 693 s), so each kernel
+# runs its WHOLE random file at nruns 2 (the bench default) and a PREFIX of it at nruns 64 (the board's count).
+cd /tmp/bot/tmp/boardtool/wt || exit 1
+export TMPDIR=/tmp/bot/tmp/boardtool/tmp BDC_AUTO=1
+RV=/tmp/bot/tmp/boardtool/rv; W=/tmp/bot/tmp/boardtool/rtl
+prep() {  # prep NAME K VEC NR: expected values from the C at NR runs, into $W/NAME/exp.txt (+ memexp.txt)
+  N=$1; K=$2; VF=$3; NR=$4; O=$W/$N; rm -rf $O; mkdir -p $O; echo $NR > $O/nruns; cp $VF $O/vec.hex
+  if head -1 $VF | grep -q '^// benchvec'; then
+    ORACLE_RUNS=$NR ORACLE_MEMOUT=$O/memexp.txt research/tools/suite/oracle_mem.sh $K $VF > $O/exp.txt 2> $O/oracle.err
+  else
+    V=""; OR=""; PV=""; R=$PWD; eval "$(sed -n '/^case \$K in$/,/^esac$/p' research/tools/suite/suite_one.sh)"
+    $OR < $VF > $O/exp.txt 2> $O/oracle.err
+  fi
+  echo "$N: $K, $(grep -c . $O/exp.txt) calls, nruns $NR, expected values from the C here (oracle rc $?, $(wc -c < $O/oracle.err) bytes stderr); vec md5 $(md5sum < $VF | cut -c1-8)"
+}
+pos() {  # pos NAME K MLIR|""
+  N=$1; K=$2; ML=$3; O=$W/$N; NR=$(cat $O/nruns); ME=""; [ -f $O/memexp.txt ] && ME=$O/memexp.txt
+  t0=$(date -u +%s)
+  env ${ML:+RTL_MLIR=$PWD/$ML} GATE_NRUNS=$NR research/tools/suite/rtl_bench.sh $K $O/vec.hex $O/exp.txt $O/pos $ME > $O/pos.txt 2>&1
+  echo "$N POS (nruns $NR, $(( $(date -u +%s) - t0 )) s wall, $(grep -o 't_end=[0-9]*' $O/pos/run.log | sed 's/t_end=//' | awk '{printf "%.0f us circuit time", $1/1e6}')): $(tail -1 $O/pos.txt)"
+}
+neg() {  # neg NAME J
+  N=$1; J=$2; O=$W/$N; ME=""; [ -f $O/memexp.txt ] && ME=$O/memexp.txt
+  awk -v j=$J 'NR == j + 1 { v = strtonum("0x" $1); $1 = sprintf("%08x", xor(v, 1)) } { print }' $O/exp.txt > $O/exp_neg.txt
+  echo "$N NEG (call $J's expected word $(sed -n "$((J+1))p" $O/exp.txt) -> $(sed -n "$((J+1))p" $O/exp_neg.txt)): $(cd $O/pos && python3 verdict.py $O/exp_neg.txt run.log "RTL (route 0 ps/arc)" "$ME" "" 2>&1 | tail -1)"
+  echo "$N control (the unflipped file re-judged): $(cd $O/pos && python3 verdict.py $O/exp.txt run.log "RTL (route 0 ps/arc)" "$ME" "" 2>&1 | tail -1)"
+  if [ -n "$ME" ]; then
+    python3 - $ME $O/memexp_neg.txt $J <<'PY'
+import sys
+src, dst, j = sys.argv[1], sys.argv[2], int(sys.argv[3]); done = False; out = []
+for l in open(src):
+    if not done and l.startswith("call=%d " % j) and "data=" in l:
+        a, b = l.rstrip("\n").split("data=", 1); w = b.split(","); w[0] = "%08x" % (int(w[0], 16) ^ 1); l = a + "data=" + ",".join(w) + "\n"; done = True
+    out.append(l)
+open(dst, "w").writelines(out)
+print("memexp: call %d array word 0 %s" % (j, "flipped" if done else "NOT FOUND"), file=sys.stderr)
+PY
+    echo "$N NEG (call $J's expected array word 0 flipped): $(cd $O/pos && python3 verdict.py $O/exp.txt run.log "RTL (route 0 ps/arc)" "$O/memexp_neg.txt" "" 2>&1 | tail -1)"
+  fi
+}
+echo "start $(date -u +%FT%TZ) tree $(git rev-parse --short HEAD) + the patch (uncommitted)"
+# 1. lfsrfind, x4 form (the early-exit kernel): its 12-vector prefix at nruns 64 already ran (rtl/cal, 01:02Z: PASS 12/12)
+L4=cloud/fixtures/frontend_u4/lfsrfind/comp/handshake_transformed.mlir
+mkdir -p $W/lfsrfind_p12_n64 && cp -r $W/cal/pos $W/lfsrfind_p12_n64/ && cp $W/cal/l12.hex $W/lfsrfind_p12_n64/vec.hex && echo 64 > $W/lfsrfind_p12_n64/nruns
+( V=""; OR=""; PV=""; K=lfsrfind; R=$PWD; eval "$(sed -n '/^case \$K in$/,/^esac$/p' research/tools/suite/suite_one.sh)"; $OR < $W/cal/l12.hex > $W/lfsrfind_p12_n64/exp.txt )
+cmp -s $W/lfsrfind_p12_n64/exp.txt $W/cal/l12.exp && echo "lfsrfind_p12_n64: the oracle here = the exp file that run was judged with"
+echo "lfsrfind_p12_n64 POS (nruns 64, 693 s wall, 873 us circuit time; rtl/cal, 00:51-01:02Z): $(tail -1 $W/cal/pos.txt)"
+neg lfsrfind_p12_n64 9
+prep lfsrfind_all_n2 lfsrfind $RV/lfsrfind.hex 2; pos lfsrfind_all_n2 lfsrfind $L4; neg lfsrfind_all_n2 53
+# 2. countloop, x8 form
+C8=research/data/unroll8/fixtures/countloop.mlir
+prep countloop_all_n2 countloop $RV/countloop.hex 2; pos countloop_all_n2 countloop $C8; neg countloop_all_n2 71
+head -12 $RV/countloop.hex > $W/countloop_p12.hex
+prep countloop_p12_n64 countloop $W/countloop_p12.hex 64; pos countloop_p12_n64 countloop $C8; neg countloop_p12_n64 11
+# 3. memsum (x2), a load in a ring: the whole file at nruns 2, and a small randvec file at nruns 64
+prep memsum_all_n2 memsum $RV/memsum.hex 2; pos memsum_all_n2 memsum ""; neg memsum_all_n2 37
+python3 research/tools/suite/randvec.py memsum $W/memsum_small --n 4 --nruns 64 --seed 2 | tail -1 | cut -c1-200
+prep memsum_small_n64 memsum $W/memsum_small/memsum.hex $(cat $W/memsum_small/memsum.nruns); pos memsum_small_n64 memsum ""; neg memsum_small_n64 3
+echo "end $(date -u +%FT%TZ)"
+
+## rtl/judge2.sh
+#!/bin/bash
+# The same RTL run.logs judged by the BOARD's judge (research/tools/suite/board_vec_judge.py: it names the failing call):
+# the expected words / arrays from the C, then the NEG files run3.sh made (one expected word, one array word flipped).
+cd /tmp/bot/tmp/boardtool/rtl || exit 1
+J=/tmp/bot/tmp/boardtool/wt/research/tools/suite/board_vec_judge.py
+for d in lfsrfind_p12_n64 lfsrfind_all_n2 countloop_all_n2 countloop_p12_n64 memsum_all_n2 memsum_small_n64; do
+  [ -f $d/pos/run.log ] || { echo "$d: no run.log"; continue; }
+  ME=""; [ -f $d/memexp.txt ] && ME=$d/memexp.txt
+  echo "$d POS  board judge: $(python3 $J $d/exp.txt $d/pos/run.log $ME 2>&1 | head -1)"
+  echo "$d NEG  board judge, one expected word flipped: $(python3 $J $d/exp_neg.txt $d/pos/run.log $ME 2>&1 | head -1)"
+  [ -n "$ME" ] && [ -f $d/memexp_neg.txt ] && echo "$d NEGm board judge, one expected array word flipped: $(python3 $J $d/exp.txt $d/pos/run.log $d/memexp_neg.txt 2>&1 | head -1)"
+done
