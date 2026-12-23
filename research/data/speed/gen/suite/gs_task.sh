@@ -239,7 +239,9 @@ rung() {   # rung R -> $O/g/R/{ok|nocheck.txt|failed.txt}
       export GLS_SDF_FIELD=band GLS_SDF_BAND=0.2305 GLS_SDF_BAND_CELL=CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30
       unset GLS_SDF_BAND_INST GLS_SCATTER GLS_SCATTER_REGION PS_RUNTS PS_MON_GEN PS_BUNDLE
       PS_NO_RUN=1 "$PS/build_ps.sh" "$H" "$W/env" "" bit > "$W/env.build.log" 2>&1 || exit 1
-      cd "$W/env" && python3 "$PS/gsplit.py" "$W/env" "$H/${D}_routed.json" netlist_split.v > gsplit.log 2>&1 )
+      # the kernel-window monitor, as bench_gate.sh adds it to every run (research/data/kwin; KWIN lines, not in benchres.txt)
+      cd "$W/env" || exit 1; KM=""; python3 "$PS/gen_kwin_mon.py" . kwin_mon.v > kwin_mon.log 2>&1 && KM=kwin_mon.v
+      python3 "$PS/gsplit.py" "$W/env" "$H/${D}_routed.json" netlist_split.v $KM > gsplit.log 2>&1 )
   }
   tm "env:$r" envb || { echo "GLS environment build failed: $(tail -1 "$W/env.build.log" 2>/dev/null)" > "$W/failed.txt"; return; }
   if [ "$GP" = gensim.sh ]; then
@@ -329,6 +331,7 @@ runone() {   # runone RUNG META TBATCH -> $O/g/RUNG_mMETA/{run.log,verdict.txt,b
   # the verdict as edge_task.sh's judge() keeps it: the LAST line of stdout + stderr of bench_gate.sh's code
   ( cd "$X" && python3 "$O/verdict.py" "$EXP" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' "$W/env/fid/equiv.txt" | head -1)" "$ME" "" 2>&1 | tail -1 > verdict.txt )
   brform "$X/run.log" > "$X/benchres.txt"
+  python3 "$PS/kwin_sum.py" "$X/run.log" --tsv "$X/kwin.tsv" > "$X/kwin.txt" 2>&1   # the kernel window (research/data/kwin)
   if [ "$rc" = 0 ]; then
     lk=$(logok "$X/run.log"); if [ "$lk" = ok ]; then echo ran > "$X/class.txt"; else echo "failed rc 0, log not complete: $lk" > "$X/class.txt"; fi
   elif refusal "$X/gensim.err" "$rc"; then

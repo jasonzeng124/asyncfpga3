@@ -341,6 +341,34 @@ static void ramb_init(void) {
     }
 }
 
+// ------------------------------------------------------------------------------------------- kernel window (kwin_mon.v)
+// cells/gls/ps/gen_kwin_mon.py's three always blocks: `always @(start) if (start === 1) begin t0 = $time; armed = 1; end`,
+// `always @(done) if (done === 1) begin $display(KWIN ...); n = n + 1; armed = 0; t1 = $time; up = 1; acked = 0; end
+//  else if (done === 0 && up) begin $display(KWTAIL ...); up = 0; end` and
+// `always @(ack) if (ack === 1 && up && !acked) begin ta = $time; acked = 1; end`.  Each is one thread waiting on its net
+// (kw_w): a change wakes it once (an ACTIVE event, as vvp schedules the thread), and it reads the net when it runs.
+static uint8_t kw_w[3] = {1, 1, 1}, kw_armed, kw_up, kw_acked; static uint64_t kw_t0, kw_t1, kw_ta; static int32_t kw_n;
+static void kw_run(uint32_t k) {
+    kw_w[k] = 1;
+    if (!KW_ON) return;
+    v4 v = val[kw_net[k]];
+    if (k == 0) { if (v == V1) { kw_t0 = now; kw_armed = 1; } return; }
+    if (k == 2) { if (v == V1 && kw_up && !kw_acked) { kw_ta = now; kw_acked = 1; } return; }
+    if (v == V1) {
+        if (kw_armed) printf("KWIN call=%d req=%llu done=%llu win=%llu\n", kw_n, (unsigned long long)kw_t0, (unsigned long long)now,
+                             (unsigned long long)(now - kw_t0));
+        else printf("KWIN call=%d req=none done=%llu\n", kw_n, (unsigned long long)now);
+        kw_n++; kw_armed = 0; kw_t1 = now; kw_up = 1; kw_acked = 0;
+    } else if (v == V0 && kw_up) {
+        if (kw_acked) printf("KWTAIL call=%d done=%llu ack=%llu donef=%llu tail=%llu rtz=%llu\n", kw_n - 1, (unsigned long long)kw_t1,
+                             (unsigned long long)kw_ta, (unsigned long long)now, (unsigned long long)(now - kw_t1),
+                             (unsigned long long)(now - kw_ta));
+        else printf("KWTAIL call=%d done=%llu ack=none donef=%llu tail=%llu\n", kw_n - 1, (unsigned long long)kw_t1,
+                    (unsigned long long)now, (unsigned long long)(now - kw_t1));
+        kw_up = 0;
+    }
+}
+
 // ------------------------------------------------------------------------------------------- runt monitor (runt_mon.v)
 #if RM_N > 0
 #define RMN RM_N

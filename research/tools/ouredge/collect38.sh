@@ -13,7 +13,7 @@ for ref in "$@"; do
 done > "$TMP"
 python3 - "$TMP" <<'PY'
 import re, sys, statistics as st
-keys = "status kernel seed edge first_fail removed lat_ship lat_edge ratio cyc_ship cyc_edge ship_repro ke nextpnr runs".split()
+keys = "status kernel seed edge first_fail removed lat_ship lat_edge ratio cyc_ship cyc_edge ship_repro ke nextpnr runs kwin kwtail kwin_edge".split()   # kwin (ship's) / kwtail / kwin_edge: the kernel window (ps; research/data/kwin), NA before it
 print("\t".join(["part", "task"] + keys))
 per = {}
 for l in open(sys.argv[1]):

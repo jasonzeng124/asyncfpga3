@@ -32,7 +32,7 @@ side = defaultdict(dict)
 for i, (k, s, st, arm) in enumerate(tasks, 1):
     side[(k, s)]["ctl" if arm == "ctl" else "arm"] = i
 bad3, unk = [], []
-print("kernel\tseed\tarm\tctl\tcomparisons\tnot_one_loop\tchanged\tidentical(sdf,x4_sdf,form,lat)\ttest3")
+print("kernel\tseed\tarm\tctl\tcomparisons\tnot_one_loop\tchanged\tidentical(sdf,x4_sdf,form,lat,kwin,kwtail)\ttest3")
 for (k, s), d in sorted(side.items()):
     ai, ci = d.get("arm"), d.get("ctl")
     a, c = res(ai), res(ci)
@@ -55,7 +55,7 @@ for (k, s), d in sorted(side.items()):
                 ch += m.group(3) != old
     same = None
     if a and c:
-        keys = ("sdf", "x4_sdf", "form", "lat_call_sum_ns")
+        keys = ("sdf", "x4_sdf", "form", "lat_call_sum_ns", "kwin", "kwtail")   # kwin / kwtail: research/data/kwin (absent = equal)
         same = all(a.get(x) == c.get(x) for x in keys)
     t3 = "-" if same is None else ("n/a (changed)" if ch else ("PASS" if same else "FAIL"))
     if t3 == "FAIL":

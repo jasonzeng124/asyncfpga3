@@ -1,0 +1,14 @@
+# quadrec s1 d1, no-perturbation check, 2026-12-22T23:13:03Z
+# monitored build: hash 0d671de920f03981  sigs 64123  pins 50895  delays 119618  (netlist dir has kwin_mon.v -> KW_ON 1)
+# no-monitor build: hash bc33e7d3c5203f57  sigs 64123  pins 50895  delays 119618  (same netlist_split.v, no kwin_mon.v -> KW_ON 0)
+# monitored (bench_gate meas run, r/qr_d1): gensim: 292734424 events, 2862465 time steps, sim time 30150953 ps, 12.862 s
+# no monitor:                              gensim: 292734342 events, 2862465 time steps, sim time 30150953 ps, 35.070 s
+#   same time steps and sim time; +82 events = the monitor's own activations (each req/done change)
+# compare: no-monitor run.log vs (monitored run.log, same invocation, minus its 20 KWIN lines)
+cmp: IDENTICAL (13 lines: every BENCHRES/verdict line unchanged)
+
+# structure hash without kwin_mon.v, chain-only generator (git archive 2f301d266b = 63e68a084c + held chain) vs kwin generator, same netlist_split.v:
+#   chain only: hash bc33e7d3c5203f57  sigs 64123  pins 50895  delays 119618
+#   kwin:       hash bc33e7d3c5203f57  sigs 64123  pins 50895  delays 119618
+#   delays.bin: identical
+#   net_gen.c differs only by the FO_KWIN enum entry, '#define KW_ON 0' and the kw_net line (code key changes: one gcc per structure)

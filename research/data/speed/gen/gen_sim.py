@@ -39,7 +39,7 @@ DYN_MEM_SHA = '98db54eb77ba8291a387a24ff62785aadddc947e53b72bfdb195e3fa07925651'
 # coverage (2026-12-22) the sha256 of any dyn38_mem.v's SKELETON (its per-slice table lines removed, ext.dynmem_parse)
 
 
-def build(ir, rmon=None):
+def build(ir, rmon=None, kwin=None):
     """-> (struct description list, delays list, C code pieces)"""
     S = []          # structure records (hashed)
     D = []          # delays
@@ -140,6 +140,8 @@ def build(ir, rmon=None):
         used.add(md['clk'])
     if rmon:
         used.update(rmon['nets']); used.add(rmon['busy'])
+    if kwin:
+        used.update((kwin['req'], kwin['done'], kwin['ack']))
     sigs = [s for s in ir['sigs'] if s in used] + ["1'b0", "1'b1"]
     sid = {s: i for i, s in enumerate(sigs)}
     for s in used:
@@ -428,7 +430,7 @@ def build(ir, rmon=None):
     rams = ext.ram_cells(cells)
     DB_RAM = len(D)
     ram_pin, ram_outs, ram_st = [], [], []
-    FO_RAM, FO_RMON, FO_RBUSY = 7, 8, 9
+    FO_RAM, FO_RMON, FO_RBUSY, FO_KWIN = 7, 8, 9, 12
     for r, (name, st, dl, cls, outs, pb) in enumerate(rams):
         D.extend(dl)
         flat = []
@@ -514,6 +516,13 @@ def build(ir, rmon=None):
             fo[n].append((FO_RMON, k))
         fo[rmon['busy']].append((FO_RBUSY, 0))
         S.append(('rmon', rmon['skel'], rmon['busy'], tuple(rmon['nets']), tuple(rmon['ck']), tuple(rmon['cn']), tuple(rmon['nm'])))
+    # ---- the kernel-window monitor (kwin_mon.v beside the netlist; cells/gls/ps/gen_kwin_mon.py): no delay, one wake per
+    # net (a route without it keeps its hash)
+    if kwin:
+        fo[kwin['req']].append((FO_KWIN, 0))
+        fo[kwin['done']].append((FO_KWIN, 1))
+        fo[kwin['ack']].append((FO_KWIN, 2))
+        S.append(('kwin', kwin['skel'], kwin['req'], kwin['done'], kwin['ack']))
     if host != 'ps7_bench':
         S.append(('host', host) + (('wide',) if dyn_wide else ()))
     h = hashlib.sha256(repr(S).encode()).hexdigest()
@@ -524,7 +533,7 @@ def build(ir, rmon=None):
                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
                 psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host, dyn_wide=dyn_wide,
-                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, ramb_idx=ramb_idx, ramb_pin=ramb_pin, ramb_inv=ramb_inv, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dsp_ctlo=dsp_ctlo, dm=dm, vcd=vcd)
+                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, ramb_idx=ramb_idx, ramb_pin=ramb_pin, ramb_inv=ramb_inv, rmon=rmon, kwin=kwin, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dsp_ctlo=dsp_ctlo, dm=dm, vcd=vcd)
     return h, D, lay, data
 
 
@@ -656,7 +665,7 @@ def write_code(h, D, lay, d, outdir):
         if d['dyn_wide']:
             o.append('#define DYN_WIDE 1')
     o.append('#define GS_INIT_T %dULL' % d['gs_init'])
-    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9, FO_DSP = 10, FO_RAMB = 11 };')
+    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9, FO_DSP = 10, FO_RAMB = 11, FO_KWIN = 12 };')
     o.append('enum { PT_LUT = 1, PT_MUX = 2, PT_C4 = 3, PT_FF = 4, PT_LAT = 5, PT_BUFG = 6 };')
     o.append('enum { LF_O5 = 1, LF_META = 2 };')
     # fanout CSR; a net's ICBUF threads become ONE FO_NET entry (at the first ICBUF's place): they are woken by the
@@ -796,6 +805,10 @@ def write_code(h, D, lay, d, outdir):
         for x in rm['nm']:
             o.append('  "%s",' % x.replace('\\', '\\\\').replace('"', '\\"'))
         o.append('};')
+    # kernel-window monitor (kwin_mon.v)
+    kw = d['kwin']
+    o.append('#define KW_ON %d' % (1 if kw else 0))
+    o.append('static const uint32_t kw_net[3] = {%du, %du, %du};' % ((d['sid'][kw['req']], d['sid'][kw['done']], d['sid'][kw['ack']]) if kw else (0, 0, 0)))
     # model
     o.append('static v4 M[%d], NN[%d], c4_;' % (max(1, d['nm']), max(1, d['nn'])))
     o.append('static v4 *val; static int32_t *DLY;')
@@ -822,7 +835,7 @@ def write_delays(h, D, path):
 if __name__ == '__main__':
     mode, net, out = sys.argv[1:4]
     ir = netparse.parse(net)
-    h, D, lay, data = build(ir, ext.monitors_beside(net))
+    h, D, lay, data = build(ir, ext.monitors_beside(net), ext.kwin_beside(net))
     if mode == 'code':
         write_code(h, D, lay, data, out)
         write_delays(h, D, os.path.join(out, 'delays.bin'))

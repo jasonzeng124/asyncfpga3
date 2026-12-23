@@ -10,8 +10,12 @@ link / mux line in each route's sizes_final.vh (auto/{su,u4,p8}/ of the shipped 
 longest line is > 50 elements and > 3x its ctl's, or its P is > 1.5x its ctl's (tripfuse arm B's collatz64 s2:
 rlink 402 elements, P 4.6x, and PASS / EQUIVALENT / rule clean).  Then per kernel the geomean ratio over the pairs back
 and the decision rule's three tests.  --ref: also each fof route against v30's build figure (as research/data/ffmem/
-ab_judge.py pins it), a secondary reference.  Reads only; writes nothing."""
+ab_judge.py pins it), a secondary reference.  Reads only; writes nothing.
+Since 2026-12-22 (owner 22:34 UTC, research/data/kwin/README.md): the ratio is on the KERNEL WINDOW (the kwin= token) when
+both tasks carry one, else on lat_call_sum_ns on both sides (column "measure"); the bench-inclusive pair stays beside it."""
 import math, os, re, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tools/kwin"))
+from kwfield import pair, kwin_ns, fmt   # noqa: E402
 from collections import defaultdict
 args = sys.argv[1:]
 REQ = next((a for a in args if not a.startswith("--") and (args.index(a) == 0 or args[args.index(a) - 1] != "--local")), "fofall_a1,fofall_a2,fofall_b1,fofall_b2")
@@ -63,7 +67,7 @@ def num(x):
 def main():
     tasks = [l.split() for l in open(os.environ.get("FOF_TASKS", f"{D}/tasks.txt")).read().splitlines() if l.strip() and not l.startswith("#")]
     print("task\tkernel\tseed\tset\tfof: status draws bits rule form sdf\tctl: status draws bits rule form sdf\t"
-          "lat fof/ctl\tratio\tP ratio\tmaxline fof (ctl)\tscreen")
+          "kwin_ns fof/ctl\tlat_with_bench fof/ctl\tratio\tmeasure\tP ratio\tmaxline fof (ctl)\tscreen")
     per, lost, run = defaultdict(list), [], []
     for i, (k, s, st, arm) in enumerate(tasks, 1):
         if arm != "fof" or i >= len(tasks) or tasks[i][:3] != [k, s, st] or tasks[i][3] != "ctl":
@@ -76,7 +80,8 @@ def main():
         pa, pc = num(a.get("P")), num(c.get("P"))
         ma, mia = maxline(i, a.get("form", "x2"))
         mc, mic = maxline(i + 1, c.get("form", "x2"))
-        ratio = la / lc if la and lc else None
+        pp = pair(a, c)
+        ratio, meas = (pp[0] / pp[1], pp[2]) if pp else (None, "-")
         pr = pa / pc if pa and pc else None
         scr = "ok"
         if (ma and mc and ma > 50 and ma > 3 * mc) or (pr and pr > 1.5):
@@ -85,15 +90,17 @@ def main():
         if bad:
             lost.append((k, s, bad))
         if ratio:
-            per[k].append(ratio)
+            per[k].append((ratio, meas))
         q = lambda d: " ".join(d.get(f, "?") for f in ("status", "draws", "bits", "rule", "form", "sdf"))
-        print(f"{i}\t{k}\t{s}\t{st}\t{q(a)}\t{q(c)}\t{la or '-'}/{lc or '-'}\t{ratio and f'{ratio:.3f}' or '-'}\t"
+        print(f"{i}\t{k}\t{s}\t{st}\t{q(a)}\t{q(c)}\t{fmt(kwin_ns(a), 3)}/{fmt(kwin_ns(c), 3)}\t{la or '-'}/{lc or '-'}\t"
+              f"{ratio and f'{ratio:.3f}' or '-'}\t{meas}\t"
               f"{pr and f'{pr:.3f}' or '-'}\t{ma}({mia}) ({mc})\t{scr}{' LOST ' + ','.join(bad) if bad else ''}")
-    print("\nkernel\tpairs\tgeomean fof/ctl")
+    print("\nkernel\tpairs\tgeomean fof/ctl\tmeasure")
     worst = []
-    for k, rs in per.items():
+    for k, rm in per.items():
+        rs = [r for r, _ in rm]; ms = sorted(set(m for _, m in rm))
         g = math.exp(sum(map(math.log, rs)) / len(rs))
-        print(f"{k}\t{len(rs)}\t{g:.3f}")
+        print(f"{k}\t{len(rs)}\t{g:.3f}\t{'/'.join(ms)}{' MIXED' if len(ms) > 1 else ''}")
         if len(rs) == 4 and g > 1.03:
             worst.append((k, g))
     print(f"\ndecision: (1) PASS / EQUIVALENT / clean lost against ctl: {lost or 'none'}; (2) kernels with 4 pairs and "

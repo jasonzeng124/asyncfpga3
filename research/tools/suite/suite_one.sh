@@ -43,7 +43,7 @@ MEMV=0; head -1 "$R/$V" 2>/dev/null | grep -q '^// benchvec' && MEMV=1
 # any draw ran). Each draw line in draws.txt / draw_K.txt ends " || sim=<SIM> shadow=<SHADOW>" (bench_gate.sh's
 # WORK/COL.simstamp.txt; a memo draw keeps the stamp of the run it was made by); a draw whose standing shadow check
 # differed has its evidence copied to $O/shadow_draw_K/.
-fin() { echo "$K $S $* $(simsum)" | tee "$O/result.txt"; exit 0; }
+fin() { echo "$K $S $*${KWT:+ $KWT} $(simsum)" | tee "$O/result.txt"; exit 0; }   # KWT: the kernel window's kwin= kwtail= (set below)
 simsum() { awk '{n = index($0, " || sim="); if (n) print "draw_" $2 "\t" substr($0, n + 4)}' "$O/draws.txt" 2>/dev/null \
   | "$R/research/tools/eventgraph/simagg.sh"; }
 simline() { local f d; f=$(ls -t "$1"/*.simstamp.txt 2>/dev/null | head -1); [ -n "$f" ] || { echo " || sim=none shadow=-"; return 0; }
@@ -222,16 +222,18 @@ draw() { local k=$1 g key="" A=$RUNS/auto/$N
   if [ "${AUTO_CKPT:-0}" = 1 ]; then
     key=$(dck_key "$k")
     if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
+      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
       echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
     fi
   fi
   g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/eventgraph/bench_gate.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "draw:$k" 2>&1 | tail -1)
   echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
   grep '^BENCHRES' "$RUNS/g/$RT/d$k/draw_$k/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/draw_$k/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
   rm -rf "$RUNS/g/$RT/d$k/draw_$k" 2>/dev/null
   if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
     cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
     cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
   fi; }
 # DRAW_MODEL=m36 (opt-in, 2026-11-29; unset: the draw() above, whose text -- and so every draw memo key of the flows in
@@ -245,16 +247,18 @@ draw() { local k=$1 g key="" A=$RUNS/auto/$N
   if [ "${AUTO_CKPT:-0}" = 1 ]; then
     key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m36.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
     if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
+      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
       echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
     fi
   fi
   g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m36.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
   echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m36 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
   grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
   rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
   if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
     cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
     cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
   fi; }
 # DRAW_MODEL=m36s (opt-in, 2026-11-29; for a flow whose rule sets CA_CHAIN_BAND_REL, and only once BOARD-QUEUE item 48
@@ -265,16 +269,18 @@ draw() { local k=$1 g key="" A=$RUNS/auto/$N
   if [ "${AUTO_CKPT:-0}" = 1 ]; then
     key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m36s.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
     if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
+      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
       echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
     fi
   fi
   g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m36s.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
   echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m36s .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
   grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
   rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
   if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
     cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
     cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
   fi; }
 # DRAW_MODEL=m50 (opt-in, 2026-11-29 evening): research/tools/corner/bench_gate_m50.sh -- every cell class the board has
@@ -286,16 +292,18 @@ draw() { local k=$1 g key="" A=$RUNS/auto/$N
   if [ "${AUTO_CKPT:-0}" = 1 ]; then
     key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m50.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
     if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
+      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
       echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
     fi
   fi
   g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m50.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
   echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m50 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
   grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
   rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
   if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
     cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
     cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
   fi; }
 elif [ -n "${DRAW_MODEL:-}" ]; then fin "status=BAD-ENV (DRAW_MODEL=$DRAW_MODEL: m36, m36s, m50 or unset)"; fi
@@ -323,9 +331,43 @@ for f in glob.glob(sys.argv[1] + "/benchres_*.txt"):
         if "batch" in d and "latmin" in d:
             per.setdefault(int(d["batch"]), []).append(int(d["latmin"]) * 12)
 v = [st.median(x) for _, x in sorted(per.items())]
-print("lat_call_med_ns=%d lat_call_sum_ns=%d nvec=%d" % (st.median(v), sum(v), len(v)) if v else "lat_call_med_ns=NA")
+# the kernel window (owner 2026-12-22 22:34 UTC, research/data/kwin/README.md): per draw, per batch RUN 1's window (owner
+# 23:16 item 4; cells/gls/ps/kwin_sum.py's rule) and run 1's tail / rtz (KWTAIL); per vector the median over draws; summed.
+# NA unless EVERY draw's log has a whole call set of windows (kwin_status says why not; the tail has its own status).
+# lat_call_* stays (the bench-inclusive figure, one table).
+kw, tl, rz, bad, tbad = {}, {}, {}, [], []
+for f in sorted(glob.glob(sys.argv[1] + "/kwinlog_*.txt")):
+    pend, nk, tails, dr = [], 0, {}, f.rsplit("_", 1)[-1][:-4]
+    for l in open(f):
+        d = dict(re.findall(r"(\w+)=(\S+)", l))
+        if l.startswith("KWIN "):
+            nk += 1; pend.append((int(d["call"]), int(d["win"]) if "win" in d and d.get("req") != "none" else None))
+        elif l.startswith("KWTAIL "):
+            tails[int(d["call"])] = (int(d["tail"]), int(d["rtz"]) if "rtz" in d else None)
+        elif l.startswith("BENCHRES "):
+            w = [x for x in pend if x[1] is not None]
+            if len(w) != len(pend) or len(w) != int(d.get("n", "-1")) or d.get("completed") != d.get("n"):
+                bad.append("%s:batch%s" % (dr, d.get("batch")))
+            elif w:
+                kw.setdefault(int(d["batch"]), []).append(pend[0][1])
+                t = tails.get(pend[0][0])
+                if t is None or t[1] is None: tbad.append("%s:batch%s" % (dr, d.get("batch")))
+                else: tl.setdefault(int(d["batch"]), []).append(t[0]); rz.setdefault(int(d["batch"]), []).append(t[1])
+            pend = []
+    if nk == 0: bad.append("%s:no-monitor" % dr)
+nd = len(glob.glob(sys.argv[1] + "/kwinlog_*.txt"))
+k = [st.median(x) for _, x in sorted(kw.items())]
+wok = k and not bad and nd and all(len(x) == nd for x in kw.values()) and len(k) == len(v)
+tok = wok and not tbad and len(tl) == len(kw) and all(len(x) == nd for x in tl.values())
+# the result line's two tokens (blank-free, put beside sim= / shadow= by fin): kwin = the call set's kernel window, ps;
+# kwtail = its tail / rtz, ps (cells/gls/ps/kwin_sum.py's kwin= / kwtail=, here the median over draws per vector)
+kws = "kwin=%d" % sum(k) if wok else "kwin=NA(%s)" % (",".join(bad[:3]) or ("no-draw-log" if not nd else "partial"))
+kts = ("kwtail=%d/%d" % (sum(st.median(x) for x in tl.values()), sum(st.median(x) for x in rz.values())) if tok
+       else "kwtail=NA(%s)" % (",".join(tbad[:3]) or "window-not-ok"))
+print(("lat_call_med_ns=%d lat_call_sum_ns=%d nvec=%d" % (st.median(v), sum(v), len(v)) if v else "lat_call_med_ns=NA") + "|" + kws + " " + kts)
 PY
 )
+case $lat in *"|"*) KWT=${lat#*|}; lat=${lat%%|*};; *) KWT="kwin=NA(lat-block-failed) kwtail=NA(lat-block-failed)";; esac
 # SUITE_CORNERS="slowmax meas" (opt-in, 2026-11-29; unset: nothing runs and the line is as before): P of the judged route
 # at each named corner too (research/tools/corner/p_corner.sh: slowmax = every arc at SLOW_MAX, the corner of nextpnr's
 # timing and so of Dynamatic's figures; meas = the board's measured band, BOARD-QUEUE item 36), on the kernel's period

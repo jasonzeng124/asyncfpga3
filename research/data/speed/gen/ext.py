@@ -99,6 +99,38 @@ def monitors_beside(netlist):
     return rmon_parse(p) if os.path.exists(p) else None
 
 
+# ---- kwin_mon.v (cells/gls/ps/gen_kwin_mon.py): the kernel window per call and its tail.  The file is the generator's
+# fixed template with the three net names; any other text is refused (the C port prints the same KWIN / KWTAIL lines as
+# the template's $display).
+
+
+def _kw_skel(txt, req, done, ack):
+    for n, k in ((req, 'N0'), (done, 'N1'), (ack, 'N2')):
+        txt = txt.replace('tb_ps.dut.%s)' % n, 'tb_ps.dut.%s)' % k).replace('tb_ps.dut.%s ' % n, 'tb_ps.dut.%s ' % k)
+    return txt.replace('(start %s rise -> done %s rise) and its tail (ack %s rise -> done fall)' % (req, done, ack),
+                       '(start N0 rise -> done N1 rise) and its tail (ack N2 rise -> done fall)')
+
+
+KW_SKELETON = 'fc8495bbc126ebfc'   # first 16 hex of sha256 of gen_kwin_mon.py's template with the names as N0 / N1 / N2
+
+
+def kwin_beside(netlist):
+    p = os.path.join(os.path.dirname(os.path.abspath(netlist)), 'kwin_mon.v')
+    if not os.path.exists(p):
+        return None
+    txt = open(p).read()
+    m = re.search(r'^    always @\(tb_ps\.dut\.(n\d+)\) if \(tb_ps\.dut\.\1 === 1\'b1\) begin kw_t0 = \$time; kw_armed = 1\'b1; end$', txt, re.M)
+    m2 = re.search(r'^    always @\(tb_ps\.dut\.(n\d+)\) if \(tb_ps\.dut\.\1 === 1\'b1\) begin$', txt, re.M)
+    m3 = re.search(r'^    always @\(tb_ps\.dut\.(n\d+)\) if \(tb_ps\.dut\.\1 === 1\'b1 && kw_up && !kw_acked\) begin kw_ta = \$time; kw_acked = 1\'b1; end$', txt, re.M)
+    if not m or not m2 or not m3:
+        raise SystemExit('kwin_mon.v: not of the template form (cells/gls/ps/gen_kwin_mon.py)')
+    req, done, ack = m.group(1), m2.group(1), m3.group(1)
+    sh = hashlib.sha256(_kw_skel(txt, req, done, ack).encode()).hexdigest()
+    if sh[:16] != KW_SKELETON:
+        raise SystemExit('kwin_mon.v: template differs from the one ported (skeleton %s)' % sh[:16])
+    return dict(req=req, done=done, ack=ack, skel=sh)
+
+
 # ---- DSP48E1 (prims.v DSP48E1_DSP48E1): only the configuration a checked route uses is ported -- the combinational
 # multiply P = Z + A*B (every register 0, X = Y = M, ALUMODE 0, no pre-adder), Z in {0, PCIN, PCIN>>>17},
 # A from A or ACIN, B from B or BCIN (BCASC, stage 6).  Anything else dsp_model.py accepts is refused here until a

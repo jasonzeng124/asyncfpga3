@@ -107,6 +107,7 @@ enum {
     K_C4N,            // CARRY4: one OR / MUXZ / XOR functor of an output's expression evaluates (a=carry*64+out*8+node)
     K_LUTFE,          // FID_RESOLVE: one MUXZ of fe's chain evaluates (a=lut*4+node: 1 fe, 2 (fb===0)?f0:m3, 3 (f0===f1)?f0:x)
     K_LUTM,           // LUT: one functor of FID_LUT6's mux tree evaluates (a=lut*16+node: 0..5 the MUXZ of pin k+1, 8..12 the .part pair of u<k+1>)
+    K_KWIN,           // kwin_mon.v: one of its three always blocks runs (a=0 start, 1 done, 2 ack; rt_ext.c kw_run)
 };
 
 typedef struct { uint32_t next, code, a, b; } ev_t;   // code = kind; c packed in b's top bits for FFTOK
@@ -280,6 +281,7 @@ static void set_sig(uint32_t s, v4 v) {
         case FO_RAM: ram_in(id >> 3, (int)(id & 7)); break;
         case FO_RMON: if (rm_w[id]) { rm_w[id] = 0; push_act(K_RMW, id, 0); } break;
         case FO_RBUSY: if (rb_w) { rb_w = 0; push_act(K_RBUSY, 0, 0); } break;
+        case FO_KWIN: if (kw_w[id]) { kw_w[id] = 0; push_act(K_KWIN, id, 0); } break;
         case FO_DSP: dsp_in(id >> 8, id & 255, v); break;
         case FO_RAMB: ramb_in(id >> 3, (int)(id & 7)); break;
         case FO_BUF: set_sig(id, v); break;
@@ -852,6 +854,7 @@ static void dispatch(ev_t *e) {
     case K_RMS: rm_edge(a, rm_enc(val[rm_net[a]]), rm_ts[a]); rm_w[a] = 1; break;
     case K_RBUSY: { v4 v = val[rm_busy]; if (rb_q == V1 && v == V0) { rm_report(rm_batch); rm_batch++; } rb_q = v; rb_w = 1; break; }
     case K_RMEND: rm_report(-1); break;
+    case K_KWIN: kw_run(a); break;
     case K_DSPP: dsp_part_run(a >> 8, a & 255); break;
     case K_RAMB: ramb_run(a >> 4, (int)(a & 15), b); break;
     case K_RAMX: RAM[a >> 3].xp[a & 7] = 0; ram_in_now(a >> 3, (int)(a & 7)); break;

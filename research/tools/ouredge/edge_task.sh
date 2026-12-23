@@ -53,7 +53,7 @@ esac
 J=${OE_J:-2}
 NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
 log() { echo "$(date -u +%FT%TZ) $*" >> "$O/log.txt"; }
-res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP $(awk -F'\t' '{print $1 "_m" $2 "\t" $6}' "$O/rows.tsv" 2>/dev/null | "$R/research/tools/eventgraph/simagg.sh")" > "$O/result.txt"
+res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP ${KWT:+$KWT }$(awk -F'\t' '{print $1 "_m" $2 "\t" $6}' "$O/rows.tsv" 2>/dev/null | "$R/research/tools/eventgraph/simagg.sh")" > "$O/result.txt"
   log "RESULT $(cat "$O/result.txt")"; rm -rf "$O/gensim_cache"; exit 0; }
 # The rungs' runs are the compiled simulator's (bench_gate.sh -> research/tools/eventgraph/gensim.sh): one binary per route
 # structure, shared by the task's rungs and META seeds here. A run the generator refuses BY NAME is run by vvp instead
@@ -157,6 +157,7 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
     [ $try -lt 3 ] && { rm -rf "$W/meas"; sleep $((${OE_JUDGE_RETRY_SLEEP:-30} * try)); }
   done
   grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' "$W/meas/env/run.log" > "$W/benchres.txt" 2>/dev/null
+  cp "$W/meas/env/kwin.txt" "$W/kwin.txt" 2>/dev/null   # the kernel window (bench_gate.sh; research/data/kwin): not in benchres.txt
   find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name 'delays.bin' \) -delete 2>/dev/null
   find "$W/meas" -type d -name fid -exec rm -rf {} + 2>/dev/null
   local st; st=$(head -1 "$W/meas/env.simstamp.txt" 2>/dev/null); st=${st:-sim=none shadow=-}
@@ -242,5 +243,10 @@ E=${L[$c]}; F=${L[$((c + 1))]:-none}
 ST=EDGE; [ -z "$ff" ] && [ "$F" = none ] && ST=EDGE-AT-FLOOR
 rm_e=$(grep "^$E " "$O/ladder.txt" | sed -n 's/.*removes *\([0-9]*\) element.*/\1/p')
 ls_=$(latsum "$O/g/ship_m0/benchres.txt"); le=$(latsum "$O/g/${E}_m0/benchres.txt")
+# the kernel window (owner 2026-12-22 22:34 UTC; cells/gls/ps/kwin_sum.py via bench_gate.sh's kwin.txt; run 1 per vector, owner
+# 23:16): the SHIP run's kwin= / kwtail= tokens go beside sim= / shadow= (res: KWT); kwin_edge= is the edge rung's window.
+# The edge search above reads none of them.
+kws() { sed -n "s/.* $2=\([^ ]*\).*/\1/p" "$O/g/${1}_m0/kwin.txt" 2>/dev/null | grep . || echo "NA(no-kwin.txt)"; }
+KWT="kwin=$(kws ship kwin) kwtail=$(kws ship kwtail)"
 RT=$(python3 -c "import sys; a, b = sys.argv[1:]; print('%.4f' % (float(b) / float(a)) if a not in ('NA', '0') and b != 'NA' else 'NA')" "$ls_" "$le")
-res "$ST" "edge=$E first_fail=$F removed=${rm_e:-NA} lat_ship=$ls_ lat_edge=$le ratio=$RT cyc_ship=$(cyc ship 0) cyc_edge=$(cyc "$E" 0) ship_repro=$REPRO ke=$KEN runs=$(grep -c . "$O/rows.tsv")"
+res "$ST" "edge=$E first_fail=$F removed=${rm_e:-NA} lat_ship=$ls_ lat_edge=$le ratio=$RT cyc_ship=$(cyc ship 0) cyc_edge=$(cyc "$E" 0) ship_repro=$REPRO ke=$KEN runs=$(grep -c . "$O/rows.tsv") kwin_edge=$(kws "$E" kwin)"

@@ -131,10 +131,17 @@ tph() { local it=$1 tf rc; shift; tf=$(mktemp "$W/.tm.XXXXXX"); { time "$@" 2>&3
 rm -f "$W/$CD.timing.tsv"
 # the generator reads the monitors present beside the netlist; vvp's run took them from the environment: a monitor file
 # left in a reused directory must not join a run that did not ask for it
-rm -f "$W/$CD/runt_mon.v" "$W/$CD/mon_gen.v" "$W/$CD/bundle_mon.v"
+rm -f "$W/$CD/runt_mon.v" "$W/$CD/mon_gen.v" "$W/$CD/bundle_mon.v" "$W/$CD/kwin_mon.v" "$W/$CD/kwin.txt" "$W/$CD/kwin.tsv"
 tph build_ps env PS_NO_RUN=1 "$G/ps/build_ps.sh" "$HW" "$W/$CD" "" bit > "$W/$CD.build.log" 2>&1
 cd "$W/$CD"
 MON=""; [ -n "${PS_MON_GEN:-}" ] && MON=mon_gen.v; [ "${PS_BUNDLE:-0}" = 1 ] && MON="$MON bundle_mon.v"
+# the kernel-window monitor, on every run (owner 2026-12-22 22:34 UTC: our per-call time is the GLS kernel window; research/
+# data/kwin/README.md): cells/gls/ps/gen_kwin_mon.py's kwin_mon.v prints, per call, the kernel request's and done's rise
+# times and done's fall after the bench's ack (KWIN / KWTAIL lines in run.log, the same on vvp and the generator); after
+# the run kwin.txt holds kwin_sum.py's line (run 1's kwin_call_sum_ps and tail, beside the bench-inclusive lat_call_sum_ns)
+# and kwin.tsv the per-batch figures. The verdict line is not changed. A route where the three nets are not found runs
+# without it (kwin.txt: kwin_status=no-monitor...).
+python3 "$G/ps/gen_kwin_mon.py" . kwin_mon.v > kwin_mon.log 2>&1 && MON="$MON kwin_mon.v"
 [ "${PS_RUNTS:-0}" = 1 ] && MON="$MON runt_mon.v"
 # shellcheck disable=SC2086
 tph gsplit python3 "$G/ps/gsplit.py" "$W/$CD" "$HW/${D}_routed.json" netlist_split.v $MON > gsplit.log
@@ -329,6 +336,7 @@ elif [ "${SHSEL:-0}" != 0 ]; then
   fi
 fi
 rm -f delays.bin gensim.bin run_baked.vvp
+python3 "$G/ps/kwin_sum.py" run.log --tsv kwin.tsv > kwin.txt 2>&1 || true   # the kernel window of the final run.log (whichever simulator wrote it)
 [[ $SHW == DIFFERS* ]] && mv shadow "$W/$CD.shadow"
 echo "$SIM shadow=$SHW" > "$W/$CD.simstamp.txt"
 python3 - "$EXP" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' fid/equiv.txt | head -1)" "${GATE_MEMEXP:-}" "$ANN" \

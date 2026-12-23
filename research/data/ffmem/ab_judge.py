@@ -7,8 +7,14 @@ shipped spec's header names ("farm results REQ/TASK"; README.md "The control's f
 ours_v30.tsv's spec column (set h) or ours_val.tsv's (set v). ctl tasks: does today's checkout rebuild that record
 (same sdf)? Prints one row per task, then per kernel the geomean ratio over the seeds back and the decision rule's
 two tests (README "Decision rule"). Reads git only; writes nothing.
+Since 2026-12-22 (owner 22:34 UTC, research/data/kwin/README.md): the ratio is on the KERNEL WINDOW (the kwin= token) when
+both sides carry one (measure kwin); else on the bench-inclusive lat_call_sum_ns on BOTH sides (measure bench: a pinned
+control from before the kernel-window bench has none -- re-run it on the new path to get a kwin ratio). Both figures are
+printed; the per-kernel line names the measure, and MIXED when its seeds differ.
 """
-import math, re, subprocess, sys
+import math, os, re, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tools/kwin"))
+from kwfield import pair, kwin_ns, fmt   # noqa: E402
 from collections import defaultdict
 
 REQ = sys.argv[1] if len(sys.argv) > 1 else "ffm_ab2"
@@ -63,7 +69,8 @@ def main():
     sp = specs()
     st = show(f"results/{REQ}/status.txt") or ""
     print(f"# {REQ}: {re.search(r'state\s+(.*)', st).group(1) if 'state' in st else '?'}")
-    print("task\tkernel\tseed\tset\tarm\tstatus\tbits\trule\tform\tsdf\tlat\tctl_task\tctl_lat\tctl_sdf\tratio\tnote")
+    print("task\tkernel\tseed\tset\tarm\tstatus\tbits\trule\tform\tsdf\tkwin_ns\tlat_with_bench\tctl_task\tctl_kwin_ns\t"
+          "ctl_lat_with_bench\tctl_sdf\tratio\tmeasure\tnote")
     per = defaultdict(list)
     lost = []
     for i, (k, s, sset, arm) in enumerate(tasks, 1):
@@ -74,12 +81,13 @@ def main():
         spec = sp.get((sset, k, s))
         c, cref = control(spec, k, s) if spec else (None, "no shipped spec")
         note = ""
-        ratio = ""
-        if c and a.get("lat_call_sum_ns", "NA") not in ("NA", "") and c.get("lat_call_sum_ns", "NA") not in ("NA", ""):
-            r = float(a["lat_call_sum_ns"]) / float(c["lat_call_sum_ns"])
-            ratio = f"{r:.3f}"
+        ratio, meas = "", ""
+        p = pair(a, c) if c else None
+        if p:
+            r = p[0] / p[1]
+            ratio, meas = f"{r:.3f}", p[2]
             if arm != "ctl":
-                per[k].append(r)
+                per[k].append((r, p[2]))
         if arm == "ctl" and c:
             note = "REPRODUCES" if a.get("sdf") == c.get("sdf") else f"sdf differs from the record ({c.get('sdf')})"
         if c and arm != "ctl":
@@ -89,13 +97,15 @@ def main():
         if not c:
             note = cref
         print("\t".join(str(x) for x in (i, k, s, sset, arm, a.get("status", "?"), a.get("bits", "?"), a.get("rule", "?"),
-                                          a.get("form", "?"), a.get("sdf", "?"), a.get("lat_call_sum_ns", "?"),
-                                          cref if c else "-", c.get("lat_call_sum_ns", "?") if c else "-",
-                                          c.get("sdf", "?") if c else "-", ratio, note)))
+                                          a.get("form", "?"), a.get("sdf", "?"), fmt(kwin_ns(a), 3), a.get("lat_call_sum_ns", "?"),
+                                          cref if c else "-", fmt(kwin_ns(c), 3) if c else "-", c.get("lat_call_sum_ns", "?") if c else "-",
+                                          c.get("sdf", "?") if c else "-", ratio, meas, note)))
     print("\n# per kernel, the arm: geomean ratio over the seeds back (decision test 2: none above 1.03)")
-    for k, rs in sorted(per.items()):
+    for k, rm in sorted(per.items()):
+        rs = [r for r, _ in rm]; ms = sorted(set(m for _, m in rm))
         g = math.exp(sum(math.log(r) for r in rs) / len(rs))
-        print(f"{k}\t{len(rs)} seeds\tgeomean {g:.3f}\trange {min(rs):.3f}-{max(rs):.3f}{'\tABOVE 1.03' if g > 1.03 else ''}")
+        print(f"{k}\t{len(rs)} seeds\tgeomean {g:.3f}\trange {min(rs):.3f}-{max(rs):.3f}\tmeasure {'/'.join(ms)}"
+              f"{' MIXED' if len(ms) > 1 else ''}{'\tABOVE 1.03' if g > 1.03 else ''}")
     print(f"\n# decision test 1 (no PASS / EQUIVALENT / clean rule lost against the control): "
           f"{'none lost so far' if not lost else lost}")
 

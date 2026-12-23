@@ -60,7 +60,7 @@ holder = {}
 for q in reqs:
     for n in arr(q):
         holder[n] = q
-keys = "status kernel seed edge first_fail removed lat_ship lat_edge ratio cyc_ship cyc_edge ship_repro ke nextpnr runs".split()
+keys = "status kernel seed edge first_fail removed lat_ship lat_edge ratio cyc_ship cyc_edge ship_repro ke nextpnr runs kwin kwtail kwin_edge".split()   # kwin (ship's) / kwtail / kwin_edge: the kernel window (ps; research/data/kwin), NA before it
 hdr = ["part", "task"] + keys + ["form", "spec"]
 ours = []
 for n, (f, k, s) in enumerate(E, 1):
