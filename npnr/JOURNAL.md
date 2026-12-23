@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:56 UTC 12-23: research 06:45: full precision is the C++ rule's semantics from M5 on.**
+  - Python rounding and CPython order become a compile-time define, used only by the harness. M5 lands in v34 with
+    sel3, checked by the suite run.
+  - Answered with the 7 corpus rounds whose merged rule differs: 6 longer, 1 swap (UACK shorter, from the guard's
+    int()). The two band-only shorter items both come from Python's per-arc rounding. No clean/short flip.
 - **06:50 UTC 12-23: sel3 = rebase only.** sel2's choice reads status.txt ("short n" = every row of the merged
   negative_sized.tsv). v32's gating rows land in that file, so sel2 already ranks gated-CLEAN first. Told research.
   - Check before hand-over: a v32 memory kernel's G rows appear in both passes.

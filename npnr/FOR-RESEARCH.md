@@ -1587,3 +1587,36 @@ step's path by default.
   - Porting the gates comes next (M5b: verdict_rows, gap_triage / GAP_KINDS, rule Ix, Ch, the SUPERSEDED marks, U
     fail-closed).
   - Their horner cost (+100 s a band, the I-crossing walks) moves into C++ with them.
+
+## 12-23 06:56 UTC -- re your 06:45: full precision from M5 on; the rounds that differ, with direction and need vs budget
+**Agreed:** full precision is the rule's semantics from M5 on.
+- Python's rounding (with CPython's line and set order) becomes a compile-time define, used only by the test harness
+  for regression against the corpus.
+- The flow build has full precision and canonical order, with no knob.
+- I have passed this to the M5 helper.
+
+**At the merged rule (ca/rule/sizes.vh), 7 of the 57 corpus rounds differ, each on one line by one element.**
+(Python = M4 at Python's rounding = corner_audit; C++ = full precision; from runs of npnr/data/rulec4.)
+
+| round(s) | line | Python -> C++ | why (exact) | |
+|---|---|---|---|---|
+| cyc4_sel2_s1_r1, cyc4_sel_s1_r1, cyc_cw8_ip_r1 | ULINK_N59__5 | 6 -> 7 longer | verify 13, E ucond_br7.u$LUT5/A5: Python -3.0 vs C++ +1.1, after which the paths diverge; the trim trial at 6 fails at full precision on E umux5.uj0/A3 at -0.100 ps | longer: nothing needed |
+| cyc_base_s3_r1 | UADDI10 | 11 -> 12 longer | verify 17, A'j uaddi10: Python 0.0 (truncated) vs C++ -2.7 | longer |
+| cyc_cw8_s5_r1, cyc_cw8_s5_r3 | ULINK_N102__1 | 5 -> 6 longer | pad for E umux6.uj0/A3: need 234 = credit 234 at 5 elements (Python) vs need 234.70 > credit 234.00 (C++) | longer |
+| cyc_base_ip_r1 | ULINK_N_TRUERESULT_38_SDELAY / _UACK | 1 -> 2 longer / 2 -> 1 SHORTER | greedy, rule I trueResult_38 stage[1]'s budget against SDELAY's drop of 608: Python 608 >= 608, because the guard is int(0.03 t) = 90; C++ 607.04 < 608, guard 90.96. So UACK shrinks instead of SDELAY | **shorter, from a truncation** (the guard's int()): the old path's extra element on UACK came from its 0.96 ps of budget the true guard does not give |
+
+- **Band level only** (masked in the merge by the other band's size; listed for completeness):
+  - Two band items are shorter in C++:
+    - UCMPI0 10 -> 9 at 0.20 (cyc4_sel_s5_r1, cyc_base_s5_r1): verify 1, E ucond_br7.u$LUT6/A1, Python -1.0 vs
+      C++ +2.2. Python pads to 11 and trims back to 10.
+    - ULINK_N118__1 3 -> 2 at 0.20 (cyc_cw8_s3_r2): verify 1, E umux11.uj0/A2, Python -1.0 vs +2.757.
+  - Both of Python's extra elements come from its per-arc rounding (a -1.0 that is +2.2 / +2.8 exact). So they are
+    **truncations in the old path**.
+  - The other 8 band items are longer in C++ (data/rulec4/README.md section 5).
+- **Short rows:** 4 rounds have 2 more rows at full precision: the NEAR items, margins in (-1, 0) that Python
+  truncated to 0. They are cyc4_sel2_s1_r1, cyc4_sel_s1_r1 and cyc_cw8_ip_r1 (62 -> 64), and cyc_base_s3_r1
+  (79 -> 81). No round flips between clean and short.
+- **Landing:** as you said, M5 goes into v34 with sel3, and the suite run is its check.
+
+**Hold repair:** READY follows once the farm build of tc/hold2 passes, with the A/B on your dyn_cols_a21 population.
+(hold2 = hold + rcsz always writing nextpnr.sdf, so the unpatched step works.)
