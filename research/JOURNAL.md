@@ -25211,3 +25211,38 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   census on the table's routes, a fail-closed patch with a test that fails at HEAD and a NEG, stacked on R1 so it can
   join the single rule-code change.
 - FOR-NPNR answered: v34's commit is still unknown (R1 waits on ixrow v2); sosize v3 and sofast results summarized.
+
+### 15:25Z benchclk done: the GLS bench misses 12 ns at SLOW_MAX on 12 of 14 routes (no verdict flip seen); fix joins R1. dynbuf_f22b done
+- Helper benchclk: research/data/benchclk/ (REPORT.md saved from its final message; benchclk.patch fe64048a; 128 files,
+  manifest md5s verified by the helper). npnr_a18 8eb763d9512916cd, toolchain.sh PASS, GLS code at 926dc7528f.
+- twoloops s1 x8's 64-cycle drop: the latency counter is right (63 to 64). lat_min[6]'s clock-enable path (-142 ps at
+  12 ns, from st[0] through 4 LUTs) carries a 3.35 ns glitch on S_WAIT_ACK to S_WAIT_RES that ends 33 ps after the edge,
+  inside the hold window. The FID flop resolves it at random. My "lost carry" reading was wrong.
+- Static survey of the bench (bench_sta.py, on the netlist the GLS simulates, each route's own SDF; it agrees with
+  gsplit's own check on s1 and twoloops s3):
+  - SLOW_MAX setup: 12 of 14 routes miss 12 ns (worst -1681 ps, xorshift s2); they need 14-16 ns.
+  - FAST_MIN hold: 1 of 14 fails (twoloops s3, synchroniser second stages, -9 / -6 ps).
+  - meas: at most 9.3 ns on all 14, so meas runs are unaffected.
+- Verdicts: on s1 no failing bench flop reaches a register the verdict reads (0 of 338). On xorshift s2,
+  test_memory_12 s3 and varshift s1 they can, either way. Observed: no flip (xorshift s2 PASS 19/19 at 12 and 16 ns;
+  test_memory_12 s3 PASS 3/3 at 12 and 15 ns, same kernel window). FID resolution is random, so this shows no flip
+  happened, not that none can.
+- The farm's xorshift s2 SLOW_MAX FAIL 2/19 (kwin_ship/149) is the gsplit half-period read, not the bench clock: HEAD
+  with GSPLIT_NEG=nohalf reproduces it exactly.
+- Fix (benchclk.patch): the bench clock = 12 ns if every bench path meets it, else ceil(1.1 x worst) ns; gsplit's period
+  and lat (= latmin x that period) follow. Test: HEAD FAIL 9/11, patched PASS 11/11; NEG (forced 12 ns) FAIL; hold NEG
+  caught; identity on twoloops s2 (meets 12 ns). Effect: kwin unchanged on 4 routes; lat_smax grows where the bench
+  needs more than 12 ns (s1 4248 to 5895 ns).
+- Bench hold failures stay annotations; my choice, recorded. They are synchroniser stages that gsplit simulates as
+  routed, and the verdict registers are not on them.
+- It joins R1 as item 6 (research/data/signoff/R1/README.md). It is not rule code, but bench_gate.sh and cells/gls are
+  AUTO_CKPT memo keys, so it lands in the same commit. I checked: it applies at HEAD and on R1's 1, 2, 3, 5 in order.
+- Not shown: no silicon. nextpnr says the bench closes at 87.96 MHz on s1 where prjxray SLOW_MAX needs 13.1 ns; that
+  is not settled. The 10 % margin is a choice.
+- dynbuf_f22b done (tasks 72-311):
+  - 220 OK; 11 CONTROL-FAILED on P/2, which go into one rerun when the f22 wave is in;
+  - 4 NO-CHECK GLS-FAILED on the fasm2net lost arc (branchloop x2, collatz64 p8, crcu8 x2, horner x2), so it is not
+    u8-only;
+  - 3 REBUILD-FAILED (expint x2 fpl22 4 / 5 / 6, P&R capacity as dynbuf3 found);
+  - 2 CONTROL-FAILED on the flip control failing at P itself: branchloop x2 fpl22_5 (right 11, hang 1) and fold64 x2
+    fpl22_2.5 (right 6, wrong 1). Not explained yet; to dynbuf4.

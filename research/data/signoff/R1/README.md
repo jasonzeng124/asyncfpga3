@@ -19,6 +19,14 @@ PROGRAM 5 item 4: land the held items as ONE rule-code change, then one re-judge
    DIFFERENT. CPU new/old: S 0.60 (0.44-0.73), J 0.78 (0.46-1.00), K 0.68 (0.38-0.84). npnr_a18 8eb763d9512916cd.
    Divider routes rebuilt with R1's bdc (not the shipped sdfs). rulefast/REPORT_R1.md. ORDER NOW: 1, 2, 3, 5, then 4
    (ixrow v2 stacks on 1-3 + 5).
+6. LANDS WITH R1, not rule code (recorded 12-23 after the R1 record; helper benchclk): research/data/benchclk/benchclk.patch
+   (md5 fe64048a51558fba34ad067431aeaa13; cells/gls/ps/bench_sta.py new, cells/gls/ps/kwin_sum.py,
+   research/tools/eventgraph/bench_gate.sh, research/tools/suite/suite_one.sh). The GLS bench runs at the period its own
+   static check meets at the corner (12 ns if every bench path meets it, else ceil(1.1 x worst) ns), and lat = latmin x
+   that period. Outside rule_code.sh's paths, but bench_gate.sh and cells/gls are AUTO_CKPT memo keys: land in the same
+   commit as R1, with no AUTO_CKPT resume part in flight. Applies at HEAD and on 1, 2, 3, 5 in order (checked
+   15:23Z). Test: research/data/benchclk/test_benchclk.sh (about 7 min, twoloops s1 x8 hardware from board_rebuild.sh,
+   BQ_FASM_REPORT=1): HEAD check FAIL 9/11, patched PASS 11/11, NEG (forced back to 12 ns) FAIL, hold NEG caught.
 
 ## Checks so far (stack 1-3, tree /tmp/bot/tmp/wtr1)
 - Every patch applies in order; py_compile of the touched files.

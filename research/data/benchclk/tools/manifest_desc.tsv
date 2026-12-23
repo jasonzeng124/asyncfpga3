@@ -1,0 +1,17 @@
+benchclk.patch	THE PATCH (git diff, md5 fe64048a5155...; git apply --check OK on claude/research 926dc7528f; the 4 files and gsplit/gsplit_lib/prims.v are unchanged up to f311221799): new cells/gls/ps/bench_sta.py; bench_gate.sh runs FCLK0 and gsplit at bench_sta's period, annotates bench hold failures; kwin_sum.py and suite_one.sh lat = latmin x fclk_ps
+test_benchclk.sh	THE TEST: before (base) must FAIL check_lat, after (patched) PASS + bench_sta/gsplit clean at P, NEG (patched code at 12 ns via a python3 shim adding --neg-period 12000) must FAIL, NEG hold (--neg-hold 2000) must fire
+check_lat.py	checker used by the test: per batch the verdict's conditions, latmax-latmin <= 1, latmin x fclk_ps >= min kernel window, latmax x fclk_ps <= max window + 8 periods
+test/test_run.log	the test on the delivered patch (md5 fe64048a5155): TEST PASS
+test/earlier_test_run_envhook.log	earlier runs of the test on intermediate versions (env-var NEG hook; before the VERDICT kernel-input clause; before hold became annotation-only): same numbers, TEST PASS
+test/	per-arm verdict, check_lat, kwin, BENCHRES/KWIN lines, bench_sta.txt and gsplit check lines (twoloops s1 x8 SLOW_MAX, final run)
+twoloops_s1/trace_latmin6.txt	gensim -trace excerpt: lat_min[6] CE hazard and FID capture, batches 2 and 5 (the mechanism of the 64-cycle drop)
+twoloops_s1/check_lat_farm.txt	check_lat on the farm logs: kwin_hr/1 (s1) FAIL 9/11; kwin_ship_x8/13 (s2) and /14 (s3) PASS 11/11
+twoloops_s1/	farm reference rows (kwin_hr/1) and the HEAD smax verdict that reproduced them
+xorshift_s2/	xorshift s2 x4 SLOW_MAX: before (HEAD 12 ns) PASS 19/19, after (patched 16 ns) PASS 19/19, before_nohalf (GSPLIT_NEG=nohalf) FAIL 2/19 = farm row kwin_ship/149 (farm_* files)
+test_memory_12_s3/	test_memory_12 s3 x2 SLOW_MAX (runs_done / sig fail STA): before PASS 3/3 at 12 ns, after PASS 3/3 at 15 ns; exp / memexp from the C (oracle_mem.sh); farm row kwin_ship/195
+ident/	twoloops s2 x8 SLOW_MAX base vs patched (P = 12000): run.log identical with the worktree path normalised, same verdict
+sta/sta_table.tsv	bench STA survey from the delivered bench_sta.py: 14 routes x SLOW_MAX / FAST_MIN (+ meas for 2)
+sta/	per route and corner bench_sta.py output (SUMMARY, every failing endpoint with its path, top 10, VERDICT, BENCHSTA); *_status.txt = rebuild md5s; x8_twoloops_s3_min_gsplit_check.txt = gsplit's own interior check agreeing on the 2 hold pins
+tools/	helper scripts (not part of the patch): sta_route.sh, sta_all.sh, summarize.sh, routes.txt, sta_bench.py (first STA version, cross-check), cone.py, farm_interleave.py, ident_arm.sh, mem_arm.sh, manifest.sh
+test/earlier_test_run_cli1.log	earlier runs of the test on intermediate versions (env-var NEG hook; before the VERDICT kernel-input clause; before hold became annotation-only): same numbers, TEST PASS
+test/earlier_test_run_cli2.log	earlier runs of the test on intermediate versions (env-var NEG hook; before the VERDICT kernel-input clause; before hold became annotation-only): same numbers, TEST PASS
