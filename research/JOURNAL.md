@@ -24343,3 +24343,16 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - The waves (rj_ship_a 221, rj_ship_x8 23) are filed after A115 lands. Every verdict carries the rule-code stamp, so
     filing before A115 would make all 244 stale.
 - Helpers: board79, judge, ixrow, repro, ckpt, a114, complete (7).
+
+### progress 10:15 (helper rulefast launched: re-cut rulefast_v3_8c_on_gates + rule_dict onto the landed sign-off set)
+- PROGRAM 5 item 4 (rule speed-ups). rulefast_v3_8c_on_gates.patch was SAME on 2 / 2 routes at 04:18 and held for:
+  signoff_audit's twin tests (now possible: xray_fastmax is landed); varshift s1 x8 at 32G; and the a113 / icap
+  patches, now landed at 0647ce6577. rule_dict needs its own re-cut.
+- **rulefast (new; CPUs 16-18, freed by reaudit):**
+  - exactness byte for byte on >= 6 routes (2 earlier, 2 memory with rule S, mul_example, varshift x8 at 32G if memory
+    allows);
+  - the twin tests, plus a114's and icap's tests;
+  - a NEG (1 ps on the compiled walk must read DIFFERENT);
+  - CPU before / after;
+  - it rebases onto A115 when that lands.
+- Helpers: board79, judge, ixrow, repro, ckpt, a114, complete, rulefast (8).
