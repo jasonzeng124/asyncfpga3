@@ -141,8 +141,12 @@ RX_R = [
     ("hdr", re.compile(r'^\(DELAYFILE$|^  \((SDFVERSION|DESIGN|VENDOR|PROGRAM) "[^"]*"\)$|^  \(DIVIDER /\)$|^  \(TIMESCALE 1ps\)$')),
     ("cell", re.compile(r'^  \(CELL \(CELLTYPE "(\w+)"\) \(INSTANCE ([^\s()]*)\)$')),
     ("delay", re.compile(r"^    \(DELAY \(ABSOLUTE$")),
-    ("io", re.compile(r"^        \(IOPATH (\w+) (\w+) %s %s\)$" % (TRI, TRI))),
-    ("ic", re.compile(r"^        \(INTERCONNECT (\S+) (\S+) %s %s\)?$" % (TRI, TRI))),
+    # cells/gls/fid/xray_delay.py (since 0647ce6577) appends each IOPATH / INTERCONNECT's FAST_MAX as a block comment,
+    # "...) /* FAST_MAX 140 */"; fasm2net's copy of an INTERCONNECT adds one more ")" after it (and its uncommented copy
+    # drops the line's own ")").  These tails carry no delay the generator reads (gen.py read_sdf takes the three
+    # columns), so they are accepted here; anything else after the line's ")" is still unparsed.
+    ("io", re.compile(r"^        \(IOPATH (\w+) (\w+) %s %s\)(?: /\* FAST_MAX -?\d+ \*/)?$" % (TRI, TRI))),
+    ("ic", re.compile(r"^        \(INTERCONNECT (\S+) (\S+) %s %s(?:\)?|\) /\* FAST_MAX -?\d+ \*/\)?)$" % (TRI, TRI))),
     ("dclose", re.compile(r"^    \)\)$")),
     ("tc", re.compile(r"^    \(TIMINGCHECK$")),
     ("sh", re.compile(r"^      \(SETUPHOLD \((posedge|negedge) (\w+)\) \((posedge|negedge) (\w+)\) %s %s\)$" % (STRI, STRI))),

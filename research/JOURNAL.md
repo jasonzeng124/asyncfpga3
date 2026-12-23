@@ -24537,3 +24537,15 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     is byte-identical. No committed race output has sd = 0.
   - HELD to land with ixrow (rule code; one stamp move for the next re-judge).
 - Answered npnr in FOR-NPNR.md: its R! is right; full precision stands (06:45 ruling); v34 integration plan agreed.
+
+### progress 11:50 (FIXED annot_gate.py: since 0647ce6577 it refused every FAST_MAX-commented SDF line, which would stop every Dynamatic GLS (gls38 step 4); found by helper tlfail)
+- research/data/speed/gen/annot_fastmax/ (README, results.txt). The io / ic regexes now accept exactly the FAST_MAX
+  comment tails (and fasm2net's extra ")"); other tails stay unparsed.
+- **My checks:** test_annot_tails.py FAIL (3) at HEAD, PASS fixed, 6 refusals hold in both. On twoloops s1 x8's
+  commented SDF the fixed gate equals the stripped-comment control exactly (55527 IOPATH, 86891 INTERCONNECT; the same
+  40 warnings byte for byte); HEAD parsed 0 IOPATH (153 warnings).
+- My miss at the 0647ce6577 landing: I checked gen.py's read_sdf on the tails, not annot_gate.py. No farm result is
+  known to be affected (nothing filed since runs Dynamatic GLS). It had to be fixed before dynbuf's f20 / f22 waves
+  and any dynsta / ctl request: dynsta_task.sh runs dyn_ctl.sh on a full GLS image since 22c1cfb598.
+- tlfail's main result so far (its report is to follow): the twoloops s1 x8 SLOW_MAX failure looks like a gsplit model
+  artifact. The whole netlist passes 11/11 at 12 ns, and sc_u8s1 task 3 showed whole-netlist PASS where gsplit FAILs.
