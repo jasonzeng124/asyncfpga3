@@ -24829,3 +24829,22 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - speed2's TODO done: research/data/speed/speed2/tools/xray_restamp.sh at 6163d4944b: 114 entries, 55 BAD (BUILD-pinned
   fills whose r/xray.sdf lacks FAST_MAX but carries HEAD's stamp), --fix re-stamped all 55 (each one's next hit remakes
   xray.sdf with the hitting checkout's code); re-list: 114 OK. Lists in research/data/speed/speed2/restamp_{list,fix}.txt.
+
+### 13:52Z helper sosize v2 finished: formal A117's two fixes (pair minimum, join dip in the sizer) delivered; still HELD for v34
+- research/data/signoff/sosize/v2/ (REPORT.md = its final message; RESULTS.txt; MANIFEST.txt md5s; tools/ unedited, so
+  they carry $SHARED). sosize_v2.patch (f22f8084) on sosize.patch, or sosize_combined.patch (7c24742b). Both apply at
+  31b386259c; mine: git apply (stacked and combined) + py_compile + bash -n only. npnr_a18 8eb763d9512916cd, no route built.
+- Q-SOS1a pair minimum in b_value (formal's prune_exact, CAP 500, flag), shared by B and the sizer. (b) changed vs head:
+  lfsr s1 / mul s1 / collatz s1 p8 0/0 (formal's prediction 0: confirmed); gather s4 1 SLOW / 0 FAST (rule B
+  umem_controller2 uram +1200 -> +1136: another pair binds; no verdict moves); 0 rows flagged anywhere.
+- Q-SOS1b join dip: signoff_size --dip-gate marks a round SHORT on any A'j row with (b) - dip < 0 (or failed closed);
+  size_step.sh carries the dip as the next round's pad target (one round behind); auto_size.sh rule() gates only;
+  signoff_joindip.py joins rck_key's ck_tools. Dip 0 on all 4 routes (16 A'j rows), as a114/a115 found by structure.
+- Tests, each head FAIL / fixed PASS / NEG FAIL: overstates (+200 -> -50), ships (stops at L 100 with true slack -290 ->
+  L 390, slack 0), dipgate (incl. a double-count case that failed the helper's first code), test_equal lfsr + mul at both
+  corners (119 / 114 rows, 0 differ; NEG 19 / 31 differ), fork_eq (mul FAST, gather SLOW). CPU of one FAST base run: +2 %
+  lfsr, +13 % mul (its +5..40 % lfsr prediction: wrong, lower).
+- Not shown: no route re-sized with v2; the nonzero-dip path only in a constructed test; the carry never ran inside
+  nextpnr; one seed per route. sosize README item 3 marked done. Remaining before v34: B's items, FAST-corner GLS
+  (sofast running), the CPU offsets (rulefast, M5b), 4 seeds per kernel in the refresh.
+- sosize's CPUs (25, 32) are free now.

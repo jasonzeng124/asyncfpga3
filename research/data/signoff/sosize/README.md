@@ -40,7 +40,15 @@ claude/research 4117be6343 (checked) and at a3cb05fa07 / c3b4692e0c (helper).
    published column, test_equal at the landing commit on one RAM and one non-RAM route.
 2. **GLS at the FAST corner** on routes with shrunk ack lines (a too-short line shows at FAST, CLAUDE.md "Delays"); the
    helper ran meas and SLOW_MAX only.
-3. formal A117 (origin/claude/formal e9f692661b, answering Q-SOS1): (a) the after-the-fact credit is NOT admissible in
+3. **DONE in v2/ (13:50Z 12-23; sosize_v2.patch f22f8084 on sosize.patch, or sosize_combined.patch 7c24742b; both apply at
+   31b386259c).** Pair minimum in b_value with formal's prune (CAP 500, flag), shared by B and the sizer: rows changed vs
+   head lfsr/mul/collatz 0/0 (formal's 0 confirmed), gather 1/0 (rule B uram +1200 -> +1136 SLOW, another pair binds; no
+   verdict moves); 0 flagged. Join dip: signoff_size --dip-gate (round SHORT on any A'j (b) - dip < 0 or fail-closed),
+   size_step carries the dip as the next round's pad target, rule() gates only; dip 0 on all 4 routes. Tests head FAIL /
+   fixed PASS / NEG FAIL (overstates, ships, dipgate, test_equal lfsr+mul both corners, fork_eq). CPU of one FAST base run
+   +2 % lfsr, +13 % mul. Not shown: no route re-sized with v2; nonzero dip only in the constructed test; dip carry never
+   ran inside nextpnr. v2/REPORT.md, v2/RESULTS.txt.
+   Original item: formal A117 (origin/claude/formal e9f692661b, answering Q-SOS1): (a) the after-the-fact credit is NOT admissible in
    general (Lean posthoc_overstates; sizer_ships_negative: a sizer stopping at V = 0 can ship -290 ps). b_value must take
    the minimum over EVERY (start, late pin) pair; cheap exact form prune_exact: replay pairs with m < m* + bridge* + CAP
    (CAP 500 ps, flag rows whose post-hoc in-net credit exceeds it). Measured on 3 band-sized routes (lfsr s1, mul s1,
