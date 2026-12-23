@@ -154,3 +154,70 @@ per form x corner x order, PASS rows only: per-call ns mean [min-max] (n seeds)
 
 A/B per seed: today SEQ per call / form PIPE per call (same seed, same corner)
   pipe2     max  1.411 [1.411-1.411] (1 seeds)
+
+## ADDENDUM: cmpchain x2 forms and the cause of cmpchain cap 2's slowdown (keep/phase2/pk, seed 1 only, all forms)
+# Written after ADDENDUM 3 of PREDICTION.txt (which predicted pipe2x2 ~31 ns / pipe4x2 ~27 ns from a slack hypothesis): FALSIFIED,
+# pipe2x2's interval DOUBLED (59.3 -> 112.3 ns SLOW_MAX), pipe4x2 no better than pipe4 (35.8 -> 38.3 ns).
+# Cause for cap 2 (pipe2, pipe2x2): the compare -> select link (ulink_n17, depth 8 / 16 from slack matching) keeps bdc's
+# select-pad placeholder, SELECT_PAD 4 x depth = 32 / 64 elements on its last stage's request line.  tight.sh does not size it
+# (tighten.py --emit makes no proposal: "not an outgoing request -- see rule B or C"); the shipped flow does (resize.sh's
+# descent: data/select_pad_scan.txt).  GLS probe (data/probe/cmpchain_pipe2_s1_max.txt): n17_req falls 23.8 ns after n17_ack
+# rises, i.e. that line, on every call.  Gate model (data/model_cmpchain.txt, scripts/mgsim.py, element 0.75 ns fitted on pipe2):
+# the critical cycle is that line's rise + fall + uselect4 + one stage handshake; model 61.8 ns (fit) and 110.5 ns for pipe2x2
+# (not fitted; GLS 112.3).  With the pad at 4 the model gives 23.5 / 28.0 ns -- a MODEL, not routed (no rule sizes that pad
+# here, so no shortened route was built): still not faster than today's 20.4 ns per call PIPE.
+# Cap 4 (pipe4, pipe4x2: no select pad, the select is fused with the compare): NOT diagnosed; the model says 25.8 / 28.0 ns
+# against GLS 35.8 / 38.3, so something the model leaves out costs ~10 ns there.
+form      seed corner mode status    per_call_ns interval_ns lat_ns lag_ns area  verdict
+pipe2        1 max    SEQ  PASS           133.84      133.86  126.6  -2.98  2525 OK ctl_checker=ok ctl_design=ok
+pipe2        1 max    PIPE PASS            60.82       59.29  296.7  -2.98  2525 OK ctl_checker=ok ctl_design=ok
+pipe2        1 min    SEQ  PASS            48.31       48.33   44.6  -1.00  2525 OK ctl_checker=ok ctl_design=ok
+pipe2        1 min    PIPE PASS            20.83       20.27   99.8  -1.00  2525 OK ctl_checker=ok ctl_design=ok
+pipe2x2      1 max    SEQ  PASS           209.96      209.97  188.3  -3.00  4554 OK ctl_checker=ok ctl_design=ok
+pipe2x2      1 max    PIPE PASS           114.37      112.35  978.8  -3.00  4554 OK ctl_checker=ok ctl_design=ok
+pipe2x2      1 min    SEQ  PASS            76.17       76.18   68.2  -1.07  4554 OK ctl_checker=ok ctl_design=ok
+pipe2x2      1 min    PIPE PASS            40.16       39.40  342.3  -1.07  4554 OK ctl_checker=ok ctl_design=ok
+pipe4        1 max    SEQ  PASS            93.04       93.06   84.1  -3.00  1695 CONTROL-FAILED(OK) ctl_checker=ok ctl_design=BAD
+pipe4        1 max    PIPE PASS            37.02       35.84  111.4  -3.00  1695 CONTROL-FAILED(OK) ctl_checker=ok ctl_design=BAD
+pipe4        1 min    SEQ  PASS            33.62       33.64   29.7  -1.00  1695 CONTROL-FAILED(OK) ctl_checker=ok ctl_design=BAD
+pipe4        1 min    PIPE PASS            13.84       13.44   40.6  -1.00  1695 CONTROL-FAILED(OK) ctl_checker=ok ctl_design=BAD
+pipe4x2      1 max    SEQ  PASS           121.20      121.21  110.0  -2.97  2914 OK ctl_checker=ok ctl_design=ok
+pipe4x2      1 max    PIPE PASS            40.01       38.29  174.8  -2.97  2914 OK ctl_checker=ok ctl_design=ok
+pipe4x2      1 min    SEQ  PASS            43.98       43.99   39.0  -0.93  2914 OK ctl_checker=ok ctl_design=ok
+pipe4x2      1 min    PIPE PASS            14.73       14.12   62.6  -0.93  2914 OK ctl_checker=ok ctl_design=ok
+today        1 max    SEQ  PASS            20.81       20.82   16.6  -4.69   391 OK ctl_checker=ok ctl_design=ok
+today        1 max    PIPE PASS            20.39       20.39   16.8  -4.85   391 OK ctl_checker=ok ctl_design=ok
+today        1 min    SEQ  PASS             7.71        7.71    5.6  -1.22   391 OK ctl_checker=ok ctl_design=ok
+today        1 min    PIPE PASS             7.42        7.42    5.6  -1.22   391 OK ctl_checker=ok ctl_design=ok
+
+per form x corner x order, PASS rows only: per-call ns mean [min-max] (n seeds)
+  pipe2     max  PIPE  60.82 [60.82-60.82] (1)
+  pipe2     max  SEQ  133.84 [133.84-133.84] (1)
+  pipe2     min  PIPE  20.83 [20.83-20.83] (1)
+  pipe2     min  SEQ   48.31 [48.31-48.31] (1)
+  pipe2x2   max  PIPE 114.37 [114.37-114.37] (1)
+  pipe2x2   max  SEQ  209.96 [209.96-209.96] (1)
+  pipe2x2   min  PIPE  40.16 [40.16-40.16] (1)
+  pipe2x2   min  SEQ   76.17 [76.17-76.17] (1)
+  pipe4     max  PIPE  37.02 [37.02-37.02] (1)
+  pipe4     max  SEQ   93.04 [93.04-93.04] (1)
+  pipe4     min  PIPE  13.84 [13.84-13.84] (1)
+  pipe4     min  SEQ   33.62 [33.62-33.62] (1)
+  pipe4x2   max  PIPE  40.01 [40.01-40.01] (1)
+  pipe4x2   max  SEQ  121.20 [121.20-121.20] (1)
+  pipe4x2   min  PIPE  14.73 [14.73-14.73] (1)
+  pipe4x2   min  SEQ   43.98 [43.98-43.98] (1)
+  today     max  PIPE  20.39 [20.39-20.39] (1)
+  today     max  SEQ   20.81 [20.81-20.81] (1)
+  today     min  PIPE   7.42 [7.42-7.42] (1)
+  today     min  SEQ    7.71 [7.71-7.71] (1)
+
+A/B per seed: today SEQ per call / form PIPE per call (same seed, same corner)
+  pipe2     max  0.342 [0.342-0.342] (1 seeds)
+  pipe2     min  0.370 [0.370-0.370] (1 seeds)
+  pipe2x2   max  0.182 [0.182-0.182] (1 seeds)
+  pipe2x2   min  0.192 [0.192-0.192] (1 seeds)
+  pipe4     max  0.562 [0.562-0.562] (1 seeds)
+  pipe4     min  0.557 [0.557-0.557] (1 seeds)
+  pipe4x2   max  0.520 [0.520-0.520] (1 seeds)
+  pipe4x2   min  0.523 [0.523-0.523] (1 seeds)

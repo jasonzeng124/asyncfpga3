@@ -25901,3 +25901,21 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - **B2-9:** test_b_equal is a plumbing check. With part 9 reverted it still passes with a shared bug, as formal A117 said.
   It is not evidence that the rule is right.
 - fofall_a8l done (16 / 16). fofall_a2 63 / 64 and a8 70 / 72; the tally waits for both.
+
+### 17:47Z pipe addendum: cmpchain cap 2's slowdown is an unsized select pad in the prototype's sizer (not bdc, not the flow); pipe stays NOT ADOPTED
+- Helper pipe (17:47Z):
+  - Slack matching left the compare -> select link ulink_n17 8 stages deep, carrying bdc's SELECT_PAD placeholder (4 x
+    depth = 32 elements) on its last request line.
+  - The prototype's tight.sh never sizes that delay. The shipped flow does (specs_v10: 1-4 from 8).
+  - GLS: n17_req falls 23.8 ns after n17_ack rises on every call.
+  - The gate model, fitted on pipe2 alone, gives 110.5 ns for pipe2x2 against 112.3 ns routed.
+- Routed x2 forms (npnr_a21 e5015ac1c00ecc25, seed 1, VERDICT OK, controls fail):
+  - pipe2x2: interval 112.3 ns at SLOW_MAX;
+  - pipe4x2: 38.3 ns;
+  - the helper's slack prediction (~31 ns) is falsified.
+- With a sized pad the model gives 23.5 / 28.0 ns. That is still not faster than today's 20.4 ns per call, and it is not
+  routed. Cap 4's 10-ns model / GLS gap is unexplained.
+- Recorded in research/data/pipe/phase2/ (README addendum, RESULTS.txt, select_pad_scan, probe, mgsim.py, the two new pk
+  dirs). pipe.patch is now 75952e1b (a tight.sh header note); the old copy is kept as .orig.
+- Decision unchanged: NOT ADOPTED. pipe is told to stop: no farm work, its worktrees cleaned, a final note. A sized pad does
+  not reach today's speed, so chasing cap 4's 10 ns would not change the decision.

@@ -634,10 +634,10 @@ index 0000000..9bf3efb
 +say "VERDICT $v ctl_checker=$cc ctl_design=$cd"
 diff --git a/research/tools/pipe/tight.sh b/research/tools/pipe/tight.sh
 new file mode 100755
-index 0000000..26d39ac
+index 0000000..d06c337
 --- /dev/null
 +++ b/research/tools/pipe/tight.sh
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,91 @@
 +#!/usr/bin/env bash
 +# tight.sh OUTDIR TOPV SEED [START.vh] -- size a generated soak top's matched delays from its own route (helper pipe,
 +# 2026-12-23; PROGRAM 5 item 11).  Why not cells/verify/resize.sh: it refuses a loop-free kernel, whose fused region's
@@ -652,6 +652,11 @@ index 0000000..26d39ac
 +#   every kernel link's UACK / SDELAY at least 1 element (longer delays only cost time); a rule F violation (no
 +#   proposal from tighten.py) raises the DACK of the link the region feeds by the deficit + 1 element.  At most 12 rounds.
 +#   START.vh (optional): `defines merged into round 1's sizes (pipe_task.sh: the output links' request delay, K3).
++# NOT sized here: a select's link request pad (bdc emit.py SELECT_PAD x link depth: tighten.py --emit makes no
++# proposal for it, it reads "not an outgoing request -- see rule B or C" on a bd_pipe's last stage; the shipped flow
++# sizes it by resize.sh's descent).  A pipe form whose slack matching deepens a select's link keeps 4 x depth
++# elements there, which only costs time: cmpchain cap 2 seed 1 keeps 32 (x2: 64) on its compare -> select link, and
++# that line's rise and fall set the whole circuit's cycle (59 / 112 ns at SLOW_MAX; helper pipe phase 2 report).
 +# Same NEXTPNR_SEED every round.  cells/flow_pipe.sh = cells/flow.sh + "--freq 100" (made here if missing; the soak top
 +# has no clock, so nextpnr says "No clocks found": the flag is passed because CLAUDE.md asks for it, it changes nothing).
 +# Needs TC (checked by the caller) and TMPDIR short (yosys-abc).  Writes OUTDIR/r*/, OUTDIR/sizes_final.vh, OUTDIR/final.
