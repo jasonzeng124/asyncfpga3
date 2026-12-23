@@ -26308,3 +26308,12 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - Also in the steer: area columns are filled before the table ships (kernel-only, delay-line LUTs apart; sent to
   v34flow as area.tsv); throughput with calls overlapped once open work 13 allows; open work 13 gains "long units split
   into latched stages where iterations are independent" (owner 18:50: "we lose on anything pipelined, eg dividers").
+
+### progress 19:11 (dynfair: the dynsta patch loop depends on locale; LC_ALL=C fix to dynwave for v34.1b)
+- dynfair: route_body.sh's `for p in $PS/*.patch` and its PMD5 follow the shell's collation. Under en_US (which ignores
+  '_' and '.') dyn_sta_check.patch sorts before dyn_sta.patch: the apply order changes and the stamp differs
+  (3b2977bb53: 79eab0fba0d5 C vs 9e26854121ec en_US; cb000df19a + dd6d3965: 15be91e1b0da vs 3f85d3514bec). The farm
+  runs C (dynbuf_edn22 / f20cr stamp 79eab0fba0d5), so farm rows are right; a local en_US start-test is not. Same trap
+  as rule_code.sh before LC_ALL=C.
+- dynwave adds `export LC_ALL=C` to route_body.sh with an en_US NEG, delivered with its re-cut xray_delay.patch.
+  dynfair's header now fills the set md5 at generation (@DYNSTAMD@, its test M4 catches a hard-coded one).
