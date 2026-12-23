@@ -26317,3 +26317,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   as rule_code.sh before LC_ALL=C.
 - dynwave adds `export LC_ALL=C` to route_body.sh with an en_US NEG, delivered with its re-cut xray_delay.patch.
   dynfair's header now fills the set md5 at generation (@DYNSTAMD@, its test M4 catches a hard-coded one).
+
+### progress 19:13 (archive round 3 applied: 23 folders, 2,926 tracked files out of git; helper store3 finished)
+- store3 (finished 19:12Z) re-decided store2's held folders at a22c8cec2d and re-checked at e35361f191 / audit b8ebf1a484
+  / npnr d1eb8010b9: 31 commands dry-run VERIFIED with matching git rm counts; 5 restores diff rc 0 (1-byte NEG rc 1).
+- Applied here (research/data/archive/store3/APPLIED.md): tier B 10 folders, 711 files (kwin/evidence, dctl/results,
+  judge/results, dynbuf/helper_dynbuf3 and helper_dynbuf2, pmarker/out, reaudit/starttest, rommem/ev, ffmem/v2,
+  memtree/pilots; cited files kept with -k); tier C 13 unroll8 folders, 2,215 files (store2's amendment; pin_spec.py on
+  the 35 specs unchanged after removal, and a removed kept task.txt changes a line). Every staged count = the script's
+  expect N. My restore check: unroll8/farm/t12 tar vs git archive HEAD: rc 0; NEG rc 1.
+- Held: divack3/evidence (divack4), static/holdcensus2 (FOR-NPNR.md:785, npnr's ref_hold.sh). Later: tier C2 (226
+  files, after the v34 wave's lfsrfind u8 routes) and OTHER (sosize/sofast 919, signoff/icap 204, speed/gen/stage5 441).
+- PROGRAM 5 item 1: 7,451 files out of git over three rounds (target 5,000 met).
+- Helpers (10): v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11 (handoff 20:30Z), divack4,
+  rev2fix.
