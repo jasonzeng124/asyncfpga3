@@ -23216,3 +23216,23 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - fof_judge.py parses it, and "x8 LEFT OUT of both arms" is printed as designed.
   - Task 481 (fibcall s1 x8) is still in nextpnr's sizer, round 3.
   - No body or judge bug, so the filed fofall requests stand.
+
+### progress 03:10 (selfork finished: loop-header selects reset from the test fork; routed GLS PASS at both corners on 2 routes, NEG FAILs; no A/B, no speed)
+- Helper selfork (PROGRAM 5 item 10, compiler leads), wound down by the 03:10 steer. Its keep/ is committed as-is under
+  research/data/selfork/: the README, the PREDICTION written 00:48Z before any routed result, selinit.patch and its
+  evidence. The A/B draft (ab/) is NOT filed.
+- What it shows (flow v30, nextpnr a18 8eb763d9512916cd, in-place sizer clean):
+  - Routed GLS: fill x2 s1 PASS 5 / 5 and twoloops x4 s1 PASS 11 / 11, at SLOW_MAX and FAST_MIN, with ANNOTATE_DONE and
+    0 SDF warnings.
+  - NEG: the same routes with only the new link's reset bits inverted (2 / 8 FASM lines) FAIL at both corners (fill's
+    memory wrong, twoloops hangs).
+  - RTL against the C: PASS on twoloops, fill, countloop, loop_path, binary_search, digitsum, and collatz64 (6 of 18
+    vectors). The wrong reset fails every converted kernel.
+  - Census: 53 loop headers with 192 selects in the 38 v30 forms, all fed only from the index. 49 are converted; 4 are
+    refused (loops with breaks).
+  - Emission: knob off equals HEAD on 158 / 158 fixtures; knob on changes 130.
+- Not shown: any speed (no A/B), a routed reset-1 link, the board.
+- Before filing, the A/B needs the re-cut for flow v32 / npnr_a21 / kernel window that fofall got (README section 8).
+  selinit.patch's tighten / corner_audit hunks touch memo keys; landing waits for an A/B result.
+- Left running unattended: the digitsum x2 s1 build (reset-1 case), /tmp/bot/tmp/selfork/out/digitsum_sel. It is lost
+  at job end unless read.

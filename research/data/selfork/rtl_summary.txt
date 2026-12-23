@@ -1,0 +1,23 @@
+# selfork RTL (research/tools/suite/rtl_bench.sh: zero wire delay, frozen cells over cells/sim/bd_prims_sim.v) of each v30 shipped form (seed-1 spec ENV, memo'd MLIR, BDC_AUTO=1), expected values from the C (oracle.sh / oracle_mem.sh / kernel_oracle.sh).
+# arms: ctl = as is; sel = BDC_SEL_INIT=1; wrong = BDC_SEL_INIT=1 BDC_SEL_INIT_WRONG=1 (every init link reset to the other value: the negative control). Cycles are not speed.
+twoloops ctl twoloops rtl PASS 11/11 cycles 1256 RTL (route 0 ps/arc)
+twoloops sel twoloops rtl PASS 11/11 cycles 1238 RTL (route 0 ps/arc)
+twoloops wrong twoloops rtl FAIL 2/11 cycles 299654 RTL (route 0 ps/arc)
+fill ctl fill rtl PASS 5/5 cycles 326 RTL (route 0 ps/arc)
+fill sel fill rtl PASS 5/5 cycles 308 RTL (route 0 ps/arc)
+fill wrong fill rtl FAIL 1/5 cycles 22 RTL (route 0 ps/arc) | MEMORY wrong in batch(es) 0,1,2,3
+collatz64 sel collatz64 rtl PASS 6/6 cycles 1910 RTL (route 0 ps/arc) [vec/c64sub6.hex: 6 of c6419's vectors]
+collatz64 wrong collatz64 rtl FAIL 0/6 cycles 199740 RTL (route 0 ps/arc) [vec/c64sub6.hex: 6 of c6419's vectors]
+digitsum sel digitsum rtl PASS 18/18 cycles 2364 RTL (route 0 ps/arc)
+2026-12-23T03:00:54Z collatz64 ctl (sub6) stopped after 2.5 min on purpose: a reference only (its PASS is the shipped flow's); time goes to loop_path / countloop sel
+digitsum wrong digitsum rtl FAIL 1/18 cycles 565950 RTL (route 0 ps/arc)
+countloop sel countloop rtl PASS 10/10 cycles 606 RTL (route 0 ps/arc)
+countloop wrong countloop rtl FAIL 2/10 cycles 266360 RTL (route 0 ps/arc)
+countloop ctl countloop rtl PASS 10/10 cycles 616 RTL (route 0 ps/arc)
+binary_search sel binary_search rtl PASS 7/7 cycles 1906 RTL (route 0 ps/arc)
+binary_search ctl binary_search rtl PASS 7/7 cycles 1906 RTL (route 0 ps/arc)
+loop_path sel loop_path rtl PASS 1/1 cycles 714 RTL (route 0 ps/arc) | void: arrays only
+loop_path wrong loop_path rtl FAIL 0/1 cycles 0 RTL (route 0 ps/arc) | MEMORY wrong in batch(es) 0 | void: arrays only
+digitsum ctl digitsum rtl PASS 18/18 cycles 2390 RTL (route 0 ps/arc)   [added by hand: rtl_swapped.sh was stopped after it started]
+# not run: collatz64 ctl (18 vectors: > 31 CPU min, stopped; 6-vector subset: stopped, a reference only), digitdiv (stopped for the 3-core cap), binary_search wrong (refused: nothing to invert).
+# loop_path's first attempt was NO-ORACLE (the sparse worktree lacked research/data/suite/dynsrc; rerun with the same C from dynamatic/integration-test).
