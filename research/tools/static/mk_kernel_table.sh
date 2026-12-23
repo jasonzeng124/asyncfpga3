@@ -31,7 +31,7 @@ has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/nul
     else echo "$q	no results on origin/claude/cluster"; fi
   done; } > "$O/inputs.txt"
 # kwin_ship_r30's rows are kwin_ship's routes listed in its request file (kw_body.sh's ROWS)
-R30=$(cat "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+R30=$(cat "$R"/research/cluster/requests/kwin_ship_r30.sh "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
 OURS=(); PLAN=()
 if has kwin_ship; then
   RR=(); [ -n "$R30" ] && has kwin_ship_r30 && RR=(--rerun "kwin_ship_r30:$R30")
@@ -45,7 +45,7 @@ fi
 for q in x8 cmp cpl; do
   # a rerun of request kwin_ship_Q (kwin_ship_Qr, e.g. kwin_ship_x8r): its ROWS are routes_Q.tsv lines; its result replaces
   # the first request's for that route (as kwin_ship_r30 for kwin_ship)
-  QR=$(cat "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+  QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
   RR=(); [ -n "$QR" ] && has "kwin_ship_${q}r" && RR=(--rerun "kwin_ship_${q}r:$QR")
   if has "kwin_ship_$q"; then
     python3 "$K/table_kw.py" "$K/routes_$q.tsv" "kwin_ship_$q" "${RR[@]}" --out-tsv "$O/ours_$q.tsv" --md "$O/ours_$q.md" > /dev/null
@@ -57,7 +57,7 @@ done
 { AR=(); has kwin_ship && AR=(kwin_ship); [ -n "$R30" ] && has kwin_ship_r30 && AR+=("kwin_ship_r30:$R30")
   [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
   for q in x8 cmp cpl; do
-    QR=$(cat "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+    QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
     AQ=("kwin_ship_$q"); [ -n "$QR" ] && has "kwin_ship_${q}r" && AQ+=("kwin_ship_${q}r:$QR")
     has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "${AQ[@]}" | tail -n +2; done
 } > "$O/ours_area.tsv"

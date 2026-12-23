@@ -1,5 +1,6 @@
 #!/bin/bash
 #CLUSTER array=1-6 cores=2 mem=32G time=720
+# FILED by research 2026-12-23T12:34:07Z from claude/research (parent ec90a65008). The draft's LOCAL CHECK (helper complete, at 258fcc03cd / 5d295773a7) stands for the body: between those and this checkout the files this body reads that changed are cells/gls/ps/gsplit.py (the half-period read fix, ed1103290f: it changes a SLOW_MAX result only where gsplit's half-period check fires, and it moves memo keys) and research/data/kwin/kw_body.sh's KW_KEEP area fix (complete.patch itself). 
 # kwin_ship_x8r (DRAFT by helper complete 2026-12-23, NOT FILED): kwin_ship_x8's routes that came back NO-CHECK because the rebuild
 # was refused, re-run now that their specs are pinned (research/data/kwin/mkreq_x8r.py).  Scope: missing seeds of ours'
 # partial forms (xorshift x8 3/4, quadrec x8 1/4 + task 11, iterative_sqrt x8 0/1, twoloops x8 2/4).

@@ -24701,3 +24701,13 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   racemc_sd0, a115_raw, applied in order at 94f45315d6. Constructed tests: all PASS, NEGs FAIL (racemc_sd0, A115 Q1-Q3,
   A114 x3, 14 cells/verify tests). It waits for ixrow v2 and rulefast's exactness check on the stacked tree; then it lands
   as one rule-code move with one re-judge wave.
+
+### 12:34Z FILED kwin_ship_cpl (7) and kwin_ship_x8r (6) (helper complete's drafts)
+- cpl: lfsrfind s1 x4, edn_fir s2 u4, horner s3 / s1 x8 (shipref mode), iterative_sqrt s2 x4, 2 NEGs. x8r: kwin_ship_x8's
+  BUILD-pinned re-runs of routes 7, 9, 10, 15, 20 and the NEG 24. Predictions are in the files (helper's, before its
+  start-tests). Since the start-tests, only gsplit's half-read fix changed among the files these bodies read.
+- cpl task 5 is the same route as kwin_hr task 6 (iterative_sqrt s2 x4), kept so that task i = routes_cpl line i. The
+  two runs must agree: the generator is deterministic.
+- research/tools/static/mk_kernel_table.sh read a rerun's ROWS only from research/data/kwin/requests*/, so filing a
+  draft (which removes it there) would have dropped kwin_ship_x8r's rows from the table. It now reads the filed copy in
+  research/cluster/requests/ first. Checked: x8r gives ROWS 7,9,10,15,20,24.

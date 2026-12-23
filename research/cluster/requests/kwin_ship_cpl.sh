@@ -1,5 +1,6 @@
 #!/bin/bash
 #CLUSTER array=1-7 cores=2 mem=32G time=330
+# FILED by research 2026-12-23T12:34:07Z from claude/research (parent ec90a65008). The draft's LOCAL CHECK (helper complete, at 258fcc03cd / 5d295773a7) stands for the body: between those and this checkout the files this body reads that changed are cells/gls/ps/gsplit.py (the half-period read fix, ed1103290f: it changes a SLOW_MAX result only where gsplit's half-period check fires, and it moves memo keys) and research/data/kwin/kw_body.sh's KW_KEEP area fix (complete.patch itself). Task 5 (iterative_sqrt s2 x4) is also kwin_hr task 6, kept so that task i = routes_cpl line i (table_kw.py's mapping); the two runs must agree (the generator is deterministic): a difference is a finding.
 # kwin_ship_cpl (DRAFT by helper complete 2026-12-23, NOT FILED): the GLS kernel window at ship (research/data/kwin/README.md)
 # of the routes that make ours' LEADING partial forms complete, for the static table (PROGRAM 5 item 3).
 # Why: the forms rule (research/tools/static/forms_table.py pick_full) picks a form only with an OK row on the kernel's full
