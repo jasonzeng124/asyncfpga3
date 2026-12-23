@@ -22860,3 +22860,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   check. Queued.
 - gendport's last cleanup command was refused permission. Its run worktrees remain in /tmp/bot/tmp/gendport (none is a
   result), and /tmp goes at the job's end.
+
+### progress 02:07 (ship_v32s234 + ship_v32s234x8 FILED: the judged bits of the current flow's seed-2-4 routes, as text)
+- research/cluster/requests/ship_v32s234.sh: array 1-84 (x2 / x4 / p8), 2 cores, 16G, time 240. 3x bqfill_v28's max
+  rebuild of 4511 s; 3 OOMs at 8G there.
+- research/cluster/requests/ship_v32s234x8.sh: array 1-18 (x8), 32G, time 600. ~3x the farm's x8 in-place rebuild
+  history (~186 min), under the 720 cap.
+- Each task rebuilds the spec's route in place on npnr_a18, with the spec's sdf required, and returns the bits as
+  K_sS.bit.xz.b64 plus ship.txt, identified by BITCFG. Nothing is judged.
+  - This is item 7's (a) for the 102 u8m routes.
+  - v32's other 12 (if_convert / loop_path / nested_loop / single_loop) come from v32r, whose v32_route.sh now ships too.
+- LOCAL CHECK (this body, TASK=27 lfsrfind_s2, worktree at b417eb05a1, build/frontend = cloud/fixtures/frontend):
+  rc 0 in 1103 s at load ~80. SHIPPED with BITCFG a1fb6cc0, sdf 668a27e0 = the spec's, 156 KB of text.
+  - The trimmed fasm is NOT CHECKED, because the spec names no judged fasm (as on 113 placeholder specs).
+  - 619 KB base64 files have come back from the farm intact before (a_DESIGN.txt).
+- PREDICTION: 84 / 84 and 18 / 18 SHIPPED at the spec's sdf. Each reported trimmed fasm should equal what the route's
+  edge task rebuilt; I compare that after the fact.
+- The board item for these routes (c_item_DRAFT.txt) goes into BOARD-QUEUE only after the bits are back and checked.
