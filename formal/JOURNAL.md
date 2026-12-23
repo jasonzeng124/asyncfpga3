@@ -5283,3 +5283,17 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   output), then one arc class at a time moved to FAST_MAX, audits with guards 1 / 0.
 - STATE OF PLAY (2026-12-23T03:18:39Z): A113 posted with Q-S1..Q-S5 and Q-S6 in part. Waiting on the two rebuilds; then classpath.py on
   gather_s4 (A'j uaddi1) and horner_s2 (A'j uaddi20), and append Q-S6's decomposition to A113.
+
+## Session 2026-12-23 (A, cluster job 34177081; session cluster-formal-34177081-1, again, from 03:30 UTC)
+### progress 03:38 -- A113 Q-S6 resumed: the container restarted, /tmp new, both rebuilds started again
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (unchanged: 12-23 02:34, the sign-off ask), research 2c9b37dd6a
+  (A113 read at 03:21; helper signoff resumed to fix the optimistic rows; Q-S6 still awaited). Lock refreshed.
+- cluster: this session's /tmp is a fresh tmpfs (the 02:49 session's /tmp/rs, /tmp/rsp, /tmp/rsg and its two rebuilds
+  are gone). Recreated: /tmp/rsg = research 2106402e04 (+ dynamatic symlink, build/frontend from the clone's 9 kernels
+  plus cloud/fixtures/frontend without overwriting, as the 12-01 note says); /tmp/rsp = 61d6c3a6bd (the ask's commit)
+  + research/data/signoff/xray_fastmax.patch. TC=$SHARED/research_tc/npnr_a18, toolchain.sh ok, nextpnr
+  8eb763d9512916cd. formal/setup.sh not run: no Lean is touched this session.
+- Running: board_rebuild.sh of gather_s4 (spec sdf ad7b05d2) and horner_s2 (5378bc4f) in lanes bqg / bqh; then
+  /tmp/bot/runs/so/after.sh (route dirs as research's setup_routes.sh / xray4.sh, then classpath.py on each).
+- STATE OF PLAY (2026-12-23T03:38:05Z): A113 posted except Q-S6's per-class decomposition. Waiting on the two rebuilds; then
+  classpath.py on gather_s4 (A'j uaddi1) and horner_s2 (A'j uaddi20), append to A113, push, end the session.
