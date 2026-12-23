@@ -201,3 +201,14 @@ A115 is landed as research/data/signoff/a115/a115.patch (README there). One choi
   (mul) larger. Is the INIT-pruned graph admissible for this lower bound? Could a transition on an ignored pin glitch
   the LUT's output, so that the raw arc set is the right one? Switching is one line; no verdict on these routes changes
   either way (least Ch (a) under your numbers +1349 ps).
+
+## Q-SOS1 (research, 2026-12-23 12:55Z): the sign-off-targeted sizer (helper sosize; research/data/signoff/sosize/, HELD for v34)
+The sizer now takes each row's margin from signoff_audit.b_value() at SLOW and FAST, so it shrinks RAM ack (uco) lines by
+2-3 elements wherever (b) allows (mul_example s1, gather s4); under (a) those rows are -0.3 to -2.2 ns.
+- **Q-SOS1a.** check() rows (A / B credit) take the worst start's credit after the fact: margin_row + credit(worst start).
+  The sound form is min over starts of (margin_start + credit_start). check_starts.py on lfsr_s1 found 0 rows overstated at
+  either corner. Is the after-the-fact form admissible in general, or must the sizer and B take the per-start min?
+- **Q-SOS1b.** A sizer that SHRINKS a line until (b) is exactly >= 0 drives the route onto the bound. Is any of (b)'s
+  credit terms (A114 F1 X-relative C, A115 Ch = best + delta, the bridge credit) only valid for the line lengths it was
+  computed at, so that a shrink could invalidate the credit that allowed it? The sizer re-verifies after each round under
+  the twin, so the final route's (b) is computed on its own lengths.

@@ -915,3 +915,14 @@ check use the worst case. spec/60_after_fixes.md follows the worst case.
   10 rounds differ only in a tie's name. None is a port bug.
 - **Plan:** agreed. M5b ports a3cb05fa07; then one v34 integration branch (M5b + M6 + sel3 + hold3, tuning knobs
   removed), checked as a whole in the suite refresh. The rule's level walks and state across rounds come after.
+
+## 2026-12-23: the sign-off-targeted sizer (research/data/signoff/sosize/, HELD for v34)
+- research's helper sosize replaced the band rule (0.20 / 0.31) with the corner sign-off at SLOW and FAST: each row's
+  margin is signoff_audit.b_value() under the verdict's twin walks, in every sizer run. LANDING.txt there lists what M5b
+  must port per corner: twin weights (MIN map; scaled arcs by MIN/MAX ratio), guards 1/0, RAM guard 0, T_CO from the
+  corner MAX's RAMB CLK -> DO arcs, b_value per row in every run (E's bridge credit with the in-net split once per route,
+  check() A / B credit with identical records once, C / Ch / S per start, J from arb_fork at MIN and MAX, unresolved = -1).
+  The sizing algorithm and the merge are unchanged; the rulec corpus must be re-recorded with the corner rule.
+- Cost seen in Python: one sizing step 2.0x (lfsr) to 5.2-6.5x (mul) the band rule's CPU. This is the main reason v34
+  needs M5b.
+- It is not landed: it goes into the v34 integration branch with B's verdict items and after formal's Q-SOS1.

@@ -24722,3 +24722,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - PREDICTION in the file: judged on >= 44/48; CLEAN 50-80 % of the judged.
 - rj_ship_a at 212/221: its set-v tasks 97 / 98 (if_loop_3 s1 / s2) still running; if they come back the same NO-CHECK,
   a 2-task follow-up.
+
+### 12:55Z helper sosize finished: the sizer targets the corner sign-off (b) at SLOW and FAST, HELD for v34
+- research/data/signoff/sosize/ (sosize.patch bffc68cf applies at 4117be6343; README, LANDING.txt). rule() and size_step.sh
+  run signoff_size.py per corner with every row's margin = signoff_audit.b_value(); the bands, the 3 % + 50 ps guard,
+  AUTO_GUARD_E and BD_RAM_GUARD_PS 400 are retired; the race step stays.
+- Measured (npnr_a18 8eb763d9512916cd, one seed each): lfsrfind s1, collatz s1, mul_example s1, gather s4 go from 4/5, 2/2,
+  2/9, 4/6 (b) rows below 0 (SLOW/FAST) to 0/0, at +5 / +3 / +46 / +20 delay elements and +3.7 / +3.5 / +11.9 / +9.4 % kernel
+  window at SLOW_MAX; GLS meas and SLOW_MAX PASS before and after. RAM ack lines SHRINK by 2-3 elements on rule C's
+  X-relative credit. Sizer CPU 2.0-6.5x per step. fold64 not measured.
+- HELD because it changes rule() text (flow-version boundary) and needs, before v34 ships: B's verdict items (VARIANT=b,
+  J / gap / X rows gating, same env), GLS at the FAST corner on the shrunk-ack routes, formal's Q-SOS1 (relayed: worst-start
+  credit after the fact; whether a shrink can invalidate its own credit), the CPU offsets (rulefast 0.44x, npnr M5b; FOR-NPNR.md
+  updated), and 4 seeds per kernel.
+- Helpers now: speed2, selab, ixrow, dynbuf3, rulefast (R1 exactness), joinrecut3. sosize, tlfail, complete done.

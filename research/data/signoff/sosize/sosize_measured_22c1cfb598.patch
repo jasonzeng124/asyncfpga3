@@ -1,0 +1,1022 @@
+diff --git a/research/data/signoff/sosize/tests/check_starts.py b/research/data/signoff/sosize/tests/check_starts.py
+new file mode 100644
+index 0000000000..64624064dd
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/check_starts.py
+@@ -0,0 +1,60 @@
++#!/usr/bin/env python3
++"""check_starts.py ROUTE_DIR CORNER OUT -- a DIAGNOSTIC of variant (b) on tighten.check() rows (rule A / B). The sign-off's
++(b) credits a check() row with the bridge credit of the WORST start's two paths (signoff_audit install_twin's check():
++one record per call, the start tighten.check returns). The sound (b) of the call is the minimum over EVERY start s of
++(margin_s + credit_s): another start whose (a) margin lies inside the worst start's credit binds instead. This runs the
++sizer's base run (signoff_size.install, --no-size) with each check() call re-measured start by start, and prints the
++calls where min_s (margin_s + bridge credit_s) < margin_worst + bridge credit_worst (in-net credit left out on both).
++A TEST TOOL; it changes nothing it measures."""
++import pathlib, sys
++REPO = pathlib.Path(__file__).resolve().parents[5]
++sys.path.insert(0, str(REPO / "research" / "tools"))
++import signoff_size as SS  # noqa: E402
++SO = SS.SO
++DIAG = []
++o_inst = SO.install_twin
++
++
++def inst(T, skew, CA, *a, **k):
++    o_inst(T, skew, CA, *a, **k)
++    tw = T.check
++
++    def diag(timing, srcs, late_pins, early_pin, guard_of, confine=None):
++        n0 = len(SO.CR["check"])
++        res = tw(timing, srcs, late_pins, early_pin, guard_of, confine)
++        if res is None or len(SO.CR["check"]) == n0:
++            return res
++        worst = SO.CR["check"][-1]
++        keep = list(SO.CR["check"])
++        per = []
++        for s in srcs:
++            r = tw(timing, [s], late_pins, early_pin, guard_of, confine)
++            if r is not None and len(SO.CR["check"]) > len(keep):
++                rr = SO.CR["check"][-1]
++                per.append((int(r[0]) + int(rr[10]), s, int(r[0]), int(rr[10])))
++            SO.CR["check"][:] = keep
++        if per:
++            best = min(per)
++            DIAG.append((early_pin, int(res[0]), int(worst[10]), best, len(per)))
++        return res
++    T.check = diag
++
++
++SO.install_twin = inst
++
++
++def main():
++    rd, corner, out = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2], pathlib.Path(sys.argv[3])
++    sys.argv = [SS.__file__, str(rd), "--corner", corner, "--out", str(out), "--prefix", "bridge_i.udut.", "--no-size"]
++    SS.main()
++    bad = [d for d in DIAG if d[3][0] < d[1] + d[2]]
++    for ep, m, c, (b, s, ms, cs), n in bad:
++        print("  OVERSTATED %-60s worst start: a %+d + credit %d = %+d; start %s: a %+d + credit %d = %+d (%d starts)"
++              % (ep[:60], m, c, m + c, s[:50], ms, cs, b, n))
++    print("check_starts %s %s: %d check() call(s), %d with credit > 0 on the worst start, %d where another start binds "
++          "below the post-hoc (b)" % (rd, corner, len(DIAG), sum(1 for d in DIAG if d[2] > 0), len(bad)))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/data/signoff/sosize/tests/run_variant.py b/research/data/signoff/sosize/tests/run_variant.py
+new file mode 100644
+index 0000000000..980507c4d5
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/run_variant.py
+@@ -0,0 +1,9 @@
++#!/usr/bin/env python3
++"""run_variant.py VARIANT ARGS... -- research/tools/signoff_size.py's main() with its A/B define VARIANT set ("a": no CRPR
++credit, the NEG of test_equal.py; "b": the flow's). A TEST TOOL."""
++import pathlib, sys
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[5] / "research" / "tools"))
++import signoff_size as SS  # noqa: E402
++SS.VARIANT = sys.argv[1]
++sys.argv = [SS.__file__] + sys.argv[2:]
++sys.exit(SS.main())
+diff --git a/research/data/signoff/sosize/tests/so_eval.py b/research/data/signoff/sosize/tests/so_eval.py
+new file mode 100644
+index 0000000000..b06c061394
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/so_eval.py
+@@ -0,0 +1,74 @@
++#!/usr/bin/env python3
++"""so_eval.py ROUTE_DIR --corner slow|fast --sizes FILE --out DIR [--prefix P] [--key KEY ...] -- the corner sign-off
++(variant (b), research/tools/signoff_size.py's runs: signoff_audit.b_value in every run) of ROUTE_DIR with the lines set
++to FILE's sizes, as corner_audit's verify() does it: each changed line's chain arcs scaled to its predicted delay
++(CA_SIZERULE pricing: a shortened line D - (n - m) x its own mean step, a padded one D + (m - n) x the route's
++cheapest step). No re-route: a prediction, as the sizer's own verify. Prints one line per sized / gate-only row below 0
++and every --key's margin; exit 0. A TEST TOOL (tests/test_target.sh), not the flow."""
++import argparse, json, pathlib, re, sys
++REPO = pathlib.Path(__file__).resolve().parents[5]
++sys.path.insert(0, str(REPO / "research" / "tools"))
++import signoff_size as SS  # noqa: E402
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("route_dir", type=pathlib.Path)
++    ap.add_argument("--corner", required=True)
++    ap.add_argument("--sizes", type=pathlib.Path, required=True)
++    ap.add_argument("--out", type=pathlib.Path, required=True)
++    ap.add_argument("--prefix", default="bridge_i.udut.")
++    ap.add_argument("--key", action="append", default=[])
++    a = ap.parse_args()
++    rd = a.route_dir.resolve()
++    pnr = rd / "pnr"
++    CA = SS.install(rd, a.corner, a.out, pnr / "soak_xray.sdf", SS.os.environ.get("SO_PRJXRAY", "") or
++                    str(pathlib.Path(SS.os.environ.get("TC", "")) / "openxc7-src" / "prjxray"), a.prefix)
++    CA.MPFX = CA.macro(a.prefix)
++    sdf = a.out / "soak.sdf"
++    SS.shutil.copyfile(a.out / "signoff_max.sdf", sdf)
++    ln = a.out / "soak_routed.json"
++    if ln.is_symlink() or ln.exists():
++        ln.unlink()
++    ln.symlink_to(pnr / "soak_routed.json")
++    spec = {"a_frac": 0.0, "a_min": 0, "glo": 1.0, "ghi": 1.0, "drop_const": True, "rule_a_link": True, "osc": [],
++            "cut": [], "drop": [], "prefix": a.prefix}
++    base = CA.run_worker(sdf, {**spec, "chains": True, "keep_logs": True})
++    geo = base["chains"]
++    sizes, _ = CA.read_sizes(pnr / "sizes.vh")
++    prop, _ = CA.read_sizes(a.sizes)
++    cells = list(json.load(open(pnr / "soak_routed.json"))["modules"].values())[0]["cells"]
++    last = {}
++    for n in cells:
++        m = re.match(r"^(.*?)\.many\.stage\[(\d+)\]\.u\.", n)
++        if m:
++            last[m.group(1)] = max(last.get(m.group(1), -1), int(m.group(2)))
++    steps = [s for g in geo.values() for s in g["steps"]]
++    c_lo = min(steps) if steps else 0
++    scale, changed = {}, []
++    for b, g in geo.items():
++        mac = CA.macro(CA.knob_of_base(b, last))
++        if mac not in sizes or mac not in prop or prop[mac] == sizes[mac] or not g["D"]:
++            continue
++        n, m, D = g["n"], prop[mac], g["D"]
++        c_own = sum(g["steps"]) / len(g["steps"]) if g["steps"] else D / n
++        dn = D + (m - n) * c_lo if m > n else max(0, D - (n - m) * c_own)
++        scale[b] = dn / D
++        changed.append("%s %d->%d" % (mac, n, m))
++    ver = CA.run_worker(sdf, {**spec, "scale": scale, "keep_logs": True})
++    gate = set(CA.SIZED_RULES) | set(CA.GATE_ONLY)
++    kern = lambda k: k.split(" ", 1)[1].startswith(a.prefix)
++    bad = sorted((c["margin"], k) for k, c in ver["constraints"].items()
++                 if c["rule"] in gate and kern(k) and c["margin"] < 0)
++    print("so_eval %s corner %s sizes %s: %d line(s) changed; %d sized / gate-only row(s) below 0" % (
++        rd, a.corner, a.sizes, len(changed), len(bad)))
++    for mg, k in bad:
++        print("  BELOW %+6d %s" % (mg, k))
++    for k in a.key:
++        c = ver["constraints"].get(k)
++        print("  KEY %s %s" % (c["margin"] if c else "absent", k))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/data/signoff/sosize/tests/test_equal.py b/research/data/signoff/sosize/tests/test_equal.py
+new file mode 100644
+index 0000000000..c76682b6f3
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/test_equal.py
+@@ -0,0 +1,45 @@
++#!/usr/bin/env python3
++"""test_equal.py VERDICT_TSV SIZER_DIR -- is the sizer's target the verdict? VERDICT_TSV: research/tools/signoff_audit.py's
++<corner>.tsv of a route; SIZER_DIR: one corner's rule run on the same route (corner_audit / signoff_size --out DIR:
++negative_sized.tsv, and signoff_rows.tsv when the sizer wrote one). PASS iff (1) the gating rows below 0 under the
++verdict's variant (b) are exactly the sizer's rows below slack (key and margin; the sizer's own extra gate rows X / G /
++U / Q / R!, which the verdict has no column for, are listed, not compared) and (2) with signoff_rows.tsv, every gating
++row's margin is the verdict's (b). Prints one line per difference and a verdict line; exit 0 PASS, 1 FAIL."""
++import pathlib, sys
++
++vt, sd = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
++hdr, *rows = [l.rstrip("\n").split("\t") for l in open(vt)]
++ix = {h: i for i, h in enumerate(hdr)}
++gate = {r[0]: int(r[ix["b_crpr"]]) for r in rows if r[ix["status"]] == "gate" and r[ix["b_crpr"]] not in ("None", "")}
++vneg = {k: v for k, v in gate.items() if v < 0}
++sneg, extra = {}, []
++for l in list(open(sd / "negative_sized.tsv"))[1:]:
++    f = l.rstrip("\n").split("\t")
++    if len(f) < 3:
++        continue
++    if f[0] in ("X", "G", "U", "Q", "R!"):
++        extra.append(f[0] + " " + f[2][:100])
++    else:
++        sneg[f[2]] = int(f[1])
++bad = []
++for k in sorted(set(vneg) | set(sneg)):
++    if vneg.get(k) != sneg.get(k):
++        bad.append("below-0 DIFFERS %-60s verdict %s sizer %s" % (k[:60], vneg.get(k), sneg.get(k)))
++nall = 0
++rp = sd / "signoff_rows.tsv"
++if rp.exists():
++    srow = {}
++    for l in list(open(rp))[1:]:
++        f = l.rstrip("\n").split("\t")
++        srow[f[0]] = int(f[3])
++    for k, v in gate.items():
++        nall += 1
++        if srow.get(k) != v:
++            bad.append("row DIFFERS %-60s verdict %s sizer %s" % (k[:60], v, srow.get(k)))
++for b in bad[:40]:
++    print("  " + b)
++for e in extra:
++    print("  sizer-only gate row (not compared): " + e)
++print("test_equal %s vs %s: %s -- verdict (b) below 0: %d, sizer below slack: %d, gating rows compared: %d, differ: %d"
++      % (vt, sd, "PASS" if not bad else "FAIL", len(vneg), len(sneg), nall, len(bad)))
++sys.exit(0 if not bad else 1)
+diff --git a/research/data/signoff/sosize/tests/test_fork_eq.py b/research/data/signoff/sosize/tests/test_fork_eq.py
+new file mode 100644
+index 0000000000..94b1036844
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/test_fork_eq.py
+@@ -0,0 +1,103 @@
++#!/usr/bin/env python3
++"""test_fork_eq.py ROUTE_DIR CORNER OUT [--neg] -- the sign-off sizer's FORKED runs give the verdict's numbers.
++signoff_size.py runs every sensitivity / verify run as a fork of its base run under CA_FAST's memo, with rule E's
++divergence records inherited from the base run where ca_fast reuses a gate's row. This runs one scaled audit (every
++chain of the route's 3 longest lines at 0.6 of its delay: a verify-like run that moves E, A and I rows) twice:
++  A: signoff_size.install() -> base run -> the scaled run as a fork (the sizer's path);
++  B: a fresh process, no memo, the twin installed as signoff_audit's own child does it, the same scale, (b) by
++     signoff_audit.b_value with A's rule J and in-net inputs;
++and compares every gating row's (b) margin. PASS iff all equal. --neg: B gets no CRPR credit (variant (a)); must FAIL.
++A TEST TOOL."""
++import json, pathlib, subprocess, sys
++REPO = pathlib.Path(__file__).resolve().parents[5]
++sys.path.insert(0, str(REPO / "research" / "tools"))
++sys.path.insert(0, str(REPO / "cells" / "verify"))
++
++
++def spec0(prefix):
++    return {"a_frac": 0.0, "a_min": 0, "glo": 1.0, "ghi": 1.0, "drop_const": True, "rule_a_link": True, "osc": [],
++            "cut": [], "drop": [], "prefix": prefix}
++
++
++def arm_a(rd, corner, out):
++    import signoff_size as SS
++    CA = SS.install(rd, corner, out, rd / "pnr" / "soak_xray.sdf",
++                    str(pathlib.Path(SS.os.environ.get("TC", "")) / "openxc7-src" / "prjxray"), "bridge_i.udut.")
++    sdf = out / "soak.sdf"
++    SS.shutil.copyfile(out / "signoff_max.sdf", sdf)
++    ln = out / "soak_routed.json"
++    if not ln.exists():
++        ln.symlink_to(rd / "pnr" / "soak_routed.json")
++    base = CA.run_worker(sdf, {**spec0("bridge_i.udut."), "chains": True, "keep_logs": True})
++    geo = base["chains"]
++    top = sorted(geo, key=lambda b: -(geo[b]["D"] or 0))[:3]
++    scale = {b: 0.6 for b in top}
++    ver = CA.run_worker(sdf, {**spec0("bridge_i.udut."), "scale": scale})
++    gate = set(CA.SIZED_RULES) | set(CA.GATE_ONLY)
++    rows = {k: c["margin"] for k, c in ver["constraints"].items() if c["rule"] in gate}
++    moved = sum(1 for k, v in rows.items() if base["constraints"].get(k, {}).get("margin") != v)
++    rows["_moved"] = moved
++    st = {"arb_min": SS.ST["arb_min"], "arb_max": SS.ST["arb_max"], "ncr": SS.ST["ncr"]}
++    return scale, rows, st
++
++
++def arm_b(rd, corner, out, scale, st, neg):
++    import signoff_audit as SO
++    import os
++    os.environ.pop("CA_FAST", None)
++    sdf = out / "soak.sdf"
++    sys.argv = [sys.argv[0], str(sdf)]
++    import skew  # noqa: F401
++    import tighten as T
++    import corner_audit as CA
++    CA.FAST = False
++    SO.install_twin(T, skew, CA, str(out / "signoff_min.sdf"), str(sdf), False)
++    t = SO.ram_tco(out / "signoff_max.sdf")
++    if t is not None:
++        T.T_CO = t
++    T.RAM_GUARD = 0
++    o = CA.worker(sdf, {**spec0("bridge_i.udut."), "scale": scale})
++    import collections
++    chk = collections.defaultdict(list)
++    for c in SO.CR["check"]:
++        chk[c[3]].append(c)
++    ecr = {tuple(k): tuple(v) for k, v in SO.CR["E"].items()}
++    gate = set(CA.SIZED_RULES) | set(CA.GATE_ONLY)
++    rows = {}
++    for k, c in o["constraints"].items():
++        if c["rule"] not in gate:
++            continue
++        va, vb, _, _ = SO.b_value(k, c, c, c["margin"], ecr, chk, SO.CR["C"], st["ncr"], st["arb_min"], st["arb_max"],
++                                  "bridge_i.udut.")
++        rows[k] = (-1 if vb is None else int(vb)) if not neg else (c["margin"] if va is None else int(va))
++    return rows
++
++
++def main():
++    if sys.argv[1] == "--_b":
++        a = json.loads(sys.argv[2])
++        rows = arm_b(pathlib.Path(a["rd"]), a["corner"], pathlib.Path(a["out"]), a["scale"], a["st"], a["neg"])
++        sys.stdout = sys.__stdout__
++        print("\n" + json.dumps(rows))
++        return 0
++    rd, corner, out = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2], pathlib.Path(sys.argv[3]).resolve()
++    neg = "--neg" in sys.argv
++    scale, ra, st = arm_a(rd, corner, out)
++    r = subprocess.run([sys.executable, __file__, "--_b", json.dumps({"rd": str(rd), "corner": corner, "out": str(out),
++                        "scale": scale, "st": st, "neg": neg})], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
++    if r.returncode != 0:
++        print("test_fork_eq: NO-CHECK (arm B failed): " + r.stderr[-800:])
++        return 2
++    rb = json.loads(r.stdout.strip().splitlines()[-1])
++    moved = ra.pop("_moved")
++    bad = [(k, ra.get(k), rb.get(k)) for k in sorted(set(ra) | set(rb)) if ra.get(k) != rb.get(k)]
++    for k, x, y in bad[:20]:
++        print("  DIFFERS %-70s fork %s fresh %s" % (k[:70], x, y))
++    print("test_fork_eq %s %s%s: %s -- scaled %s; %d gating rows (%d moved by the scale), %d differ" % (
++        rd, corner, " NEG" if neg else "", "PASS" if not bad else "FAIL", ",".join(b.split(".")[-2] for b in scale),
++        len(ra), moved, len(bad)))
++    return 0 if not bad else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/data/signoff/sosize/tests/test_target.sh b/research/data/signoff/sosize/tests/test_target.sh
+new file mode 100755
+index 0000000000..bbbc6af2a3
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/test_target.sh
+@@ -0,0 +1,35 @@
++#!/usr/bin/env bash
++# test_target.sh ARM CHECKOUT HW K START_VH ROUTE_DIR KEY OUT -- does the FLOW'S sizing round (CHECKOUT's
++# research/tools/inplace/size_step.sh, round 1: exactly what nextpnr's in-place sizer runs) fix a row that is below 0 in
++# the corner sign-off at FAST only?
++#   HW/K: the built route (K_bench_gen_routed.json, K_bench_gen.sdf); START_VH its start sizes; ROUTE_DIR the same route
++#   as a corner_audit route dir (pnr/soak_xray.sdf four-value, soak_routed.json, sizes.vh = its sizes as built);
++#   KEY the FAST-only row (variant (b) < 0 at FAST, >= 0 at SLOW on the route as built).
++#   ARM: head | patched | neg (neg = the patched round with its FAST corner removed: RULE_CORNERS="slow").
++# The round's proposal is then judged by tests/so_eval.py (the sign-off's own runs, from THIS tree) at FAST and SLOW with
++# each changed line's chain at its predicted delay. PASS: KEY >= 0 at FAST and no sized / gate-only row below 0 at either
++# corner. Expected: head FAIL (the band rule leaves the FAST row: the route is band-clean), patched PASS, neg FAIL.
++set -uo pipefail
++ARM=$1 CK=$2 HW=$3 K=$4 START=$5 RDIR=$6 KEY=$7 OUT=$8
++HERE=$(cd "$(dirname "$0")" && pwd)
++mkdir -p "$OUT/r1"; OUT=$(cd "$OUT" && pwd); D=$OUT/r1
++ln -sfn "$HW/${K}_bench_gen_routed.json" "$D/routed.json"; ln -sfn "$HW/${K}_bench_gen.sdf" "$D/nextpnr.sdf"
++SS=$CK/research/tools/inplace/size_step.sh
++if [ "$ARM" = neg ]; then
++  mkdir -p "$OUT/negtool"; cp "$CK/research/tools/inplace/size_io.py" "$OUT/negtool/"
++  sed 's/^RULE_CORNERS="slow fast"/RULE_CORNERS="slow"/' "$SS" > "$OUT/negtool/size_step.sh"; chmod +x "$OUT/negtool/size_step.sh"
++  grep -q '^RULE_CORNERS="slow"' "$OUT/negtool/size_step.sh" || { echo "test_target $ARM: NO-CHECK (no RULE_CORNERS line to cut)"; exit 2; }
++  SS=$OUT/negtool/size_step.sh
++fi
++unset AUTO_RULE_CORNERS AUTO_GUARD_E AUTO_RACE_Z
++SZ_R=$CK SZ_START=$START bash "$SS" "$D" 1 > "$OUT/size_step.log" 2>&1
++P=$D/ca/rule/sizes.vh
++[ -s "$P" ] || { echo "test_target $ARM: NO-CHECK (the round wrote no proposal; $OUT/size_step.log)"; exit 2; }
++for c in fast slow; do
++  python3 "$HERE/so_eval.py" "$RDIR" --corner "$c" --sizes "$P" --out "$OUT/eval_$c" --key "$KEY" > "$OUT/eval_$c.txt" 2>&1 \
++    || { echo "test_target $ARM: NO-CHECK (so_eval $c failed; $OUT/eval_$c.txt)"; exit 2; }
++done
++kf=$(sed -n "s/^  KEY \([-0-9]*\) .*/\1/p" "$OUT/eval_fast.txt"); nf=$(grep -c '^  BELOW' "$OUT/eval_fast.txt"); ns=$(grep -c '^  BELOW' "$OUT/eval_slow.txt")
++kl=$(grep -h "define BD_SZ_[A-Z0-9_]*$(echo "$KEY" | sed 's/.*\.//' | tr a-z A-Z)\b" "$P" | head -1 | awk '{print $2"="$3}')
++v=FAIL; [ -n "$kf" ] && [ "$kf" -ge 0 ] && [ "$nf" = 0 ] && [ "$ns" = 0 ] && v=PASS
++echo "test_target $ARM: $v -- KEY at FAST ${kf:-absent} ($KEY; its line in the proposal: ${kl:-?}); rows below 0: FAST $nf, SLOW $ns; $(grep -h '^size_step:' "$OUT/size_step.log" | cut -c1-160)"
+diff --git a/research/tools/auto/auto_size.sh b/research/tools/auto/auto_size.sh
+index f9074720a8..3e95283e98 100755
+--- a/research/tools/auto/auto_size.sh
++++ b/research/tools/auto/auto_size.sh
+@@ -134,13 +134,21 @@ D=${K}_bench_gen
+ if [ "${AUTO_FINISH_SEEDS:-1}" -gt 1 ] || [ "${AUTO_PLACE_KEEP:-0}" = 1 ]; then
+   echo "BUILD FAILED it=0 (AUTO_FINISH_SEEDS / AUTO_PLACE_KEEP: not supported with in-place sizing)" | tee -a "$O/result.txt"; exit 1
+ fi
+-rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built with SIZES
++RULE_CORNERS="slow fast"   # the sign-off's two prjxray corners (rule(); signoff_size.py)
++rule() {   # rule I SIZES: the sizing rule (signoff_size.py at SLOW and FAST) on route NAME_I as built with SIZES
+   local i=$1 Z=$2 NI=${N}_$1; local HW=$RUNS/hw/$NI RD=$RUNS/r/$NI CA=$RUNS/ca/$NI
+   rm -rf "$CA"; mkdir -p "$CA/seed1/pnr"
+   ln -sf "$RD/xray.sdf" "$CA/seed1/pnr/soak_xray.sdf"; ln -sf "$HW/${D}_routed.json" "$CA/seed1/pnr/soak_routed.json"
+   cp "$Z" "$CA/seed1/pnr/sizes.vh"
+-  # The rule at the delay model's worst vertices (AUTO_RULE_CORNERS, default "0.20 0.31": the band of everything but the
+-  # delay chains, the chains at 0.20, CARRY4 / F7F8 / FF at SLOW_MAX), merged per line by the max (merge_rules.py).
++  # THE RULE IS THE CORNER SIGN-OFF (PROGRAM 4.1 / 5 item 2: "make it the sizing rule's target: what ships is what is
++  # signed off"): research/tools/signoff_size.py at each prjxray corner, SLOW and FAST (RULE_CORNERS), merged per line by
++  # the max (merge_rules.py). At each corner the must-be-later leg of every constraint is on the corner's MIN arcs and
++  # the must-be-earlier leg on its MAX arcs (by side, never by cell class), no residual guard (0.97 / 1.03, 3 % + 50 ps,
++  # rule B's 400 ps and AUTO_GUARD_E are the within-die scatter the MIN / MAX spread now carries), rule C's clock-to-out at
++  # the corner, and every margin the sizer reads is variant (b), formal A113 Q-S2's sound form (signoff_audit.b_value,
++  # the verdict's own computation). The two bands 0.20 / 0.31 (chains at the band, CARRY4 / F7F8 / FF at SLOW_MAX,
++  # CA_CELL_BAND) are gone with it: they placed the board, not a corner. Until 2026-12-23 the history below applied to
++  # the bands:
+   # Why two: bench_gate.sh's draws -- the judge -- take the chains and the rest independently from [0.20, 0.31]; a
+   # race's margin is linear in the two bands, the chains sit on the request side (worst at 0.20), the rest on both
+   # sides (worst at either end).  One band for both (CA_SIZERULE's own default, 0.21) sized xorshift seed 8's entry
+@@ -174,15 +182,14 @@ rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built w
+   # guard (the request x LO against the select x HI at every steer / select gate). Why: formal's B24 steer screen calls a
+   # route fine only with no pulses at a path error of x <= 0.10; flow v10's collatz64 s1 (rule CLEAN) had them at 0.08
+   # (research/JOURNAL.md 2026-11-21 04:17). 0.90,1.10 makes the rule check that tolerance itself, on its own bands.
+-  local GE=""; [ -n "${AUTO_GUARD_E:-}" ] && GE="--guard-lo ${AUTO_GUARD_E%,*} --guard-hi ${AUTO_GUARD_E#*,}"
+-  local c; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
++  local c; for c in $RULE_CORNERS; do
+     BD_SKEW_MUXN=${BD_SKEW_MUXN-1} BD_SKEW_E_JOIN=${BD_SKEW_E_JOIN:-} BD_SKEW_E_JOIN_DEPTH=${BD_SKEW_E_JOIN_DEPTH:-1} \
+-    PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=${CA_FAST:-1} BD_RAM_GUARD_PS=${BD_RAM_GUARD_PS:-400} \
++    PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
+     BD_SKEW_STEER_SELF=${BD_SKEW_STEER_SELF:-1} CA_JOINAWARE=${CA_JOINAWARE:-1} BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
+-      python3 "$R/research/tools/corner_audit.py" "$CA/seed1" --prefix bridge_i.udut. \
+-        --band "$c" --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' $GE --out "$CA/rule_$c" > "$O/ca_${i}_$c.txt" 2>&1 &
++      python3 "$R/research/tools/signoff_size.py" "$CA/seed1" --corner "$c" --prefix bridge_i.udut. \
++        --out "$CA/rule_$c" > "$O/ca_${i}_$c.txt" 2>&1 &
+   done; wait
+-  local dirs=(); for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
++  local dirs=(); for c in $RULE_CORNERS; do
+     [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || return 1; dirs+=("$CA/rule_$c"); done
+   python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" && grep -h '^proposal' "$O/ca_${i}_"*.txt > "$O/ca_$i.txt"
+   [ -f "$CA/rule/sizes.vh" ] && [ -f "$CA/rule/negative_sized.tsv" ] || return 1
+@@ -193,11 +200,11 @@ rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built w
+     "$(sed -n 's/.*worst_guarded=\(-*[0-9]*\).*/\1/p' "$cq" | head -1 | grep . || echo -1)" "$(head -c 200 "$cq")" \
+     >> "$CA/rule/negative_sized.tsv"
+   cp "$CA/rule/sizes.vh" "$O/rule_$i.vh"; cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"   # for AUTO_RESUME
+-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
++  for c in $RULE_CORNERS; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
+ }
+ near_args() {  # near_args I: AUTO_NEAR_PS (opt-in): the finish phase also pads every line with < AUTO_NEAR_PS ps left
+   [ -n "${AUTO_NEAR_PS:-}" ] || return 0
+-  local c l=""; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do l="$l${l:+,}$O/lines_${1}_$c.txt"; done
++  local c l=""; for c in $RULE_CORNERS; do l="$l${l:+,}$O/lines_${1}_$c.txt"; done
+   echo "--near $AUTO_NEAR_PS $l"
+ }
+ place_dump() {  # place_dump I: route I's placement, one "cell<TAB>bel" per line (AUTO_PLACE_KEEP)
+@@ -373,7 +380,7 @@ mkbit() {  # mkbit HWDIR: the bitstream from HWDIR/D.fasm, as cells/hw/build_ben
+ #     recorded) and the stack tools' committed git ids; stk_KEY_{line,cyc,bench,equiv}.txt. Only a stack that ended
+ #     with a numeric P and a bits verdict is kept (one cut short, e.g. by an out-of-memory kill, runs again);
+ #   * a trim step's rule run (rule_memo) -- key: md5 of the routed JSON, the SDF, the sizes it reads, every CA_ / BD_ /
+-#     AUTO_GUARD_E / AUTO_RULE_CORNERS / PYTHONHASHSEED variable of the environment and the rule's committed git ids;
++#     PYTHONHASHSEED variable of the environment and the rule's committed git ids;
+ #     rck_KEY_{rule,neg}.txt and rck_KEY_dep_<corner>.txt (the reports' constraint / "depends on" line pairs, all the
+ #     step's partial retry reads).
+ # research/tools/suite/suite_one.sh does the same for each draw (dck_*.txt). A resumed final() re-derives the same trims
+@@ -434,8 +441,9 @@ cycd() {  # cycd I: cycdecomp.py on route N_I's event graph (its own output); AU
+ rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N_I with SIZES
+   local H=$RUNS/hw/${N}_$1
+   { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
+-    env | grep -E '^(CA_|BD_|AUTO_GUARD_E=|AUTO_RULE_CORNERS=|PYTHONHASHSEED=)' | sort
+-    ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify
++    env | grep -E '^(CA_|BD_|PYTHONHASHSEED=)' | sort
++    ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify \
++      research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py
+     declare -f rule; } \
+     | md5sum | cut -c1-16
+ }
+@@ -444,12 +452,12 @@ rule_memo() {  # rule_memo I SIZES: rule() for a trim step; AUTO_CKPT=1: memoize
+   local i=$1 key c CA=$RUNS/ca/${N}_$1; key=$(rck_key "$i" "$2")
+   if [ -s "$O/rck_${key}_rule.txt" ] && [ -s "$O/rck_${key}_neg.txt" ]; then
+     cp "$O/rck_${key}_rule.txt" "$O/rule_$i.vh"; cp "$O/rck_${key}_neg.txt" "$O/neg_$i.txt"
+-    rm -rf "$CA"; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do mkdir -p "$CA/rule_$c"
++    rm -rf "$CA"; for c in $RULE_CORNERS; do mkdir -p "$CA/rule_$c"
+       cp "$O/rck_${key}_dep_$c.txt" "$CA/rule_$c/report.txt" 2>/dev/null; done
+     echo "ckpt: rule $i from memo $key" >> "$O/log.txt"; return 0
+   fi
+   rule "$@" || return 1
+-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do   # the line pairs the partial retry reads: a row, then its "depends on:"
++  for c in $RULE_CORNERS; do   # the line pairs the partial retry reads: a row, then its "depends on:"
+     awk 'NR > 1 && /depends on:/ {print prev; print} {prev = $0}' "$CA/rule_$c/report.txt" > "$O/.dep.$$" 2>/dev/null
+     ck_put "$O/.dep.$$" "$O/rck_${key}_dep_$c.txt"; rm -f "$O/.dep.$$"
+   done
+@@ -867,7 +875,7 @@ adopt() {  # adopt I J SEED (AUTO_FINISH_SEEDS): route N_IsJ becomes route N_I;
+   for f in it_$i.txt it_$i.log seed_$i.txt ca_$i.txt rule_$i.vh neg_$i.txt; do
+     [ -f "$O/$f" ] && mv "$O/$f" "$O/${f/_$i./_${i}s0.}"
+   done
+-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
++  for c in $RULE_CORNERS; do
+     for f in ca lines; do [ -f "$O/${f}_${i}_$c.txt" ] && mv "$O/${f}_${i}_$c.txt" "$O/${f}_${i}s0_$c.txt"
+       cp "$O/${f}_${i}s${j}_$c.txt" "$O/${f}_${i}_$c.txt" 2>/dev/null; done
+   done
+diff --git a/research/tools/inplace/size_step.sh b/research/tools/inplace/size_step.sh
+index 55cecef3db..6a0a39a3ab 100755
+--- a/research/tools/inplace/size_step.sh
++++ b/research/tools/inplace/size_step.sh
+@@ -2,9 +2,9 @@
+ # size_step.sh DIR ROUND -- one round of nextpnr's in-place delay-line sizing (NEXTPNR_SIZER=<this script>; nextpnr's
+ # xilinx/line_size.cc).  nextpnr has written the routed design as it will ship to DIR (routed.json, nextpnr.sdf); this
+ # runs the flow's sizing rule on it unchanged, as research/tools/auto/auto_size.sh's rule() and race_check() run it
+-# (xray_delay.py's prjxray SDF; corner_audit.py CA_SIZERULE=1 at AUTO_RULE_CORNERS, default 0.20 and 0.31, merged by
+-# merge_rules.py; on a clean route the latch-fed steer race check and race_pad.py), with the flow's environment knobs
+-# passed through (AUTO_GUARD_E, CA_BENCHCAP, CA_CELL_BAND, CA_PAD_STALL_PS, CA_JOBS, AUTO_RACE_Z / _KAPPA / _KEEP, ...),
++# (xray_delay.py's four-value prjxray SDF; the corner sign-off as the rule, research/tools/signoff_size.py at SLOW and
++# FAST, merged by merge_rules.py; on a clean route the latch-fed steer race check and race_pad.py), with the flow's
++# environment knobs passed through (CA_BENCHCAP, CA_PAD_STALL_PS, CA_JOBS, AUTO_RACE_Z / _KAPPA / _KEEP, ...),
+ # and writes DIR/chains.tsv ("<chain base> <elements>": the proposal per line, npnr/tools/size_io.py) and
+ # DIR/status.txt ("clean 0", or "short <negative rows>").
+ # Env: SZ_R a checkout of claude/research (the rule's code); SZ_START the sizes file the design was synthesised with;
+@@ -21,15 +21,15 @@ python3 "$H/size_io.py" cur "$R" "$DIR/routed.json" "$START" "$DIR/sizes.vh" ||
+ CA=$DIR/ca; rm -rf "$CA"; mkdir -p "$CA/seed1/pnr"
+ ln -sf "$DIR/xray.sdf" "$CA/seed1/pnr/soak_xray.sdf"; ln -sf "$DIR/routed.json" "$CA/seed1/pnr/soak_routed.json"
+ cp "$DIR/sizes.vh" "$CA/seed1/pnr/sizes.vh"
+-GE=""; [ -n "${AUTO_GUARD_E:-}" ] && GE="--guard-lo ${AUTO_GUARD_E%,*} --guard-hi ${AUTO_GUARD_E#*,}"
+-for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
++RULE_CORNERS="slow fast"   # the sign-off's two prjxray corners, as auto_size.sh's rule()
++for c in $RULE_CORNERS; do
+   BD_SKEW_MUXN=${BD_SKEW_MUXN-1} BD_SKEW_E_JOIN=${BD_SKEW_E_JOIN:-} BD_SKEW_E_JOIN_DEPTH=${BD_SKEW_E_JOIN_DEPTH:-1} \
+-  PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=${CA_FAST:-1} BD_RAM_GUARD_PS=${BD_RAM_GUARD_PS:-400} \
++  PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
+   BD_SKEW_STEER_SELF=${BD_SKEW_STEER_SELF:-1} CA_JOINAWARE=${CA_JOINAWARE:-1} BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
+-    python3 "$R/research/tools/corner_audit.py" "$CA/seed1" --prefix bridge_i.udut. \
+-      --band "$c" --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' $GE --out "$CA/rule_$c" > "$DIR/ca_$c.txt" 2>&1 &
++    python3 "$R/research/tools/signoff_size.py" "$CA/seed1" --corner "$c" --prefix bridge_i.udut. \
++      --out "$CA/rule_$c" > "$DIR/ca_$c.txt" 2>&1 &
+ done; wait
+-dirs=(); for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
++dirs=(); for c in $RULE_CORNERS; do
+   [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || { echo "size_step: rule at $c FAILED"; exit 1; }
+   dirs+=("$CA/rule_$c"); done
+ python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" || exit 1
+diff --git a/research/tools/signoff_audit.py b/research/tools/signoff_audit.py
+index 0d57cc3081..c5ac3a10bb 100644
+--- a/research/tools/signoff_audit.py
++++ b/research/tools/signoff_audit.py
+@@ -97,8 +97,11 @@ def ram_tco(sdf):
+ CR = {"E": {}, "check": [], "C": {}, "miss": 0, "twins": 0}
+ 
+ 
+-def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=None):
+-    """Shortest walks on MIN arcs, longest on MAX arcs (see the docstring); CRPR captured for E and check() rows."""
++def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=None, e_hooks=True):
++    """Shortest walks on MIN arcs, longest on MAX arcs (see the docstring); CRPR captured for E and check() rows.
++    e_hooks False: rule E's divergence records are NOT hooked here; install_twin.hook_e() hooks them later, on
++    whatever skew.path_to / level_item are then (the sign-off sizer calls it after ca_fast.install, whose
++    level_item reads a memoized walk without calling the function it replaced)."""
+     WMIN, WMAX = {}, {}
+     for path, W in ((min_sdf, WMIN), (max_sdf, WMAX)):
+         e, _, _, _ = T.parse_sdf(pathlib.Path(path))
+@@ -243,35 +246,40 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
+ 
+     # rule E: divergence() replays both walks' predecessor chains (path_to twice) and reads X's arrival (level_item)
+     last = []
+-    o_pt, o_li = skew.path_to, skew.level_item
+-
+-    def pt(pred_out, level, node):
+-        r = o_pt(pred_out, level, node)
+-        last.append(r)
+-        del last[:-2]
+-        return r
+-
+-    def li(levels, k, pin):
+-        r = o_li(levels, k, pin)
+-        if len(last) == 2 and last[0] and last[1]:
+-            pr, ps = last
+-            n = 0
+-            for x, y in zip(pr, ps):
+-                if x != y:
+-                    break
+-                n += 1
+-            if n and tuple(pr[n - 1]) == (k, pin):
+-                nr_ = pr[n][1] if len(pr) > n else None
+-                ns_ = ps[n][1] if len(ps) > n else None
+-                try:
+-                    bc = bridge_credit(pr[:n], (pr[-1][1], ps[-1][1]), (pr, ps))
+-                    nok = bc[3] and net_ok(pr[:n], pin, nr_, ns_, pr[-1][1], ps[-1][1], (pr, ps))
+-                except Exception:       # noqa: BLE001 -- no test, no credit
+-                    bc, nok = (0, 0, n - 1, False), False
+-                CR["E"][(pr[0][1], pr[-1][1], ps[-1][1])] = (credit(pr[:n]), n, tmin(pr[:n]), pin, nr_, ns_,
+-                                                             bc[0], bc[1], bc[2], nok)
+-        return r
+-    skew.path_to, skew.level_item = pt, li
++
++    def hook_e():
++        o_pt, o_li = skew.path_to, skew.level_item
++
++        def pt(pred_out, level, node):
++            r = o_pt(pred_out, level, node)
++            last.append(r)
++            del last[:-2]
++            return r
++
++        def li(levels, k, pin):
++            r = o_li(levels, k, pin)
++            if len(last) == 2 and last[0] and last[1]:
++                pr, ps = last
++                n = 0
++                for x, y in zip(pr, ps):
++                    if x != y:
++                        break
++                    n += 1
++                if n and tuple(pr[n - 1]) == (k, pin):
++                    nr_ = pr[n][1] if len(pr) > n else None
++                    ns_ = ps[n][1] if len(ps) > n else None
++                    try:
++                        bc = bridge_credit(pr[:n], (pr[-1][1], ps[-1][1]), (pr, ps))
++                        nok = bc[3] and net_ok(pr[:n], pin, nr_, ns_, pr[-1][1], ps[-1][1], (pr, ps))
++                    except Exception:       # noqa: BLE001 -- no test, no credit
++                        bc, nok = (0, 0, n - 1, False), False
++                    CR["E"][(pr[0][1], pr[-1][1], ps[-1][1])] = (credit(pr[:n]), n, tmin(pr[:n]), pin, nr_, ns_,
++                                                                 bc[0], bc[1], bc[2], nok)
++            return r
++        skew.path_to, skew.level_item = pt, li
++    install_twin.hook_e = hook_e
++    if e_hooks:
++        hook_e()
+ 
+     # tighten.check(): both legs from one start s; replay the two walks with predecessors (same arcs, same rule)
+     o_check = T.check
+@@ -489,6 +497,103 @@ def arb_rows(log):
+             for m in map(RE_ARB.match, log.splitlines()) if m}
+ 
+ 
++
++def b_value(k, c0, tc_k, va, ecr, chk, crpr_C, ncr, arb_min, arb_max, prefix):
++    """Variant (b) of one row from one twin run (the sign-off's CRPR, A113 Q-S2 sound form + A114 F1): -> (va, vb,
++    credit, how). k the row key, c0 its constraint (any run's), tc_k the twin run's constraint (None: not in the twin
++    run), va the twin run's margin (variant (a)), ecr {(launch, req, sel): the E record}, chk {margin: [check() record]},
++    crpr_C the twin run's rule C records, ncr the in-net credits at this corner, arb_min / arb_max rule J's rows read from
++    arb_fork at the corner's MIN / MAX SDF. signoff_audit's verdict and the sign-off sizer (signoff_size.py) both call
++    this, so the sizer's target and the verdict are one computation."""
++    rule = c0["rule"]
++    vb, cred, how = va, 0, "nocrpr"
++    if rule == "J":
++        if k in arb_min and k in arb_max:
++            (lmn, emn, cmn), (lmx, emx, cmx) = arb_min[k], arb_max[k]
++            va = emn - lmx
++            cred = cmx - cmn
++            vb, how = va + cred, "arb_fork estimate c"
++        else:
++            va = vb = None
++    elif rule == "E" and va is not None:
++        me = re.search(r"req (\S+) .* sel (\S+) .* launch (\S+) tc (-?\d+)", tc_k["text"])
++        if me:
++            hit = ecr.get((me.group(3), me.group(1), me.group(2)))
++            if hit is None:
++                how = "E: legs diverge at the launch's fanout (no shared arc)" if int(me.group(4)) == 0 \
++                    else "E: divergence not captured (credit 0)"
++            elif hit[2] != int(me.group(4)):
++                how = "E: tc %s != captured prefix %d (e-join / floor case; credit 0)" % (me.group(4), hit[2])
++            elif BRIDGE and hit[6] is not None:      # A113 Q-S2: bridge arcs only, net split only past a bridge
++                cn = ncr.get("%s|%s|%s" % (hit[3], hit[4], hit[5]), 0) if hit[9] else 0
++                cred = hit[6] + cn
++                how = "E: %d of %d shared arc(s) bridges (%d of %d ps) + net split %d ps%s" % (
++                    hit[7], hit[8], hit[6], hit[0], cn, "" if hit[9] else " (not a bridge: 0)")
++                vb = va + cred
++            else:
++                cn = ncr.get("%s|%s|%s" % (hit[3], hit[4], hit[5]), 0)
++                cred, how = hit[0] + cn, "E: %d shared node(s) + net split %d ps, exact" % (hit[1], cn)
++                vb = va + cred
++    elif k.split(" ", 1)[0] in ("A", "B") and va is not None:
++        lab = k.split(" ", 1)[1].split(" #")[0]
++        # one capture recorded twice (tighten measures some cells twice; a forked sizer run reuses the base run's
++        # records) is one capture: identical records count once
++        m_ = list(dict.fromkeys(tuple(c) for c in chk.get(va, []) if c[1].startswith(lab + ".")
++                                or c[2].startswith(lab + ".") or c[1].startswith(lab + "/") or c[2].startswith(lab + "/")))
++        if len(m_) == 1 and BRIDGE and len(m_[0]) > 10:
++            c = m_[0]
++            cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0) if c[13] else 0
++            cred = c[10] + cn
++            vb, how = va + cred, "check(): %d of %d shared arc(s) bridges (%d of %d ps) + net split %d ps" % (
++                c[11], c[12], c[10], c[4], cn)
++        elif len(m_) == 1:
++            c = m_[0]
++            cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0)
++            cred = c[4] + cn
++            vb, how = va + cred, "check(): %d shared node(s) + net split %d ps, exact" % (c[5], cn)
++        else:
++            how = "check(): %d capture(s) match the row (credit 0)" % len(m_)
++    if rule in ("C", "Ch") and va is not None:
++        # A113 Q-S1: the clock leg now comes from the longest walk; before, both legs came from one shortest
++        # table, which cancelled the shared path (and read the clock at MIN under the twin). (b), per start:
++        # the X-relative value where a node X dominates both pins (formal A114 F1, c_pair's three conditions),
++        # else the shared prefix's bridge credit (A113 Q-S2); the row's best start re-taken. Ch = hx x C's best:
++        # 2x, or 1x on a fast-fall uco line (formal A114's side finding; tighten.py rule C prints which)
++        cs = list(dict.fromkeys(tuple(x) for x in crpr_C.get(k.split(" ", 1)[1].split(" #")[0]) or ())) or None
++        hx = 1
++        if rule == "Ch":
++            mx_ = re.search(r"\((\d) x the clock-to-out", tc_k.get("text", ""))
++            hx = int(mx_.group(1)) if mx_ else None
++        if BRIDGE and cs and hx is not None:
++            d0 = min(x[1] for x in cs)
++            per = [(x[1] + (x[5] if len(x) > 8 and x[5] is not None else x[2]), x) for x in cs]
++            vbest, sb = min(per, key=lambda y: (y[0], y[1][0]))
++            cred = (vbest - d0) * hx
++            vb = va + cred
++            nx_ = sum(1 for _, x in per if len(x) > 8 and x[5] is not None)
++            how = ("C: clock longest, ack shortest (A113); best start of %d: %s; X-relative on %d of %d "
++                   "start(s), bridge credit on the rest%s" % (
++                       len(cs), ("X-relative from %s (%+d ps)" % (str(sb[8]).replace(prefix, ""), sb[5]))
++                       if len(sb) > 8 and sb[5] is not None else
++                       ("%d of %d shared arc(s) bridges (%d ps)" % (sb[3], sb[4], sb[2])),
++                       nx_, len(cs), "; Ch = %dx" % hx if rule == "Ch" else ""))
++            if rule == "Ch" and hx == 1:      # NOT the gate: best + the fall from X at MIN (formal's estimate)
++                fl_ = [x[9] for _, x in per if len(x) > 9 and x[9] is not None]
++                if len(fl_) == len(cs):
++                    how += "; best + X->ack fall %d ps (not the gate) -> %+d" % (min(fl_), vb + min(fl_))
++        elif rule == "Ch" and hx is None:     # a Ch row whose factor this code cannot read: no credit
++            cred, vb = 0, va
++            how = "Ch: the bound's factor is not in the row's text; (b) = (a), no credit"
++        else:
++            cred, vb = 0, va
++            how = "C: clock from the longest walk, ack from the shortest (A113); shared path not credited"
++    if rule == "S" and va is not None:      # rule S (station_row.py) reads rule C's best: C's credit, same line
++        import station_row
++        sc = station_row.station_credit(crpr_C, tc_k.get("parts") or [], BRIDGE)
++        cred, vb, how = (sc[1], sc[0], sc[2]) if sc else (0, va, "S: no rule C record for its line (credit 0)")
++    return va, vb, cred, how
++
++
+ def main():
+     if len(sys.argv) > 2 and sys.argv[1] == "--_run":
+         r = child(json.loads(sys.argv[2]))
+@@ -603,90 +708,8 @@ def main():
+             c0 = tw["cons"].get(k) or next(r["cons"][k] for r in res.values() if k in r["cons"])
+             rule = c0["rule"]
+             va = tw["cons"][k]["margin"] if k in tw["cons"] else None
+-            vb, cred, how = va, 0, "nocrpr"
+-            if rule == "J":
+-                if k in arb_min and k in arb_max:
+-                    (lmn, emn, cmn), (lmx, emx, cmx) = arb_min[k], arb_max[k]
+-                    va = emn - lmx
+-                    cred = cmx - cmn
+-                    vb, how = va + cred, "arb_fork estimate c"
+-                else:
+-                    va = vb = None
+-            elif rule == "E" and va is not None:
+-                t = c0["text"]
+-                me = re.search(r"req (\S+) .* sel (\S+) .* launch (\S+) tc (-?\d+)", tw["cons"][k]["text"])
+-                if me:
+-                    hit = ecr.get((me.group(3), me.group(1), me.group(2)))
+-                    if hit is None:
+-                        how = "E: legs diverge at the launch's fanout (no shared arc)" if int(me.group(4)) == 0 \
+-                            else "E: divergence not captured (credit 0)"
+-                    elif hit[2] != int(me.group(4)):
+-                        how = "E: tc %s != captured prefix %d (e-join / floor case; credit 0)" % (me.group(4), hit[2])
+-                    elif BRIDGE and hit[6] is not None:      # A113 Q-S2: bridge arcs only, net split only past a bridge
+-                        cn = ncr.get("%s|%s|%s" % (hit[3], hit[4], hit[5]), 0) if hit[9] else 0
+-                        cred = hit[6] + cn
+-                        how = "E: %d of %d shared arc(s) bridges (%d of %d ps) + net split %d ps%s" % (
+-                            hit[7], hit[8], hit[6], hit[0], cn, "" if hit[9] else " (not a bridge: 0)")
+-                        vb = va + cred
+-                    else:
+-                        cn = ncr.get("%s|%s|%s" % (hit[3], hit[4], hit[5]), 0)
+-                        cred, how = hit[0] + cn, "E: %d shared node(s) + net split %d ps, exact" % (hit[1], cn)
+-                        vb = va + cred
+-            elif k.split(" ", 1)[0] in ("A", "B") and va is not None:
+-                lab = k.split(" ", 1)[1].split(" #")[0]
+-                m_ = [c for c in chk.get(va, []) if c[1].startswith(lab + ".") or c[2].startswith(lab + ".")
+-                      or c[1].startswith(lab + "/") or c[2].startswith(lab + "/")]
+-                if len(m_) == 1 and BRIDGE and len(m_[0]) > 10:
+-                    c = m_[0]
+-                    cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0) if c[13] else 0
+-                    cred = c[10] + cn
+-                    vb, how = va + cred, "check(): %d of %d shared arc(s) bridges (%d of %d ps) + net split %d ps" % (
+-                        c[11], c[12], c[10], c[4], cn)
+-                elif len(m_) == 1:
+-                    c = m_[0]
+-                    cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0)
+-                    cred = c[4] + cn
+-                    vb, how = va + cred, "check(): %d shared node(s) + net split %d ps, exact" % (c[5], cn)
+-                else:
+-                    how = "check(): %d capture(s) match the row (credit 0)" % len(m_)
+-            if rule in ("C", "Ch") and va is not None:
+-                # A113 Q-S1: the clock leg now comes from the longest walk; before, both legs came from one shortest
+-                # table, which cancelled the shared path (and read the clock at MIN under the twin). (b), per start:
+-                # the X-relative value where a node X dominates both pins (formal A114 F1, c_pair's three conditions),
+-                # else the shared prefix's bridge credit (A113 Q-S2); the row's best start re-taken. Ch = hx x C's best:
+-                # 2x, or 1x on a fast-fall uco line (formal A114's side finding; tighten.py rule C prints which)
+-                cs = tw.get("crpr_C", {}).get(k.split(" ", 1)[1].split(" #")[0])
+-                hx = 1
+-                if rule == "Ch":
+-                    mx_ = re.search(r"\((\d) x the clock-to-out", tw["cons"][k].get("text", ""))
+-                    hx = int(mx_.group(1)) if mx_ else None
+-                if BRIDGE and cs and hx is not None:
+-                    d0 = min(x[1] for x in cs)
+-                    per = [(x[1] + (x[5] if len(x) > 8 and x[5] is not None else x[2]), x) for x in cs]
+-                    vbest, sb = min(per, key=lambda y: (y[0], y[1][0]))
+-                    cred = (vbest - d0) * hx
+-                    vb = va + cred
+-                    nx_ = sum(1 for _, x in per if len(x) > 8 and x[5] is not None)
+-                    how = ("C: clock longest, ack shortest (A113); best start of %d: %s; X-relative on %d of %d "
+-                           "start(s), bridge credit on the rest%s" % (
+-                               len(cs), ("X-relative from %s (%+d ps)" % (str(sb[8]).replace(a.prefix, ""), sb[5]))
+-                               if len(sb) > 8 and sb[5] is not None else
+-                               ("%d of %d shared arc(s) bridges (%d ps)" % (sb[3], sb[4], sb[2])),
+-                               nx_, len(cs), "; Ch = %dx" % hx if rule == "Ch" else ""))
+-                    if rule == "Ch" and hx == 1:      # NOT the gate: best + the fall from X at MIN (formal's estimate)
+-                        fl_ = [x[9] for _, x in per if len(x) > 9 and x[9] is not None]
+-                        if len(fl_) == len(cs):
+-                            how += "; best + X->ack fall %d ps (not the gate) -> %+d" % (min(fl_), vb + min(fl_))
+-                elif rule == "Ch" and hx is None:     # a Ch row whose factor this code cannot read: no credit
+-                    cred, vb = 0, va
+-                    how = "Ch: the bound's factor is not in the row's text; (b) = (a), no credit"
+-                else:
+-                    cred, vb = 0, va
+-                    how = "C: clock from the longest walk, ack from the shortest (A113); shared path not credited"
+-            if rule == "S" and va is not None:      # rule S (station_row.py) reads rule C's best: C's credit, same line
+-                import station_row
+-                sc = station_row.station_credit(tw.get("crpr_C", {}), tw["cons"][k].get("parts") or [], BRIDGE)
+-                cred, vb, how = (sc[1], sc[0], sc[2]) if sc else (0, va, "S: no rule C record for its line (credit 0)")
++            va, vb, cred, how = b_value(k, c0, tw["cons"].get(k), va, ecr, chk, tw.get("crpr_C", {}), ncr,
++                                        arb_min, arb_max, a.prefix)
+             vert = {n: (r["cons"][k]["margin"] if k in r["cons"] else None) for n, r in res.items()}
+             vv = [v for v in vert.values() if v is not None]
+             vc = min(vv) if vv else None
+diff --git a/research/tools/signoff_size.py b/research/tools/signoff_size.py
+index 0165d7d4c1..ebe8696082 100644
+--- a/research/tools/signoff_size.py
++++ b/research/tools/signoff_size.py
+@@ -1,61 +1,183 @@
+ #!/usr/bin/env python3
+-"""signoff_size.py ROUTE_DIR --corner slow|fast --out DIR [--xray SDF] [corner_audit options] -- corner_audit.py's own
+-sizing (CA_SIZERULE's proposal: every line as short as its constraints allow, a short constraint padded on its knob)
+-with the corner sign-off's walks (research/tools/signoff_audit.py, variant (a): the must-be-later legs on the corner's
+-MIN arcs, the must-be-earlier legs on its MAX arcs, guards 0). What the sizer would propose if the sign-off were the
+-rule: research/data/signoff/SIGNOFF.md section 3's cost measurement. NOT the sizer the sign-off needs (section 4):
+-corner_audit's pricing and padding are unchanged, so a line on both legs of a row is padded as today.
+-
+-How: corner_audit's corner SDF (soak.sdf) is the corner's MAX (signoff_audit.write_corner), every audit run gets
+-install_twin() before its first walk (the base run in this process; with CA_FAST=1 every later run is a fork of it and
+-inherits the patch; ca_fast's memo is installed over the twin walks and keys every walk by its `longest` flag, so a
+-MIN table is never handed to a MAX walk -- checked against the unmemoized twin run, signoff_audit's own, on lfsr_s1).
+-Guards: --guard-lo 1 --guard-hi 1 --a-frac 0 --a-min 0 are forced, rule B's BD_RAM_GUARD_PS is 0 and rule C's
+-clock-to-out the corner's MAX (signoff_audit.ram_tco). CRPR is not applied (variant (a))."""
+-import argparse, os, pathlib, shutil, sys
++"""signoff_size.py ROUTE_DIR --corner slow|fast --out DIR [--xray SDF] [corner_audit options] -- THE SIZING RULE at one
++corner of the sign-off (PROGRAM 4.1: "measure what sign-off costs our lines, then make it the sizing rule's target: what
++ships is what is signed off"; 5 item 2). research/tools/auto/auto_size.sh's rule() and research/tools/inplace/
++size_step.sh run it at both corners, SLOW and FAST, and merge the two proposals per line by the max (merge_rules.py), as
++they merged the two bands before.
++
++What it is: corner_audit.py's own sizing (CA_SIZERULE: each line as short as its constraints allow, a short constraint
++padded on its knob, every proposal re-verified on the route), with every constraint measured as the corner sign-off
++(research/tools/signoff_audit.py) measures it -- one computation, not a copy:
++  * the walks: install_twin -- every must-be-LATER leg (a shortest walk, a direct arc_later read) on the corner's MIN
++    arcs, every must-be-EARLIER leg (a longest walk) on its MAX arcs, by side, never by cell class (corner_audit's
++    soak.sdf is the corner's MAX, nothing banded);
++  * no residual guard: --guard-lo 1 --guard-hi 1 --a-frac 0 --a-min 0, rule B's BD_RAM_GUARD_PS 0, rule C's clock-to-out
++    read at the corner's MAX (signoff_audit.ram_tco);
++  * VARIANT (b), formal A113 Q-S2's sound form: every row's margin in every audit run (the base run, each line's
++    sensitivity run, each verify) is signoff_audit.b_value() of that run -- the bridge credit (a shared arc every path
++    from the launch to both pins crosses) on rule E (skew's divergence point), tighten.check() rows (A / B) and the in-net
++    split past a bridge; rule C / Ch / S per start X-relative where a node X dominates both pins (A114 F1), else the
++    bridge credit; rule J from arb_fork at the corner's MIN (early) and MAX (late) with its shared-route estimate; every
++    other row (F, H, I, K, L, A' / A'm / A'j) credit 0. So the sizer pads a row exactly as far as the verdict needs it,
++    and shortens a line only while every row it is on still passes this corner's sign-off (the other corner's run
++    checks the other corner; the in-place loop ships a route only when both corners are clean on it as built).
++Lines on both legs of a row (rule F's chain, an E row's fork-out line on both sides) need nothing special: their
++sensitivity run (the line zeroed) RAISES such a row's margin (it loses MAX - MIN per element), so the row is not on the
++line and the line is never padded for it (what CA_PAD_STALL_PS only caught at slope 0).
++
++Every audit run is in one process tree (CA_FAST's base run, every later run a fork of it): the twin, T_CO and the base
++run's rule J at MIN and in-net credits are installed once and inherited. --cut / --drop-inst / --osc (subprocess runs)
++are refused. ca_fast memoizes rule E's per-gate composite (and some of tighten's measurements): a forked run that
++reuses a row did not replay it, so every CRPR record of the base run is inherited by the forks and kept beside theirs --
++rule E's keyed by launch, request pin and select pin (checked against the row's tc), check() records counted
++once when identical (tests/test_fork_eq.py: a forked scaled run equals a fresh unmemoized one, row for row). Writes corner_audit's files into DIR plus signoff_rows.tsv (the base run: per row (a),
++(b), the credit and how) and signoff.txt (the corner, T_CO, MIN-map misses, in-net pairs)."""
++import argparse, collections, contextlib, io, json, os, pathlib, shutil, subprocess, sys
+ 
+ HERE = pathlib.Path(__file__).resolve().parent
++REPO = HERE.parent.parent
+ sys.path.insert(0, str(HERE))
+-sys.path.insert(0, str(HERE.parent.parent / "cells" / "verify"))
++sys.path.insert(0, str(REPO / "cells" / "verify"))
+ import signoff_audit as SO  # noqa: E402
+ 
++ST = {"installed": False, "base": False, "arb_min": {}, "arb_max": {}, "ncr": {}, "net_note": "not run"}
+ 
+-def main():
+-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+-    ap.add_argument("route_dir", type=pathlib.Path)
+-    ap.add_argument("--corner", choices=sorted(SO.CORNERS), required=True)
+-    ap.add_argument("--out", type=pathlib.Path, required=True)
+-    ap.add_argument("--xray", type=pathlib.Path)
+-    a, rest = ap.parse_known_args()
+-    rd = a.route_dir.resolve()
++
++def b_apply(out, prefix):
++    """every row's margin in `out` (one corner_audit.worker run under the twin) -> variant (b), in place; the (a) value
++    and how the credit was found are kept beside it (so_a, so_how)"""
++    chk = collections.defaultdict(list)
++    for c in SO.CR["check"]:
++        chk[c[3]].append(c)
++    ecr = {tuple(k): tuple(v) for k, v in SO.CR["E"].items()}
++    for k, c in out["constraints"].items():
++        va, vb, cred, how = SO.b_value(k, c, c, c["margin"], ecr, chk, SO.CR["C"], ST["ncr"], ST["arb_min"],
++                                       ST["arb_max"], prefix)
++        if vb is None:          # rule J not read at both sides of the corner: not measured, so it gates (fail closed)
++            c["so_a"], c["so_how"] = va, "J: not resolved at the corner's MIN and MAX (not measured: -1)"
++            c["margin"] = -1
++            continue
++        c["so_a"], c["so_how"] = va, how
++        c["margin"] = int(vb)
++
++
++def net_credits(rj, out_dir, prjxray):
++    """signoff_audit main()'s in-net split, on the base run's candidate pairs -> {key: {corner: ps}} (or {} + why)"""
++    allc = set()
++    for k, e in SO.CR["E"].items():
++        if e[3] and e[4] and e[5] and e[4] != e[5]:
++            allc.add((e[3], e[4], e[5]))
++    for c in SO.CR["check"]:
++        if c[6] and c[7] and c[8] and c[7] != c[8]:
++            allc.add((c[6], c[7], c[8]))
++    if not allc:
++        return {}, "no candidate pair"
++    cp, op = out_dir / "netsplit_cands.json", out_dir / "netsplit.json"
++    cp.write_text(json.dumps(sorted(allc)))
++    r = subprocess.run([sys.executable, str(HERE / "signoff_netsplit.py"), str(rj), str(cp), str(op)],
++                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
++                       env={**os.environ, "PYTHONPATH": prjxray})
++    if r.returncode != 0:       # no in-net credit (the pessimistic split): stricter than the verdict, never looser
++        return {}, "FAILED (credit 0): " + (r.stderr.strip().splitlines() or ["?"])[-1][:160]
++    return json.loads(op.read_text()), "%d pair(s)" % len(allc)
++
++
++VARIANT = "b"       # the A/B arm's define: "a" sizes on variant (a), no CRPR credit (the NEG of tests/test_target.sh)
++
++
++def install(rd, corner, out_dir, xsdf, prjxray, pre):
++    """corner_audit with the sign-off's walks and (b) margins in every run (see the docstring) -> the corner_audit
++    module, its worker wrapped; corner_audit.main() (the sizer) or corner_audit.run_worker() (one run) may follow"""
+     pnr = rd / "pnr" if (rd / "pnr").is_dir() else rd
+-    xsdf = a.xray or pnr / "soak_xray.sdf"
+-    a.out.mkdir(parents=True, exist_ok=True)
+-    lo, hi = SO.CORNERS[a.corner]
+-    smin, smax = a.out / "signoff_min.sdf", a.out / "signoff_max.sdf"
++    out_dir.mkdir(parents=True, exist_ok=True)
++    lo, hi = SO.CORNERS[corner]
++    smin, smax = out_dir / "signoff_min.sdf", out_dir / "signoff_max.sdf"
+     SO.write_corner(xsdf, smin, lo, lo)
+     SO.write_corner(xsdf, smax, hi, hi)
++    t_co = SO.ram_tco(smax)
++    jm = out_dir / "signoff_min_routed.json"        # arb_fork reads <sdf stem>_routed.json beside the SDF it is given
++    if jm.is_symlink() or jm.exists():
++        jm.unlink()
++    jm.symlink_to(pnr / "soak_routed.json")
++    os.environ["CA_FAST"] = "1"         # one process tree: the base run here, every later run a fork (see the docstring)
+     import corner_sdf
+     corner_sdf.main = lambda cargs: shutil.copyfile(smax, cargs[2])    # soak.sdf = the corner's MAX, nothing banded
+     import corner_audit as CA
++    CA.FAST = True
+     o_worker = CA.worker
+-    done = []
++
++    def bset(out):
++        if VARIANT == "b":
++            b_apply(out, pre)
+ 
+     def worker(sdf, spec):
+-        if not done:
+-            sys.argv = [sys.argv[0], str(sdf)] + [x for o in spec.get("osc", []) for x in ("--osc", o)]
+-            import skew                                          # noqa: F401 (as worker imports it)
++        sys.path.insert(0, str(REPO / "cells" / "verify"))
++        if not ST["installed"]:
++            sys.argv = [sys.argv[0], str(sdf)]
++            import skew                                          # (as worker imports it: tighten with this argv)
+             import tighten as T
+-            SO.install_twin(T, skew, CA, str(smin), str(sdf), False)
+-            t = SO.ram_tco(smax)            # rule C's clock-to-out at the corner's MAX; rule B unguarded (as the audit)
+-            if t is not None:
+-                T.T_CO = t
++            SO.install_twin(T, skew, CA, str(smin), str(sdf), False, None, e_hooks=False)
++            if t_co is not None:
++                T.T_CO = t_co
+             T.RAM_GUARD = 0
+-            done.append(1)
+-        return o_worker(sdf, spec)
++            import ca_fast
++            ca_fast.install(T, skew, CA)        # before rule E's hooks: they must see ca_fast's level_item
++            SO.install_twin.hook_e()
++            ST["installed"] = True
++        # check() records are kept beside the base run's (a forked run inherits them): a call ca_fast serves from its
++        # memo is the base run's call, so its record is the base run's; b_value counts identical records once. Rule
++        # C's c_pair is never memoized: its records are this run's only (b_value takes (b) relative to their best d)
++        SO.CR["C"] = {}
++        out = o_worker(sdf, spec)
++        if spec.get("chains") and not ST["base"]:   # the base run: rule J's early side at MIN; the in-net split
++            import arb_fork
++            buf = io.StringIO()
++            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
++                try:
++                    arb_fork.main([str(smin)])
++                except SystemExit:
++                    pass
++                except Exception as e:          # noqa: BLE001 -- rule J then stays at the twin's reading; the
++                    print("arb_fork raised %s: %s" % (type(e).__name__, e))     # verdict's X row says it did not run
++            ST["arb_min"], ST["arb_max"] = SO.arb_rows(buf.getvalue()), SO.arb_rows(out.get("arb_log", ""))
++            net, ST["net_note"] = net_credits(pnr / "soak_routed.json", out_dir, prjxray)
++            ST["ncr"] = {k: v[corner] for k, v in net.items() if v.get(corner)}
++            ST["base"] = True
++            bset(out)
++            with open(out_dir / "signoff_rows.tsv", "w") as f:
++                f.write("key\trule\ta_nocrpr\tb_crpr\tknob\thow\n")
++                for k, c in sorted(out["constraints"].items(), key=lambda kv: kv[1]["margin"]):
++                    f.write("%s\t%s\t%s\t%s\t%s\t%s\n" % (k, c["rule"], c.get("so_a", c["margin"]), c["margin"],
++                                                          c.get("knob"), c.get("so_how", "")))
++            (out_dir / "signoff.txt").write_text(
++                "corner %s: walks must-be-later at %s, must-be-earlier at %s; guards 0; variant (%s) (A113 Q-S2 sound "
++                "form, A114 F1); T_CO %s; rule B guard 0; twin arcs not in the MIN map %d; in-net split: %s; rule J at "
++                "MIN %d row(s), at MAX %d\n" % (corner, lo.upper(), hi.upper(), VARIANT, t_co, SO.CR["miss"],
++                                                ST["net_note"], len(ST["arb_min"]), len(ST["arb_max"])))
++            return out
++        bset(out)
++        return out
+     CA.worker = worker
+-    sys.argv = [str(HERE / "corner_audit.py"), str(rd), "--out", str(a.out), "--uniform", "1",
+-                "--guard-lo", "1", "--guard-hi", "1", "--a-frac", "0", "--a-min", "0"] + rest
++    return CA
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
++    ap.add_argument("route_dir", type=pathlib.Path)
++    ap.add_argument("--corner", choices=sorted(SO.CORNERS), required=True)
++    ap.add_argument("--out", type=pathlib.Path, required=True)
++    ap.add_argument("--xray", type=pathlib.Path, help="the four-value prjxray SDF (default ROUTE_DIR/pnr/soak_xray.sdf)")
++    ap.add_argument("--prjxray", default=os.path.join(os.environ.get("TC", os.path.expanduser(
++        "~/dev2/lib/fpgatoolchain")), "openxc7-src", "prjxray"), help="prjxray's python package dir (in-net split)")
++    a, rest = ap.parse_known_args()
++    if any(x.split("=")[0] in ("--cut", "--drop-inst", "--osc") for x in rest):
++        sys.exit("signoff_size: --cut / --drop-inst / --osc run audits in subprocesses, outside the sign-off's twin")
++    pre = next((rest[i + 1] for i, x in enumerate(rest[:-1]) if x == "--prefix"), "uut.")
++    rd = a.route_dir.resolve()
++    pnr = rd / "pnr" if (rd / "pnr").is_dir() else rd
++    CA = install(rd, a.corner, a.out, a.xray or pnr / "soak_xray.sdf", a.prjxray, pre)
++    sys.argv = [str(HERE / "corner_audit.py"), str(rd), "--out", str(a.out), "--uniform", "1"] + rest + [
++        "--guard-lo", "1", "--guard-hi", "1", "--a-frac", "0", "--a-min", "0"]
+     return CA.main()
+ 
+ 

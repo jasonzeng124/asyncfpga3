@@ -1,0 +1,50 @@
+# sosize: the sizer targets the corner sign-off at SLOW and FAST, variant (b) (helper sosize, 2026-12-23; HELD for flow v34)
+
+Saved by the main session from the helper's final message (the harness refused it a REPORT.md; full text in
+`$SHARED/helpers/sosize/REPORT.md`). MANIFEST.txt gives the md5 of every file as written; files with the scratch path
+had it replaced by `$SHARED` (their md5s then differ). LANDING.txt is the helper's full landing note.
+
+**Status: HELD, lands at the flow-version boundary (v34), with B's items** below. It changes auto_size.sh rule() text and
+size_step.sh, so every in-flight flow's rck_key / in-place round would move. `sosize.patch` (md5 bffc68cf) applies at
+claude/research 4117be6343 (checked) and at a3cb05fa07 / c3b4692e0c (helper).
+
+## The change
+- rule() and size_step.sh run research/tools/signoff_size.py once per corner (`slow fast`, fixed) instead of the bands
+  0.20 / 0.31, merged per line by the max as before. Every sizer run (base, sensitivity, verify, trim) takes each row's
+  margin from `signoff_audit.b_value()`, the verdict's own (b) number, under the verdict's twin walks. Guards 0; rule C's
+  T_CO is read at the corner's MAX.
+- Retired: the bands, the chain band, 0.97 / 1.03 and 3 % + 50 ps guards, AUTO_GUARD_E, BD_RAM_GUARD_PS 400, T_CO 2454.
+- Kept: the race step (z 4.5, kappa 0.13): the latch-fed steer race is not a sign-off row.
+- One change to the verdict: a capture recorded twice by tighten counts once (only raises (b); gather one row +24/+10 ps).
+- No env knob; `VARIANT` in signoff_size.py is the A/B define.
+
+## Results (npnr_a18 8eb763d9512916cd, toolchain.sh ok; one seed per route; shared CPUs)
+| route | (b) rows < 0 SLOW/FAST, before -> after | kernel delay elements | kernel window at SLOW_MAX |
+|---|---|---|---|
+| lfsrfind s1 | 4/5 -> 0/0 | +5 | +3.7 % |
+| collatz s1 | 2/2 -> 0/0 | +3 | +3.5 % |
+| mul_example s1 | 2/9 -> 0/0 | +46 | +11.9 % |
+| gather s4 | 4/6 -> 0/0 (two local rebuilds; the judged route ad7b05d2 did not reproduce here) | +20 | +9.4 % |
+
+- The kernel-window GLS (meas and SLOW_MAX) PASSes before and after on every route.
+- RAM setup lines and mul's DSP lines grow; every RAM ack (uco) line SHRINKS by 2-3 elements. Those shrinks rest on rule C's
+  X-relative credit (formal A114 F1): under (a) the same rows are -0.3 to -2.2 ns.
+- Sizer CPU per step: 2.0x HEAD on lfsr, 5.2-6.5x on mul. fold64 stopped in round 1 (76 min wall), not measured.
+- Tests (FAIL at head, PASS patched, NEG fails): test_target (lfsr FAST-only row: head -85, patched +105, NEG without FAST
+  -85); test_equal (sizer = verdict on every gating row, lfsr + gather, both corners; NEG variant (a) 17-19 rows differ);
+  the fork / memo test.
+
+## Before v34 ships these routes (main session's list)
+1. B's items (LANDING.txt): signoff_verdict.sh VARIANT=a -> b (+ its NEG's sed), the same CA_/BD_ env as rule(), rule J rows
+   unresolved at MIN/MAX gate, corner_audit's gap / X / "hold not checked" rows gate in B, joindip only if B gates on the
+   published column, test_equal at the landing commit on one RAM and one non-RAM route.
+2. **GLS at the FAST corner** on routes with shrunk ack lines (a too-short line shows at FAST, CLAUDE.md "Delays"); the
+   helper ran meas and SLOW_MAX only.
+3. formal's ruling on Q-SOS1 (research/ONCALL/formal.md): check() rows take the worst start's credit after the fact.
+4. The CPU: 2-6.5x per sizing step; rulefast's re-cut (0.44x) and npnr's M5b port (FOR-NPNR.md) are the offsets.
+5. At least 4 seeds per kernel in the v34 refresh, mean and range (one seed per route here).
+
+## What it does NOT show
+One seed; no trim step on the after routes; no FAST-corner GLS, no PVT scatter, no board; measured on 22c1cfb598 + patch
+(A115 rebase re-passed test_equal / fork on lfsr and gather only; sizes on gather could differ where a Ch row bound a uco
+shrink). Every after route still has rows below 0 under (a) (lfsr 1/1, collatz 1/1, mul 6/10, gather 9/13).
