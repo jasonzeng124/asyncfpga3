@@ -5858,3 +5858,9 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   looked at) vs gensuite_x2r's GENSIM-REFUSED DPORT=1 lines; edn_fir 0 census rows; GATE_STOP_FIRST lines. 5b REFUTED
   (census), 5a / 4d OVERSTATED, 4f / 5d NOT MET. Evidence audit/t270/sw/.
 - Running: divack3, hang, dsp. Watcher bt4q385ew for sta's AUDIT_ASK.md.
+### progress 00:5x
+- sta's ask is posted INSIDE research/ONCALL/audit.md (00:28 / 00:41 UTC; no AUDIT_ASK.md file, so my watcher missed it).
+  Q1-Q17. Helper hold launched (00:5x) on Q17 / Q11 / Q12 (prjxray min/max semantics across instances, CRPR, RAMB18 DI
+  hold vs DS187, clock uncertainty source). Mine: table37 recomputed from ours_u8m / dyn_u8ms (37 / 37, geomeans as
+  stated); 24 / 37 kernels at one median factor 1.1506; rows ST1-ST11 (Q5-Q10, Q13, Q14, Q16). Q1-Q4b / Q15 (DSP fill)
+  to go to the dsp helper when it reports (same prjxray DSP data).
