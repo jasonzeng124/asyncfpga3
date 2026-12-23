@@ -30,6 +30,7 @@ PY
   case $CTL in "ctl_neg="*" ctl_flip="*) ;; *) CTL="ctl_neg=BAD(tool:dyn_ctl.sh_printed_no_line) ctl_flip=BAD(tool:dyn_ctl.sh_printed_no_line)";; esac
 fi
 L=$(head -1 "$O/result.txt"); [ "$CTL" = "ctl_neg=ok ctl_flip=ok" ] || [ "$CTL" = "ctl_neg=- ctl_flip=-" ] || L=$(echo "$L" | sed -E 's/^status=OK /status=CONTROL-FAILED /')
+ND=$(cat "$O/ctl/neg_div" 2>/dev/null); [ -n "$ND" ] && CTL="$CTL ctl_neg_div=$ND"   # 2, or 4 when P/2 passed (dyn_ctl.sh)
 echo "$L $CTL" > "$O/result.txt"
 if [ "$KB" != 1 ]; then   # dynsta_route.sh's own clean-up, which KEEP_BUILD=1 held back for the controls
   find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name '*.bit' \

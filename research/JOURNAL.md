@@ -24999,3 +24999,66 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     empty rcache when a CPU frees (17:00Z) decides.
 - dynbuf_alta (4 x8 alt rows, countloop / horner u8): 4 / 4 OK, ctl_neg / ctl_flip ok on all 4; hold FAIL on 3 of 4
   (dyn_sta's hold column on Dynamatic's clocked route, as audit A4 asks about). 136-415 s each (limit 60 min).
+
+### 14:41Z dynbuf_alt done: 122 / 128 OK, 6 CONTROL-FAILED on P/2 (the static period over 2x its passing GLS); dyn_ctl.sh P/4 step LANDED + dynbuf_altr FILED; kwin_ship_cpl, rj_ship_x8 done; helper boardcmp done
+- **dynbuf_alta + altb** (128 rows, farm at 8e9feae83f, npnr_a21):
+  - 122 OK with ctl_neg / ctl_flip ok;
+  - 6 CONTROL-FAILED on ctl_neg alone (the GLS PASSED at half the static period): fold64 x2 v20 fpga20_64 /
+    fpl22_100, iterative_sqrt x2 v20 fpga20_64, prime x2 val fpga20_32 / fpl22_100, test_memory_10 x2 val fpga20_16;
+  - dyn_sta hold FAIL on 76 / 128 (the known fast-corner hold issue on Dynamatic's routes; audit A4 asks how it enters
+    the table).
+  - These are the first Dynamatic waves with the controls on. The om / dynsta waves before carry no ctl fields.
+  - PREDICTION_all.txt's "at most 2 % NO-CHECK / FLOW-FAILED" had no clause for CONTROL-FAILED; 6 / 128 = 4.7 %.
+- **Reading:** on those placements the static period is more than 2x what the suite's vectors exercise (long paths the
+  vectors do not sensitize), so P/2 is too small a defect to show the judge can fail. CLAUDE.md: make the injected
+  defect larger than anything the harness can hide.
+- **dyn_ctl.sh P/4 step, LANDED:** when P/2 passes, ONE more GLS run at P/4 (rounded down to 10 ps), ok only if it
+  fails; BAD(passed_at_P/2_..._and_P/4_...) otherwise. OUT/neg_div records 2 or 4; dynsta_task.sh prints
+  ctl_neg_div=, so such rows stay visible.
+  - Not rule code; not in rcache's DYN_TOOLS key (dyn_ctl.sh and dynsta_task.sh; judge38.py and sweep38.sh untouched).
+  - The owner's spec was "0.5x STA". P/4 runs only where 0.5x cannot fail, and is reported per row.
+  - test_ctl_widen.sh: new cases q1 (P/2 passes, P/4 fails -> ok, neg_div 4), q2 (both pass -> BAD), c1 neg_div 2.
+    Patched 13 / 13 PASS; HEAD's dyn_ctl.sh fails q1, q2 and c1's neg_div.
+  - Start-test, dynbuf_altr task 101 at 926dc7528f + the patch: OK, same route (fasm f03a2dc31ced, sta_meas 12507.9),
+    P 12510 PASS, P/2 6250 PASS, P/4 3120 FAIL (hang at call 0), ctl_neg=ok ctl_neg_div=4, 85 s.
+    research/data/dynbuf/ctl_quarter/.
+- **dynbuf_altr FILED:** the 6 rows, time 30. Prediction in its header: all ok with ctl_neg_div=4 (70 %), routes
+  identical.
+- f20 / f22 / ompb / milp_edn were submitted at ac3573f94f / 926dc7528f, before this. Their P/2-passing rows will come
+  back CONTROL-FAILED and get the same rerun. In flight goes through (PROGRAM 2).
+- **kwin_ship_cpl done (7 tasks).** Every predicted range held:
+  - lfsrfind s1 x4: 11089085 ps at smax;
+  - edn_fir s2 u4: 1009584228;
+  - horner s3 / s1 x8: 7264521 / 7220234;
+  - iterative_sqrt s2 x4: 6704266 (= kwin_hr task 6);
+  - both NEGs NO-CHECK; controls ok on every route.
+  - Table (scratch run): horner's pick moves x4 -> x8 (7115.8 ns, 1 / 4 CLEAN); quadrec's moves x4 (4 / 4 CLEAN)
+    -> x8 (0 / 4 CLEAN; Q on s1-3, Ix on s4) once kwin_ship_x8r filled its seeds. NOT-CLEAN 26 -> 27,
+    PROVISIONAL 7 -> 6.
+  - **v34 question:** the table picks the fastest form, as the flow ships it, even when a slower form is CLEAN on
+    every seed. Should the flow pick the fastest CLEAN form? Decide with R1's re-judge.
+- **rj_ship_x8 done (23 / 23):** 9 CLEAN, 14 NOT-CLEAN:
+  - Ix on 10 (countloop s1-3, horner s4, quadrec s4, twoloops s4, varshift s1-3, xorshift s4);
+  - Q on quadrec s1-3; G on iterative_sqrt s2.
+  - Item 77's seed-1 set: twoloops / xorshift / horner s2 CLEAN; countloop / quadrec / varshift s1 and
+    iterative_sqrt s2 NOT-CLEAN. Item 79 part 1 has since put 14 x8 routes (seeds 2-4) on silicon, all PASS, so item 77
+    is no longer the x8 form's first silicon. It waits for R1's re-judge.
+- **sm_u8s1_hr task 2, xorshift s1 u8s1:** bench PASS 19/19 at max / min / worst, no hold_fallback, REGION open 0 at max
+  and min (57 ps at worst), latches hold (clmin 3702, holdmin 498 ps). Item 77's criterion met. Task 3 still running.
+- **Helper boardcmp done** (research/data/boardcmp/; read-only; board d77866d776, cluster 519587430b):
+  - Our model error over 73 board runs of 71 picked routes, matched by sdf + trimmed fasm (item 79 by BITCFG), on
+    calls with identical inputs:
+    - silicon kernel-only / kwin_meas 0.980 (0.930-1.008);
+    - silicon / kwin_smax 0.504 (0.475-0.521); silicon never slower than SLOW_MAX on any call;
+    - against meas, sumi3_mem s1 is +0.7-1.0 % slower on 3 / 3 calls.
+  - p8 0.981 (n 13), x8 0.972 (n 14). Same bits across sessions 0.31 %; route spread 0.8-1.0 %; common offset
+    0.978-0.989 (the measured band runs 1-2 % slow on this die).
+  - Dynamatic: only item 64 (collatz, n 4, older nextpnr) gives silicon edge / dyn_sta = 0.395 at SLOW_MAX and 0.719
+    at the band. None of its 196 picked a21 routes has run.
+  - Coverage: 32 kernels have a picked route on silicon; 11 validation kernels have none.
+  - Finding: item 79's random vectors for memory kernels draw arrays with another seed than the GLS call set, so 79b
+    gives no model-error calls on iir, image_resize and vector_rescale. It is still a correctness run at nruns 64.
+    79c (draft) is to take the GLS call set first (share_test_1, video_filter).
+  - Drafts (not filed): item 80 (the 11 validation kernels, seed 1); item 81 (Dynamatic scalar kernels on a21 with an
+    edge sweep). board_items_DRAFT.md.
+  - Not shown: one die; most routes ran once; kernel-only time is an estimate (+-12 ns per call).

@@ -20,7 +20,12 @@
 # of BUILD's expected data with that one element XORed 0x5a5a5a5a (OUT/flipvec; judge38.py's --flip reaches only element 0
 # of a void call's first array, and judge38.py is in rcache's DYN_TOOLS key); ok only if exactly call j is wrong, through
 # that array alone, in exactly that element. No such value anywhere: NONE, ctl_flip BAD, as before.
-#   ctl_neg   ok when the PERIOD/2 run FAILS (any call, any reason judge38.py names); BAD(passed_at_P/2_...) when it passes
+#   ctl_neg   ok when the PERIOD/2 run FAILS (any call, any reason judge38.py names). When it PASSES, the defect was too small
+#             for this route's vectors (dynbuf_alt 12-23: 6 of 128 MILP placements, fold64 / iterative_sqrt / prime /
+#             test_memory_10, passed at half their static period): ONE more run at PERIOD/4 (rounded down to 10 ps), and ok
+#             only if it FAILS; BAD(passed_at_P/2_..._and_P/4_...) if it passes too. CLAUDE.md: make the injected defect
+#             larger than anything the harness can hide. OUT/neg_div says which run failed (2 or 4); dynsta_task.sh prints
+#             it as ctl_neg_div=, so a row whose static period is more than 2x its passing GLS period is visible.
 #   ctl_flip  ok when the PERIOD run PASSES and its --flip J judgment FAILS with right = calls - 1 and exactly call J
 #             listed wrong. A FAIL at PERIOD itself is BAD(at_P_FAIL...): the static figure is below a failing period (a
 #             missed path, PROGRAM 4.2 "no static figure may be below the route's own GLS edge"), so no flip is judged.
@@ -85,10 +90,21 @@ DYN38_J=2 DYN38_META_SEED=0 "$D/sweep38.sh" "$B" "$O/sweep" "$P" "$PN" > "$O/swe
 row() { awk -F'\t' -v p="$1" '$1 == p && $2 == 0' "$O/sweep/sweep.tsv" 2>/dev/null | tail -1; }
 for p in "$P" "$PN"; do r=$(row "$p"); printf 'p%s_m0\t%s\n' "$p" "$(echo "$r" | awk -F'\t' '{print "sim=" $14 " shadow=" $15}')" >> "$O/ctl_stamps.tsv"
   note "run P=$p: $(head -1 "$O/sweep/p${p}_m0.judge" 2>/dev/null) (row: $(echo "$r" | cut -f1-13 | tr '\t' ' '))"; done
-vn=$(row "$PN" | cut -f3); vp=$(row "$P" | cut -f3)
+vn=$(row "$PN" | cut -f3); vp=$(row "$P" | cut -f3); vq=""; PQ=$(( P / 4 / 10 * 10 ))
+if [ "$vn" = PASS ]; then   # P/2 passed: once more at P/4 (header, ctl_neg)
+  DYN38_J=2 DYN38_META_SEED=0 "$D/sweep38.sh" "$B" "$O/sweep" "$PQ" >> "$O/sweep.log" 2>&1 || note "sweep38.sh (P/4) rc $?"
+  r=$(row "$PQ"); printf 'p%s_m0\t%s\n' "$PQ" "$(echo "$r" | awk -F'\t' '{print "sim=" $14 " shadow=" $15}')" >> "$O/ctl_stamps.tsv"
+  note "run P=$PQ (P/4, after P/2 passed): $(head -1 "$O/sweep/p${PQ}_m0.judge" 2>/dev/null) (row: $(echo "$r" | cut -f1-13 | tr '\t' ' '))"
+  vq=$(row "$PQ" | cut -f3)
+fi
 case "$vn" in
-  FAIL) CN=ok;;
-  PASS) CN="BAD(passed_at_P/2_${PN}ps)";;
+  FAIL) CN=ok; echo 2 > "$O/neg_div";;
+  PASS) case "$vq" in
+          FAIL) CN=ok; echo 4 > "$O/neg_div";;
+          PASS) CN="BAD(passed_at_P/2_${PN}ps_and_P/4_${PQ}ps)";;
+          "") CN="BAD(passed_at_P/2_${PN}ps,tool:no_row_at_P/4)";;
+          *) CN="BAD(passed_at_P/2_${PN}ps,tool:$(blank "$vq $(head -1 "$O/sweep/p${PQ}_m0.judge" 2>/dev/null | cut -c1-80)"))";;
+        esac;;
   "") CN="BAD(tool:no_row_at_P/2)";;
   *) CN="BAD(tool:$(blank "$vn $(head -1 "$O/sweep/p${PN}_m0.judge" 2>/dev/null | cut -c1-80)"))";;
 esac
