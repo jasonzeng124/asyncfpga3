@@ -25523,3 +25523,41 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - DECISION: (i), folded into v34's refresh plan (5 seeds on multi-form kernels; pick on seed 1, report seeds 2-5, as
     Dynamatic).
 - Also: dynbuf_f22c done; audit report updated (read next).
+
+### 16:38Z audit T273 B4-3 / B4-4 acted on: the re-judge collector compares the route itself; P/4 rows refused. dynbuf_f22c / f22d done
+- B4-3 (audit: a result judged on another route stayed CLEAN): research/tools/static/collect_rejudge.py now requires a
+  verdict row (CLEAN / NOT-CLEAN / RULE-FAILED) to carry its spec's SDF= as sdf=, and FASM= as fasm= where the spec
+  records one (00000000 = not recorded). An unreadable spec, or one without SDF=, gives NO-CHECK. REBUILD-FAILED and
+  NO-CHECK rows judged no route and are not compared. Spec paths now resolve against the checkout, not the cwd.
+- test_collect_rejudge.sh is extended with audit's M3 (routes row points at another route, v28 binary_search_s2), M4
+  (the spec re-pointed in place, SDF=deadbeef), M5 (the result names another sdf / fasm), M6 (fasm only, task 1, whose
+  spec records FASM=6f7a4c07) and a CWD check (run from /).
+  - Patched: 8 / 8 PASS.
+  - HEAD's copy (A2-4 only): M3-M6 FAIL (4 of 8).
+  - The pre-A2-4 copy: 6 of 8 FAIL.
+  - Output in research/data/reaudit/neg/b4_3/test.out.
+- On the 292 real rows (rj_ship_a / ar / x8 with routes_rj_{a,ar,x8}.tsv), the output is byte-identical to HEAD's
+  (md5 be221400), with 0 stderr lines. Every real verdict row already carries its spec's SDF; 31 specs record a FASM,
+  and all 31 match.
+- B4-4: the two withdrawn P/4 requests (dynbuf_altr, dynbuf_f20ar) have no commit line in their cluster status. The
+  runner never picked them up. "waiting" is stale text, because the farm writes a status only on a change.
+  - Guard anyway: collect_cols.py refuses any row with ctl_neg_div= (any value, any status) as CONTROL-REVERTED.
+  - Its stdout and --refused output are byte-identical to HEAD's on dynbuf_ompb, f22c and f22d.
+  - A copy of an OK row with ctl_neg_div=4 is refused by the patched copy; HEAD refuses nothing.
+  - research/data/reaudit/neg/b4_3/identity.txt.
+- dynbuf_f22c (240 tasks at ac3573f94f):
+  - 222 OK.
+  - 14 CONTROL-FAILED: 8 pass at P/2 (one with gls_at_neg=PASS); 5 flip-at-P failures (321 if_loop_2, 342 / 347 iir,
+    462 matrix x4, 531 share_test_1); 1 judge38 "0 calls run" ERROR (437 loop_path, already in ctlfix's list).
+  - 4 NO-CHECK GLS-FAILED (405, 492, 501, 511).
+- dynbuf_f22d (168 tasks at ac3573f94f):
+  - 155 OK.
+  - 7 CONTROL-FAILED: 3 pass at P/2; 4 flip-at-P failures (652 vector_rescale, 663 / 667 / 672 video_filter).
+  - 6 NO-CHECK GLS-FAILED (552, 666, 681, 693, 711, 712).
+- The 9 flip-at-P failures and 10 GLS-FAILED rows went to helper dynbuf4 as an addendum. It is already explaining the
+  same classes on f22b (the fasm2net lost arc; 117 / 265 flip-at-P) and will classify each row: real fail at P /
+  harness / unknown. No rerun is filed: P/2 rows stay CONTROL-FAILED under PROGRAM:185.
+- ASK OWNER count updated: 51 Dynamatic placements now pass the GLS at 0.5x STA (6 / 128 alt, 23 / 71 f20a, 11 / 240
+  f22b, 8 / 240 f22c, 3 / 168 f22d).
+- ctlfix finished at 16:32Z (keep/ctlfix.patch 1839f785). I record and land it next, with annot_gate_fastmax.patch as one
+  DYN_TOOLS change.

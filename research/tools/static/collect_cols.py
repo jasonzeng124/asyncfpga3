@@ -4,7 +4,7 @@ itself, each with result.txt + cols.tsv) -> one dynsta_cols.sh table, status=OK 
 there was none: a new route).  Appends the route's form, front, nextpnr and arm from result.txt (dynsta_route.sh's
 fields), so arms and toolchains stay apart, and the fast-corner hold fields (hold, hold_exact_ps, hold_same_ps,
 hold_crpr_ps, hold_nfail_exact, hold_nfail_crpr; '-' for a route timed before the hold step existed).
-The other routes (CONTROL-FAILED, NO-CHECK with its reason GLS-FAILED / REBUILD-FAILED, ROUTE-DIFFERS, an OK without
+The other routes (CONTROL-FAILED, CONTROL-REVERTED (a ctl_neg_div= row: the reverted P/4 step), NO-CHECK with its reason GLS-FAILED / REBUILD-FAILED, ROUTE-DIFFERS, an OK without
 cols.tsv, another cols.tsv header, ...) are never used as figures.  They are listed on stderr and, with --refused FILE,
 written there as rows (PROGRAM 4.2: "refusals stay as rows"): kernel seed form front nextpnr arm status reason rows dir.
 pick.py reads that file and shows every refusal in its table.  A task directory without result.txt (not finished) is
@@ -49,6 +49,12 @@ for d in dirs:
     res = open(rp).read().strip()
     kv = dict(re.findall(r"(\w+)=(\S+)", res))
     st = kv.get("status", "UNPARSED")
+    # the P/4 control step (e6596cb031) was reverted (c29edb7bd8, audit T272 A3-4: PROGRAM:185's must-FAIL point is
+    # 0.5x STA, fixed); a row it judged (ctl_neg_div=, any value) is never a figure, whatever its status (audit T273 B4-4)
+    if "ctl_neg_div" in kv:
+        bad.append("%s: ctl_neg_div=%s (the reverted P/4 control step): %s" % (d, kv["ctl_neg_div"], res[:120]))
+        refused.append((kv, d, "CONTROL-REVERTED", "ctl_neg_div=%s: judged by the reverted P/4 control step (c29edb7bd8)" % kv["ctl_neg_div"]))
+        continue
     if not res.startswith("status=OK") or not os.path.exists(cp):
         bad.append("%s: %s" % (d, res[:160]))
         if st != "OK":
