@@ -24408,3 +24408,27 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   on-merges) is computed against.
 - Next: dynbuf_milp is done at 146+ / 154. Then stage2 + the f20 / f22 waves (README_all.md step 4, the 7 checks in
   research/data/dynbuf/helper_dynbuf2/REPORT.md).
+
+### progress 10:41 (helper repro finished: shipped routes stop rebuilding because board_rebuild runs today's code; the fix pins each spec to its build commit and input checksums; LANDED with the pins of all 217 kwin specs)
+- research/data/repro/ (routes61.tsv, bisect_wl3s2.txt, fix_demos.txt, PREDICTION 08:31:38Z). 68 REBUILD-FAILED
+  results = 61 routes; 7 failed twice with the same wrong sdf, so they are deterministic.
+  - **Class S, 29 routes (INPLACE=1, every form):** 078d2d23c0 changed how a line pad is priced. Bisect on while_loop_3
+    s2 p8: 45dc3ba2c1 gives the judged sdf b478c912 / fasm 52a16854; 078d2d23c0 gives the farm's wrong 01605d88.
+    Round 1 is identical; round 2 proposes UANDI6 56 vs 57, from the same routed.json. No OOM.
+  - **Class E, 32 routes (whole x2 kernels):** bdc emission changed with no knob: de379f3545 storeonly (if_convert,
+    loop_path, nested_loop, single_loop), 72f125bf83 ifconv (countnegative, xbingcd), fcb428e871 tree-port latch
+    (test_memory_10 / 18).
+- **Fix (LANDED):** board_rebuild.sh reads BUILD=<sha> (build with that commit's lane2 / bdc / sizer / trim code, in a
+  code-only worktree) and PIN=mlir / sizes / trims / npnr checksums, checked before cache and build ("REFUSED" on a
+  mismatch). pin_spec.py derives both from the farm records. Pins added to the 61 failing specs and the 156 others.
+  9 BUILD values are inferred (pred8v29 7 at ad0d044d93; share_test_2 s1 / s2 at 88301d149f).
+  - Helper demo, empty private cache: judged sdf + trimmed fasm reproduced on 6 / 6 (while_loop_3 s2 p8, gather s4,
+    horner s3 x4, xorshift s1 x8, loop_path s1, countnegative s1).
+  - **My check:** test_board_rebuild_pin.sh on branchloop s4 (npnr_a18). CONTROL from cache: sdf a7054015 / fasm
+    288c7753 in 73 s. NEG 1-6 (pinned mlir changed, sizes +1 line, trims altered, another nextpnr, BUILD not a commit,
+    MLIR file altered) each REFUSED in 0-1 s, nothing built. ALL PASS.
+- Recovery estimate: 61 / 61 by class, 6 demonstrated. Not pinned: yosys, Python, the prjxray db, fasm2frames.
+  New specs drift until the spec writers call pin_spec.py --write (to do).
+- reaudit's rj_task.sh tries HEAD's board_rebuild first, so pinned specs now rebuild at their BUILD through it; its
+  built_at fallback becomes the rare path. rj_ship_a / x8 are still held for A115.
+- v33 is a fresh class-E case for binary_search: its pinned specs resolve the old fixture at their BUILD.

@@ -19,6 +19,20 @@
 #          size_step.sh, a fresh NEXTPNR_SIZER_DIR, SZ_R, SZ_START), exactly as research/tools/auto/auto_size.sh's build()
 #          runs it, with ENV (the part's whole export line) as the sizer's knobs; nextpnr's sizer reproduces its route
 #          (auto_size.sh's header). The sdf check below is what says it did. Needs a nextpnr with the sizer (a16 on).
+#   BUILD / PIN (optional, 2026-12-23, helper repro; research/tools/suite/pin_spec.py writes them).  BUILD: the
+#          claude/research commit whose code built the route (the flow task's checkout).  With BUILD the route is built
+#          by THAT commit's code -- lane2.sh, build_bench.sh, bdc, cells, nextpnr's sizer (size_step.sh and the rule it
+#          runs: SZ_R) and trim_lines.py -- from a code-only worktree at BUILD ($RUNS/src/<lane>, sparse: no research/data
+#          or research/board; reused, checked out at each spec's BUILD), with the spec's own files (SIZES, TRIMS) from
+#          this checkout.  Why (helper repro, 2026-12-23): a rebuild ran the head's code, and the head moves: 078d2d23c0
+#          (the rule's line scale, no knob) moved the in-nextpnr sizer on 29 shipped INPLACE routes, and storeonly /
+#          ifconv / the tree-port latch (no knobs) changed 8 kernels' emission (32 routes): "sdf X, not Y" on all 61.
+#          PIN: every other input by md5 (first 8; npnr: sha256 first 16), as "mlir:M sizes:Z trims:T npnr:N"
+#          (trims:- for no TRIMS): the handshake MLIR the build reads, SIZES, TRIMS and $TC's nextpnr.  A spec whose
+#          input is not its PIN is REFUSED before anything is built (exit 1).  The MLIR, with BUILD: MLIR=path -> that
+#          path at BUILD, else in this checkout; MLIR=- -> BUILD's cloud/fixtures/frontend/K (the farm fills
+#          build/frontend from it), else this checkout's build/frontend/K; the first whose md5 is PIN's mlir (without a
+#          PIN mlir: the first that exists).  Without BUILD the build is this checkout's, as before.
 # The build is the flow's own: research/tools/fifteen/lane2.sh with LANE_NORUN=1 (a private worktree at this checkout,
 # cells/hw/build_bench.sh with BD_DSP=1 BD_NO_TIGHTEN=1 BD_SIZES_GATE=0 BD_SIZES=SIZES, NEXTPNR_SEED=SEED,
 # BDC_AUTO_REWRITES=0, MLIR_OVERRIDE=MLIR), then the trims by LUT INIT only (research/tools/auto/trim_lines.py
@@ -42,13 +56,66 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); SPEC=$(readlink -f "$1")
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; export TC
 get() { sed -n "s/^$1=//p" "$SPEC" | head -1; }
 K=$(get K); S=$(get SEED); Z=$(get SIZES); TR=$(get TRIMS); M=$(get MLIR); XE=$(get ENV); WS=$(get SDF); WF=$(get FASM)
-IP=$(get INPLACE); WB=$(get BITCFG)
+IP=$(get INPLACE); WB=$(get BITCFG); B=$(get BUILD); PIN=$(get PIN)
 [ -n "$K" ] && [ -n "$S" ] && [ -n "$Z" ] && [ -n "$WS" ] && [ -n "$WF" ] || { echo "board_rebuild: $SPEC lacks a key"; exit 2; }
 "$R/cells/verify/toolchain.sh" > /dev/null 2>&1 || { echo "board_rebuild: cells/verify/toolchain.sh FAILED: nothing built here is the route"; exit 1; }
 export RUNS=${BQ_RUNS:-$HOME/runs/bq}; N=bq_${K}_$S; D=${K}_bench_gen; H=$RUNS/hw/$N
 mkdir -p "$RUNS"
 cd "$R"
 if [ "$M" != - ] && [ -n "$M" ]; then export MLIR_OVERRIDE=$M; else unset MLIR_OVERRIDE; fi
+# BUILD / PIN (header): every pinned input checked here, before the cache or a build; any difference refuses the spec
+refuse() { echo "board_rebuild: REFUSED: $*: NOT the route judged (nothing built)"; exit 1; }
+pin() { echo " $PIN " | sed -n "s/.* $1:\([0-9a-f-]*\) .*/\1/p"; }
+md8() { md5sum < "$1" | cut -c1-8; }
+BF=""; SRC=""; IN=""; INSRC=""
+if [ -n "$B" ]; then
+  BF=$(git -C "$R" rev-parse -q --verify "$B^{commit}" 2>/dev/null) || refuse "BUILD $B is not a commit in this clone"
+fi
+if [ -n "$PIN" ]; then
+  p=$(pin npnr); n=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
+  [ -z "$p" ] || [ "$n" = "$p" ] || refuse "\$TC's nextpnr is ${n:-missing}, the spec pins $p"
+  p=$(pin sizes); [ -z "$p" ] || [ "$(md8 "$R/$Z" 2>/dev/null)" = "$p" ] || refuse "SIZES $Z md5 $(md8 "$R/$Z" 2>/dev/null), the spec pins $p"
+  p=$(pin trims); t=-; [ "$TR" != - ] && [ -n "$TR" ] && t=$(md8 "$R/$TR" 2>/dev/null)
+  [ -z "$p" ] || [ "$t" = "$p" ] || refuse "TRIMS ${TR:--} md5 ${t:-missing}, the spec pins $p"
+fi
+# the handshake MLIR the build reads: candidates in order (header), the first whose md5 is PIN's mlir -> IN
+PM=$(pin mlir); FX=cloud/fixtures/frontend/$K/comp/handshake_transformed.mlir
+if [ -n "$BF" ]; then
+  if [ "$M" != - ] && [ -n "$M" ]; then CAND=("git:$M" "file:$M"); else CAND=("git:$FX" "file:build/frontend/$K/comp/handshake_transformed.mlir"); fi
+else
+  if [ "$M" != - ] && [ -n "$M" ]; then CAND=("file:$M"); else CAND=("file:build/frontend/$K/comp/handshake_transformed.mlir"); fi
+fi
+if [ -n "$BF" ] || [ -n "$PM" ]; then
+  tried=""
+  for c in "${CAND[@]}"; do
+    f=$RUNS/$N.input.mlir; rm -f "$f"
+    case $c in git:*) git -C "$R" show "$BF:${c#git:}" > "$f" 2>/dev/null || { tried="$tried ${c}=none"; continue; };;
+               file:*) [ -f "$R/${c#file:}" ] && cp "$R/${c#file:}" "$f" || { tried="$tried ${c}=none"; continue; };; esac
+    if [ -z "$PM" ] || [ "$(md8 "$f")" = "$PM" ]; then IN=$f; INSRC=$c; break; fi
+    tried="$tried ${c}=$(md8 "$f")"
+  done
+  [ -n "$IN" ] || refuse "no handshake MLIR ${PM:+with the pinned md5 $PM }(tried${tried})"
+fi
+if [ -n "$BF" ]; then   # the code-only worktree at BUILD, one per lane (held for this rebuild; lane2.sh copies its build/frontend)
+  SRC=$RUNS/src/${BQ_LANE:-bq}; mkdir -p "$RUNS/src"; exec 8> "$RUNS/src/.${BQ_LANE:-bq}.lock"; flock 8
+  if [ ! -e "$SRC/.git" ]; then
+    rm -rf "$SRC"; git -C "$R" worktree prune
+    { git -C "$R" worktree add -q --detach --no-checkout "$SRC" "$BF" &&
+      git -C "$SRC" sparse-checkout set --no-cone '/*' '!/research/data/' '!/research/board/' && git -C "$SRC" checkout -q; } \
+      > "$RUNS/$N.src.txt" 2>&1 || { echo "board_rebuild: no worktree at BUILD $BF (see $RUNS/$N.src.txt)"; exit 1; }
+  fi
+  git -C "$SRC" checkout -q --detach "$BF" > "$RUNS/$N.src.txt" 2>&1 && [ "$(git -C "$SRC" rev-parse HEAD)" = "$BF" ] \
+    && git -C "$SRC" diff --quiet HEAD || { echo "board_rebuild: the worktree at BUILD $BF is not clean (see $RUNS/$N.src.txt)"; exit 1; }
+  rm -rf "$SRC/build/frontend"; mkdir -p "$SRC/build/frontend/$K/comp"; cp "$IN" "$SRC/build/frontend/$K/comp/handshake_transformed.mlir"
+  unset MLIR_OVERRIDE
+  # a BUILD before ece8fa4bc9 lacks build_bench.sh's COLUMNS=1000 (yosys-abc hangs when TMPDIR > ~36 characters; the
+  # netlist is byte-identical with it, per that commit): given here, as the environment of the old code
+  export COLUMNS=1000
+  echo "board_rebuild: code of BUILD ${BF:0:12} ($SRC), input ${INSRC} md5 $(md8 "$IN")${PIN:+, PIN checked}"
+elif [ -n "$PIN" ]; then
+  echo "board_rebuild: no BUILD: this checkout's code${IN:+, input ${INSRC} md5 $(md8 "$IN")}, PIN checked"
+fi
+CR=${SRC:-$R}   # the tree whose code builds and trims the route
 # lane2.sh resolves its VECFILE argument (readlink -f under set -e) even with LANE_NORUN=1, where it is not used: give it
 # one that exists (a Dynamatic test kernel has no kernels/K/)
 VF=kernels/$K/vec.hex; [ -f "$R/$VF" ] || VF=research/data/suite/vec/$K.hex; [ -f "$R/$VF" ] || VF=$SPEC
@@ -65,10 +132,10 @@ build() {   # the flow's build: lane2.sh (+ nextpnr's sizer for INPLACE=1)
   local SZE=""
   if [ "$IP" = 1 ]; then
     rm -rf "$SDZ"
-    SZE="NEXTPNR_SIZER=$R/research/tools/inplace/size_step.sh NEXTPNR_SIZER_DIR=$SDZ SZ_R=$R SZ_START=$R/$Z"
+    SZE="NEXTPNR_SIZER=$CR/research/tools/inplace/size_step.sh NEXTPNR_SIZER_DIR=$SDZ SZ_R=$CR SZ_START=$R/$Z"
   fi
   # shellcheck disable=SC2086
-  env LANE_NORUN=1 BDC_AUTO_REWRITES=0 research/tools/fifteen/lane2.sh "${BQ_LANE:-bq}" "$N" "$K" "$R/$Z" "$S" "$VF" \
+  env LANE_NORUN=1 BDC_AUTO_REWRITES=0 "$CR/research/tools/fifteen/lane2.sh" "${BQ_LANE:-bq}" "$N" "$K" "$R/$Z" "$S" "$VF" \
     BDC_AUTO=1 $XE $SZE > "$RUNS/$N.build.txt" 2>&1 || { echo "board_rebuild: build FAILED ($(tail -1 "$RUNS/$N.build.txt"))"; exit 1; }
 }
 WHY=""
@@ -88,7 +155,7 @@ checks() {   # everything after the build, up to the trimmed-fasm check; on a fa
     # _SDELAY line by the stage-aware rule only under TRIM_STAGEFIX=1 / AUTO_OVERBUILD / BD_SYMTRIM (flows v11 on), and
     # without them those recorded trims map to no chain (2026-11-22: a v11 late route rebuilt here left 10 stage lines
     # untrimmed -- bits that were never judged; items 42-45, all flow v10 routes, had no refusal)
-    env $XE python3 research/tools/auto/trim_lines.py --partial "$H/${D}_routed.untrimmed.json" "$H/$D.untrimmed.fasm" \
+    env $XE python3 "$CR/research/tools/auto/trim_lines.py" --partial "$H/${D}_routed.untrimmed.json" "$H/$D.untrimmed.fasm" \
       "$H/${D}_routed.json" "$H/$D.fasm" $(cat "$R/$TR") > "$H/trim.log" 2>&1 || { WHY="board_rebuild: trim FAILED (see $H/trim.log)"; return 1; }
     # every recorded trim was applied once on the judged route (the flow records only what it applied), so a refusal
     # here means a different naming or a different route: never the judged bits
