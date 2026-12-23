@@ -25806,3 +25806,29 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - My slip, caught before any write: an unquoted heredoc holding a backticked `sort -u` hung the commit command (sort
   read stdin). Nothing was written; my additions since 57e5edfc96c were scanned for substituted output (none). Rule
   kept: always <<'EOF'.
+
+### 17:35Z val_dyn_pr3 (prime s2's Dynamatic edge, third start) NO-RESULT again; the current pin already has the full edge (6745 ps); refile at HEAD start-testing
+- val_dyn_pr3 task 19: status=NO-RESULT (rc 124, wall 41410 s), resume=yes(42), at af4df43a76: the old pin (8acc13adfc's
+  vvp). It was requeued twice (resume.log 04:53Z, 05:57Z). 61 rows saved, ~9000-11700 s per run. The search had one run
+  left: META 2 at 6745 (window = {6745}; rows 6745-6940 pass META 0 / 1, 6720 fails META 1).
+- That edge is already measured at the current pin. Helper ckpt's m1 (12-23, research/data/speed/ckpt, archived at
+  8ed08fa81c; restored to scratch): prime s2 x2 at pin ea374ddf62 (tag g0f0c8cdc), nextpnr 6e5d224472232d5d, generator
+  81c0ba4c: status=OK edge 6745, first fail 6720, ratio 0.622, 69 runs, sim_wall 3346 s at J=2 (about 48 s per run
+  against vvp's ~10000 s). negctl FAIL at 0.5x STA (5420), flip ok. Stopped 3 times by design, and resumed; the
+  m2 arm gives the same 69 rows.
+- Cross-pin check (mine): the 61 vvp rows against m1's 69, keyed on (period, META):
+  - 60 in common, all with the same verdict;
+  - 54 of them equal in columns 3-12;
+  - the 6 FAIL rows that differ have vvp running all 12 calls (11 OK) and the generator stopping after the first failing
+    call (6 OK of 7).
+  - Old-only: 5970 META 0. New-only: META 2 at 6745-6940, all PASS. That includes the one run vvp had left.
+  - So on the same route, the vvp search would end where the generator's did, at 6745.
+- Decision: refile task 19 at HEAD as val_dyn_pr5 (array=19, cores 8, mem 32G). It cannot resume the 61 old-pin rows:
+  the state dir carries the pin tag (val_prime_s2_x2_g0f0c8cdc), and edge38's cache refuses another pin's rows. It runs
+  fresh in ~1 h of simulation. Then prime has s1 / s3 / s4 from the old pin and s2 from the current one; the cross-pin
+  rows above are the evidence that the pipelines agree on this route.
+- The post-ckpt vdynr.sh (sweepsave.sh, 1bc7e86ca7) has never run end to end, so a local start-test runs first:
+  /tmp/bot/tmp/st5, VR_TAG=st5, J=4 on CPUs 16, 17, 32, 55, VR_TIMEOUT=1500. Its pass criterion: same route id
+  as the saved state (fasm 523301d3), rows equal to m1's, state saved under the tagged dir.
+- PREDICTION (before the run): val_dyn_pr5 OK, edge 6745, first fail 6720, ratio 0.622, the same 69 rows' verdicts.
+  Prime's Dynamatic seeds are then 6700 / 6745 / 6770 / 5875 ps.
