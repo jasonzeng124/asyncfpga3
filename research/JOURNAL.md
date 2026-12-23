@@ -22448,3 +22448,19 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   kernel window.
 - x8land finished; its work is all landed or committed. Helpers: 9 (genbar, dctl, rcache, rulepar, gendport, kwin, sta,
   dynbuf, signoff). The free slot goes to the board tooling (owner 23:16 item 7).
+
+### progress 00:10 (BOARD-QUEUE fixed per owner 23:16 item 7: run 70b then 70; supersessions; what is coming)
+- BOARD-QUEUE.md has a new top section, "RUN ORDER NOW", which replaces every older order and the idle list.
+  - Run: 70b (au_dw and au_it, with and without the cross-block token; the first design-level negative control on
+    silicon), then 70.
+  - Superseded: 73b seeds 3-4 (v28; seed 2 ran 38 / 38) and 71's remaining 11 routes (5 / 16 is its record). 72, 62,
+    65, 67 s3-4 and older open items are records.
+  - I1 / I2: no repeats until something can move the operating point.
+  - Coming, not runnable yet: the judged bitstream shipped with its md5; nruns=64 + 100+ random vectors per route
+    through the C oracle; the current flow's seeds 2-4; FCLK0 counted in the ring window; board against the static
+    prediction per shipped route.
+  - Done since the last order and listed there: 68a/68b/69/73/74/75 all PASS, 76 NEITHER, 73b s2 38/38, 71 5/16.
+- The 11-29 paragraph's "the die's operating point moved" now carries the correction: or the host clock that times
+  the ring window; open.
+- Still to do from item 7: SIM-VS-BOARD rows 1 and 10, and headline38/README ~169 / ~279 (which say no silicon evidence
+  for 75 / x4). They go to the board-tooling helper with (a)-(e).

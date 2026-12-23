@@ -4,9 +4,47 @@ Experiments that have passed every check possible without the board, most
 valuable first. Each one: branch/commit, exact commands, pass criterion
 (self-reporting, never "read the scope"), and what a failure would mean.
 
+## RUN ORDER NOW (research, 2026-12-23 00:10 UTC; the owner's PROGRAM 2026-12-22 23:16 item 7). Read this first: it replaces every older run order and the idle-time list below.
+
+Board results read through claude/board results/2026-12-22-item71-u4-partial.
+
+1. **Item 70b**, as written in its section (au_dw, then the au_it addendum: each with and without the cross-block token;
+   the no-token runs are predicted to FAIL and are checked by negctl_check.sh). Never run until now; it is the first
+   design-level negative control on silicon.
+2. **Item 70**, as written in its section (the cross-block memory-order token: 15 Dynamatic tests x 4 seeds).
+3. Nothing else is to be run until research files it here. In particular:
+   - **73b seeds 3 and 4: superseded** (flow v28's routes, which v29 replaced). Seed 2 ran: 38 / 38 PASS.
+   - **71's remaining 11 routes: superseded** (item 73 already ran x4 routes on silicon). Its 5 / 16 PASS is the record.
+   - 72 (superseded by 73), 62, 65, 67 seeds 3-4 and every older open item below: records, not to be run.
+   - **Idle list I1 / I2: no repeats** until something can move the operating point. The ring window is timed by the
+     host's clock, so whether August's 7.7 % was the die or the host clock is open; every session since 11-29 reads
+     0.9229-0.9257. Keep running the August ring route beside each item as before.
+
+**Coming (research is building these; NOT runnable yet):**
+- (a) **The judged bitstream ships with the spec** (xz, ~130 KB, with its md5 in the spec). The board checks the md5 and
+  programs it; one full rebuild per item stays as the reproducibility sample. Today ~98 % of an item's wall time is the
+  desktop re-routing a route the farm already built.
+- (b) **Every route: nruns=64 and 100+ random vectors through the C oracle.** PASS rests on 1-3 calls on 13 of 37
+  routes, while every silicon failure so far was a loop-exit race seen 1 in 17-34 transactions.
+- (c) The current flow's routes at seeds 2-4, filed with (a) and (b), in place of 73b s3 / s4.
+- (d) The ring thermometer with FCLK0 counted inside the ring window.
+- (e) Board against the model for every shipped route: silicon kernel-only time per call against the STATIC prediction
+  (silicon must never be slower).
+
+**Done since the last order, recorded here until their sections are marked:**
+- 68b: 32 / 32 PASS, 132 / 132 calls.
+- 69: 4 / 4 PASS.
+- 68a: 52 / 52 PASS.
+- 73: 38 / 38 PASS.
+- 74: 9 / 9 PASS.
+- 75: 35 / 35 PASS.
+- 76: BOARD: NEITHER on both routes.
+- 73b seed 2: 38 / 38 PASS.
+- 71: 5 / 16 PASS, the rest not run.
+
 **2026-11-29: every board number carries its conditions (owner).** The August 128-ring route, re-run on the night of
 2026-11-29, ran 7.7 % faster than in August on every ring (0.9229, p05-p95 0.9223-0.9235, the same at every length:
-claude/board results/2026-11-29-ring128-aug-rerun): the die's operating point moved (temperature most likely; it was not
+claude/board results/2026-11-29-ring128-aug-rerun): the die's operating point moved (temperature most likely; CORRECTION 2026-12-23: or the host clock that times the ring window -- open, see RUN ORDER NOW above; it was not
 recorded -- the XADC reads 0 on this board). So "August" (every kernel timing and the ring band x 0.288 before this date)
 and "2026-11-29 night" (item 36: CARRY4 y 0.37 / 0.36, MUXF7 0.32, LUT-only rings x 0.233 / 0.228) are two conditions,
 and a predicted time below says which one it is predicted for. **A request for every run from now on: run the August
