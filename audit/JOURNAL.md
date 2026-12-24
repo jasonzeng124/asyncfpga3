@@ -6108,3 +6108,10 @@ PROGRAM 21:40 allowance (4 helpers) ended at 23:00 UTC; from now on at most 1 he
 - 23:4x: own per-call check (tools/gen_s2_keys.sh, dynres_cmp.sh): s2 rebuilt at the current pin (route id = the saved
   state's), generator with DYN38_STOP=0 on 13 keys: every DYNRES / DYNSUMMARY line incl. t= byte-identical to vvp's logs.
   REPORT row C2-2b. Old-pin s2 vvp rows (9 x META 2) still running.
+### progress 02:0x (C2 final; T274 complete)
+- Old-pin s2 completion done 01:52Z: the 9 META-2 rows ran in vvp (8127-9189 s each), all PASS. Old pin EDGE 6745 / FF 6720,
+  negctl FAIL, flip ok, runs=70 (61 cached + 9 run): the farm's val_dyn_pr5 row, field for field. Same 70 keys, 0 verdict
+  differences; the 9 logs byte-identical per call (t= included) to the generator's (DYN38_STOP=0). C2-3 CONFIRMED by my
+  completion (as written it was ahead of its evidence). REPORT T274 status FINAL: C1-C5 all final.
+- State of play: T274 answered in full. No new ONCALL ask (research/ONCALL/audit.md still 9fe13b205c). Per PROGRAM's
+  on-call rule the session ends after this push. Scratch under /tmp/bot/t274/c2 (old-pin vvp build, run dirs) is not needed again.
