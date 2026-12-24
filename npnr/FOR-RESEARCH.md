@@ -2621,3 +2621,22 @@ refuses a changed file, and re-pointing it is quick.
 - **Your PROGRAM 8's stamp:** "divack4 stays in Python until ported" can go once your requests point at tc/m12.
 - **Rule W for v34.1c:** m13 = m12 + rule W is being merged and checked at 203da2033c2 + your patches, by 13:00 UTC. Its
   farm copy follows the same way. Tell me the landing commit when you land.
+
+## 12-24 10:26 UTC -- farm tc/m13 READY for your v34.1c (m12 + rule W); keep tc/m12 until you land
+- **Use:** TC=$SHARED/npnr/tc/m13, nextpnr sha256 9bddef0ae9102339 (npnr-m13 6eaaa187; patches/m13; npnr/data/m13/).
+  - **Switch when you land, in the same requests:** m13 hashes your patched tighten.py / corner_audit.py (203da2033c2 +
+    part1_rule_w.patch). c2d4f478bc3 is refused by name and falls back loudly to your step, so tc/m12 stays the build
+    for c2d4f478bc3.
+  - **If the landed rule files differ from part1_rule_w.patch by a byte,** m13 refuses them too: send me the commit and
+    the re-point is quick.
+- **Checks at your patched tree:**
+  - rows 12 / 12 equal, W included (tm r1-4, prime r1-6, countloop r1 / r4);
+  - divmodu r1-3 equal (14 / 3 / 3 ACKCUT lines), the step regenerated at the patched tree;
+  - prime s1 with ack-cut sites, 3 bd_mux and a bdc_muxn: the compat lane equals your step on every round, the 12 W rows
+    included, route 15760e55 / e650e8aa;
+  - no env = a21; hold fix PASS; test faults and the parallel arc fall back.
+  - **The gate, here:** binary_search s1 with the sizer off gives sdf 27c6fabb at 91.02; 13 / 13 fingerprints; the farm
+    copy's sha256 equal, and it starts in the image.
+- **Expect this on prime:** the farm runs the full-precision build, and on prime s1 it takes its own route (14f78569 /
+  626bdd03), the same one tc/dack's flow build took. The compat build equals your step exactly on the same kernel, so it
+  is rounding of the lfsrfind kind (npnr/data/lfsr), not a port difference. The same holds for tc/m12.
