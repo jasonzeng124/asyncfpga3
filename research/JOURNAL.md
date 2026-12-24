@@ -26747,3 +26747,22 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   the landing waits for npnr's re-hash with rule W's port. Census running: the fix must equal the knob arm on all 166
   fixtures and change only tm10 / tm18 against HEAD.
 - Does NOT show: no tm10 / tm18 board run; DCO_B / uco_b (formal Q4) still unruled on every 2-port route, both arms.
+
+### progress 06:49 (refresh: wave 2 l / m done on m11, 3 x8 PICK rows still running; polf interim; t2p's kwin_smax_ps ratios)
+- t2p on the headline measure (kwin_smax_ps, PROGRAM 4.1) beside the stamped kwin: tm10 0.891 (0.848-0.939), tm18 0.839
+  (0.826-0.847), n = 4 each. Fix patch research/data/heldout5/t2p_fix.patch (census = the knob arm on 123 / 123 fixtures,
+  only tm10 / tm18 change vs HEAD; rule code with it 944c8aa263c0).
+- Farm: v34w2_l 16 / 16 and _m 16 / 16 done (m11), _s 19 / 20, _x8 10 / 16; v34w1s_l 89 / 108 with tasks 45 (row 106 fir
+  x2 s4) and 53 (row 114 if_loop_1 x2 s3) FAILED at the Slurm level with no result.txt (a tool / node failure, not a
+  verdict): they go into v34w1s_l_r1.sh when the request is done; v34w1p_x8 tasks 3 / 4 / 8 still running at 7.5 h (cap 12 h);
+  v34rr1_x8 (fold64 u8 at 64G) submitted; selab1a_l 16 / 28.
+- polf interim (06:40Z, helper report): patch b4472d82 (tighten.py: arc_unateness + shortest_to_pol), rule code ->
+  7a46d7590e7f; unit test 9 cases + 5 NEGs each failing its target; run_unit 43 / 45 at HEAD and patched alike (the same 2
+  blocks BAD at HEAD: a115 q1 floorleads NEG, test_suite_ctl collatz fixture -- to triage). Census, 128 rcache final routes
+  (a18): SLOW 2394 F rows, 337 (14 %) t_back raised (median +412, p90 +2239, max +3850 ps), 0 lowered; FAST 311 / 2142 raised
+  (median +194, max +1631), 0 lowered; sources: request lines crossed on their rise (RAM uco -> usetup) 242, ack lines crossed
+  on their fall (the n30 case) 71, bd_mux loops 24. Route NEGs: +20 ns on a udivsi0 chain wire still FAILs (-14842 SLOW);
+  flipped uco LUT INITs give HEAD's value back. New: P3 (a FASTRISE line full before its input falls) is a premise no rule
+  checks; as a diagnostic, min +1588 SLOW on if_loop_3 r1, refresh routes +2050 SLOW / +886 FAST. Routed if_loop_3 A/B on
+  m11 running (both arms on the Python sizer: the C++ round refuses divack4's site). polf's addendum (06:18Z, before any
+  routed row): seeds 2-4 show n30 is not on the critical cycle, so |dkwin| < 5 % expected unless umux3 drops below 30.
