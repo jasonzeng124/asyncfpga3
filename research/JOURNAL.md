@@ -27311,3 +27311,17 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   the u8 on-merges s1 start test was already 1.42 x u4's). picks.txt byte-identical (ca50d421a511). table_all.tsv: new
   held-out factors countloop 0.971, countnegative 0.554, image_resize 0.484, iterative_sqrt 0.670, test_memory_10 0.724
   (4 seeds), prime 0.637 (3), ipow 0.643 (1); picks with >= 4 held-out seeds 42 -> 47, geomean factor 0.509 -> 0.524.
+- 23:04Z: **v34c3_s done (crcu8 u4 s2-5 at v34.1c, 4 / 4 COMPLETED in 7:28-9:25)**: s2 PASS CLEAN kwin_smax 677354 ps (=
+  the local start test's, byte-reproduced), s3 529354 CLEAN, s4 579071 CLEAN, **s5 NOT-CLEAN: one Ix row (rule I's
+  crossing, measured gap) -740 ps at SLOW on bridge_i.udut.ulink_n97_folink.ctl, unfixable** (fast corner CLEAN;
+  verdict_smax PASS_12/12 -- the GLS passes, the sign-off rule does not). crcu8 gets 5 u4 seeds, 4 CLEAN; how the table
+  counts it shows at the next mk_kernel_table.sh. Not investigated yet: why ulink_n97_folink's crossing is 740 ps short on
+  s5 only (s1-s4 CLEAN).
+- 23:19Z: **Pick round 4b: dynbuf_pick2b + pick3a done, every OK pick held out** (cols_p2 214 -> 230; picks unchanged):
+  ipow 0.666, mul_example 0.122, prime 0.646, vector_rescale 0.151, video_filter 0.173 (4 seeds each); 52 picks with >= 4
+  held-out seeds, geomean factor 0.491; only fold64 short (n 1, its other seeds CONTROL-FAILED). **mk_kernel_table.sh at
+  origin/claude/cluster 8a73f0da0b (v34c 6 tasks short): HEADLINE ours SLOW_MAX / Dynamatic 4.2 = 1.706 over 40 kernels**
+  (the 37: 1.542 over 30; validation: 2.311 over 10). hold3: ipow's a21 rows remapped to pick2b's (hold3_src.tsv;
+  176 / 176 sign-off exactly a21's, ipow FAIL -> PASS 4 / 4); hold-repaired line 1.692 over 32 = the a21 figure on the
+  same 32; not re-routed (held out after hold3 was drafted): countloop, image_resize, iterative_sqrt, mul_example,
+  test_memory_10 -> a 20-row hold wave next.

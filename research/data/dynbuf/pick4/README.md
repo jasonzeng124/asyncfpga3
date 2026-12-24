@@ -27,3 +27,13 @@ u4 placement.
   0.724 (4 seeds each); prime 0.637 (3); ipow 0.643 (1).
 - Picks with >= 4 held-out seeds: 42 -> 47; geomean factor (pick / on-merges, sign-off) 0.509 -> 0.524.
 - Still being routed: ipow, mul_example, vector_rescale (pick2b); prime, video_filter (pick3a).
+
+## Round 4b (~23:17Z, origin/claude/cluster 8a73f0da0b8): pick2b and pick3a done
+
+pass2.py as above: rc 0. cols_p2 214 -> 230; picks.txt unchanged.
+- **table_all.tsv** (md5 7daafba789c6): ipow 0.666, mul_example 0.122, prime 0.646, vector_rescale 0.151,
+  video_filter 0.173, now 4 seeds each.
+- **Every OK pick has >= 4 held-out seeds** except fold64: 1; its other held-out seeds are CONTROL-FAILED.
+- **52 picks; geomean factor 0.491.**
+- **mk_kernel_table.sh at this state** (origin/claude/cluster 8a73f0da0b; v34c still 6 tasks short): HEADLINE ours SLOW_MAX /
+  Dynamatic 4.2 = 1.706 over 40 kernels (the 37 only: 1.542 over 30; validation only: 2.311 over 10).

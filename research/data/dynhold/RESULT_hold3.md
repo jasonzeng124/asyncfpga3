@@ -88,3 +88,21 @@ geomean kernels; three are pending (edn_fir's rerun; varshift and if_loop_3 stil
 - **Ours' side was not re-routed with this repair.** Our routes meet hold through the sizer's rules.
 - **The repair is npnr's detour router (hold3);** a vendor tool's hold fixing could differ.
 - **The kernel-table line is interim:** v34c, the pick2b / pick3a held-out waves and fibu8 were not complete at 361fe08b7f.
+
+## Update ~23:20Z: ipow's a21 rows (dynbuf_pick2b done)
+
+hold3_src.tsv's ipow rows now name routes_pick2b.tsv rows 5-8 (dynbuf_pick2b, the refiled rows). Seed, form, front
+and env equal the old routes_pick2.tsv rows 13-16. Re-collected from a checkout with `--results results`, so the dir
+columns are repo-relative.
+- **collect_hold.py:** FAIL->PASS 99, PASS->PASS 75, FAIL->FAIL 2, CONTROL-FAILED 3, FLOW-FAILED 1;
+  **sta_so_slow / sta_so_crpr_u = a21's exactly on 176 / 176.**
+- **ipow:** a21 FAIL (-33 / -33 / -33 / -21 ps) -> PASS on all 4, sign-off ratio 1.0000.
+- **PREDICTION's first item** now reads 99 / 101 = 98.0 % (still just above 80-97 %).
+- **Only ipow's 4 rows changed** (every column but dir / a21_dir compared).
+- **The kernel-table line** at origin/claude/cluster 8a73f0da0b, with the completed held-out waves (headline 1.706
+  over 40 kernels): **1.692 over 32 kernels, equal to the same kernels at the a21 figure.**
+- **Left out:**
+  - not re-routed, because they were held out after hold3 was drafted: countloop, image_resize, iterative_sqrt,
+    mul_example, test_memory_10;
+  - varshift and if_loop_3 still FAIL after the repair;
+  - edn_fir's rerun is pending.
