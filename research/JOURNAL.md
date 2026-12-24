@@ -26952,3 +26952,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   further: the 4.2 ratio there favours ours). Old 62 TSV columns byte-equal with and without --dyn-best. Not shown: hold of
   the 4.2 picks (their routes' hold=FAIL -33 ps is open work 2), area / meas for them. **Ours is slower than Dynamatic's
   best clock on most kernels; the earlier sub-1 headline compared against an unbuffered Dynamatic.**
+- 15:01Z: dynedge **WARNING**: flow v33 (a909b5f2861, 12-23) changed the fixtures of binary_search, ns_search, prime and
+  expint 7 min after the MILP sweep commit; Dynamatic bodies read FIXROOT/<k>/comp/handshake_transformed.mlir from their
+  own checkout and no input check covers it. milp_next1 task 10 (binary_search fpga20 CP 12) came back ok on v33's circuit
+  (71 buffers, 1135 cycles vs 12 / 558 on the front's fixture), task 19 (ns_search) failed in 0.01 s; dynbuf_milp_l3600a's
+  11 expint arms used v33 too. New research/tools/dynbuf/fixture_guard.sh (on-merges hw.mlir vs the staged front): next1
+  35 MATCH, DIFFERS on exactly 10 and 19; test PASS (1 positive, 3 NEGs). dynedge staged next1 without those 3 tarballs
+  (61 arms, 33 placements, 0 rows changed). **Open:** whether any table_all.tsv row (om / pick / held-out) of these 4
+  kernels read the v33 fixture -- binary_search is in the draft table's 4.2 geomean (asked dynedge; draft README flagged).

@@ -9,3 +9,7 @@ Not final: 7 refresh rows WAITING (fold64 u4 s2/3/5, iterative_sqrt u4 s2-5: v34
 New here: Dynamatic's PROGRAM 4.2 figure (research/data/dynbuf/table_all.tsv, md5 da7f2ae4cac3: pick.py's seed-1 pick
 over on-merges + MILP buffering at every CP tried + port B, mean over held-out seeds 2-5, slow sign-off) is the headline
 column; the a21 on-merges menu's ratio stays beside it. The 4.2 figure has no hold check, no area and no meas column here.
+
+**Flag (dynedge, 12-24 ~14:55Z):** flow v33 (a909b5f2861) changed binary_search / ns_search / prime / expint's fixtures
+after the MILP sweep; whether any table_all.tsv row of these kernels used the v33 fixture is being checked. Of them,
+binary_search is in the 4.2 geomean (ratio 2.709).
