@@ -26610,3 +26610,18 @@ Toolchain: $TC openxc7 .patches.sha 0d42657914fc25d3 (nextpnr 6e5d224472232d5d),
 - Wave 2 of the refresh will sort after every dynbuf_* request: if dynfair still queues when the PICK rows are back, file
   wave 2 under a name that sorts first (mk_requests_v34.py --name), as v34flow's FILE_ORDER allows.
 - No farm row of the refresh read yet; selline (1 helper) still on if_loop_3's pair.
+
+### progress 01:55 (selline: v34.1b's sizer pads if_loop_3's divider rule F through the input link's ack line at ~1 ps / element; patch v4)
+- Helper report, not re-run by main. if_loop_3 x2 s1 CONTROL (no selline patch) under v34_build.sh at 1411481167b,
+  npnr_a21: rule F of bridge_i.udut.udivsi0.udly (682 elements; -1433 ps FAST / -1072 SLOW at round 3) is padded by the
+  in-place sizer through ULINK_N30_UACK (the divide input link's ack line) 26 -> 1293 (FAST) / 451 (SLOW), about 1 ps per
+  element, and the row stays "unfixable" at round 3; rounds take 25-60 min (round 3 3543 s). The arm does the same (31 ->
+  3431) and then gets 64 "G S-cut" rows (starts_reaching's pin limit at ulink_n30.lat) as the ack line grows. Both routes
+  in round 4-5. Expected effect on the refresh: if_loop_3's rows (87, 173-175) very long or NOT-CLEAN (F unfixable).
+  LEAD for v34.1c (Later only if the refresh's rows confirm it): why the F fix lands on a line that buys ~1 ps per element
+  (the reuse path's slack should move ~1 element delay per element), and whether F should pad the divider's own drain or
+  refuse. Not touched while the refresh runs at 9e84d69e6af3.
+- selline v4 = v3 + tighten.leg_request_graph (another leg's anchor cut from leg k's request walks in rule_a_joined): v3
+  kept A' at every non-shortest leg (conservative). collatz arm v4 CLEAN, kwin_smax 21139317 vs control 21041415 (1.0047),
+  legs 5|3 3|3 1|1, k_lut +12, GLS PASS both corners; on the control route v4's rows = HEAD's. Formal asked Q5 (the cut's
+  premise) beside Q1-Q4.

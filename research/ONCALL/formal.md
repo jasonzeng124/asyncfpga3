@@ -43,3 +43,11 @@ clock high >= 2048 ps), but no rule bounds it. This holds for EVERY landed BDC_M
 not only t2p. Asked: is Ch's bound (best + delta >= max T_HOLD, A115 Q3 / A116), read from CLKBWRCLK through uco_b to port
 B's payload pins, the right static condition for port B's hold; must the clock-high width be bounded too, and against
 which datasheet value? Research will add the rule (v34.1c) on your answer.
+
+## Added 01:5xZ: Q5 on the cell question above (selline patch v4; same premise as Q2 / Q4)
+May a must-be-later (request) walk of leg k's token, from a launch both legs share (the select's link), drop every path
+through another leg's anchor (tighten.leg_request_graph)? The claim: while leg k's token is out, j_m (m != k) holds 0, so
+no event of this token crosses leg m; the walk's earliest arrival at a capture behind the OR (z_req, the consumer, the
+bench's clocked capture) is therefore the one through leg k. A counterexample would be a token whose request reaches the OR
+through a leg other than its own (a mis-decoded select, which rule E excludes). Without the cut (v3), A'j reached leg k's
+capture through the shorter leg and kept A' on every non-shortest leg (conservative: collatz umux2.uleg1 6 elements vs 1).
