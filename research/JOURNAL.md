@@ -26832,3 +26832,8 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   and dynrj341b_2f22_r2 (row 68, 48G). If fold64 u8 fails again it becomes a stated refusal (tool limit) and fold64's pick
   is decided without it, said in the table. v34w2_s task 10 (usqrt u4 s3) TIMEOUT at 225 min (signoff_netsplit.py
   7214 s): FILED v34w2_s_r1 at 720. The sign-off sizing scripts are the slow / heavy part on these rows (open work 7).
+- 10:32Z: v34rr1_x8_r1 REJECTED by the farm ("mem 1G to 64G": 64G is the ceiling); its file removed, FILED v34rr1_x8_r2 at
+  64G (resume part; an OOM at the cgroup reads OUT_OF_MEMORY, as at 32G, not FAILED). v34w2_s_r1 (usqrt u4 s3) PASS CLEAN
+  in 858 s (kwin_smax 7974833, sizer rulec:3/3) after its first try sat 225 min in signoff_netsplit.py: the resume went on
+  from the saved sizes. signoff_size.py starts no pool (its 6 processes are the tree). dynbuf_picka done (8 x8 rows),
+  pickb 17 / 192; dynrj341b_2f20t_r1 / _2f22t_r1 done; selab1a_l 23 / 28.
