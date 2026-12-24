@@ -45,7 +45,7 @@ has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/nul
 # kwin_ship_r30's rows are kwin_ship's routes listed in its request file (kw_body.sh's ROWS)
 R30=$(cat "$R"/research/cluster/requests/kwin_ship_r30.sh "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
 V34Q=(); V34R=()
-for f in $(cd "$R" && git log --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
+for f in $(cd "$R" && git log --no-renames --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
   [ -f "$R/$f" ] && grep -q '^exec bash research/data/v34/v34_build.sh' "$R/$f" || continue
   q=$(basename "$f" .sh); has "$q" && V34Q+=("$q")
   # a declared rerun (its request file sets V34_RERUN=1: mk_requests_v34.py --declare-rerun) replaces earlier rows of its

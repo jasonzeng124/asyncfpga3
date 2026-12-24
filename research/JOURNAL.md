@@ -26888,3 +26888,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   port B. Patch dynedge_waves.patch (md5 3396c92c11b1: rolled data, routes, manifests +88426 lines, headers, next_p1 /
   milp_tasks_next) applied. hold=FAIL (-33 ps) on all three route start-tests is pre-existing (3305 / 4992 landed
   Dynamatic rows; the body never refuses on it): noted for open work 2. Farm load before filing: ours ~8 tasks.
+- 12:46Z: v34rr1_x8_r2 (fold64 u8 s1, 64G, m11) **PASS CLEAN** in 72 min from its saved state (kwin_smax 8585116, rulec:5/5,
+  ctl ok / ok): the silent FAILED at 64G was transient, as were v34w1s_l's. **Found:** mk_wave2.sh and mk_kernel_table.sh
+  list v34 requests with `git log --diff-filter=A`, and git recorded a18a32239e0 (v34rr1_x8_r1 removed, _r2 added) as a
+  RENAME, so v34rr1_x8_r2 was invisible and fold64 u8 read as v34w1p_x8 task 2's FLOW-FAILED (the OOM run did write a
+  result). Fixed with --no-renames in both (not flow / rule paths; v34_check passes). collect: 262 rows, CLEAN 228,
+  NOT-CLEAN 26, WAITING 8, FLOW-FAILED 0; picks made 51, WAITING 1 (iterative_sqrt -> v34w1p_x8_r1), NONE 1 (crcu8).
+  fold64's pick: u4 (seed-1 kwin_smax 8498678 vs u8 8585116; x2 NOT-CLEAN). FILED v34w2c_l (fold64 u4 s2-5, m11).

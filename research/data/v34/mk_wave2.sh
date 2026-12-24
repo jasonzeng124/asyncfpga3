@@ -14,7 +14,7 @@ git fetch -q origin claude/cluster || echo "mk_wave2.sh: WARNING: fetch failed, 
 W=$(mktemp -d "${TMPDIR:-/tmp}/v34w2.XXXXXX"); trap 'rm -rf "$W"' EXIT
 has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/null; }
 VD=(); VR=(); FILED=""
-for f in $(git log --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
+for f in $(git log --no-renames --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
   [ -f "$f" ] && grep -q '^exec bash research/data/v34/v34_build.sh' "$f" || continue
   q=$(basename "$f" .sh)
   FILED="$FILED,$(sed -n 's/^ROWS="\([0-9,]*\)".*/\1/p' "$f" | head -1)"
