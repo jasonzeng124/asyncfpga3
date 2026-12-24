@@ -27160,3 +27160,23 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   ring). The other x1.30 is not storage: registers per iteration (ours has none; our ring's own time, 13 b / c, 14) and
   per-call entry / exit.
 - 20:46Z: dynbuf_next1b done on the farm (collect next).
+
+### progress 20:57 (Dynamatic pick round 3: next1 collected, 1 pick moved (test_memory_10); FILED dynbuf_pick3a, 6 kernels' held-out seeds; env_check caught video_filter's port B before filing; mkreq.py fixed)
+- **Pick round 3** (research/data/dynbuf/pick3/README.md): pass2 over origin/claude/cluster 4c6e9902eed with
+  --requests = research/cluster/requests + research/data/dynbuf/withdrawn/dynbuf_pick2a.sh (the as-run file, byte-equal to
+  d866b4d7383's): **withdrawing pick2a had also dropped its 8 finished rows** (fill / horner s2-5, env correct) from
+  pass2's scope. cols_p1 2239 -> 2267 (next1), cols_p2 182 -> 190. Pick over scope_all + rolled (fibu8 not joined until
+  routed): **1 pick moved, test_memory_10 -> front_val__fpl22_82** (next1); countnegative / iterative_sqrt / video_filter
+  keep round 2's (now final); ns_search "missing 2" (next1fxa pending); fibcall waits for fibu8. table_all.tsv: 43
+  held-out picks (fill 0.843, horner 0.629 in; test_memory_10 out), geomean factor 0.514 (was 0.505 over 41).
+- **FILED dynbuf_pick3a** (24 rows, routes_pick3.tsv, time 40 = ~3 x the same kernels' longest held-out GLS row, 10:05):
+  seeds 2-5 of countloop, prime (moved at 27c0473c0da), countnegative, iterative_sqrt, video_filter, test_memory_10.
+  **env_check.py (new) caught the pick2a slip again**: mkreq.py gave video_filter's rows (rolled pick, seed 1 at
+  rolled/routes_f22r.tsv:177 with WRAP38_PORTB=1) the default wrapper. Fixed in mkreq.py: WAVE pick reads OUTDIR/*/
+  rtl_scan.tsv too (conflicting decisions stop it) and runs env_check before writing (exit 1, nothing written). Checks:
+  the patched mkreq regenerates round 2's 24 rows equal to pick2a (fill / horner) and pick2b (env / form / tables);
+  NEG with rolled/rtl_scan.tsv hidden: refused, rc 1, no file; test_env_check.sh (P1 / N1-N4 synthetic, R1 pick2a as
+  filed = 12 WRONG, R2 pick2b = 0) PASS; the other 14 dynbuf tests PASS. Manifest: 281 lines rc 0, NEG rc 1.
+  Start-test (row 21, video_filter s2, port B, GLS; fresh worktree at a5183a40b62, CPUs 30,31): status OK, RTL judge
+  collision=0 PASS, sta_so_slow 14109 (seed 1: 14165), GLS PASS at P / FAIL at P/2, hold PASS, 2:31, 1.8 GB. The filed
+  body equals the tested one (non-comment lines), routes file byte-equal.

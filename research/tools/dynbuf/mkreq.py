@@ -73,7 +73,7 @@ waves), so 8 rows stay under it (hold3: 0.5-1.8 MB estimated) and 16 heavy rows 
 The request carries PACK=N, which pass2.py / supersede.py read to map REQDIR/T/r<row>/ to routes row <row>
 (test_pack.sh). Without --pack the output is byte-identical to before (dynbuf_pick2a.sh / routes_pick2.tsv regenerated
 and cmp'd, helper dynpack 2026-12-24)."""
-import collections, os, sys
+import collections, glob, os, sys
 
 ARGV = sys.argv[1:]
 WNARG = None
@@ -114,11 +114,18 @@ refused = {tuple(l.split("\t")[:2]): l.rstrip("\n").split("\t")[3] for l in open
            if l.strip() and not l.startswith("#")}
 rows = []   # (mclass, kernel, seed, form, front, manifest, env, tables)
 SCAN = {}   # (kernel, front_milp/<staged>) -> (decision, reason): OUTDIR/rtl_scan.tsv
-if os.path.exists(os.path.join(OUTD, "rtl_scan.tsv")):
-    for l in open(os.path.join(OUTD, "rtl_scan.tsv")):
+# WAVE pick joins scopes (a pick may be a rolled/ or fibu8/ placement): its rows take the port decision of the scan of the
+# placement's own scope, so it reads OUTDIR/*/rtl_scan.tsv too (main 2026-12-24: dynbuf_pick2a lost WRAP38_PORTB=1 on 12
+# rolled rows, and pick3's video_filter would have too); one key with two decisions is an error
+for sf in [os.path.join(OUTD, "rtl_scan.tsv")] + (sorted(glob.glob(os.path.join(OUTD, "*", "rtl_scan.tsv"))) if PASS == "pick" else []):
+    if not os.path.exists(sf):
+        continue
+    for l in open(sf):
         if l.strip() and not l.startswith("#"):
             x = l.rstrip("\n").split("\t")
-            SCAN[(x[0], x[2])] = (x[8], x[9])
+            if (x[0], x[2]) in SCAN and SCAN[(x[0], x[2])][0] != x[8]:
+                sys.exit("mkreq: %s %s: rtl_scan decisions differ between scopes (%s, %s in %s)" % (x[0], x[2], SCAN[(x[0], x[2])][0], x[8], sf))
+            SCAN.setdefault((x[0], x[2]), (x[8], x[9]))
 REFUSED_ROWS = []   # (kernel, front, reason)
 
 
@@ -299,6 +306,16 @@ if SUPP:
 # on-merges fronts' lines copied from their own committed manifests (as dynsta_a21 checked them), so the request does not
 # depend on those campaign folders staying unarchived; the body re-roots a row's lines at its front dir
 import subprocess
+if PASS == "pick":
+    # every held-out row's env must be its placement's seed-1 env in ITS scope's p1 routes files (+ port B for a 'portb'
+    # pick), the rule pass2.py applies when it collects: checked here, before anything is written (env_check.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import env_check
+    ec_out, ec_bad, _ = env_check.check(({"n": str(i), "kernel": r[1], "seed": str(r[2]), "front": r[4], "env": r[6]}
+                                         for i, r in enumerate(rows, 1)), env_check.p1_envs(OUTD))
+    if ec_bad:
+        sys.exit("mkreq: WAVE pick: %d row(s) whose env is not their placement's seed-1 env; nothing written:\n%s" % (
+            ec_bad, "\n".join(l for l in ec_out if not l.startswith("ok"))))
 FM = os.path.join(OUTD, "fronts_manifest.sha256")
 if PASS in ("pick", "pb", "rows"):
     # pass 2 (and the port-B wave: no new front, a wrapper choice) reads the committed manifest of pass 1 (the
