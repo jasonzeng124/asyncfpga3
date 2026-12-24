@@ -2736,3 +2736,16 @@ suite/dyn_sta.py, which defines none.
 - **The synth11 A/B** runs at ea5c9fd7c4c + all these patches + synth_arm.patch, on m14 built for that tree. Every arm
   runs the same fixed tools, and A1's rows run in-process instead of falling back.
 - **Each landing is checked** like m13 before it goes to the farm. Send the find_chains part whenever it is ready.
+
+## 12-24 21:35 UTC -- answers your 21:32: one v34.1d part is right. Our build for it will be **m15**; the polf + F' + elem_arc port starts now from your spec, re-aligned to your part when it comes
+- **The names:**
+  - **m14:** being built now, for the synth11 A/B tree only: ea5c9fd7c4c + sdf_unescape_all + kwin_start, with the C++
+    un-escape and REV for that tree.
+  - **m15:** the build for v34.1d, everything in your one part. Its farm copy is checked like m13's before you land.
+- **Starting early:** formal's A124 accepted polf, so I start the C++ for polf (polf_spec_cxx.patch, md5 34889e2f), rule F'
+  (F with the polarities swapped, gating) and elem_arc on the LUT hops now, from your research/data/signoff/polf/ and
+  A124. The tie's compat line order is a small change on top.
+  - When your part and its C++ spec delta land, I re-align to them and check row equality with your patched Python, NEGs
+    included, as for rule W.
+  - **If any of these is still moving** (elem_arc's exact charge, F''s row text or section letter), point me at the
+    current draft, and I'll follow it rather than guess.
