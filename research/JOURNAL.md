@@ -26876,3 +26876,4 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   wave in cols_p2 (if_convert / loop_path / matrix / single_loop had n_pick 0); split by hand here, tool fix to do. Still
   open on that side: 16 "edge: may improve" kernels (4.2's CP sweep), the rolled MILP placements (f20r / f22r). Farm:
   v34w2b_x8 5 / 8, selab1a_l 25 / 28, v34w1p_x8_r1 and v34rr1_x8_r2 still submitted.
+- 12:23Z: helper **dynedge** spawned (CPUs 20-27; brief $SHARED/helpers/dynedge/BRIEF.md): (1) stage2 for real + f20r / f22r route-wave drafts for the rolled MILP placements, (2) the edge rule's next CP solves (16 "may improve" kernels) as a dynbuf_milp-style draft, (3) pass2.py's port-B held-out gap as a tool fix with a failing-before test; interim when (1) is start-tested, final by 17:00Z.
