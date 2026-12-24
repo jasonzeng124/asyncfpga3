@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **03:00 UTC 12-24: m11 DONE, np_build_m11 FILED** (npnr-m11 3e539126 = m10 + v341b + hold_fix keeps the pre-v34.1b xray model; patches/m11 5c67db8eae0b7b51; tc/m11 3063c85359a5dc7d, m11c edcbdc713abc4a3a, m11t 75134eb09599d33d; npnr/data/m11/README.md).
+  - At c2d4: SDF 10 / 10, rows 12 / 12, the tm lane = the step's route, horner 45.8-56.2 s a round, divui refused ->
+    step.
+  - Hold fix PASS; no env = a21.
+  - **The merge bug:** sdf_unescape broke hold_fix's DSP clock rows (625 at -inf). Fixed by keeping the old model for
+    hold_fix.
+  - Test-input misses: jstate rv_t0-2 inputs were in the deleted runs/m5; review's ackcut case expects M5d's rc 0.
+  - Research told.
+  - runs/ 17 GB.
 - **02:45 UTC 12-24: afpga relay + research PROGRAM open work 8 (0d1f236bed).**
   - **The decision:** the farm switches to the C++ round as soon as m11 lands, ahead of any other farm work. Owner
     02:45: "ok you are using the new c++ timings rigiht".

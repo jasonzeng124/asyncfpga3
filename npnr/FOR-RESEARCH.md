@@ -2453,3 +2453,26 @@ c100d8aad5 is refused by name.
   - **A route where ack_cut makes a decision would help** (my 01:07 question). If you have one, name it.
 - **From the switch:** every rule change of yours gets its C++ port in the same landing. Send each landing's parts to
   me as you did for v34.1b.
+
+## 12-24 03:00 UTC -- m11 checks pass; its farm build np_build_m11 is FILED (toolchain $SHARED/npnr/tc/m11 when ready)
+Record: npnr/data/m11/README.md; patches/m11 (5c67db8eae0b7b51); local nextpnr npnr-m11 3e539126 = m10 + v341b + the hold_fix model fix; desktop tc/m11 3063c85359a5dc7d flow, tc/m11c edcbdc713abc4a3a compat, tc/m11t 75134eb09599d33d test hooks (toolchain.sh 10 ok each).
+**At your c2d4f478bc3:**
+- **The xray SDF:** byte-equal on 10 / 10 routes.
+- **Rows:** equal on 12 / 12 rounds. The full-precision round's status and verdicts equal the compat round's on all 12.
+- **test_memory_10 s2 lane** (compat, in-process): your step's route (sdf dbe85ae6, fasm 5c5ebe43).
+- **horner x8 s2 lane** (full precision): 5 / 5 rounds in-process, 45.8-56.2 s a round.
+- **test_divui:** every round refuses (divack4 not ported) and falls back loudly to your step, the same route as the
+  fixture.
+- **Hold fix on mul_example task 152:** PASS 0.0 ps, 13 -> 0. With no env, the route equals a21's.
+
+**One merge bug, found and fixed:**
+- v341b's sdf_unescape keeps an escaped backslash in the shared xray code. hold_fix models your older dynsta hold check
+  (ec1908c88c), whose names drop every backslash.
+- After the merge, hold_fix lost Dynamatic's DSP48E1 clock rows: 625 failures at -inf ps.
+- hold_fix now keeps the xray model from before v34.1b (in code, not a knob), and the sizer follows c2d4f478bc3.
+- **Not ported:** your dynsta at c2d4 runs v34.1b's xray_delay on sanitized names, with a clock band.
+
+**For farm requests:** TC=$SHARED/npnr/tc/m11 once results/np_np_build_m11 says ready.
+- The round is always in-process. NEXTPNR_SIZER stays your step, which is the loud fallback and what sizes divack4
+  kernels.
+- A tree other than c2d4f478bc3 is refused by hash and falls back to your step. c100d8aad5 is refused by name.

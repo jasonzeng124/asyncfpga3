@@ -1,0 +1,45 @@
+m11 predictions, written 2026-12-24 ~01:15 UTC after the merge commit (ec97119f) and the standalone drivers' build
+(rc 0, 0 warnings), before any check result.  p = my probability that the statement holds.
+
+P0 builds and binaries
+  P0a build/m11, m11c, m11t compile with no further source fix ............................................ 85 %
+  P0b 0 warnings in each ...................................................................................... 75 %
+  P0c TC=<dir> cells/verify/toolchain.sh: 10 / 10 ok on all three ............................................... 90 %
+  P0d strings: v34b's 7 fingerprint literals, m10's two sign-off literals and v341b's carrydi literal in all three;
+      the v341b literal absent in tc/m10 and tc/a21 .......................................................... 95 %
+  P0e no hook name read in the flow / compat builds (only the dead strings m10 listed) ........................... 85 %
+  P0f farm source path: upstream + the repo's patches + the m11 patch = git archive npnr-m11, 0 lines .............. 85 %
+
+P1 at research c2d4f478bc3 (runs/v341b/res, references runs/v341b/ref)
+  P1a check 1: xray_rc_cli SDF and arcs.tsv byte-equal to xray_delay.py on tm r1-4 and prime r1-6 (10 / 10), equal
+      to v341b's chk1 lines but timings ...................................................................... 85 %
+  P1b check 2: cmp341 (rulec_size --signoff, compat) on all 12 rounds: every line equal to v341b's cmp_*.txt but
+      timings / RSS (so: every run matched, RESULT SAME, verdict.tsv SAME, the netsplit candidates the only
+      difference) ............................................................................................ 85 %
+  P1c the in-process compat round (rulec_round_compat, hash check on): every line of round_*.txt equal to v341b's
+      but timings; status tm short 5 / 18 / 15 / 15, prime 60 / 8 / 7 / 6 / 23 / 5, countloop 38 / 31 ............... 85 %
+  P1d the flow round (rulec_round) on tm_r1 / cl_r1: rows and status = the compat round's; rule-own residue
+      decisions 0-2 per round (m10 at c100d8aad5: tm_r1 1, cl_r1 0) ........................................... 60 %
+
+P2 test_memory_10 s2 lane at c2d4f478bc3 with tc/m11c
+  P2a 4 rounds in-process ok, 0 fell back; short 5 / 1 / 6 / clean 0 ............................................ 85 %
+  P2b final sdf dbe85ae6, fasm 5c5ebe43 (v341b's lanes) ......................................................... 80 %
+  P2c every round file equal to tm_cxx2's (cmp_round.py; pruned files by outputs.md5) but the routed JSON's creator
+      line .................................................................................................... 75 %
+
+P3 horner x8 s2 lane at c2d4f478bc3 with tc/m11 (flow)
+  P3a every round in-process ok (5-ish), 0 fell back .......................................................... 75 %
+  P3b in-process round totals 45-70 s each (m10 at c100d8aad5: 52-66 s under load 6.5-9.6) ........................ 65 %
+  P3c 0 Sizer residue comparisons / 0 rule-own residue decisions in the lane ................................. 60 / 55 %
+
+P4 test_divui s1 (the v341b fixture's spec) with tc/m11
+  P4a every round refuses on uhold$LUT5 ("ack-cut site ... not ported") and falls back loudly; "0 ok, N fell back" 95 %
+  P4b the same rounds and route as the fixture (short 2 / short 2 / clean 0; final sdf 950e98e5, fasm 8c25f20d) ..... 75 %
+
+P5 m10's checks on m11
+  P5a hold fix on, mul_example task 152, tc/m11: PASS 0.0 ps, 13 -> 0, fasm 4c9d7a44fa27 ............................ 85 %
+  P5b no env: fasm e71f3953af2f, npsdf cae4c5558502 (= tc/a21) .................................................. 85 %
+  P5c test build faults (tc/m11t, XRAY_RC_NEGCTL=unresolved + NEXTPNR_SIZER_INPROC_FAIL=3:nojson): rounds 1 and 3
+      fall back loudly, route and round files = tm_m11c's ..................................................... 85 %
+  P5d fix2's unit tests: jstate 21 PASS / stepcmd 35 PASS, identical to fix2's ................................... 90 %
+  P5e negctl (C++ races) equal to m10's; review 6 / 6 PASS ................................................... 80 / 80 %
