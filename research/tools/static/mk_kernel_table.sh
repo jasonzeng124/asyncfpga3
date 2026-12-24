@@ -131,7 +131,8 @@ DC=(); for f in "$S"/dyn_cols_a21.tsv "$S"/dyn_cols_v32.tsv "$S"/dyn_cols_cmp.ts
 DB=(); for d in "$R"/research/data/dynbuf*/; do [ -s "$d/routes.tsv" ] && [ -s "$d/arms.tsv" ] && DB+=(--dynbuf "$d"); done
 # Dynamatic per PROGRAM 4.2 (pick.py table mode: seed-1 pick, held-out seeds 2-5): the headline figure once the table exists
 D42=$R/research/data/dynbuf/table_all.tsv
-[ -s "$D42" ] && { DB+=(--dyn-best "$D42"); echo "dyn-best	research/data/dynbuf/table_all.tsv md5 $(md5sum < "$D42" | cut -c1-12)" >> "$O/inputs.txt"; }
+[ -s "$D42" ] && { DB+=(--dyn-best "$D42"); echo "dyn-best	research/data/dynbuf/table_all.tsv md5 $(md5sum < "$D42" | cut -c1-12)" >> "$O/inputs.txt"
+  for c in cols_p2 cols_p2_pb; do [ -s "$R/research/data/dynbuf/$c.tsv" ] && DB+=(--dyn-best-cols "$R/research/data/dynbuf/$c.tsv"); done; }
 python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" "${RJ[@]}" \
   --dyn-info "$O/dyn_route_info.tsv" --ours-area "$O/ours_area.tsv" "${DB[@]}" --rolled "$R/research/data/headline38/dyn.tsv" \
   --extra-refusal "modul64=Dynamatic refuses it (its i128 constant); bdc builds it (research/data/validation/table)" \

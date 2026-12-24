@@ -102,6 +102,8 @@ ap.add_argument("--dynbuf", action="append", default=[], help="a dynbuf director
 ap.add_argument("--dyn-best", default=None, help="pick.py table TSV (research/data/dynbuf/table_all.tsv): Dynamatic per "
                 "PROGRAM 4.2, its best clock (seed-1 pick over on-merges + MILP + port B, mean over held-out seeds 2-5, slow "
                 "sign-off); when given, ours SLOW_MAX / this figure is the HEADLINE and the a21 on-merges ratio stays beside it")
+ap.add_argument("--dyn-best-cols", action="append", default=[], help="collect_cols.py tables of the 4.2 picks' held-out "
+                "routes (research/data/dynbuf/cols_p2.tsv, cols_p2_pb.tsv): their fast-corner hold verdicts, counted per pick")
 ap.add_argument("--rolled", action="append", default=[], help="6e5d rolled-C rows (headline38/dyn.tsv): sensitivity only")
 ap.add_argument("--v32-changed", default="research/data/v32/changed.tsv")
 ap.add_argument("--calls", action="append", default=["research/data/dynsil/k38_calls.tsv",
@@ -265,7 +267,7 @@ if a.v34:
                                rtz_meas_ns="%.3f" % (rzm / 1000) if rzm is not None else "NA",
                                nextpnr=r.get("nextpnr", "e5015ac1c00ecc25" if r.get("clean") == "CLEAN" else "-"),
                                sim=r.get("sim_smax", "-"), src="v34:%s" % r.get("src", "-"), v34_clean=r.get("clean", "-"),
-                               v34_why=r.get("why", "-"), rule_code=r.get("rule_code", "-"))
+                               v34_why=r.get("why", "-"), rule_code=r.get("rule_code", "-"), flow_code=r.get("flow_code", "-"))
         if r.get("clean") == "WAITING":
             waiting[(k, s, f)].append("v34")
 nottasked = {}   # (kernel, seed, form) -> why, from a routes file's '-' lines ("not-tasked:<why>"; a later file replaces)
@@ -406,6 +408,8 @@ for dd in a.dynbuf:
     for k, c in cand.items():
         dynbuf[k] = min(c, key=lambda x: x[0])[1]
 
+NPNR_NAME = {"e5015ac1c00ecc25": "npnr_a21 e5015ac1c00ecc25", "2dc4edc13efbf58f": "npnr m11 2dc4edc13efbf58f",
+             "9bddef0ae9102339": "npnr m13 9bddef0ae9102339"}
 # Dynamatic per PROGRAM 4.2 (--dyn-best, pick.py table mode): one 'pick' row per kernel; the figure counts only with
 # status OK and >= --min-seeds held-out seeds (pick.py names refused / missing seeds in 'seeds')
 dynbest = {}
@@ -420,6 +424,16 @@ if a.dyn_best:
                                     form=r.get("form", "-"), status=r.get("status", "-"), edge=r.get("edge", "-"),
                                     refused=r.get("refused", "-"), seeds=r.get("seeds", "-"), reason=r.get("reason", "-"),
                                     om_ns=num(r.get("om_ns_heldout")), n_om=int(num(r.get("n_om")) or 0))
+# the 4.2 picks' held-out hold verdicts (weekly review 1c: ours counts only with fast-corner hold clean, so the label
+# says how many of Dynamatic's held-out routes FAIL it); a '+portb' pick's rows are in cols_p2_pb
+for cp_ in a.dyn_best_cols:
+    for r in rows(cp_):
+        d = dynbest.get(r.get("kernel"))
+        if not d or r.get("seed") not in ("2", "3", "4", "5"):
+            continue
+        pkf = d["pick"].replace("+portb", "")
+        if r.get("front") == pkf and ("+portb" in d["pick"]) == ("cols_p2_pb" in cp_):
+            d.setdefault("hold", []).append(r.get("hold", "?"))
 
 # rolled (6e5d, sensitivity): cycles x sta_ps (measured band), scaled to SLOW_MAX by the kernel's a21 median smax / meas
 rolled = collections.defaultdict(list)
@@ -589,7 +603,8 @@ for K in H37 + [k for k in VAL if k not in H37]:
         me = [num(r["kwin_meas_ns"]) for r in rs]
         row.update(ours_form=po[2], ours_n=len(rs), ours_smax=stt.mean(sm), ours_smax_min=min(sm), ours_smax_max=max(sm),
                    ours_meas=stt.mean(me) if None not in me else None, ours_seeds=",".join(sorted(rep_o)),
-                   ours_npnr=",".join(sorted(set(r["nextpnr"] for r in rs))), ours_sim=",".join(sorted(set(r["sim"] for r in rs))),
+                   ours_npnr=",".join(sorted(set(r["nextpnr"] for r in rs))), ours_npnr_list=["%s / flow %s" % (r["nextpnr"], r.get("flow_code", "-")) for r in rs],
+                   ours_flow=",".join(sorted(set(r.get("flow_code", "-") for r in rs))), ours_sim=",".join(sorted(set(r["sim"] for r in rs))),
                    ours_src=",".join(sorted(set(r["src"] for r in rs))))
         rzs, rzm = [num(r["rtz_smax_ns"]) for r in rs], [num(r["rtz_meas_ns"]) for r in rs]
         if None not in rzs:
@@ -660,33 +675,13 @@ for K in H37 + [k for k in VAL if k not in H37]:
         return o
     row["cmp_ours"] = lacks(om, fo, "ours") if not (po and po[0] is not None and not po[3]) and not a.v34 else []
     row["cmp_dyn"] = lacks(dm, fd, "dyn") if not (pd and pd[0] is not None and not pd[3]) else []
-    # status
-    if not ok_o or not ok_d:
-        why = []
-        v34no = bool(a.v34 and po and po[0] is None and po[2] == "no CLEAN seed-1 form")
-        if not ok_o:
-            if a.v34 and po:
-                why.append("ours (v34): %s" % (po[2] if po[1] is None else
-                                                "%s picked, no reported seed timed yet (%s)" % (po[2], row["ours_menu"] or "-")))
-            elif om:
-                why.append("ours: no complete form (%s)" % row["ours_menu"])
-            elif K in v32 and not wt:
-                why.append("ours: v32 changed this kernel (%s): the v30 routes do not rebuild at HEAD (kwin_ship NO-CHECK, "
-                           "REBUILD-FAILED: sdf differs) and v32's routes have no kwin re-time (v32 ran no edges, so no "
-                           "reference; needs a build-only reference mode in kw_task / gs_task, designed, not implemented)" % ",".join(sorted(v32[K])))
-            else:
-                why.append("ours: no OK row")
-        if not ok_d:
-            why.append("Dynamatic: " + ("no complete form (%s)" % row["dyn_menu"] if dm else "no OK row with a slow sign-off figure on npnr_a21"))
-        pending = bool(wt) or (ok_o and not dm and not ok_d)
-        row.update(status="NOT-CLEAN" if v34no and not wt else ("WAITING" if pending else "NO-REQUEST"), why="; ".join(why))
-    else:
-        row["ratio_so"] = row["ours_smax"] / row["dyn_so"]          # THE HEADLINE (sign-off on both sides)
-        row["ratio_smax"] = row["ours_smax"] / row["dyn_smax"] if row.get("dyn_smax") else None
-        row["ratio_meas"] = row["ours_meas"] / row["dyn_meas"] if row.get("ours_meas") and row.get("dyn_meas") else None
-        if row.get("dyn_rep"):
-            row["ratio_rep"] = row["ours_smax"] / row["dyn_rep"]
-        nc, pv = [], []
+    # status: OUR verdict first, then the Dynamatic side (weekly review 2026-12-24 1d: a kernel whose reported routes
+    # failed or are NOT CLEAN reads NOT-CLEAN whatever Dynamatic has; WAITING only while something is queued; with
+    # --dyn-best, Dynamatic's figure for the status is the 4.2 one, the a21 menu is not required)
+    nc, pv, wtv, why = [], [], [], []
+    db4_ = dynbest.get(K)
+    have_d = bool(db4_ and db4_["status"] == "OK" and db4_["ns"]) if a.dyn_best else ok_d
+    if ok_o:
         if row.get("ours_failed"):
             nc.append("shipped route of the picked form failed: " + ", ".join(row["ours_failed"]))
         # the sign-off: every REPORTED seed of the pick signed off CLEAN under the landed rule code, else NOT CLEAN
@@ -707,14 +702,49 @@ for K in H37 + [k for k in VAL if k not in H37]:
                       % (a.rejudge_code or "(none given)", "; ".join(nre)))
         if a.v34 and po and po[3]:
             wtv += po[3]
-        if nc:
-            row["status"] = "NOT-CLEAN"
-        elif wtv:
-            row["status"] = "WAITING"
-            pv.append("reported seeds waiting: " + "; ".join(wtv))
+    else:
+        v34no = bool(a.v34 and po and po[0] is None and po[2] == "no CLEAN seed-1 form")
+        pff = [x for x in fails if po and po[2] and x.split(" ")[1] == po[2].split("=")[0]]
+        if a.v34 and po and not wt and (v34no or pff):
+            nc.append("ours (v34): %s" % ("no CLEAN seed-1 form" if v34no else
+                                          "the picked form %s failed on every reported seed: %s" % (po[2], ", ".join(pff))))
+        elif a.v34 and po:
+            why.append("ours (v34): %s" % (po[2] if po[1] is None else
+                                            "%s picked, no reported seed timed yet (%s)" % (po[2], row["ours_menu"] or "-")))
+        elif om:
+            why.append("ours: no complete form (%s)" % row["ours_menu"])
+        elif K in v32 and not wt:
+            why.append("ours: v32 changed this kernel (%s): the v30 routes do not rebuild at HEAD (kwin_ship NO-CHECK, "
+                       "REBUILD-FAILED: sdf differs) and v32's routes have no kwin re-time (v32 ran no edges, so no "
+                       "reference; needs a build-only reference mode in kw_task / gs_task, designed, not implemented)" % ",".join(sorted(v32[K])))
         else:
-            row["status"] = "PROVISIONAL" if (wt or (po and po[3] and not a.v34) or (pd and pd[3])) else "CLEAN"
-        row["why"] = "; ".join(nc + pv)
+            why.append("ours: no OK row")
+    if not have_d:
+        why.append("Dynamatic: " + (("4.2 figure: %s" % ("no pick row" if not db4_ else "status %s" % db4_["status"])) if a.dyn_best
+                                    else ("no complete form (%s)" % row["dyn_menu"] if dm else
+                                          "no OK row with a slow sign-off figure on npnr_a21")))
+    if ok_o and ok_d:
+        row["ratio_so"] = row["ours_smax"] / row["dyn_so"]          # the a21 menu ratio (THE HEADLINE without --dyn-best)
+        row["ratio_smax"] = row["ours_smax"] / row["dyn_smax"] if row.get("dyn_smax") else None
+        row["ratio_meas"] = row["ours_meas"] / row["dyn_meas"] if row.get("ours_meas") and row.get("dyn_meas") else None
+        if row.get("dyn_rep"):
+            row["ratio_rep"] = row["ours_smax"] / row["dyn_rep"]
+    if nc:
+        row["status"] = "NOT-CLEAN"
+    elif not ok_o:
+        row["status"] = "WAITING" if wt else "NO-REQUEST"
+    elif wtv:
+        row["status"] = "WAITING"
+        pv.append("reported seeds waiting: " + "; ".join(wtv))
+    elif not have_d:
+        # the 4.2 pick moved and its held-out seeds are not routed yet (n = 0): pending, not missing
+        d42p = bool(a.dyn_best and db4_ and db4_["status"] == "OK" and not db4_["ns"])
+        if d42p:
+            pv.append("Dynamatic 4.2: pick %s has no held-out seed routed yet" % db4_["pick"])
+        row["status"] = "WAITING" if (d42p or (not dm and not ok_d)) else "NO-REQUEST"
+    else:
+        row["status"] = "PROVISIONAL" if (wt or (po and po[3] and not a.v34) or (pd and pd[3])) else "CLEAN"
+    row["why"] = "; ".join(nc + pv + why)
     row["in_geomean"] = bool(row.get("status") in ("CLEAN", "PROVISIONAL") and row.get("ratio_so")
                              and row.get("ours_n", 0) >= a.min_seeds and row.get("dyn_n", 0) >= a.min_seeds)
     if row.get("status") in ("CLEAN", "PROVISIONAL") and not row["in_geomean"]:
@@ -765,15 +795,18 @@ L += ["Ours: the GLS kernel window of the route as SHIPPED (lines as the static 
           "columns stay beside it." % a.dyn_best) if a.dyn_best else ""), ""]
 HDR_LABEL = None    # filled once the rows exist (below): corner, CLEAN fraction, model error (audit T274 C1-14)
 L += ["@@HDR_LABEL@@", ""]
-L += ["Forms: per KERNEL. %s Dynamatic: its form with the smallest mean slow sign-off over the kernel's FULL seed set "
+L += [("Forms: per KERNEL. %s Dynamatic: its form with the smallest mean slow sign-off over the kernel's FULL seed set "
       "(research/tools/static/forms_table.py pick_full: in-sample; 'partial n/N' forms are listed, never picked). The "
       "typical column uses the same picks. CLEAN (ours): every reported seed of the pick timed, no shipped route of it "
       "failing, and every reported seed signed off CLEAN under the landed rule code %s. A seed NOT CLEAN under that code, "
       "or with no verdict under it (not judged, or judged under an older code: quoted), makes the kernel NOT-CLEAN "
       "(PROGRAM 4.3). PROVISIONAL: every reported seed CLEAN under the landed code, but a partial form leads on its seeds or "
       "planned routes are still waiting; it is in the geomean, flagged. The geomean takes CLEAN + PROVISIONAL kernels with "
-      "at least %d reported seeds on both sides. THE MENUS ARE NOT THE WHOLE MENU: Dynamatic's = the forms routed on a21 "
-      "(dyn_routes.tsv) -- no rolled C, no MILP buffering (dynbuf: a sensitivity column), no port B; ours' = %s." % (
+      "at least %d reported seeds on both sides. " + ("DYNAMATIC'S HEADLINE MENU (4.2, --dyn-best) = on-merges + its MILP "
+      "buffering at every CP tried + port B + the rolled C, seed-1 pick (pick.py), held-out seeds 2-5; the a21-menu "
+      "columns = the forms routed on a21 (dyn_routes.tsv) without those; ours' = %s." if a.dyn_best else
+      "THE MENUS ARE NOT THE WHOLE MENU: Dynamatic's = the forms routed on a21 "
+      "(dyn_routes.tsv) -- no rolled C, no MILP buffering (dynbuf: a sensitivity column), no port B; ours' = %s.")) % (
           "Ours (flow v34's protocol, collect_v34.py): one form -> it, every seed reported; several -> the form whose seed-1 "
           "route is CLEAN with the smallest SLOW_MAX window, the other seeds reported (held out)." if a.v34 else
           "Ours: its form with the smallest mean SLOW_MAX time over the kernel's FULL seed set (in-sample, pick_full).",
@@ -874,6 +907,24 @@ if a.dyn_best:
     L.append("- CLEAN / PROVISIONAL kernels left out of the 4.2 geomean: %s." % ("; ".join(
         "%s (%s)" % (r["kernel"], "no 4.2 pick row" if not r.get("dyn_best") else "%s, n=%d, ours n=%s" % (
             r["dyn_best"]["status"], r["dyn_best"]["n"], r.get("ours_n"))) for r in l4) or "none"))
+    hd = [x for r in c4 for x in r["dyn_best"].get("hold", [])]
+    hk = [r["kernel"] for r in c4 if "FAIL" in r["dyn_best"].get("hold", [])]
+    L.append("- **Hold (one rule for both sides is open, weekly review 1c):** ours counts only with fast-corner hold clean; "
+             "of the 4.2 geomean picks' held-out routes, %d of %d FAIL fast-corner hold (on %d of %d kernels), and their "
+             "setup figure is kept here. Before publishing: the same rule on both sides, or Dynamatic's hold-repaired period."
+             % (hd.count("FAIL"), len(hd), len(hk), len(c4)) if a.dyn_best_cols else
+             "- Hold of the 4.2 picks: not read (no --dyn-best-cols).")
+    L.append("- **Bench time inside our window (weekly review 1b, research/data/kwin/README.md M11):** the bench's request "
+             "fall, +20.4 to +28.5 ns per looping call, is inside our kernel window and not subtracted; Dynamatic is charged "
+             "no bench I/O. Against ours, up to 15-17 % on the short-call kernels; not yet subtracted in this table.")
+    rk = [r["kernel"] for r in c4 if r["dyn_best"]["form"] == "rolled"]
+    L.append("- Dynamatic 4.2 picks on the rolled C (weekly review 1e; f20ra / f22ra / altra collected, pick round 2): %s."
+             % (", ".join(rk) or "none in the geomean"))
+    mix = collections.Counter(x for r in c4 for x in r.get("ours_npnr_list", []))
+    L.append("- nextpnr (weekly review 1g): ours' reported routes in the 4.2 geomean: %s; Dynamatic's 4.2 routes: npnr_a21 "
+             "e5015ac1c00ecc25 (m11 = a21 byte for byte on a Dynamatic route: research/data/dynbuf/dyncol round 2)."
+             % (", ".join("%d on %s" % (n, NPNR_NAME.get(k.split(" / ")[0], k.split(" / ")[0]) + " / " + k.split(" / ")[1])
+                          for k, n in sorted(mix.items())) or "none"))
     L.append("- The 4.2 figure, where both exist, against the a21 on-merges menu's: geomean Dynamatic 4.2 / a21 menu sign-off "
              "%s (the a21 menu is picked in-sample on seeds 1-4; 4.2 reports held-out seeds 2-5)." % gs(geo(
                  [dict(x=r["dyn_best"]["ns"] / r["dyn_so"]) for r in c4 if r.get("dyn_so")], "x")))
@@ -889,7 +940,8 @@ for lb, rs, pop in (("the 37 + the validation 21 (the %d other suite kernels hav
               "SLOW_MAX / SLOW_MAX (Dynamatic ideal clock) %s; typical silicon, measured band / measured band %s.%s")
              % (lb, gs((g1, n1)), gs((g2, n2)), gs((g3, n3)), lablr(pop)))
 co = [r for r in clean if r["status"] == "CLEAN"]
-L.append("- CLEAN only (no provisional kernel): ours SLOW_MAX / Dynamatic slow sign-off %s (%s).%s" % (
+L.append("- CLEAN only (no provisional kernel)%s: ours SLOW_MAX / Dynamatic slow sign-off %s (%s).%s" % (
+    ", a21 on-merges menu" if a.dyn_best else "",
     gs(geo(co, "ratio_so")), ", ".join(r["kernel"] for r in co), lablr(both)))
 nsd = [r for r in both if r["status"] in ("CLEAN", "PROVISIONAL") and not r["in_geomean"]]
 L.append("- Left out for fewer than %d reported seeds (shown, flagged): %s." % (a.min_seeds, ", ".join(
@@ -897,14 +949,14 @@ L.append("- Left out for fewer than %d reported seeds (shown, flagged): %s." % (
 g1, n1 = geo(both, "ratio_so")
 L.append("- Context, NOT a headline: every kernel with both sides, NOT-CLEAN included (not signed off, failed ship routes): "
          "ours SLOW_MAX / Dynamatic slow sign-off %s.%s" % (gs((g1, n1)), lablr(both)))
-L.append("- Kernels in the headline geomean: " + (", ".join("%s%s" % (r["kernel"], "*" if r["status"] == "PROVISIONAL" else "")
+L.append(("- Kernels in the a21-menu geomean: " if a.dyn_best else "- Kernels in the headline geomean: ") + (", ".join("%s%s" % (r["kernel"], "*" if r["status"] == "PROVISIONAL" else "")
                                                             for r in clean) or "none") + " (* provisional).")
 hf = [r for r in clean if r.get("dyn_hold", "").split("/")[0] not in ("0", "")]
 L.append("- Dynamatic hold (A4-5): %d of the %d geomean kernels have a picked Dynamatic route that FAILs fast-corner hold "
          "(flagged 'needs repair', setup figure kept); repaired-period sensitivity measured on %d of them." % (
              len(hf), len(clean), sum(1 for r in hf if r.get("dyn_rep"))))
 # sensitivities
-sens = [r for r in clean if r.get("dynbuf")]
+sens = [r for r in clean if r.get("dynbuf")] if not a.dyn_best else []   # with --dyn-best the 4.2 column replaces the sample
 if sens:
     v = [r["ours_smax"] / r["dynbuf"]["smax"] for r in sens]
     L.append("- Sensitivity, Dynamatic's best clock (dynbuf sample, %s; held-out seeds; npnr %s): on %s the SLOW_MAX ratio "
@@ -913,9 +965,10 @@ if sens:
                                               ", ".join(r["kernel"] for r in sens), ", ".join("%.3f" % x for x in v),
                                               ", ".join(fmt(r.get("ratio_smax"), "%.3f") for r in sens), lablr(both)))
 nsb = [r for r in both if r.get("dynbuf")]
-L.append("- dynbuf rows present for: %s (of them in the CLEAN geomean: %s)." % (
+if not a.dyn_best:
+  L.append("- dynbuf rows present for: %s (of them in the CLEAN geomean: %s)." % (
     ", ".join(r["kernel"] for r in nsb) or "none", ", ".join(r["kernel"] for r in sens) or "none"))
-rs_ = [r for r in clean if r.get("rolled_smax_est")]
+rs_ = [r for r in clean if r.get("rolled_smax_est")] if not a.dyn_best else []   # rolled C is in the 4.2 menu
 if rs_:
     adj = [r["ours_smax"] / min(r["dyn_so"], r.get("rolled_smax_est") or r["dyn_so"]) for r in clean if r.get("ratio_so")]
     win = [r["kernel"] for r in rs_ if r["rolled_smax_est"] < r["dyn_so"]]
@@ -962,8 +1015,10 @@ L += ["## Gaps in this draft (stated, not filled)", "",
       "- Energy proxy: no tool produces whole-design toggle counts for either side (searched research/tools, cells/gls, "
       "bdc); the nearest is research/tools/dynsil/gen_ffmon.py (Dynamatic flop Q toggles during a call, FFMONQ lines: "
       "flops only, Dynamatic only, not run on these routes); column 'not measured'.",
-      "- Dynamatic's best clock: dynbuf's 5-kernel sample only (npnr_a18 routes, not a21), shown as a sensitivity; "
-      "helper dynbuf2's every-kernel rows go in the same --dynbuf column when they land.",
+      ("- Dynamatic's best clock: the 4.2 column (--dyn-best), every kernel with a held-out pick; the old dynbuf 5-kernel "
+       "sample (npnr_a18) and the 6e5d rolled-C estimate are not shown." if a.dyn_best else
+       "- Dynamatic's best clock: dynbuf's 5-kernel sample only (npnr_a18 routes, not a21), shown as a sensitivity; "
+       "helper dynbuf2's every-kernel rows go in the same --dynbuf column when they land."),
       "- Dynamatic throughput is cycles x P with no overlap between back-to-back calls counted (>=); ours charges each "
       "call's return-to-zero (rtz) after its window.",
       "- Dynamatic's hold at the fast corner (audit T272 A4-5, adopted 12-23): the 'Dyn hold' column counts the picked "
@@ -1028,7 +1083,8 @@ H = ["kernel", "set", "status", "memory", "rejudge", "ours_form", "ours_n", "our
      "in_geomean", "pick_rule", "ours_seeds", "ours_smax_min_ns", "ours_smax_max_ns", "dyn_signoff_min_ns",
      "dyn_signoff_max_ns", "dyn_hold_pins", "dyn_repaired_signoff_ns", "ratio_repaired", "dyn_repaired_note", "thr_dyn_signoff",
      "me_ours_smax", "me_ours_meas", "me_dyn_smax",
-     "dynbest_signoff_ns", "dynbest_n", "dynbest_pick", "dynbest_form", "dynbest_status", "dynbest_edge", "ratio_best", "in_best"]
+     "dynbest_signoff_ns", "dynbest_n", "dynbest_pick", "dynbest_form", "dynbest_status", "dynbest_edge", "ratio_best", "in_best",
+     "ours_flow_code"]
 
 
 def g(r, k):
@@ -1037,7 +1093,8 @@ def g(r, k):
          "dyn_meas_ns": "dyn_meas", "dyn_hold_worst_ps": "dyn_hold_worst", "ratio_signoff": "ratio_so", "calls": "calls_n",
          "rolled_smax_est_ns": "rolled_smax_est", "ours_smax_min_ns": "ours_smax_min", "ours_smax_max_ns": "ours_smax_max",
          "dyn_signoff_min_ns": "dyn_so_min", "dyn_signoff_max_ns": "dyn_so_max", "dyn_repaired_signoff_ns": "dyn_rep",
-         "ratio_repaired": "ratio_rep", "dyn_repaired_note": "dyn_rep_txt"}
+         "ratio_repaired": "ratio_rep", "dyn_repaired_note": "dyn_rep_txt", "ours_nextpnr": "ours_npnr",
+         "ours_flow_code": "ours_flow"}
     if k.startswith("dyn_") and k[4:] in ("lut", "ff", "carry4", "dsp", "ramb18", "slices", "k_lut", "k_ff", "k_slices"):
         v = (r.get("dyn_area") or {}).get(k[4:])
     elif k.startswith("dynbest_"):

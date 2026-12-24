@@ -17,6 +17,8 @@ and give a NEG your check can fail on. Answers go in your REPORT.md section and 
   - suitejoin3.patch (c6619221) landed with ordercheck3 rc 0, emitcheck3 28 / 28 SAME, listverify2 3 / 3 PASS, v33_check
     rc 0 and assemble_full_v30 4 SAME;
   - full suite 51 kernels: form-matched 1.001, faster form 1.021; validation 14: 1.643 / 1.709; prime 0.771.
+    [RETIRED 2026-12-24 (weekly review 1j, main): these are GLS-edge held-out figures, the retired method, and
+    bench-inclusive (1.643 -> 1.375 without the bench); do not quote them. The static kernel-only table replaces them.]
 - Research's one change: research/tools/headline38/assemble_full_v30.sh. assemble_val.sh has carried kwin / kwtail /
   kwin_edge since a9a2960867; assemble_v30.sh does not. The full assembler now drops such a validation column ONLY if every
   value is NA (NEG: one value set -> rc 1).

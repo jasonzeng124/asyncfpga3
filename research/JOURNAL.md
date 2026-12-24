@@ -27003,3 +27003,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   held-out seeds; countloop has next1 rows, so with countnegative / iterative_sqrt / video_filter after next1); pick2a's 6
   unchanged. table_all.tsv on crpr_u: factor (pick / on-merges, same column) geomean 0.505 over 41 picks with 4 held-out
   seeds. test_pass2.sh's synthetic cols gain sta_so_crpr_u: patched PASS, old / before FAIL; test_pick_* PASS.
+- 16:53Z: weekly review fixes in the table tools (kernel_table.py / mk_kernel_table.sh): **1d** our verdict first (video_filter
+  -> NOT-CLEAN: x2 NO-WINDOW on 4 / 4; prime -> NOT-CLEAN; WAITING only while pending: a Dynamatic 4.2 pick with no
+  held-out seed yet), **1g** ours_nextpnr / ours_flow_code filled + the mix line (71 m11 / f2f2d732fa0d, 77 a21 /
+  4d7c9b50b038), **1h** labels follow --dyn-best (menu text, no dynbuf / 6e5d sensitivity, gaps line), **1c** hold line
+  (--dyn-best-cols: 69 / 136 held-out routes FAIL hold on 25 / 36 kernels), **1b** / **1e** labels; **1i** table_kt_1312Z
+  SUPERSEDED.md; **1j** ONCALL/audit.md's 1.643 / 1.709 marked retired. Rebuilt research/data/v34/table_v341b: **ours /
+  Dynamatic 4.2 = 1.868 over 36** (37: 1.704 / 26; validation 2.373 / 10 = the reviewer's recompute), a21 menu 0.948 / 35.
+  Open before shipping: 1b subtract the bench fall, 1c one hold rule, 1f fibcall's menu, 1k; the 8 WAITING kernels.
