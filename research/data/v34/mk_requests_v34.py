@@ -131,7 +131,7 @@ for name, x8, cl, chunk in reqs:
 # {NAME} (research, {FILED}; drafted by helper v34flow 2026-12-23): flow v34's refresh (research/data/v34/README.md), wave {W}{PART}:
 # {N} tasks ({KINDS}), task i = line ROWS[i] of research/data/v34/tasks_v34.txt ("n kernel seed form wave expect").
 # Body research/data/v34/v34_build.sh: refuses (FLOW-FAILED, at once) a checkout whose rule code / flow code are not the ones
-# research/data/v34/v34_code.sh pins, any nextpnr but npnr m11 2dc4edc13efbf58f (wave 1: npnr_a21 e5015ac1c00ecc25), and a fixture that does not emit the line's
+# research/data/v34/v34_code.sh pins, any nextpnr but npnr m13 9bddef0ae9102339 (v34.1c; the v34.1b refresh: npnr_a21 e5015ac1c00ecc25, then m11 2dc4edc13efbf58f), and a fixture that does not emit the line's
 # netlist.  Each task: the corner sizer (auto_size.sh rule() at RULE_CORNERS="slow fast", in place), suite_one.sh's verdict
 # (sign-off at both corners, the two SLOW vertex runs, the controls), rj/ (rejudge_rule.sh, same rule code), the kernel
 # window at SLOW_MAX and at the measured band (bench_sta.py's period), area (reported, never gated).  One result line.

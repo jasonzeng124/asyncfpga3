@@ -26920,3 +26920,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   ported" no longer applies to new requests (m13 holds divack4; left for the owner to strike). Told npnr (FOR-NPNR).
   **Not shown:** a farm row at v34.1c. Next for the table: v34.1c rows for tm10 / tm18 (t2p's netlists) and crcu8 /
   modul64 (part 2 makes their controls decidable).
+- 13:50Z: start-test of v34c1_s task 1 (branchloop p8 s1) at v34.1c on m13: PASS CLEAN, route **byte-equal** to v34.1b's
+  farm row (sdf 462cf5f2, fasm 18439f74, kwin_smax 8841855; rulec:3/3, ctl ok / ok), wall 1681 s vs 2348 s (Python
+  round -> C++ round). **FILED** v34c1_{x8,l,m,s} (178 wave-1 rows) and v34c2_{x8,l,m,s} (88 wave-2 rows): 266 declared
+  reruns at v34.1c (research/data/v34c; PREDICTION 13:20Z). Farm before filing: ~290 of our tasks queued / running
+  (dynbuf_f22ra 201, milp_next1 37, f20ra 45 left), so v34c waits and is fed in parts; **each part runs at the head at
+  its submission, so nothing touching v34_code.sh's pins (v34.1d: sorted ties, polf) lands until every v34c part shows
+  submitted.** Header text in mk_requests_v34.py now names m13.
