@@ -274,8 +274,16 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
 7. **Tool speed-ups** (2 helpers): generator structure pass once per route, gcc harness once per interface, fasm2frames
    on antlr 4.10, no bitstream for LANE_NORUN, one fingerprint, kernel-net sizer, bench harness, race_mc batched,
    in-run checkpoints (see PROGRAM-HISTORY.md, sections 2026-12-22 22:10 and 23:16 item 5).
-8. **The sizing rule in C++ with npnr:** spec and corpus to npnr per sub-rule; algorithm first; CPU per round before
-   and after (see PROGRAM-HISTORY.md, section 2026-12-22 22:20).
+8. **The sizing rule in C++ with npnr: the farm switches to it as soon as npnr's m11 lands, ahead of any other farm
+   work here** [owner 02:45 UTC 12-24: "ok you are using the new c++ timings rigiht"; 12-22: a speed-up with the same
+   results never waits]. npnr's v341b (01:00 UTC 12-24) matches v34.1b: xray SDF byte-equal on 10 routes, rows equal on
+   12 / 12 rounds, about 21 s a round; m11 = m10 + v341b at c2d4 is its farm build. From the switch:
+   - every farm request runs the C++ round; divack4 stays in Python until ported (the one exception, said in the stamp);
+   - the Python stays as a reference check on a sample, not as the shipped path;
+   - a rule change lands in both at once (npnr ports it in the same landing; one that cannot be ported within a day
+     lands later, never Python-only), so the C++ never trails again; a disagreement is a bug in one of them, fixed
+     before the next landing.
+   (Spec and corpus per sub-rule, CPU per round before and after: PROGRAM-HISTORY.md, section 2026-12-22 22:20.)
 9. **Board:** 70b, then 70; ship the judged bitstream with its md5; nruns=64 and 100+ random vectors; board vs static
    per shipped route; FCLK0 in the ring window; no I1 / I2 repeats (see PROGRAM-HISTORY.md, section 2026-12-22 23:16
    item 7).
