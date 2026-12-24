@@ -46,7 +46,7 @@ has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/nul
 R30=$(cat "$R"/research/cluster/requests/kwin_ship_r30.sh "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
 V34Q=(); V34R=()
 for f in $(cd "$R" && git log --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
-  [ -f "$R/$f" ] && grep -q 'research/data/v34/v34_build.sh' "$R/$f" || continue
+  [ -f "$R/$f" ] && grep -q '^exec bash research/data/v34/v34_build.sh' "$R/$f" || continue
   q=$(basename "$f" .sh); has "$q" && V34Q+=("$q")
   # a declared rerun (its request file sets V34_RERUN=1: mk_requests_v34.py --declare-rerun) replaces earlier rows of its
   # lines (collect_v34.py --rerun; audit T274 C1-11); a resume part needs no declaration (the task it resumes left no

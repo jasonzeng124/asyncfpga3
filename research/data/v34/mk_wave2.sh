@@ -1,7 +1,7 @@
 #!/bin/bash
 # mk_wave2.sh [NAME] -- wave 2 of flow v34's refresh (research/data/v34/README.md sec. 4): the picked forms' seeds 2-5, from
 # the wave-1 results on origin/claude/cluster.  Fetches, archives every filed v34 request's result.txt / task.txt (requests
-# whose file names research/data/v34/v34_build.sh, in the order they were added to git; V34_RERUN=1 ones declared as reruns),
+# whose body execs research/data/v34/v34_build.sh (not an A/B arm that runs it on a private tree), in the order they were added to git; V34_RERUN=1 ones declared as reruns),
 # runs collect_v34.py --wave2 at THIS checkout's rule code, and writes the wave-2 request files (mk_requests_v34.py --wave 2)
 # into research/data/v34/requests_NOT_FILED/ (NAME default v34w2; a later part: v34w2b, ...).  Not filed: file them as main does.
 # Guards: a kernel whose pick is WAITING (a form's seed 1 has no verdict) gets no wave-2 row (collect_v34.py); a line that a
@@ -15,7 +15,7 @@ W=$(mktemp -d "${TMPDIR:-/tmp}/v34w2.XXXXXX"); trap 'rm -rf "$W"' EXIT
 has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/null; }
 VD=(); VR=(); FILED=""
 for f in $(git log --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
-  [ -f "$f" ] && grep -q 'research/data/v34/v34_build.sh' "$f" || continue
+  [ -f "$f" ] && grep -q '^exec bash research/data/v34/v34_build.sh' "$f" || continue
   q=$(basename "$f" .sh)
   FILED="$FILED,$(sed -n 's/^ROWS="\([0-9,]*\)".*/\1/p' "$f" | head -1)"
   has "$q" || continue
