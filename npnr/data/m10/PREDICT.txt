@@ -1,0 +1,39 @@
+m10 predictions, written 2026-12-23 ~22:58 UTC after the merge commit (69713225) and the residue / label edits (not yet
+compiled at the time of writing), before any check result.
+
+P0 builds
+  - the standalone drivers, build/m10, build/m10c, build/m10t compile with no further source fix: 80 %; 0 warnings: 75 %.
+  - toolchain.sh rc 0, 10 / 10 ok on tc/m10, tc/m10c, tc/m10t: 90 %.
+  - v34b's 7 fingerprint literals (np_build_v34b.sh) present in all three: 95 %.  No hook name in the flow / compat
+    strings but the two known dead strings (RULEC_TRACE format, "nojson" / ".absent-for-test"), as v34b: 85 %.
+  - NEXTPNR_SIZER_INPROC_RACE is gone from all three binaries (=script removed): 90 %.
+
+P1 m9's offline checks with m10's compat tools (the compat build's tolerance is 0, so nothing moves)
+  - cmp34 (tm_r1-4, cl_r1, cl_r4, "slow fast"): every line as m9's cmp_a1.txt (0 DIFFER, all SAME): 90 %.
+  - verdict.tsv = the Python on all 12 corner runs: 90 %.
+  - soincr: CHECK 0 differ; threads 2 = 1 (only report.txt's corner line, timing.txt): 85 %.
+  - round34 compat, no --signoff: rc 0, "checked: yes", short 3 / 16 / 11 / 11 / 38 / 30, equal to the Python but the
+    candidate list: 90 %.  Its ca/rule*/sizes.vh now name b1_c0_i0 (m9: b1_c1_i0.20): 95 %.
+  - flow round34 (a1zF, tm_r1 cl_r1): m9's a1zF results (the one SLOW tie on cl_r1, the candidate list): 80 %;
+    residue lines in its report.txt / inproc log: none on tm_r1 (70 %), none on cl_r1 (55 %).
+  - refuse cases: as m9's refuse56.txt (9 / 9): 85 %.
+P2 prime re-check (pr2 r1-6) with m10's compat tools: every row / status / sizes / negative_sized / jd equal as m9's
+  M9.md; only netsplit_cands.json differs: 90 %.
+P3 m8's band checks on m10 (compat)
+  - c1 five jobs OUTCOME=SAME EXACT=SAME, VERIFY SAME, and every file = m9's runs/m9/c1 outputs: 85 %.
+  - INCR = FULL, threads 1 = 2: 0 files differ in 15 comparisons: 85 %.
+  - fix2's unit tests identical to m9's: 90 %.
+  - negctl with the C++ races as m9's (9 rule faults PASS, 3 race faults clean 0): 80 %.  negctl with =script: the
+    knob is gone, so its 3 race cases now run the C++ races and the file differs from m9's there: 80 %.
+  - review 6 / 6 PASS: 80 %.
+P4 v34b's checks
+  - hold fix on, mul_example task 152, tc/m10: PASS 0.0, 13 -> 0, fasm 4c9d7a44fa27: 85 %.
+  - fix off (no NEXTPNR_* in the environment): FAIL -186, fasm e71f3953af2f, npsdf cae4c5558502 (= tc/a21): 85 %.
+  - the test build's faults (forced failure, nojson -- now also under the sign-off, run_so -- XRAY_RC_NEGCTL) fall back
+    or are caught: 85 %.
+P5 lanes at c100d8aad5
+  - tm s2, tc/m10c: 4 ok, 0 fell back, short 3 / 1 / 6 / clean; sdf 174ccc1f, fasm 591d6be4, routed JSON 523ffb8d with
+    tm_pQ's creator line: 85 %.  Every round file = tm_pQ's, ca/rule/sizes.vh included (path aside): 75 %.
+  - horner x8 s2, tc/m10 (flow): 5 ok; rounds 42-63 s (m9's 46-57 s +- 10 %): 80 %; route = m9's hn_m9 (sdf 2b433cc1,
+    fasm d8fe3629): 65 % (a residue decision would move it); residue decisions counted: 0 Sizer comparisons 60 %,
+    0 rule-own decisions 55 %.

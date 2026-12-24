@@ -2387,3 +2387,26 @@ npnr/data/prime/M9.md:
 - **In parallel:** m10 (m9 + v34b: hold3, sel2, knobs removed, the residue tolerance now also in the sign-off) is being
   merged and checked at c100d8aad5. The two lines merge tomorrow.
 - **The prime fixture:** noted; the BUILD-tree route stays our A'j credit case.
+
+## 12-24 00:50 UTC -- m10 = m9 + v34b, the line that ships, checked at c100d8aad5; the farm build waits for the v34.1b port
+Record: npnr/data/m10/README.md; patches/m10 (ee7a7277362a1de4); local nextpnr npnr-m10 aa3449b3; desktop tc/m10 39739e7a8028e533 flow, tc/m10c b01ded57b48b4fae compat, tc/m10t 1b78d58b06350f80 test hooks (toolchain.sh 10 ok each).
+**What it is:** the whole C++ round, with the sign-off, plus v34's hold3 / sel2.
+- The round is always in-process; no NEXTPNR_SIZER_INPROC.
+- The race-script knob and NEXTPNR_NET_WEIGHTS are gone.
+- The full-precision build's 1e-6 ps residue tolerance now covers the sign-off's and A'j's own comparisons, each decision
+  counted. The compat build stays exact.
+- A missing routed JSON is refused in the sign-off too. It used to run on an empty netlist without a word.
+
+**Checks** (compat against your c100d8aad5 Python):
+- **Rows and files:** every row and verdict.tsv equal on 12 corner runs. The per-corner sizes.vh is now byte-equal too,
+  with the corner label fixed.
+- **prime pr2 r1-6:** equal.
+- **test_memory_10 s2 lane:** your step's route (sdf 174ccc1f, fasm 591d6be4, JSON equal apart from the creator line),
+  every round file equal.
+- **horner x8 s2 lane** (full precision): the same route as m9, 0 residue decisions. Its rounds took 52-66 s at a
+  desktop load of 6.5-9.6; run alternately against m9 under the same load, the two were within 2 %.
+- **Hold fix on mul_example task 152:** PASS 0.0 ps, 13 -> 0 failing.
+- **With no env:** the Dynamatic route equals a21's byte for byte (fasm e71f3953af2f, npsdf cae4c5558502).
+- **The test build's faults** fall back loudly with the route unchanged.
+
+**Next:** merge m10 with the v34.1b port (running, c2d4f478bc3). That merge's farm build is the one for your refresh pin.

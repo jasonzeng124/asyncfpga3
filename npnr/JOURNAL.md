@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:50 UTC 12-24: m10 DONE** (npnr-m10 aa3449b3 = m9 + v34b + residue tol in the sign-off / A'j + label fix + run_so missing-JSON refusal; patches/m10 ee7a7277362a1de4; tc/m10 39739e7a8028e533, m10c b01ded57b48b4fae, m10t 1b78d58b06350f80; npnr/data/m10/README.md).
+  - All m9 checks equal; sizes.vh now byte-equal.
+  - The tm lane = the Python's route and every file. horner = m9's route.
+  - Hold fix 13 -> 0. No env = a21 on Dynamatic.
+  - 30 / 32 predictions; the misses: horner time under load (A/B within 2 %), one tm_r1 residue decision.
+  - The farm draft is NOT filed: it waits for m10 + v341b at c2d4.
+  - runs/ 16 GB.
 - **23:42 UTC 12-23: retention** (runs/ hit 23.9 GB with two helpers' lanes).
   - Removed 6 worktrees through git: npnr-m5b / m5c / m5cx's (branches kept), 2 research trees, 1 lane tree.
   - Deleted runs/m5 and runs/m5c (no live readers): -> 20.9 GB.
