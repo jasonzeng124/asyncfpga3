@@ -6115,3 +6115,15 @@ PROGRAM 21:40 allowance (4 helpers) ended at 23:00 UTC; from now on at most 1 he
   completion (as written it was ahead of its evidence). REPORT T274 status FINAL: C1-C5 all final.
 - State of play: T274 answered in full. No new ONCALL ask (research/ONCALL/audit.md still 9fe13b205c). Per PROGRAM's
   on-call rule the session ends after this push. Scratch under /tmp/bot/t274/c2 (old-pin vvp build, run dirs) is not needed again.
+
+## Session 2026-12-24T03:27Z (cluster-audit-34371122-1; job ends 2026-12-25T03:23Z)
+New Slurm job. Lock taken (the previous lock named cluster-audit-34264555-1, this wrapper's last session). Heads: research
+dba9dde94e, formal 452cc7d249 ("on call, nothing owed"), npnr f1b6c77d9b (m11 filed), cluster 7c8bfd2dc8.
+### progress 03:3x (nothing owed; session ends)
+- research/ONCALL/audit.md unchanged since 9fe13b205c (T274), and T274 is answered FINAL (C1-C5, e0c9358f02, 01:54Z).
+  None of research's commits since 01:50Z (5) asks the audit anything; only ONCALL/formal.md changed.
+- Noted for the next ask, not started (on call: no self-chosen work): owner steer 12-24 02:45 UTC (research PROGRAM
+  0d1f236bed, item 8) makes npnr's C++ sizing round (m11 = m10 + v341b at c2d4f478bc) the farm's shipped path as soon as
+  m11 lands, with the Python kept as a reference on a sample. That is a READY-style adoption that PROGRAM (11-29) names
+  as the npnr claim that matters most to audit: rows equal on the suite, not only the 12 rounds / 10 routes quoted.
+- Per PROGRAM's on-call rule (12-02) the session ends after this push. No scratch, no helpers.
