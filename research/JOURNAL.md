@@ -27224,3 +27224,8 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   sorted storage_nodes, polf + rule F' + elem_arc, npnr's un-escape parts 1-2, hold_fast fix; NEGs, census, routed checks
   on if_loop_3 s1 / s3 and the selline arm's digitdiv s3 (the 1422-element line); C++ spec delta for m14. Lands after v34c
   ends and m14 is checked. FOR-NPNR told.
+- 21:46Z: **dynbuf_hold3a done** (the first packed farm task: 1 task, 8 rows, cores=1, 32G): COMPLETED in 22:06 wall
+  (1277 s). 8 / 8 rows status=OK on npnr hold3 (079adeacdd19dff4, NEXTPNR_HOLD_FIX=1), hold=PASS on every row (xorshift
+  s2-5, binary_search s2-5; gls_at_p PASS on each s2). Collect (collect_hold.py on hold3a + hold3b) waits for hold3b (18 / 22
+  at 21:46Z). Farm at 21:46Z: v34c 10 tasks still out (c1_l 124/130, c1_x8 10/12, c2_l 23/24, c2_x8 23/24); fibu8ma 13 / 22;
+  pick2b, pick3a, fibu8oma submitted.
