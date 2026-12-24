@@ -26943,3 +26943,12 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   crcu8 no pick), REFUSED 7, NO-ROUTE 24 (set s), NO-REQUEST 1 (video_filter), WAITING 3 (fold64, iterative_sqrt; prime:
   "Dynamatic: no OK row with a slow sign-off figure on npnr_a21", open: the held-out work has prime's rows in table_all.tsv,
   the table reads dyn_cols_a21). Final table once v34w2c_l / v34w2d_m are done.
+- 14:53Z: **the table reads Dynamatic's PROGRAM 4.2 figure** (kernel_table.py --dyn-best, mk_kernel_table.sh passes
+  research/data/dynbuf/table_all.tsv): it was listed as a gap ("is not read here") while 4.2 says its best clock "is
+  still the fair figure". Draft at f9a07d22d8f + these tools (research/data/v34/table_draft, NOT final: 7 rows WAITING,
+  not audited): **ours SLOW_MAX / Dynamatic 4.2 best clock = 1.754 over 43 kernels** (the 37: 1.590 over 33;
+  validation: 2.421 over 10), against **0.875 over 40** on the a21 on-merges menu (the old headline). Dynamatic 4.2 / a21
+  menu = 0.506 over 43 (held-out work's factor 0.512). 14 of the 43 picks are at the edge of the CPs tried (may fall
+  further: the 4.2 ratio there favours ours). Old 62 TSV columns byte-equal with and without --dyn-best. Not shown: hold of
+  the 4.2 picks (their routes' hold=FAIL -33 ps is open work 2), area / meas for them. **Ours is slower than Dynamatic's
+  best clock on most kernels; the earlier sub-1 headline compared against an unbuffered Dynamatic.**
