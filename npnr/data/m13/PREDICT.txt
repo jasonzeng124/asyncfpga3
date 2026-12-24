@@ -1,0 +1,41 @@
+m13 predictions, written 2026-12-24 ~09:05 UTC after the merge commit (6eaaa187) and the drivers' build, before any
+build of nextpnr or any check result.  p = my probability that the statement holds.
+
+P0  merge and builds
+P0a build/m13, m13c, m13t build with no further fix (one textual conflict, a comment in line_size.cc)      90 %
+P0b toolchain.sh rc 0, 10 / 10 ok on tc/m13, tc/m13c, tc/m13t                                               90 %
+P0c literals: m12's twelve farm fingerprints present in all three; m13's own "npnr-m12 is the build for
+    c2d4f478bc3" present in tc/m13*, absent in tc/m12*, tc/rw*, tc/a21 and the installed binary             95 %
+P0d flow / compat binaries: no test-hook name beyond m10's dead strings (no RULEC_NEG_ACKCUT,
+    RULEC_DEBUG_FOREIGN, RULEC_W_TEST); tc/m13t has all three                                                90 %
+P0e srcchk: upstream + repo patches + the m13 patch = git archive npnr-m13 (0 diff lines)                   90 %
+
+P1  rw's check 2 on m13 (compat drivers) at runs/rw/res, references runs/rw/ref (tm r1-4, pr r1-6, cl r1 / r4)
+P1a 12 / 12 rounds: every run matched, W rows equal at both corners, RESULT SAME                            85 %
+P1b every cmp_ID / round_ID output equals rw's (paths and times masked; W lines NOT masked)                 80 %
+    (m12's ACK CUT does not act on these routes: no uhold$LUT5 cell in tm / pr2 / cl)
+P1c the flow round (tm_r1, cl_r1): status and verdict.tsv = compat; tm_r1's one A'j residue line as rw      80 %
+
+P2  divack4 at the patched tree
+P2a divmodu r1-3 references regenerated at runs/rw/res equal dack's at c2d4f478bc3 (verdict, sizes,
+    negative_sized, ACKCUT lines 14 / 3 / 3); divmodu has no mux, so 0 W rows                              85 %
+P2b m13's rulec_size compat against them: rows (every run) SAME, ACKCUT lines SAME, verdict / sizes /
+    negative_sized SAME; the in-process compat round SAME, status short 6 / clean / clean as the step      85 %
+P2c prime pr2 r1-4 (runs/rw/ref): 0 ACKCUT lines on both sides (pr2's routes have no uhold$LUT5 cell),
+    W rows / sizes / verdicts SAME (from P1)                                                               90 %
+P2d prime s1 (x2 spec, a route with both W sites and ack-cut sites) at the patched tree, if run: the step
+    lane (tc/m12 falls back) and tc/m13 in-process give the same rounds and route                          70 %
+
+P3  divmodu s1 lane at the patched tree: tc/m13 3 / 3 in-process, tc/m12 0 ok / 3 fell back (hash
+    refusal); same rounds; final sdf / fasm = du_py's de17aa27 / 26f23c3b                                   80 %
+
+P4  mul_example task 152, tc/m13
+P4a no environment: fasm e71f3953af2f, npsdf cae4c5558502 (= tc/a21, m12)                                   90 %
+P4b hold fix on: PASS, fasm 4c9d7a44fa27 (= m11, m12)                                                       90 %
+
+P5  refusals
+P5a rulec_round at runs/v341b/res (c2d4f478bc3): rc 3, the message names npnr-m12; a tc/m13 lane there
+    (divmodu s1) falls back on 3 / 3 rounds and gives du_py's route                                         85 %
+P5b tc/m13t faults (XRAY_RC_NEGCTL=unresolved + NEXTPNR_SIZER_INPROC_FAIL=3:nojson, tm s2, patched tree):
+    rounds 1 and 3 fall back, 2 and 4 in-process; final dbe85ae6 / 5c5ebe43 (tm_rwc's)                    75 %
+P5c the parallel-arc hook P (standalone, divmodu r2): rc 1 with the parallel-arc refusal; plain rc 0        90 %

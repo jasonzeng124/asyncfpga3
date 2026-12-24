@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:22 UTC 12-24: m13 DONE = m12 + rule W** (npnr-m13 6eaaa187; patches/m13 2e1e244ffe254e53; tc/m13 9bddef0ae9102339, m13c 2c1cb94cf220f1d3, m13t 1cdcbe253ba0a90a; npnr/data/m13/README.md).
+  - At 203da2033c2 + research's patches: rows 12 / 12 (W included); divmodu r1-3 and prime s1 (ack-cut sites + muxes)
+    compat = the step.
+  - divmodu lane flow in-process = the step's route. prime flow 14f78569 = tc/dack's flow route (rounding, as lfsr).
+  - No env = a21; hold fix PASS; c2d4 refused by name -> falls back; faults and the parallel arc fall back.
+  - 13 literals. Next: deliver to the farm as tc/m13 (used once v34.1c lands).
+  - runs/ 19 GB.
 - **08:55 UTC 12-24: farm tc/m12 READY** (83ce74457901ae76; built here and copied, Jason 04:3x; npnr/data/m12/DELIVERY.txt).
   - Desktop gate sdf 27c6fabb 91.02; 12 / 12 literals; farm sha256 equal, starts in the image, toolchain.sh 0 missing.
   - Research told to point at tc/m12.
