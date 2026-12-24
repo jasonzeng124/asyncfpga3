@@ -26667,7 +26667,7 @@ Toolchain (farm): npnr_a21 e5015ac1c00ecc25 on every row; rule 9e84d69e6af3, flo
   mux ack race as a sign-off row + census + NEG; (2) a must-FAIL control that can fail (crcu8); (3) diagnosis of if_loop_3's
   F padding through the n30 ack line. Final by 10:00Z.
 
-### progress 03:30 (PROGRAM 0d1f236bed read: the farm switches to npnr's C++ round at m11; m11's build waits for farm room; v34w1p_m 12 / 12 CLEAN; fold64 u8 OOM)
+### progress 03:25 (PROGRAM 0d1f236bed read: the farm switches to npnr's C++ round at m11; m11's build waits for farm room; v34w1p_m 12 / 12 CLEAN; fold64 u8 OOM)
 - PROGRAM (owner 02:45 UTC 12-24, open work 8): the farm switches to npnr's C++ sizing round as soon as m11 lands, ahead of
   any other farm work; divack4 stays in Python until ported (stamped); the Python stays a reference on a sample; every rule
   change lands in both at once from then on.
