@@ -1,0 +1,28 @@
+s11t predictions, written 2026-12-24 ~20:12 UTC, after reading HANDOFF.md, the grep at ea5c9fd7c4c and m13's
+xray_rc_core.cc unesc functions; before any site's context was read, any build, or any check ran.
+
+Known before predicting (not scored): at ea5c9fd7c4c, xray_delay.py and fasm2net.py already use re.sub(r"\\(.)", r"\1")
+(v34.1b's sdf_unescape, c2d4f478bc3). The grep finds 39 files with a replace(backslash, "") idiom outside .md / .patch.
+
+P1  Of the sites in the live flow (cells/, research/tools/, hw-docs/), at most ~10 actually look an SDF name up in the
+    routed JSON / netlist / a BEL map and need the fix; the rest compare SDF with SDF or only regex-match regions
+    (delay_budget, ctl_latch_reach, draw_sdf: harmless). Candidates I expect to need it: cells/gls/gen.py,
+    corner_sdf.py (reads the routed JSON), rloc_dist.py, acceptance.py, arb_fork.py / arb_roundtrip.py, ce_return.py.
+P2  tighten.py: harmless on rule A output (research measured identical) -- but if it reads JSON names anywhere (chain
+    cells), it needs the fix for consistency; I predict its rule A output stays identical on A1 with the fix.
+P3  research/data/** scripts are records (one-off, not called by the flow): none is called from cells/ or research/tools/.
+P4  The C++ (m13 6eaaa187) KEEPS the `\\` names' delays: xray_rc_core's unesc was ported in v341b and the template path
+    handles non-plain names. On A1 varshift seed 1, the m13t NEXTPNR_XRAY_SDF dump = fixed xray_delay.py byte for byte,
+    arcs.tsv equal.
+P5  Negative control: xray_delay.py with the old unesc (replace) on the A1 route -> fasm2net -> bscheck reports hundreds
+    of LUT sites with no CELL entry (research: 709 on npnr_a21; mine is a different nextpnr build/route: predict 600-800,
+    exactly 709 if tc/a21's route equals npnr_a21's). With both fixed tools: 0 backslash LUT sites with no IOPATH.
+P6  The C++ rulec twins of tighten / corner_sdf / arb_fork (rulec_graph, rulec_round, rulec_arb) drop every backslash
+    like the Python. If any of those Python sites must change, its twin must change in step, and tighten.py /
+    corner_sdf.py edits change REV / REV34 (m13 then refuses the tree until re-pointed): no new npnr branch is needed
+    for the xray path itself (P4), but one may be needed for the twins.
+P7  3.2: the req_core flop is found via the synth JSON's bridge_i.req_core driver -> NEXTPNR_BEL -> decoded SLICE_FFX Q;
+    on base its Q is the same net the current monitor picks (bit-identical kwin); A1 and A2 kwin_status=ok.
+P8  The new monitor exits non-zero, with a message, when the flop is absent or matched twice (negative controls).
+P9  Both patches apply on ea5c9fd7c4c. sdf_unescape_all changes rule_code (cells/verify, cells/gls/fid, corner_sdf,
+    ce_return in RULE_PATHS) and flow_code (cells/gls); kwin_start changes flow_code (cells/gls) but not rule_code.

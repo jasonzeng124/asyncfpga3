@@ -4,6 +4,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:38 UTC 12-24: s11t DONE** (npnr/data/s11t/README.md).
+  - At ea5c9fd7c4c, v34.1b's sdf_unescape had fixed xray_delay.py / fasm2net.py. The idiom remains in 45 lines over 39
+    files: 18 that look names up outside the SDF are fixed (sdf_unescape_all.patch, split in parts/ by landing cost), 7
+    are harmless, 14 data records are left.
+  - Our C++ keeps backslash-named delays: in-process xray SDF = the fixed Python on varshift base / A1 / A2.
+  - bscheck 0 / 709, negative control 709 / 1932 (research's numbers). GLS PASS 10/10 on all arms, gate 0 refused,
+    kwin = research's.
+  - tighten.py needed it: A1's umux11 W went from "not audited" (fail) to 6 rows ok.
+  - kwin_start.patch: start by the req_core flop's BEL; base unchanged (n1462); the negative controls exit 1.
+  - Part 1 changes tighten / corner_sdf / arb_fork (REV-hashed) -> m14 = m13 + the C++ twins (npnr_twins_m14.patch) +
+    REV re-point, needed for the A/B's A1 rows to run in-process and fairly.
+  - runs/ 18 GB.
 - **19:56 UTC 12-24: synth11(a) started** (PROGRAM open work 11, now that the C++ port has landed; Jason via infra:
   "feel free to use as much usage as is productive").
   - s11t: HANDOFF 3.1 (the backslash un-escape: audit every site, fix, check our C++ on an abc9 netlist) and 3.2 (kwin

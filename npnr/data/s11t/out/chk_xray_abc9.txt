@@ -1,0 +1,35 @@
+xray_delay new rc=0
+xray_delay old rc=0
+== C++ (m13t hook) vs xray_delay.py new: SDF EQUAL, arcs EQUAL
+== py_old vs py_new: SDF DIFFER (4804 lines differ), arcs DIFFER
+  178544f2 abc9_s1/m13t_xray.sdf
+  178544f2 py_new/xray.sdf
+  625cfdea py_old/xray.sdf
+  arcs.tsv C++    IC:const=7522 IC:global=1956 IC:nosink=5 IC:ok=37460 IO:carry4-di-o5=388 IO:ok=37789
+  arcs.tsv py_new IC:const=7522 IC:global=1956 IC:nosink=5 IC:ok=37460 IO:carry4-di-o5=388 IO:ok=37789
+  arcs.tsv py_old IC:const=7480 IC:global=1956 IC:nocell=2267 IC:nosink=5 IC:ok=35235 IO:carry4-di-o5=200 IO:ok=35354
+fasm2net new rc=0 fasm.sdf 2986cad6
+bscheck new:
+  plain name         inter-slice LUT input arcs  17585, of them 0 ps     0 | 6LUT BELs  6244, with no CELL entry     0
+  backslash name     inter-slice LUT input arcs   1948, of them 0 ps     0 | 6LUT BELs   709, with no CELL entry     0
+fasm2net m13t rc=0 fasm.sdf cf5069ea
+bscheck m13t:
+  plain name         inter-slice LUT input arcs  17585, of them 0 ps     0 | 6LUT BELs  6244, with no CELL entry     0
+  backslash name     inter-slice LUT input arcs   1948, of them 0 ps     0 | 6LUT BELs   709, with no CELL entry     0
+~/dev2/proj/afpga-npnr/scratch/s11t/chk_xray.sh: line 45: ~/dev2/proj/afpga-npnr/runs/s11t/arms/abc9_s1/old/max/fid/fasm.sdf: No such file or directory
+fasm2net old rc=1 fasm.sdf 
+bscheck old:
+Traceback (most recent call last):
+  File "~/dev2/proj/afpga-npnr/scratch/s11t/bscheck.py", line 13, in <module>
+    sdf = open(A + '/' + (sys.argv[2] if len(sys.argv) > 2 else 'gls') + '/max/fid/fasm.sdf').read()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/dev2/proj/afpga-npnr/runs/s11t/arms/abc9_s1/old/max/fid/fasm.sdf'
+# re-run of the negative control after copying cells/gls/ps (fasm2net --ps7 imports ps7_pins) into runs/s11t/old:
+fasm2net old rc=0 fasm.sdf a58008d2
+bscheck old:
+  plain name         inter-slice LUT input arcs  17585, of them 0 ps     0 | 6LUT BELs  6244, with no CELL entry     0
+  backslash name     inter-slice LUT input arcs   1948, of them 0 ps  1932 | 6LUT BELs   709, with no CELL entry   709
+# m13's standalone driver (runs/m13/npnr/xilinx/rulec/xray_rc_cli, xray code unchanged since npnr-m11 3e539126):
+cli v341b rc=0 sdf 178544f2          = py_new byte for byte (SDF and arcs.tsv) = the in-process hook
+cli before-v341b rc=0 sdf f0d82def   arcs.tsv: IC:nocell=2267 IO:ok=35354, = py_old's counts; SDF = py_old's but for the
+                                     CARRY4 DI lines (the before-v341b model also drops carrydi): 0 other lines differ

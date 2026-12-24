@@ -1,0 +1,100 @@
+diff --git a/cells/gls/ps/gen_kwin_mon.py b/cells/gls/ps/gen_kwin_mon.py
+index fc8d173f122..893cfa561ba 100644
+--- a/cells/gls/ps/gen_kwin_mon.py
++++ b/cells/gls/ps/gen_kwin_mon.py
+@@ -2,9 +2,12 @@
+ """gen_kwin_mon.py WORK [OUT.v] -- the kernel-window monitor (owner 2026-12-22 22:34 UTC: "ofc we should measure kernel only
+ time"; research/data/kwin/README.md): per call, the time the kernel's request rises and the time its done rises, in ps.
+ 
+-WORK is a build_ps.sh work directory (nets.map, netlist_baked.v).  The two nets are research/data/trace38/ctnets.py's, so the
+-window is the one windows38.py / calltrace.py read from a full-stack dump:
+-  start = the Q of the bench flop whose D is yosys' $0\\req_core (bridge_i.req_core = i_req_pl, the kernel's request);
++WORK is a build_ps.sh work directory (nets.map, names.map, netlist_baked.v, provenance.txt).  The two nets are
++research/data/trace38/ctnets.py's, so the window is the one windows38.py / calltrace.py read from a full-stack dump:
++  start = the Q of the bench flop driving bridge_i.req_core (= i_req_pl, the kernel's request), found by the flop itself
++          (start_by_flop: the synth JSON's driver of bridge_i.req_core, its routed NEXTPNR_BEL, the netlist's SLICE_FFX
++          there; synth11 HANDOFF 3.2, any LUT mapping) and by its D net yosys' abc names $0\\req_core (abc9 does not):
++          where both find a net they must agree; without a synth JSON beside the routed JSON the D net alone, as before;
+   done  = core_o_req (= bridge_i.o_req_pl, the wrapper's join of the kernel's ends), or, where no net is named
+           core_o_req (trace37: fill), the ICBUF input feeding bridge_i.sync_o_req[0]'s D.
+   ack   = bridge_i.bench_o_ack (the bench's flop acking done: o_ack_pl = bench_o_ack & o_req_pl, cells/hw/gen_bench.py),
+@@ -41,6 +44,79 @@ if d:
+         m2 = re.search(r"SLICE_FFX\b[^;]*\.D\(%s\)[^;]*\.Q\((\w+)\)" % re.escape(m.group(1)), txt)
+         if m2:
+             q = m2.group(1)
++
++
++def start_by_flop():
++    """The start net by the request flop itself (synth11 HANDOFF 3.2): `$0\\req_core` above is the name yosys' abc gives
++    the flop's D net, and abc9 (synth_xilinx -abc9) names its outputs $abc$N$lut... / $aiger..., so on such a netlist
++    there is no such net.  The flop is yosys' own in every mapping: the driver of bridge_i.req_core in the synth JSON
++    (HWDIR/DESIGN.json, beside the routed JSON build_ps.sh names in provenance.txt), then that cell's NEXTPNR_BEL in the
++    routed JSON, then the netlist's SLICE_FFX of that BEL (names.map: the bits-decoded netlist names its cells by BEL)
++    or of that cell name (a netlist made from the routed JSON).  -> (Q net, how) or (None, why not, and
++    the D-net search above stands alone, as before); exits with the reason (as every check below) when the flop is
++    not exactly one placed SLICE_FFX with a Q, and the caller exits when the two searches name different nets."""
++    routed = os.environ.get("KWIN_ROUTED_JSON", "")
++    if not routed:
++        try:
++            pv = open(os.path.join(W, "provenance.txt")).read()
++        except OSError:
++            return None, "no provenance.txt"
++        m = re.search(r"^routed\.json md5 \S+\s+<- (.+)$", pv, re.M)
++        if not m:
++            return None, "provenance.txt names no routed JSON"
++        routed = m.group(1).strip()
++    if not routed.endswith("_routed.json") or not os.path.exists(routed):
++        return None, "no routed JSON %s" % routed
++    synth = routed[:-len("_routed.json")] + ".json"
++    if not os.path.exists(synth):
++        return None, "no synth JSON %s" % synth
++    import json
++    sj = json.load(open(synth))["modules"]
++    mods = [mo for mo in sj.values() if "bridge_i.req_core" in mo.get("netnames", {})]
++    if len(mods) != 1:
++        sys.exit("gen_kwin_mon.py: %d modules of %s name bridge_i.req_core (want 1)" % (len(mods), synth))
++    bits = mods[0]["netnames"]["bridge_i.req_core"]["bits"]
++    drv = [cn for cn, c in mods[0]["cells"].items() for p, bb in c.get("connections", {}).items()
++           if c.get("port_directions", {}).get(p) == "output" and any(b in bits for b in bb)]
++    if len(bits) != 1 or len(drv) != 1 or not mods[0]["cells"][drv[0]]["type"].startswith("FD"):
++        sys.exit("gen_kwin_mon.py: bridge_i.req_core in %s is not one bit driven by one flop (bits %s, drivers %s)"
++                 % (synth, bits, [(n, mods[0]["cells"][n]["type"]) for n in drv]))
++    rc = {}
++    for mo in json.load(open(routed))["modules"].values():
++        rc.update(mo.get("cells", {}))
++    c = rc.get(drv[0])
++    bel = (c or {}).get("attributes", {}).get("NEXTPNR_BEL", "")
++    if c is None or c.get("type") != "SLICE_FFX" or not bel:
++        sys.exit("gen_kwin_mon.py: the req_core flop %s is not a placed SLICE_FFX in %s (type %r, bel %r)"
++                 % (drv[0], routed, (c or {}).get("type"), bel))
++    gen = [g for g, o in orig.items() if o in (bel, drv[0])]
++    if len(gen) != 1:
++        sys.exit("gen_kwin_mon.py: names.map has %d cells for the req_core flop (%s at %s; want 1): %s"
++                 % (len(gen), drv[0], bel, gen[:4]))
++    st = [s for s in txt.split(";") if re.search(r"\b%s\b" % re.escape(gen[0]), s)
++          and re.search(r"\b%s\s*\(" % re.escape(gen[0]), s)]
++    qs = [re.search(r"\.Q\((\w+)\)", s) for s in st if re.match(r"\s*SLICE_FFX\b", s)]
++    if len(st) != 1 or len(qs) != 1 or qs[0] is None:
++        sys.exit("gen_kwin_mon.py: the netlist has no single SLICE_FFX %s with a Q (the req_core flop %s at %s)"
++                 % (gen[0], drv[0], bel))
++    return qs[0].group(1), "%s at %s (%s)" % (drv[0], bel, gen[0])
++
++
++orig = {}
++for l in open(os.path.join(W, "names.map")):
++    p = l.split(None, 1)
++    if len(p) == 2 and not l.startswith("#"):
++        orig[p[0]] = p[1].strip()
++qf, how = start_by_flop()
++if qf is not None:
++    if q is not None and q != qf:
++        sys.exit("gen_kwin_mon.py: the start net is ambiguous: %s by the $0\\req_core D net, %s by the flop (%s)"
++                 % (q, qf, how))
++    print("kwin_mon: start %s = the Q of the req_core flop %s%s" % (qf, how, "" if q is None else
++                                                                     "; the $0\\req_core D net gives the same"))
++    q = qf
++else:
++    print("kwin_mon: start by the flop not tried (%s): %s" % (how, "by the $0\\req_core D net" if q else "no start"))
+ done = names.get("core_o_req")
+ if done is None and "bridge_i.sync_o_req[0]" in names:
+     m = re.search(r"SLICE_FFX\b[^;]*\.D\((\w+)\)[^;]*\.Q\(%s\)" % re.escape(names["bridge_i.sync_o_req[0]"]), txt)

@@ -1,0 +1,26 @@
+diff --git a/cells/gls/gen.py b/cells/gls/gen.py
+index 2e3b385a443..b2f362ca578 100644
+--- a/cells/gls/gen.py
++++ b/cells/gls/gen.py
+@@ -544,7 +544,7 @@ RE_SH   = re.compile(r"\(SETUPHOLD\s+\((\w+)\s+(\w+)\)\s+\((\w+)\s+(\w+)\)"
+ 
+ 
+ def unesc(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)
+ 
+ 
+ # Which column of each (min:typ:max) triple to read.  nextpnr writes the same
+diff --git a/cells/gls/match.py b/cells/gls/match.py
+index 5ccc3a67ed3..f61c2ee3e12 100644
+--- a/cells/gls/match.py
++++ b/cells/gls/match.py
+@@ -2,7 +2,7 @@ import json,re,collections
+ SDF="gcd_hw.sdf"; JS="gcd_hw_routed.json"
+ txt=open(SDF).read()
+ RE_CELL=re.compile(r'\(CELLTYPE "([^"]*)"\)\s*\(INSTANCE\s+(\S*)\s*\)')
+-def unesc(s): return s.replace("\\","")
++def unesc(s): return re.sub(r"\\(.)", r"\1", s)
+ sdf_inst={}
+ for ct,inst in RE_CELL.findall(txt):
+     sdf_inst[unesc(inst)]=ct

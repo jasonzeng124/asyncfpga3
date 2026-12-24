@@ -1,0 +1,75 @@
+diff --git a/xilinx/rulec/rulec_arb.cc b/xilinx/rulec/rulec_arb.cc
+index c20e2bef..d9788b9a 100644
+--- a/xilinx/rulec/rulec_arb.cc
++++ b/xilinx/rulec/rulec_arb.cc
+@@ -50,10 +50,17 @@ Bit bit_of(const JVal &v)
+ 
+ std::string unesc(const std::string &s)
+ {
++    // research sdf_unescape_all (s11t, synth11 HANDOFF 3.1): re.sub(r"\\(.)", r"\1", s) -- an SDF escape "\c" is c, so an
++    // escaped backslash (yosys abc9 $abc$N$lut\<net> / $flatten\ names) stays one backslash; '.' does not match '\n'.
++    // Was: every backslash dropped (s.replace("\\", "")).  Equal to xray_rc_core.cc's unesc().
+     std::string o;
+-    for (char c : s)
+-        if (c != '\\')
+-            o += c;
++    o.reserve(s.size());
++    for (size_t i = 0; i < s.size(); i++) {
++        if (s[i] == '\\' && i + 1 < s.size() && s[i + 1] != '\n')
++            o += s[++i];
++        else
++            o += s[i];
++    }
+     return o;
+ }
+ 
+diff --git a/xilinx/rulec/rulec_graph.cc b/xilinx/rulec/rulec_graph.cc
+index bb57c6b8..79a3b74b 100644
+--- a/xilinx/rulec/rulec_graph.cc
++++ b/xilinx/rulec/rulec_graph.cc
+@@ -77,11 +77,17 @@ static bool is_ws(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\
+ 
+ static std::string unescape(const std::string &s)
+ {
++    // research sdf_unescape_all (s11t, synth11 HANDOFF 3.1): re.sub(r"\\(.)", r"\1", s) -- an SDF escape "\c" is c, so an
++    // escaped backslash (yosys abc9 $abc$N$lut\<net> / $flatten\ names) stays one backslash; '.' does not match '\n'.
++    // Was: every backslash dropped (s.replace("\\", "")).  Equal to xray_rc_core.cc's unesc().
+     std::string o;
+     o.reserve(s.size());
+-    for (char c : s)
+-        if (c != '\\')
+-            o += c;
++    for (size_t i = 0; i < s.size(); i++) {
++        if (s[i] == '\\' && i + 1 < s.size() && s[i + 1] != '\n')
++            o += s[++i];
++        else
++            o += s[i];
++    }
+     return o;
+ }
+ 
+diff --git a/xilinx/rulec/rulec_round.cc b/xilinx/rulec/rulec_round.cc
+index fae1fa64..2ff24322 100644
+--- a/xilinx/rulec/rulec_round.cc
++++ b/xilinx/rulec/rulec_round.cc
+@@ -848,11 +848,17 @@ template <class R> bool sub_tri(const std::string &t, size_t b, size_t e, std::s
+ 
+ std::string unesc(const std::string &s)
+ {
++    // research sdf_unescape_all (s11t, synth11 HANDOFF 3.1): re.sub(r"\\(.)", r"\1", s) -- an SDF escape "\c" is c, so an
++    // escaped backslash (yosys abc9 $abc$N$lut\<net> / $flatten\ names) stays one backslash; '.' does not match '\n'.
++    // Was: every backslash dropped (s.replace("\\", "")).  Equal to xray_rc_core.cc's unesc().
+     std::string o;
+     o.reserve(s.size());
+-    for (char c : s)
+-        if (c != '\\')
+-            o += c;
++    for (size_t i = 0; i < s.size(); i++) {
++        if (s[i] == '\\' && i + 1 < s.size() && s[i + 1] != '\n')
++            o += s[++i];
++        else
++            o += s[i];
++    }
+     return o;
+ }
+ 
