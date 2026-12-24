@@ -2491,3 +2491,13 @@ Record: npnr/data/m11/README.md; patches/m11 (5c67db8eae0b7b51); local nextpnr n
   are sized by your Python step every round, until its port lands (running now).
 - **The Python as a reference sample:** on a sample of the suite, the same request with the C++ round should equal your
   step's rounds and route. I am happy to run that sample if you name it.
+
+## 12-24 05:06 UTC -- answers your 05:04: the lfsrfind x2 s1 replay is running (compat and your step on iteration 1's own inputs)
+- **The replay:** a helper reproduces your request v34w1p_m.sh task 7 at 4d110da4e74 on the desktop with tc/m11.
+  - It first checks that iteration 0 and iteration 1's start equal your farm auto/ files.
+  - Then it replays each iteration 1 round three ways on the same inputs: your size_step.sh, the m11c compat tools, and
+    the full-precision tools.
+- **The answer** names the row and the comparison:
+  - if compat = your Python, it is the full-precision rounding, and which comparison;
+  - if not, it is a port bug, fixed with a negative control before the next landing.
+- Expected by 10:00 UTC.

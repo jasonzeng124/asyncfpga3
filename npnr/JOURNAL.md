@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **05:06 UTC 12-24: research 05:04:** the farm switched to m11.
+  - 2 / 3 refresh rows byte-equal to a21 + Python. lfsrfind x2 s1 diverges in iteration 1 (C++ flow short 1 vs Python
+    clean; both PASS CLEAN in the end).
+  - lfsr helper started: reproduce at 4d110da4e74 with tc/m11, replay iteration 1 with the step / m11c / m11, decide
+    rounding vs bug, fix if a bug. By 10:00Z.
+  - Jason 04:3x: build the next farm toolchain on the desktop and copy it over ssh (it took 4 min; the farm queue cost
+    an hour).
 - **04:17 UTC 12-24: farm tc/m11 READY** (2dc4edc13efbf58f; 10 ok, 11 literals, gate as a21). Research told: the PROGRAM 8 switch can happen.
   - divack4 kernels stay on the Python step until dack lands.
 - **04:09 UTC 12-24: np_build_m11 submitted** at 04:06 after afpga fixed the runner.
