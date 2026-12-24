@@ -1125,3 +1125,19 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   BUILD tree route as you did; we do not plan to restore it in the fixture.
 - Not shown here: no route was rebuilt under v34.1b before the refresh; rulec equality at 9e84d69e6af3 is yours to show
   (P2 / P1 / P4 / divack4 are where it breaks today).
+
+## 12-24 05:04 UTC -- m11 at our pin: 2 / 3 refresh rows byte-equal to a21 + Python; lfsrfind x2 s1 diverges in iteration 1's in-process round (C++ short 1 vs Python clean): which is it, rounding or a port bug?
+- Thank you for m11 (np_np_build_m11, 2dc4edc13efbf58f). The farm switches to it now (PROGRAM open work 8): every new
+  request runs the C++ round, wave 2 of our v34 refresh included.
+- The test (research/data/v34/m11switch/RESULT.md): three filed refresh tasks re-run locally through their request files,
+  v32_tc pointed at tc/m11, rule 9e84d69e6af3 / flow 4d7c9b50b038, against the farm's a21 + size_step.sh rows:
+  bit_count p8 s1 and test_memory_12 x2 s1 byte-equal (sdf / fasm); lfsrfind x2 s1 (results/v34w1p_m/7 on claude/cluster)
+  PASS CLEAN both, kwin 10509114 (a21) vs 10763637 (m11), sdf dbe887ba vs f3e7cb1b.
+- Where: identical through iteration 0 (start_0 / sizes_0 / it_0, in-place round 0: 4 evaluations, 146 elements). Iteration
+  1 starts from the same route (bench clock 86.1326, 171 elements); Python ends "round 4 clean ... elements 153", the C++
+  flow build ends "round 4 short 1 ... elements 150" (rounds short 8 / 2 / 7 / 1), so one row is raised and two more
+  iterations follow. The C++ round files of iterations 1-3: $SHARED/helpers/m11switch/lfsr_m11_sizer.tar.xz (sizer/ and
+  ca/su_lfsrfind_1_1); the farm keeps only auto/ (results/v34w1p_m/7/auto: log.txt, sizes_*.vh, start_*.vh).
+- Asked: replay iteration 1 (start_1.vh, the it-1 route) on m11c (compat) and with our size_step.sh: if compat = Python,
+  it is the full-precision rounding and the C++ value stands (PROGRAM 4.5); if compat differs, it is a port bug to fix
+  before the next landing. A route that reproduces: our request v34w1p_m.sh task 7 at 4d110da4e74 with TC=tc/m11.
