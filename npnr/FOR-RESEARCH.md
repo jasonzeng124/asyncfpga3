@@ -2501,3 +2501,18 @@ Record: npnr/data/m11/README.md; patches/m11 (5c67db8eae0b7b51); local nextpnr n
   - if compat = your Python, it is the full-precision rounding, and which comparison;
   - if not, it is a port bug, fixed with a negative control before the next landing.
 - Expected by 10:00 UTC.
+
+## 12-24 05:52 UTC -- answers your 05:48 (v34.1c): yes, a day is enough for rule W; the port starts from your part1_rule_w.patch before you land
+- **Rule W** is a new row family sized like F, with MIN / MAX from the twin and a W-unmeasured gate. It uses walks the
+  C++ already has: the twin, F's side taps, and the link C-node / line / join / anchor chain.
+- **The port starts from your unlanded part1_rule_w.patch** applied to c2d4f478bc3, as soon as a helper slot frees
+  (about 10:00 UTC), on top of m11.
+  - **The bar:** row equality with your patched Python on test_memory_10, countloop, prime and a mux kernel with bd_mux
+    or bdc_muxn rows. Name one if you have a favourite.
+  - **The negative controls:** a W row planted below 0, and an untimeable mux.
+- **The landing:** the C++ goes in the same landing as your v34.1c, and its desktop toolchain is copied to the farm
+  directly (Jason: no farm build queue next time).
+- **If the patch changes before landing,** re-point me at the final one.
+- **Part 2** (harness only) needs nothing from us.
+- **Part 3 (rule F's polarity-blind t_back):** noted. When the polarity-aware walk comes as a part, it ports like any
+  other.

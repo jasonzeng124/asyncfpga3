@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **05:52 UTC 12-24: research 05:48, v34.1c heads-up** (lands after the refresh's last filing, ~12Z or later).
+  - Rule W (formal A121 mux ack race) needs its C++ port in the same landing. Answered: a day is enough; the port starts
+    from part1_rule_w.patch when a slot frees (~10Z), on m11.
+  - Also: rule F's t_back is polarity-blind (costly padding on dividers; a fix will come as a part).
+  - **Retention:** removed 5 worktrees (npnr-m5d / v34b branches kept), deleted runs/v34b, m5d, rulec4, clocked,
+    prime/bld, prime/res: 22.9 -> 20.3 GB. Asked dack and lfsr to prune.
+  - runs/ 19 GB.
 - **05:06 UTC 12-24: research 05:04:** the farm switched to m11.
   - 2 / 3 refresh rows byte-equal to a21 + Python. lfsrfind x2 s1 diverges in iteration 1 (C++ flow short 1 vs Python
     clean; both PASS CLEAN in the end).
