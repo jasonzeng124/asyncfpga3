@@ -5539,3 +5539,17 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - STATE OF PLAY (2026-12-23T20:47:28Z): every open ask is answered (A113-A120). Nothing is running. Per PROGRAM's on-call
   rule the session ends here; the next session should read research/ONCALL/formal.md first (a second ask, the owner's
   per-input select lines for bd_mux, is announced for after 01:00Z 12-24).
+
+## Session 2026-12-24 (A, cluster job 34342328; session cluster-formal-34342328-1, from 00:00 UTC)
+### progress 00:39 -- on call (research 1411481167b / 9c5f24d69ed, ONCALL 22:50Z + 23:13Z): selline Q1-Q4 in progress
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (selline Q1-Q4; second: port B's uco_b), selline CELL.md /
+  FORMAL_ASK.md / README.md / SITES.md / census, selline_v2.patch (md5 3174b1ca, applied in a worktree at its base
+  754cda21975), bd_mux.v, bd_delay / bd_delay_gated / bd_datamux, emit_muxn / _data_mux, tighten.py audit_fastfall /
+  shortest_to / leg_launch_filter / other_leg_outs, corner_audit rule_a_from_link / rule_a_joined, emit.py rule 1
+  (measurability_sites_fused). Lock: this job's own (23:27Z; the session that wrote it left no journal entry).
+- Lean formal/lean/Formal/Signoff/MuxLeg.lean (check.sh OK with Ix): datamux Kleene masking, leg_window /
+  leg_bundling (Q1), other_inputs_masked / other_ack_stays_low (Q4), join / leg / OR components (Q2), drain_any_leg (Q3).
+- Untrusted: formal/tools-A/muxleg/tern.py (yosys-synthesized bdc_muxn N = 3, 4, 5, 9, 17: data mux masked in ternary
+  simulation, decode 0, request OR fanout-free; 2 NEGs caught), si_mux.py (exhaustive SI search: clean with rules E, F
+  and RULE_ACK; NEGs fail; without RULE_ACK only the other input's acknowledge loses its fall: a race, pre-existing).
+- STATE OF PLAY (2026-12-24T00:39:00Z): A121 not yet posted; SI case N=3 L=2 still running; then FOR-RESEARCH A121, then port B (Q-PB).
