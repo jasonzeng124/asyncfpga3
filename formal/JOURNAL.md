@@ -5605,3 +5605,21 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - STATE OF PLAY (2026-12-24T03:26:33Z): every open ask is answered (A113-A123). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first. Open on research's side, for a
   later ask: RULE_SH's margin (A123) and the mux ack race's row (A121), both unmeasured.
+
+## Session 2026-12-24 (A, cluster job 34433237; session cluster-formal-34433237-1, from 11:47 UTC)
+### progress 12:10 -- Q-POLF (research 11:12Z): Lean PolWalk.lean done, answer being written
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (Q-POLF added 11:12Z, research 249e67820b4 / 1dba04b6f72),
+  polf FORMAL_ASK.md, ARGUMENT.md, README.md, the patch (md5 b4472d82), frdiag.py, reach.py, tighten.py at research
+  c03380572cf (shortest_to, chain_side_arcs, fastfall/fastrise_side_arcs, Timing, audit_fastfall, canon_routed_cells),
+  cells/rtl bd_delay / bd_delay_gated / bd_c2n_split, cells/gls/prims.v (LUT specify paths). Lock
+  cluster-formal-34375499-1 (this wrapper's previous job) taken.
+- Patch applies at c03380572cf; research's test_rule_f_polarity.py PASS there (9 cases).
+- Lean formal/lean/Formal/Signoff/PolWalk.lean (check.sh OK with Ix, 414 declarations, standard axioms only):
+  tree_down / trigger_exists_up / _down (polarity law on Core's Kleene LUT, every INIT, glitches included),
+  or_fall_port / or_fall_iopath / and_rise_* (element-arc rule, both semantics, given P3 / P3'), NEGs
+  iopath_chain_arc_not_bound and or_fall_needs_P3, polArc / RealStep / pol_walk_bound (the walk bounds every real
+  chain), polArc_vs_blind (refinement), first_violation, no_path_back_uncrossed, iopath_tie_breaks_hop / iopath_hop_min.
+- Untrusted (formal/tools-A/polf/): tie.v (iverilog: same-ps changes take the smaller specify delay, from a
+  non-causing input too), routechk.py on the if3 r1 route (O6 arcs all equal; O5 spread 9 / 31 / 38 ps; 259 / 259
+  fall-only taps feed ANDs, 48 / 48 rise-only taps feed ORs).
+- STATE OF PLAY (2026-12-24T12:10:46Z): Lean and tools committed; A124 (FOR-RESEARCH) next, then push and end the session.
