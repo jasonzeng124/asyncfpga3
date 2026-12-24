@@ -26666,3 +26666,24 @@ Toolchain (farm): npnr_a21 e5015ac1c00ecc25 on every row; rule 9e84d69e6af3, flo
 - Helper v341c spawned 02:4xZ (CPUs 20-27): v34.1c safety parts as patches, NOT landed while the refresh runs: (1) the
   mux ack race as a sign-off row + census + NEG; (2) a must-FAIL control that can fail (crcu8); (3) diagnosis of if_loop_3's
   F padding through the n30 ack line. Final by 10:00Z.
+
+### progress 03:30 (PROGRAM 0d1f236bed read: the farm switches to npnr's C++ round at m11; m11's build waits for farm room; v34w1p_m 12 / 12 CLEAN; fold64 u8 OOM)
+- PROGRAM (owner 02:45 UTC 12-24, open work 8): the farm switches to npnr's C++ sizing round as soon as m11 lands, ahead of
+  any other farm work; divack4 stays in Python until ported (stamped); the Python stays a reference on a sample; every rule
+  change lands in both at once from then on.
+- npnr 03:00: m11 (m10 + v341b at c2d4f478bc3 + a hold_fix model fix; tc/m11 flow 3063c85359a5dc7d) equals our Python at
+  c2d4f478bc3 on 10 / 10 xray SDFs and 12 / 12 rounds, ~21 s a round (385-714 s ours); the round refuses any other rule tree by
+  hash and falls back loudly to size_step.sh, and refuses uhold$LUT5 (divack4 kernels). Its farm build np_np_build_m11 is
+  "waiting" since 03:01Z: the 250-task cap is full of the refresh, dynwave and dynfair. Not withdrawing anything for it
+  (standing order: in-flight work goes through); it sorts before the one waiting request of mine (selab1a_l).
+- The switch, when results/np_np_build_m11 says ready: (1) start-test the refresh row 72 (bit_count p8 s1, farm a21 +
+  Python: sdf 62c893bb / fasm 37b97401) with TC=$SHARED/npnr/tc/m11 and the v34 body re-pinned to m11's sha in a local
+  clone; npnr has not shown a21 + Python = m11 + C++ at the pin (its 21:17 "not run"), so that one comparison decides
+  whether wave 2 can mix with wave 1; (2) equal -> re-pin research/data/v34 (flow code) to m11 for wave 2, the declared
+  reruns and new A/Bs; different -> report to npnr and keep a21 for the refresh's remaining waves. selab1a_l stays a21 (its
+  control is the a21 refresh).
+- Refresh rows since 02:10: v34w1p_m 12 / 12 PASS + CLEAN (branchloop x2, collatz x2 kwin 21041415 = selline's control,
+  collatz64 p8, horner u4, iterative_division p8, iterative_sqrt u4, lfsrfind x2 / u4, sqrtsub x2, while_loop_3 p8, xorshift
+  x2 / u4); v34w1p_x8: lfsrfind / xorshift / fibcall / usqrt u8 PASS + CLEAN, crcu8 u8 CONTROL-FAILED (same as x2 / u4),
+  fold64 u8 OUT_OF_MEMORY at 32G after 10045 s (FLOW-FAILED): a declared rerun at 64G, under m11 if the switch holds.
+  Running: 6 x8 rows, the SINGLE part.
