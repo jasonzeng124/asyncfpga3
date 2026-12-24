@@ -26647,3 +26647,22 @@ Toolchain (farm): npnr_a21 e5015ac1c00ecc25 on every row; rule 9e84d69e6af3, flo
 - xbingcd p8: whether collect_v34.py treats BUILD-FAILED as a verdict (pick x2) or holds the pick: read at collection.
 - Prediction G check (partial, not scored until wave 1 is back): CLEAN 30 / 34 = 88 % of judged rows so far, above B's
   55-80 % band; the long x8 / m rows are still out.
+
+### progress 02:48 (selline round 2 FINAL -> selab1a_l FILED, 28 tasks; formal A121: cell sound, a pre-existing mux ack race no rule times; helper v341c spawned)
+- selline final (02:38Z; commit 203da2033c2 has the numbers): v4 = v3 + leg_request_graph; collatz arm v4 PASS CLEAN 1.0047x
+  the control (k_lut +12, dline +7), GLS PASS 17 / 17 at SLOW_MAX and FAST_MIN; if_loop_3 v3 arm NOT CLEAN (F -235 / -939 +
+  64 G S-cut), control CLEAN (F +7513 / +4383, its n30 ack line padded 26 -> 1293 at ~505 ps per element). The 01:55 note's
+  "~1 ps per element" was the arm's average over rounds, not the control's: corrected.
+- selab1a_l filed 02:4xZ: part A, if_loop_3 / prime / digitdiv / memsum / gather / binary_search / video_filter x2 s1-4,
+  arm v4 committed per task (arm codes fd59c327dfeb / 51ceeaf175d1), control = the refresh's rows. Part B (9 several-form
+  kernels, picked form, seeds 2-5) after the picks.
+- Formal A121 (selline v2's cell, Q1-Q4): no counterexample. Q1 rests on masked-input glitch freedom of the data mux
+  (bd_datamux holds in Kleene; bdc_muxn's yosys-made mux: tern.py 0 failures in 2794 checks; on silicon a two-pin change,
+  an assumption as in A115 / A116; the one-line cell needed the same). Q3 yes (drain_any_leg). Q4 confirmed for the
+  shipped flow; leg_launch_filter fails open under BDC_NO_LINK. NEW, pre-existing in the shipped cell: a token through
+  input j leaves ack_j = C(j_j, z_ack) to fall; if the next token through input k gets z_ack back up first, ack_j's fall is
+  lost or a runt. One C-element against >= 5 LUTs + a line; per-input lines shorten the long side. No rule times it.
+  Adoption of selline is gated on that row + the fail-closed filter, not on the A/B alone.
+- Helper v341c spawned 02:4xZ (CPUs 20-27): v34.1c safety parts as patches, NOT landed while the refresh runs: (1) the
+  mux ack race as a sign-off row + census + NEG; (2) a must-FAIL control that can fail (crcu8); (3) diagnosis of if_loop_3's
+  F padding through the n30 ack line. Final by 10:00Z.
