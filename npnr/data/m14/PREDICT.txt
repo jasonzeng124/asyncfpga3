@@ -1,0 +1,44 @@
+m14 predictions -- written 2026-12-24 ~21:00 UTC, after the branch edit (twins patch applied, REV / REV34 re-pointed,
+REV34_C + the ea5c9fd7c4c refusal added) and while the standalone drivers build; before any nextpnr build, any reference
+round, any comparison or lane.  Scored in README.md.
+
+Known before writing (measured, not predicted): runs/m14/res = ea5c9fd7c4c + sdf_unescape_all.patch (md5 b97ee4f4) +
+kwin_start.patch (md5 6d94778d); of REV34's 17 files exactly three differ from ea5c9fd7c4c's: corner_sdf.py, tighten.py,
+arb_fork.py; ea5c9fd7c4c's 17 = runs/rw/res's 17 (m13's REV34) byte for byte.
+
+P0a  the drivers and the three nextpnr builds compile with no further fix, 0 warnings in xilinx/                    90 %
+P0b  toolchain.sh rc 0, 10 / 10 ok, for tc/m14, tc/m14c, tc/m14t                                                    90 %
+P0c  literals: m13's 13 columns in all three; m14's own ("npnr-m13 is the build for ea5c9fd7c4c") in all three and
+     absent in tc/m13*, tc/m12*, tc/a21 and the installed binary                                                   95 %
+P0d  flow / compat binaries: no test-hook name but m10's dead strings (as tc/m13); tc/m14t has the hook names      90 %
+P0e  srcchk (upstream + repo/patches + the m14 patch = git archive npnr-m14): 0 diff lines                           90 %
+
+P1a  the 12 Python reference rounds re-made at runs/m14/res equal rw's references (runs/rw/ref) file for file
+     (verdict.tsv, sizes, negative_sized, merge, dip gate, status) -- no kernel cell of tm / prime / countloop has a
+     backslash in its name, so the fix changes nothing there                                                        85 %
+P1b  m14's compat drivers = the m14 Python on those 12: cmp RESULT SAME at both corners, W rows equal (with how
+     text), verdict / sizes / negative_sized / merge / dip gate SAME; round compat status and every file SAME        85 %
+P1c  A1 (varshift abc9 s1): the patched Python sign-off has umux11's W rows (6 per corner, all audited, none
+     "not audited") at both corners                                                                                 75 %
+P1d  A1: m14's rulec_size --signoff compat = the patched Python on every run's rows (W included, how text), verdict,
+     sizes, negative_sized at both corners -- the first backslash route the C++ rule sees, so another name path
+     may still differ                                                                                               65 %
+P1e  A1: rulec_round_compat (m14) = the patched step (status, sizes, verdicts, merge)                                65 %
+P1f  A1 negative control: m13's drivers on the same inputs differ from the patched Python, at least in umux11's W
+     rows (a "not audited" / W-unmeasured gap where the Python has 6 audited rows)                                  90 %
+
+P4a  rulec_round (m14 flow driver): SZ_R = ea5c9fd7c4c rc 3 naming npnr-m13; c2d4f478bc3 rc 3 naming npnr-m12
+     (unchanged words); the patched tree rc 0                                                                       90 %
+P4b  a lane at unpatched ea5c9fd7c4c with tc/m14: every round refused by name, falls back to the step; rounds and
+     final sdf / fasm = the step's (= tc/m13's in-process lane there)                                               85 %
+P4c  tc/m14t test-hook faults (XRAY_RC_NEGCTL=unresolved + NEXTPNR_SIZER_INPROC_FAIL=3:nojson): r1 and r3 fall
+     back, r2 / r4 in-process; final sdf / fasm = the compat lane's                                                 85 %
+P4d  parallel-arc: the duplicated INTERCONNECT and hook P refuse (rc 1, verdict.tsv not written); plain rc 0       90 %
+
+P3a  mul_example s2 with no environment: fasm e71f3953af2f, npsdf cae4c5558502 = tc/a21 / m13                       90 %
+P3b  hold fix on: hold=PASS, fasm 4c9d7a44fa27 = m13                                                                90 %
+
+P2a  the in-process lane at the patched tree (varshift A1 s1 if it can be built, else test_memory_10 s2): tc/m14c
+     (compat) = the step's lane (tc/m13 refusing by hash), every round file and the final route                     80 %
+P2b  tc/m14 (flow build) in the same lane: the step's rounds and route on test_memory_10 s2 (90 %); on varshift A1
+     it may take its own roundings, as the flow build did on prime                                                 55 %
