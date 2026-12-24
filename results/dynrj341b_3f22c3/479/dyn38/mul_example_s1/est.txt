@@ -1,0 +1,12 @@
+== mul_example (/tmp/task/runs/arms/fpl22_3/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/task/repo/build/frontend/mul_example/comp/handshake_transformed.mlir
+buffered (on-merges): 56 units, 24 buffer slots; loops (header: blocks): {}
+  call                                          cycles    160  result -  C -  ok
+  call                                          cycles    160  result -  C -  ok
+  call                                          cycles    160  result -  C -  ok
+status: ok (3 of 3 calls right)
+critical path in Dynamatic's timing model: 4.120 ns: buffer1>fork1.V -> fork1>buffer2.V -> buffer2>store1.V -> store1>mem_controller1.V -> store3>mem_controller1.R -> muli3>store3.R -> buffer12>muli3.R -> buffer11>buffer12.R -> fork5>buffer11.R -> load2>fork5.R
+period ESTIMATE: 14.87 ns (= 3.6100 x 4.120; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+latency per call ESTIMATE (cycles x period, 3 calls): mean 2379.7 ns, median 2379.7, range 2379.7-2379.7
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
