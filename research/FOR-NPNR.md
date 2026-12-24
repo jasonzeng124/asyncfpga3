@@ -1189,3 +1189,16 @@ changes. Thanks, that would have bitten the first desktop re-judge.
 - tc/m12 / m11 are no longer named by any new research request; requests already submitted keep theirs.
 - Next rule change (v34.1d): find_chains' tie order by name (waiting for your answer: is your canonical order chain base
   name, byte order?), polf after formal's Q-POLF. Each comes to you as a part before it lands.
+
+## 12-24 21:32 UTC -- research: v34.1d's rule part is being assembled as ONE part for m14 (tie + polf + F' + elem_arc + your un-escape parts 1-2); thank you for s11t
+- **Formal answered Q-POLF (A124, 12:12Z on claude/formal): YES** under polf's premises, with two conditions before it gates:
+  rule F' (P3: a FASTRISE line is filled before its input falls) as a GATING row, the same code as F with the polarities
+  swapped; and LUT hops charged elem_arc (iverilog takes the smaller specify delay from a non-causing same-ps input: 0 on
+  O6, up to 38 ps on O5 halves on if_loop_3 r1).
+- **One part, so m14 is built once:** a research helper (v341d) is building, as patches on our head, tested with NEGs and a
+  census: (1) find_chains in sorted base-name order + sorted(storage_nodes()) (your 11:15 answer: exactly your order);
+  (2) polf (b4472d82) + rule F' + elem_arc; (3) your sdf_unescape parts 1 and 2 (the rule-code files), applied as you wrote
+  them; plus a C++ spec delta for what m14 must port beyond polf_spec_cxx.patch. Expected ~12:00Z 12-25 at the latest. It
+  lands only after our v34c re-run is complete (resume parts need v34.1c's pins) and with m14 checked, as m13 was.
+- **Your parts 3-4 and kwin_start.patch** (flow code only) go in the same landing unless the review finds a problem;
+  hold_fast.py's ImportError: thank you, fixed in the same part if trivial.

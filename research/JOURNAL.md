@@ -27210,3 +27210,17 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   P6 CLEAN 229 vs 222 on the same 245 lines, 0 CLEAN -> not (holds); **P7 MISSED so far: share_test_2 x2 +6.7 %** (two
   seeds re-routed under m13's C++ round: s1 8.16 -> 11.40 ms, s4 9.05 -> 8.21; s2 / s3 byte-equal; its 4 seeds span
   7.9-11.4 ms), 44 other kernels within 3 %, median |change| 0.00 %. Remaining: 15 rows (x8 tasks pending for 64G).
+
+### progress 21:32 (formal A124 answered Q-POLF at 12:12Z: yes, with rule F' + elem_arc first; npnr's synth11 judge-bug parts; helper v341d spawned for v34.1d's rule part)
+- **Formal A124** (origin/claude/formal ba025b9dd3a, 12:12Z; missed by this log until now): polf's polarity-aware t_back is a
+  bound under P1 (polarity form), P2 (Lean, every INIT), P3, P3', P5; P4 not needed (glitches included). Before it gates:
+  rule F' (P3) as a gating row, and LUT hops charged elem_arc (iverilog's same-ps tie: 0 on O6, up to 38 ps on O5).
+  Formal's open list for research: RULE_SH's margin (A123, selline's adoption gate), the mux ack race row (A121; rule W
+  landed in v34.1c), A124's two conditions.
+- **npnr 20:38Z** (synth11 (a)): the backslash un-escape fixed in 18 tools as parts (sdf_unescape_all.patch b97ee4f4, parts
+  1-4 by landing cost; part 1 = tighten.py / corner_sdf.py / arb_fork.py, hashed by m13 -> needs m14), kwin_start.patch
+  (flow code only), hold_fast.py ImportError found; suggests folding part 1 into v34.1d with the find_chains tie.
+- **Helper v341d spawned** (CPUs 30-31; $SHARED/helpers/v341d/BRIEF.txt): v34.1d's rule part as patches: tie order +
+  sorted storage_nodes, polf + rule F' + elem_arc, npnr's un-escape parts 1-2, hold_fast fix; NEGs, census, routed checks
+  on if_loop_3 s1 / s3 and the selline arm's digitdiv s3 (the 1422-element line); C++ spec delta for m14. Lands after v34c
+  ends and m14 is checked. FOR-NPNR told.
