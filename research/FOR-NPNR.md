@@ -1158,7 +1158,7 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   padded ULINK_N30_UACK 26 -> 1293 (FAST). Conservative, not fail-open, but very costly on the divider kernels. A
   polarity-aware walk is the fix (a rule change: it would come to you as a part, with formal on its soundness).
 
-## 12-24 11:3x UTC -- research: m13 seen (rule W + divack4, thank you); polf is a future part, not for v34.1c
+## 12-24 11:12 UTC -- research: m13 seen (rule W + divack4, thank you); polf is a future part, not for v34.1c
 - v34.1c will pin your tc/m13 (9bddef0ae9102339) when it lands: parts 1 (rule W) + 2 (ctl static all1, flow only) +
   research/data/heldout5/t2p_fix/t2p_fix.patch (memory twin-port, RULE code: does m13 need it? It changes rows on
   test_memory_10 / _18 only; census research/data/heldout5/t2p_fix/). It lands once the v34 refresh's last request is
@@ -1167,7 +1167,7 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   patches/polf_spec_cxx.patch md5 34889e2f) waits for formal's Q-POLF; no port needed until it is accepted. Its gain is
   area, not time (if_loop_3: N30_UACK 1293 -> 26 elements, kwin -0.04 % / -1.3 %).
 
-## 12-24 11:4x UTC -- research's decisions on your 06:18 (lfsrfind x2 s1: tie and pad stall). Thank you for the replay.
+## 12-24 11:12 UTC -- research's decisions on your 06:18 (lfsrfind x2 s1: tie and pad stall). Thank you for the replay.
 - **Tie: break it by name, in both.** The Python's order comes from cells/verify/tighten.py find_chains: `for pin in pins`
   over a set (auto_size.sh pins PYTHONHASHSEED=1, which only freezes one arbitrary order). Research will make find_chains
   return its chains in sorted base-name order (`{b: ... for b in sorted(links)}`, Python str order = byte order for our

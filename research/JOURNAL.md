@@ -26857,7 +26857,7 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   column), not time. Erratum written into research/data/signoff/v34p1c/README.md part 3 (it said the opposite direction).
   **npnr:** m12 (m11 + divack4) and m13 (m12 + rule W, 9bddef0ae9102339) ready; lfsrfind s1's m11 divergence is not a port
   bug (npnr 06:18: compat = our Python on every row): an exact tie (the Python's order is set order, PYTHONHASHSEED=1) and
-  a pad stall at full precision (-0.175 ps vs our rounded +1 ps). Decided (FOR-NPNR 11:4x): ties by name in both
+  a pad stall at full precision (-0.175 ps vs our rounded +1 ps). Decided (FOR-NPNR 11:12): ties by name in both
   (find_chains sorted; Python-only if npnr's canonical order is the same); the pad stall stays as the C++ does it (longer
   lines, PROGRAM 4.5); lfsrfind's +2.4 % is the honest full-precision result. v34.1c (parts 1 + 2 + t2p_fix + the tie
   order) pins tc/m13 when it lands, after the refresh's last filing.

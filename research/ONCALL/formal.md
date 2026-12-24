@@ -52,7 +52,7 @@ bench's clocked capture) is therefore the one through leg k. A counterexample wo
 through a leg other than its own (a mis-decoded select, which rule E excludes). Without the cut (v3), A'j reached leg k's
 capture through the shorter leg and kept A' on every non-shortest leg (conservative: collatz umux2.uleg1 6 elements vs 1).
 
-## Added 11:3xZ 12-24: Q-POLF, is rule F's polarity-aware t_back a lower bound? (helper polf; nothing landed)
+## Added 11:12Z 12-24: Q-POLF, is rule F's polarity-aware t_back a lower bound? (helper polf; nothing landed)
 The full ask, with premises P1-P5 and the questions, is research/data/signoff/polf/FORMAL_ASK.md; the argument is
 research/data/signoff/polf/ARGUMENT.md; the patch is research/data/signoff/polf/patches/polf_rule_f_polarity.patch
 (tighten.py only, md5 b4472d82). Why it matters: the patch can only RAISE t_back (a restricted walk), so it can turn a
