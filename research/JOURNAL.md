@@ -26960,3 +26960,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   35 MATCH, DIFFERS on exactly 10 and 19; test PASS (1 positive, 3 NEGs). dynedge staged next1 without those 3 tarballs
   (61 arms, 33 placements, 0 rows changed). **Open:** whether any table_all.tsv row (om / pick / held-out) of these 4
   kernels read the v33 fixture -- binary_search is in the draft table's 4.2 geomean (asked dynedge; draft README flagged).
+- 15:07Z: dynedge final (research/data/dynbuf/dynedge/REPORT_next1.md): **table_all.tsv is not affected** by the fixture
+  drift (route / collect bodies read no fixture; every milp_out arm of the 4 kernels MATCHes the staged front at the sweep
+  commit; binary_search / ns_search / prime MATCH, expint MATCH for milp_out, its milp_out_l3600 arms DIFFER: cbc_resolve
+  must not use them): the draft table's 4.2 headline stands. Applied dynedge_next1.patch (md5 5239feaba872; 2309b737a0d):
+  fixture_guard.sh, 33 new MILP placements staged (0 existing rows changed), tests re-run here PASS (fixture_guard, pass2,
+  stage2_names, mkreq_new), v34_check passes. Moved next1's 3 drifted tarballs to $SHARED/dyn38/milp_out_drift/. **FILED**
+  dynbuf_next1a (4 x8 rows), dynbuf_next1b (29 rows), dynbuf_milp_next1fx (tasks 10 / 19 on fixhist fixtures, guard in the
+  body): ~13.6 core-h projected. Next: stage2 once next1fx lands (expect +2 ns_search placements), then WAVE new next1fx.
