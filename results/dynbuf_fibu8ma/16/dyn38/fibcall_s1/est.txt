@@ -1,0 +1,22 @@
+== fibcall (/tmp/bot/tmp/c/fibu8/runs2/arms/fpl22_3/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/bot/tmp/c/fibu8/wt/build/frontend/fibcall/comp/handshake_transformed.mlir
+buffered (on-merges): 234 units, 92 buffer slots; loops (header: blocks): {}
+  call n=0x1e                                   cycles     42  result cb228  C cb228  ok
+  call n=0x2e                                   cycles     58  result 6d73e55f  C 6d73e55f  ok
+  call n=0x0                                    cycles      3  result 1  C 1  ok
+  call n=0x2d                                   cycles     55  result 43a53f82  C 43a53f82  ok
+  call n=0x3                                    cycles     13  result 2  C 2  ok
+  call n=0x1                                    cycles      3  result 1  C 1  ok
+  call n=0xa                                    cycles     15  result 37  C 37  ok
+  call n=0x2                                    cycles     10  result 1  C 1  ok
+  call n=0x18                                   cycles     40  result b520  C b520  ok
+  call n=0x25                                   cycles     47  result 1709e79  C 1709e79  ok
+  call n=0x5                                    cycles     19  result 5  C 5  ok
+  call n=0x2c                                   cycles     52  result 29cea5dd  C 29cea5dd  ok
+  call n=0x14                                   cycles     28  result 1a6d  C 1a6d  ok
+status: ok (13 of 13 calls right)
+critical path in Dynamatic's timing model: 6.212 ns: fork13>cmpi2.D -> cmpi2>fork23.D -> fork23>cond_br15.D -> cond_br15>mux8.V -> mux8>buffer85.V -> buffer85>fork25.V -> fork25>cond_br22.V -> cond_br22>mux12.V -> fork31>mux12.R -> buffer8>fork31.R
+period ESTIMATE: 14.87 ns (= 2.3943 x 6.212; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+latency per call ESTIMATE (cycles x period, 13 calls): mean 440.5 ns, median 416.5, range 44.6-862.7
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
