@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:56 UTC 12-24: synth11(a) started** (PROGRAM open work 11, now that the C++ port has landed; Jason via infra:
+  "feel free to use as much usage as is productive").
+  - s11t: HANDOFF 3.1 (the backslash un-escape: audit every site, fix, check our C++ on an abc9 netlist) and 3.2 (kwin
+    start by the req_core BEL), as patches for research.
+  - s11ab: np_s11a.sh over PREDICTION.md's sample (base / A1 / A2 at the v34.1c pins on tc/m13, packed), plus a smoke
+    run here.
+  - Both stop by 03:30Z.
 - **16:25 UTC 12-24: afpga weekly review (FYI).**
   - The runner reruns killed / OOM tasks; pack short rows 8-16 per task at cores=1.
   - The table compares with Dynamatic's best clock (ours about 1.7x slower); hold3 may be asked for, to give both sides
