@@ -96,3 +96,14 @@ select's link: tighten.leg_launch_filter); another input's link reaches leg k on
 `rowcover.py HEAD_ROWS ARM_ROWS`: every rule family (A, A'/A'm, A'j, F) with a row at a mux cell umux<n> in the
 one-line control's signoff_rows.tsv must have a row at EVERY leg umux<n>.uleg<k> in the arm's. NEG: on v1's round-1
 rows it prints LOST for collatz umux0/umux1 A' and if_loop_3 umux0-5 A' (rc 1); on v2 rows it must print 0 lost.
+
+## ROUND 2 (v34.1b, origin/claude/research 1411481167b): new one-line-per-mux assumptions since 754cda21975?
+Searched: every line v34.1b (c2d4f478bc3) and later add under cells/, bdc/, research/tools/ (git diff 754cda21975 HEAD, 44
+files, +2790 lines) for umux / bd_mux / muxn / udly / uleg / select_consumers / BD_SZ / the line regexes: no added line
+names a mux or a mux line. Two new places read request sites by parent and so see a leg as `<cell>.uleg<k>`:
+| file:line (1411481167b + v3) | what | with legs | verdict |
+|---|---|---|---|
+| research/tools/corner_audit.py `_unit_sites` (1244) | sites whose parent == the ack-cut unit | a mux unit would get no site | C: ack_cut runs only for a `<unit>.uhold$LUT5` (RE_UHOLD5), emitted by dividers (bdc/compute.py div_datapath) and memory ports (bdc/mem.py), never by a mux; at a mux unit the cut would be REFUSED ("A at ...: no request site"), the conservative side (a longer data walk) |
+| research/tools/corner_audit.py `_ackcut_checks.is_peer` (1385) | tighten.site_peers' test for one pin, by `parent + "."` | at a leg parent it would see only the leg's own pins | C: same reason (unit never a mux); refusal is again the conservative side |
+| research/tools/corner_audit.py rule_a_from_link (1674) | v34.1b's ack_cut inside the A' / A'm launch loop | the only conflict of the rebase | v3 puts v2's per-leg launch filter BEFORE the ack cut (a launch the leg does not own is skipped before any cut is computed); ack_cut's own arguments unchanged |
+(round-2 section written 2026-12-23T22:55:27Z)

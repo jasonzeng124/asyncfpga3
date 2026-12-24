@@ -59,3 +59,41 @@
 # round-1 if_loop_3 route, slow corner, uniform start sizes 6): umux3.uleg1 margin -231534 ps from link n30 (the divider
 # input), umux3.uleg0 +1753 ps (no divide) -- the split the prediction assumes; the routed result decides.
 # appended 2026-12-23T20:22:03Z
+
+# ---- APPENDED, round 2 (nothing above changed; written before any routed result of round 2) ----
+# The 22:3xZ requeue lost the v2 routes (none had finished). Round 2 routes patch v3 (= v2 rebased onto v34.1b, origin
+# 1411481167b; cell hunks byte-identical to v2) against the v34.1b control at the refresh's form x2, seed 1, through the
+# refresh's own body (v34_build.sh). The stack under BOTH arms moved: v34.1b's divack4 changed if_loop_3's netlist
+# (control 47b9a538 -> 6350564e; arm d9cca824) and its ack_cut acts on the divider's acknowledge path, the path whose A'm
+# sized umux3's 441-element line; collatz's netlists are the ones the census had (2799bb06 / 670aa833). So sec. B's
+# figures (control 441, uleg1 380-520, kwin 0.18-0.35) were made against a control that no longer exists: they are kept,
+# NOT revised, and are scored against the v34.1b pair as written; if the v34.1b control's umux3 is itself short, sec. B's
+# if_loop_3 ratio is expected to MISS on the high side, and that will be reported as a miss, not re-predicted.
+# appended 2026-12-23T22:55:11Z
+# ---- APPENDED, round 2 (nothing above changed) ----
+# Scored as written, collatz x2 s1, patch v3 (arm) vs v34.1b control, npnr_a21: kwin_smax ratio 1.0074 (C: 0.97-1.07, IN);
+# k_lut +17 (C: +10..+25, IN); legs within +-2 of the control's 5 / 4 / 1: umux0 5|3, umux1 3|3 IN, umux2 1|6 MISS (uleg1 +5).
+# The miss is a v3 RULE DEFECT, found by reading the rows (conservative side): rule A'j walked the request of leg k from the
+# select's link (shared by both legs) on the uncut graph, so the earliest path to the bench capture went through the OTHER,
+# shorter leg; A'j then refused leg 1 ("not one this cell's request leads to") and kept A' (+340 ps at 6 elements).
+# Patch v4 = v3 + tighten.leg_request_graph (other legs' anchors cut from a leg's request walks in A'j; unit test + NEG).
+# A collatz v4 arm route is running (started 23:50:59Z); the v4 rows will be scored against sec. C as written, not re-predicted.
+# appended 2026-12-23T23:51:11Z
+# ---- APPENDED, round 2 (nothing above changed) ----
+# Scored as written, collatz x2 s1, patch v4 arm vs v34.1b control, npnr_a21: PASS CLEAN; kwin_smax ratio 1.0047 (C: 0.97-1.07,
+# IN); k_lut +12 (C: +10..+25, IN); legs 5|3, 3|3, 1|1 within +-2 of the control's 5 / 4 / 1 (IN). GLS PASS at both corners.
+# if_loop_3 x2 s1 (sec. B), patch v3 arm (the v4 arm route was stopped at 00:56Z for time) vs the v34.1b control, at the
+# deadline stop: neither route finished its final judge. Control: sizer final CLEAN (round 5), lines 5/3/5/159/3/5/1. Arm:
+# sizer final NOT CLEAN at both corners (F udivsi0.udly -235 ps slow / -939 fast, unfixable; 64 G rows). Scored: umux3.uleg0 5
+# (1-10) IN; uleg1 166 (380-520) MISS low (the control's own line is 159, as the 22:55Z note expected); other muxes within +-3
+# of the control's line: IN, except umux6 1|5 vs 1 (MISS: v3's A'j defect, fixed in v4); "arm: same verdict class": MISS;
+# kwin (0.24), P_meas, trip times, k_lut: not measured. Both sides pad rule F at udivsi0.udly through link n30's acknowledge
+# line (~1 ps of F per ~505-ps element): a v34.1b sizer behaviour, not the patch's; the arm's larger F deficit on this seed is
+# not attributed (placement or legs).
+# appended 2026-12-24T02:11:27Z
+# ---- APPENDED, round 2: a correction to the note just above (nothing scored changes) ----
+# Both if_loop_3 final judges then finished before the stop: control CLEAN at both corners (F udivsi0.udly +7513 slow / +4383
+# fast), arm NOT CLEAN at both (F -235 / -939, G 64). The "~1 ps of F per element" above was an average over the arm's sizer
+# rounds and is wrong as a slope for the control: the control's +1267 ack elements took F from -1072 to +7513 ps. In the arm
+# +3400 elements bought only +2370 ps and the sizer calls the rest unfixable. Scores above unchanged.
+# appended 2026-12-24T02:37:42Z

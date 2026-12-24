@@ -175,9 +175,51 @@ def test_negative_control_leg_as_cell_has_no_peers():
     assert all(not v[3] for v in got.values()), {k: sorted(v[3]) for k, v in got.items()}
 
 
+
+# A request walk of leg k's token must pass leg k (tighten.leg_request_graph): from the select's link, which both legs
+# share, the uncut graph's earliest path to anything behind the OR takes the SHORTER leg.  Rule A'j asks that the
+# capture event's path cross the leg's own tail; with the uncut walk it never did at the long leg (collatz umux2.uleg1).
+SEL_C = "top.udut.ulink_s.ctl.u.u/O6"
+CONS = "top.udut.ucons.ctl.u.u/A1"
+
+
+def earliest_path(e, src, dst):
+    import heapq
+    best, prev, q = {src: 0}, {}, [(0, src)]
+    while q:
+        t, u = heapq.heappop(q)
+        if t > best.get(u, t):
+            continue
+        for d, w in e.get(u, ()):
+            if d not in best or t + w < best[d]:
+                best[d], prev[d] = t + w, u
+                heapq.heappush(q, (t + w, d))
+    path, n = [dst], dst
+    while n != src:
+        n = prev[n]
+        path.append(n)
+    return path[::-1]
+
+
+def test_leg_request_graph():
+    e, heads, tails, chains = graph(2, (1, 5))
+    for k in range(2):
+        g = T.leg_request_graph(e, f"{M}.uleg{k}")
+        assert tails[k] in earliest_path(g, SEL_C, CONS), k
+        assert tails[1 - k] not in earliest_path(g, SEL_C, CONS), k
+    assert T.leg_request_graph(e, "top.udut.uadd0") is e                 # not a leg: the graph itself
+    assert T.leg_request_graph(e, M + ".uleg0")[SEL_C] == e[SEL_C]          # arcs out of the select untouched
+
+
+def test_negative_control_uncut_walk_skips_the_long_leg():
+    e, heads, tails, chains = graph(2, (1, 5))
+    p = earliest_path(e, SEL_C, CONS)
+    assert tails[1] not in p and tails[0] in p, p                          # the defect the cut removes
+
 if __name__ == "__main__":
     for t in (test_one_site_per_leg, test_leg_peers_are_the_data_mux, test_muxn_other_legs_are_not_peers,
               test_zero_length_leg, test_leg_launches, test_other_leg_outs,
-              test_negative_control_other_acks_without_the_filter, test_negative_control_leg_as_cell_has_no_peers):
+              test_negative_control_other_acks_without_the_filter, test_negative_control_leg_as_cell_has_no_peers,
+              test_leg_request_graph, test_negative_control_uncut_walk_skips_the_long_leg):
         t()
         print("ok", t.__name__)

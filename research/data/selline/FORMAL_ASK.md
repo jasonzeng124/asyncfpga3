@@ -40,3 +40,10 @@ Separately (already open, A119): whether the A'm path that sizes if_loop_3's div
 z_ack -> uhold -> enable chain -> divider datapath -> n30's latch -> mux3's z_data) is false. With per-input lines it
 sizes only umux3.uleg1 (the divide input), so its answer decides how long that ONE leg must be; the no-divide leg no
 longer depends on it.
+
+## Q5 (round 2, patch v4; same premise as Q2 / Q4)
+May a must-be-later (request) walk of leg k's token, from a launch both legs share (the select's link), drop every path
+through another leg's anchor (tighten.leg_request_graph)? The claim: while leg k's token is out, j_m (m != k) holds 0, so
+no event of this token crosses leg m; the walk's earliest arrival at a capture behind the OR (z_req, the consumer, the
+bench's clocked capture) is therefore the one through leg k. A counterexample would be a token whose request reaches the
+OR through a leg other than its own (a mis-decoded select, which rule E excludes).

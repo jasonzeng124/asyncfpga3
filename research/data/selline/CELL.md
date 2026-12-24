@@ -105,3 +105,16 @@ fixed route, section 7 of REPORT.md).
 The cell's per-input bundling (each leg's request trails its own input's data and the select through the data mux,
 with no obligation from other inputs' data under the held select), the OR's one-hot / single-input-change property,
 and the per-leg drain (rule F) as the condition for the next rise of that leg -- for 2 and N inputs.
+
+## 8. Round 2 (v34.1b): a leg's request walks never pass another leg (patch v4)
+A request walk of leg k's token (the must-be-later side) may use only paths through leg k: while that token is out every
+other join j_m holds 0 (sec. 4: its decode literal is 0 under the held select, and input m's token cannot be consumed),
+so nothing of this token passes another leg. v3 cut other legs only from the LAUNCHES (leg_launch_filter) and the peers
+(other_leg_outs); rule A'j's request walk from the select's link (a launch both legs keep) still ran on the whole graph
+and so reached the bench / consumer captures through the SHORTEST leg; A'j then found leg k's capture events reached around
+leg k's own tail and kept A' at every leg that is not the shortest. Conservative (A' is the stricter row), but it held the
+long leg of collatz umux2 at 6 elements (A' +340 ps) where the one-line control's line is 1 (A'j +16650). v4:
+tighten.leg_request_graph(edges, parent) = edges without the arcs into another leg's anchor, used for every early walk and
+derivation of a leg site in rule_a_joined (and its sibling credits). A' / A'm need no cut: their request arrival is read at
+leg k's own tail, which no other leg reaches. Formal: this is the same one-hot premise as Q2 / Q4 (FORMAL_ASK.md Q5).
+(sec. 8 written 2026-12-23T23:51:27Z)
