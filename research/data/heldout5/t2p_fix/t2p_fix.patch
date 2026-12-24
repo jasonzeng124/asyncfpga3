@@ -1,0 +1,197 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 7baa4bdd248..3d0fb5a9c8a 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -220,6 +220,11 @@ MEM_TOKLINK = os.environ.get("BDC_MEM_TOKLINK", "0") == "1"
+ # (RAMB18 COLLISION). Formal asked (research/FOR-FORMAL.md 2026-11-30). Rule B for port B's lines and port B in the GLS
+ # RAM model are not written yet: RTL only until they are.
+ MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
++# The tree chain L L S that M3 latches (tree_tl), under BDC_MEM_2PORT, gets bdc/mem.py's emit_port_2p_arb: its two loads
++# arbitrated on RAMB18 port A (the host slot outside the arbiter), its store alone on port B, as Dynamatic's memory
++# controller puts loads and stores on two ports. ADOPTED 2026-12-24 as a fix (no knob): A/B memtree2p_ab vs the v34
++# refresh, tm10 0.892 / tm18 0.839 kwin geomean, 8 / 8 PASS CLEAN, 0 collisions (research/data/heldout5/); formal A120
++# (A104's two-port model covers it; "store last" is implied by the [load, load, store] check below).
+ # BDC_PSTORE (was a knob, opt-in, 2026-12-06, a testbed: research/data/twostore): the predicated form's
+ # second store, a[go ? j1 : j] = go ? x2 : x1 (research/data/storepred/fill_x2.c), becomes a PREDICATED store: it writes
+ # a[j1] = x2 when go and nothing otherwise (bdc/mem.py pstore: p_we = the guard). Off the path it only repeated the
+@@ -5781,13 +5786,18 @@ class Emitter:
+         nport = n + (1 if host else 0)
+ 
+         bank = info.get("bank")
+-        two = False
++        two = tree2p = False
+         if MEM_2PORT and arb and bank is None:
+             kinds = [op for op, _ in accessors]
+             ps = info.get("pstore", False)
+             two = (kinds == ["load", "store"] or (ps and kinds == ["store", "store"])) and info.get("mc_marked", False)
++            # the tree chain L L S (adopted 2026-12-24, research/data/heldout5): M3's tree chain L L S (tree_tl set: one block
++            # chain, the store last and only, all MC with no deps) puts its store alone on port B (mem.emit_port_2p_arb)
++            tree2p = (not two and kinds == ["load", "load", "store"] and info.get("mc_marked", False)
++                      and info.get("tree_tl") is not None and not info.get("xblock"))
+             print(f"emit: BDC_MEM_2PORT: {inst}: " + (("the first store on RAM port A, the predicated store on port B"
+                                                       if ps else "the load on RAM port A, the store on port B") if two else
++                  "the two loads on RAM port A (arbitrated), the store on port B (tree chain L L S)" if tree2p else
+                   f"one port (slots {kinds}{'' if info.get('mc_marked') else ', an accessor not MC with no deps'})"),
+                   file=sys.stderr)
+         if bank is not None:
+@@ -5797,6 +5807,9 @@ class Emitter:
+         elif two:
+             pname = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{nport}"
+             self.units.setdefault(pname, mem.emit_port_2p(aw, dw, host=bool(host)))
++        elif tree2p:
++            pname = f"bdc_memport_2parb{'_host' if host else ''}_{aw}_{dw}_{nport}"
++            self.units.setdefault(pname, mem.emit_port_2p_arb(aw, dw, host=bool(host)))
+         elif arb and host:
+             pname = f"bdc_memport_arb_host_{aw}_{dw}_{nport}"
+             self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=True, host=True))
+@@ -5816,7 +5829,7 @@ class Emitter:
+             dco = self.delay(f"{inst}_umem{k}_uco", mem.DEFAULT_DCO)
+             parms.append(f".DSETUP_{k}({dset})")
+             parms.append(f".DCO_{k}({dco})")
+-            if two or bank is not None:
++            if two or tree2p or bank is not None:
+                 parms.append(f".DSETUP_B_{k}({self.delay(f'{inst}_umem{k}_usetup_b', mem.DEFAULT_DSETUP)})")
+                 parms.append(f".DCO_B_{k}({self.delay(f'{inst}_umem{k}_uco_b', mem.DEFAULT_DCO)})")
+ 
+@@ -5855,7 +5868,13 @@ class Emitter:
+                     if q == len(ld) - 1:
+                         self.emit(f"            {v}_nl = {v}_nl + 1;")
+                     self.emit("        end")
+-                self.emit(f"        else if ({inst}_uport.tsel[{st}] === 1'b1) begin")
++                if tree2p:
++                    # tree chain L L S: the store is alone on port B, so its edge is port B's clock, not port A's
++                    self.emit("    end")
++                    self.emit(f"    always @(posedge {inst}_uport.umem0.ram_clk_b) if (rst === 1'b0) begin")
++                    self.emit(f"        if ({inst}_uport.tsel[{st}] === 1'b1) begin")
++                else:
++                    self.emit(f"        else if ({inst}_uport.tsel[{st}] === 1'b1) begin")
+                 self.emit(f"            if ({v}_ns >= {v}_nl) begin {v}_bad = {v}_bad + 1; if ({v}_bad <= 5) $display("
+                           f"\"  FAIL bdc tree chain {inst} block {bbk}: store slot {st} at %0t before its trip's last "
+                           f"load\", $time); end")
+diff --git a/bdc/mem.py b/bdc/mem.py
+index 03d8165bdcd..a2e02ccc049 100644
+--- a/bdc/mem.py
++++ b/bdc/mem.py
+@@ -1034,6 +1034,122 @@ endmodule
+ `default_nettype wire
+ """
+ 
++# THE TREE'S STORE ON PORT B (helper heldout5, 2026-12-23, a DRAFT for an A/B; bdc/emit.py says when it is chosen): a
++# controller whose accessors are ONE block chain L L S (two loads, then its only store), every accessor MC with no deps,
++# the shape BDC_MEM_TOKLINK / BDC_STORE_OPLINK already decouple on a tree (valslow M3, landed 2026-12-22). Its two loads
++# keep their bd_arbiter on RAMB18 port A (and the bench's host slot outside it, _host_split, as _emit_port_arb_host);
++# its store goes alone to port B (cells/rtl/optin/bd_mem2p.v, unchanged), with NO arbiter between the store and the
++# loads -- Dynamatic's memory controller layout (loads on the read port, the store on the write port). The order given
++# up is exactly the one M3 already gives up at the arbiter (a later iteration's load reaching the RAM before an earlier
++# iteration's store lands) plus their OVERLAP at the RAM: both rest on Dynamatic's no-RAW / no-WAW marks (a store of k
++# and a load of k + j touch different words; formal A104 for L .. L S on one port, bd_mem2p's pair premise for two
++# ports: a formal question for this shape before any adoption). A same-word overlap is what would break; the RTL and the
++# GLS RAM models print "RAMB18 COLLISION" for it. Slots: 0 / 1 the loads (A, arbitrated), 2 the store (B), 3 the host (A).
++def emit_port_2p_arb(aw, dw, host=False):
++    check(aw, dw)
++    n = ram_count(dw)
++    slots = 4 if host else 3
++    name = f"bdc_memport_2parb{'_host' if host else ''}_{aw}_{dw}_{slots}"
++    dpad = " " * max(0, 7 - len(str(dw - 1)))
++    parlist = ",\n                ".join(
++        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}, "
++        f"parameter DSETUP_B_{k} = {DEFAULT_DSETUP}, parameter DCO_B_{k} = {DEFAULT_DCO}" for k in range(n))
++    asel = [("g1", 0), ("g2", 1)] + ([("s_req[3]", 3)] if host else [])
++    mux = []
++    for sig, w in (("addr", aw), ("wdata", dw)):
++        terms = " |\n                    ".join(f"({{{w}{{{s}}}}} & s_{sig}[{w}*{k} +: {w}])" for s, k in asel)
++        mux.append(f"    wire [{w - 1}:0] a_{sig} = {terms};")
++    mux.append("    wire a_we = " + " | ".join(f"({s} & s_we[{k}])" for s, k in asel) + ";")
++    # port B's payload masked by its request, as emit_port_2p's (one source for rule B: the request)
++    mux.append(f"    wire [{aw - 1}:0] b_addr = {{{aw}{{s_req[2]}}}} & s_addr[{aw}*2 +: {aw}];")
++    mux.append(f"    wire [{dw - 1}:0] b_wdata = {{{dw}{{s_req[2]}}}} & s_wdata[{dw}*2 +: {dw}];")
++    mux.append("    wire b_we = s_req[2] & s_we[2];")
++    rams = []
++    for i in range(n):
++        lo = i * RAM_DW
++        hi = min(dw, lo + RAM_DW) - lo
++        wa_ = (f"a_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
++               else f"{{{RAM_DW - hi}'b0, a_wdata[{lo + hi - 1}:{lo}]}}")
++        wb_ = (f"b_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
++               else f"{{{RAM_DW - hi}'b0, b_wdata[{lo + hi - 1}:{lo}]}}")
++        if hi == RAM_DW:
++            rd = f"p_rdata[{lo + hi - 1}:{lo}]"
++        else:
++            rams.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{i};")
++            rd = f"{{rd_hi{i}, p_rdata[{lo + hi - 1}:{lo}]}}"
++        rams += [
++            f"    bd_mem2p #(.AW({aw}), .DW({RAM_DW}),",
++            f"             .DSETUP(DSETUP_{i}), .DCO(DCO_{i}), .DSETUP_B(DSETUP_B_{i}), .DCO_B(DCO_B_{i}),",
++            f"             .USE_BUFG(0)) umem{i} (",
++            f"        .req(a_req), .ack(a_ram_ack[{i}]),",
++            f"        .addr(a_addr), .wdata({wa_}), .we(a_we),",
++            f"        .rdata({rd}),",
++            f"        .req_b(b_req), .ack_b(b_ram_ack[{i}]),",
++            f"        .addr_b(b_addr), .wdata_b({wb_}), .we_b(b_we));",
++        ]
++    if n == 1:
++        joinacks = "    assign a_ack = a_ram_ack[0];\n    assign b_ack = b_ram_ack[0];"
++    else:
++        joinacks = (f"    bd_ctree #(.N({n})) uackj (.a(a_ram_ack), .rst(rst), .q(a_ack));\n"
++                    f"    bd_ctree #(.N({n})) uackj_b (.a(b_ram_ack), .rst(rst), .q(b_ack));")
++    arb = ["    wire k_req, k_ack, g1, g2, a_ack, b_ack;",
++           "    bd_arbiter uarb (",
++           "        .rst(rst),",
++           "        .r1(s_req[0]), .A1(s_ack[0]),",
++           "        .r2(s_req[1]), .A2(s_ack[1]),",
++           "        .R0(k_req), .A0(k_ack), .g1(g1), .g2(g2));"]
++    if host:
++        arb += ["    wire hphase;", _host_split("s_req[3]", "k_ack", "a_ack"),
++                "    wire a_req = k_req | s_req[3];",
++                "    assign s_ack[3] = a_ack & hphase;"]
++    else:
++        arb += ["    wire a_req = k_req;",
++                "    assign k_ack = a_ack;"]
++    arb += ["    wire b_req = s_req[2];",
++            "    assign s_ack[2] = b_ack;",
++            "    wire [2:0] tsel = {s_req[2], g2, g1};   // bdc/emit.py's chain-order monitor: slot k's select"]
++    chk = ["`ifndef SYNTHESIS",
++           "    always @(g1 or g2)",
++           "        if (g1 === 1'b1 && g2 === 1'b1)",
++           f'            $display("  FAIL {name}: both arbiter grants high at %0t -- the mux selects are not exclusive", $time);']
++    if host:
++        chk += ["    always @(k_req or s_req[3])",
++                "        if (k_req === 1'b1 && s_req[3] === 1'b1)",
++                f'            $display("  FAIL {name}: the host slot and the arbiter request live at once at %0t -- the host slot is outside the arbiter", $time);',
++                "    always @(s_req[2] or s_req[3])",
++                "        if (s_req[2] === 1'b1 && s_req[3] === 1'b1)",
++                f'            $display("  FAIL {name}: the host slot and the store live at once at %0t -- host accesses are only between calls", $time);']
++    chk.append("`endif")
++    sw = lambda v: " " * max(0, 7 - len(str(v)))
++    hostnote = " and slot 3 (the host, outside it)" if host else ""
++    return f"""
++// memory port, {aw}-bit address, {dw}-bit word, TWO RAM ports: slots 0 / 1 (the loads) through bd_arbiter{hostnote} on
++// port A, slot 2 (the store) alone on port B. Generated by bdc/mem.py (TREE STORE ON PORT B) -- do not edit. No arbiter between the loads and the store: their order is the token chain's and the dependence analysis's
++// (cells/rtl/optin/bd_mem2p.v's header). DSETUP / DCO (port A), DSETUP_B / DCO_B (port B): placeholders, sized post-route.
++`default_nettype none
++(* keep_hierarchy *)
++module {name} #({parlist})
++    (input  wire             rst,
++     input  wire [{slots - 1}:0]{sw(slots - 1)}s_req,
++     input  wire [{aw * slots - 1}:0]{sw(aw * slots - 1)}s_addr,
++     input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
++     input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
++     output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
++     output wire [{dw - 1}:0]{dpad}p_rdata);
++
++{chr(10).join(arb)}
++{chr(10).join(mux)}
++
++    wire [{n - 1}:0] a_ram_ack, b_ram_ack;
++{chr(10).join(rams)}
++
++{joinacks}
++
++{chr(10).join(chk)}
++endmodule
++`default_nettype wire
++"""
++
+ # THE BANKED TWO-PORT VARIANT (BDC_MEM_BANK=1, opt-in 2026-12-06, research/data/bank; bdc/emit.py _bank_plan says when
+ # it is chosen): FOUR kernel slots on TWO RAM gangs split by address parity. Bank b holds the words whose address has
+ # bit 0 = b, at index addr >> 1 (its RAMs see {1'b0, addr[AW-1:1]}). Slot 2b (bank b's load) on bank b's port A, slot
