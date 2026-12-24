@@ -26968,3 +26968,8 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   stage2_names, mkreq_new), v34_check passes. Moved next1's 3 drifted tarballs to $SHARED/dyn38/milp_out_drift/. **FILED**
   dynbuf_next1a (4 x8 rows), dynbuf_next1b (29 rows), dynbuf_milp_next1fx (tasks 10 / 19 on fixhist fixtures, guard in the
   body): ~13.6 core-h projected. Next: stage2 once next1fx lands (expect +2 ns_search placements), then WAVE new next1fx.
+- 15:29Z: v34c so far: 28 rows, **28 PASS CLEAN** on m13 (research/data/v34c/progress/cmp_1530.tsv, vs the v34.1b draft
+  collect by row): rows whose v34.1b run was on m11: 11 / 11 fasm byte-equal (P2 >= 90 %: on track); on a21 + Python: 15
+  / 17 byte-equal = 88 % (P3 50-90 %: top of range); the 2 that moved: countloop u8 s1 kwin_smax x1.0022, fill x2 s2
+  x0.9855, both CLEAN. Refresh: v34w2c_l 3 / 4, v34w2d_m 3 / 4 done; selab1a_l 26 / 28. dynbuf_next1a / next1b /
+  milp_next1fx accepted at 4e5bc18a237. dynbuf_f22ra done (201), f20ra done (145): rolled waves to collect.
