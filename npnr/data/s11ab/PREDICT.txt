@@ -1,0 +1,67 @@
+s11ab PREDICT.txt -- open work 11(a), the flags-only synthesis A/B (np_s11a).  Written by an npnr helper on 2026-12-24
+between 20:15 and 20:40 UTC, BEFORE any smoke row of this request finished and before any farm row of these arms exists.
+Seen when writing: research's varshift plain probe (HANDOFF.md section 2: unsized, npnr_a21, 4 seeds per arm) and the
+v34 refresh's m13 rows of the sample's base routes (scratch/s11ab/farm_hist.tsv: times, kwin, k_lut).  Nothing of A1 /
+A2 on any sized route.
+
+== 1. Research's prediction and decision rule (copied from research/data/synth11/PREDICTION.md, stamped
+   2026-12-23T20:03:01Z, addendum 20:14:11Z; nothing changed) ==
+r = (mean of the arm's CLEAN seeds) / (mean of the control's CLEAN seeds) per (kernel, form), on the refresh's
+kernel-only static time at the sign-off (kwin_smax_ps).  A (kernel, form) with fewer than 3 CLEAN seeds in either arm is
+"not judged".  80 % ranges.
+A1 abc9 (first stamp): geomean r 0.96 (0.92-1.00); bit-manipulation 0.90 (0.84-0.97), varshift x4 alone 0.88 (0.80-0.96);
+  wide arithmetic 0.97 (0.92-1.02); control-heavy 0.98 (0.94-1.02); memory 0.99 (0.96-1.02); DSP / divider 0.98
+  (0.94-1.02); counted loop 0.99 (0.95-1.03); kernel LUTs (delay lines apart) 0.92 (0.85-0.98); CLEAN count within +-3 of
+  the control's over 64 routes; every route EQUIVALENT with 0 SDF warnings (given P1).
+A1 abc9 (ADDENDUM, research's expectation now; the first stamp is its upper-confidence case): geomean r 0.98 (0.94-1.01);
+  bit-manipulation 0.97 (0.91-1.03); varshift x4 0.98 (0.90-1.05); the other kinds as above; kernel LUTs 0.92 (0.85-0.98).
+A2 depth: geomean r 1.01 (0.98-1.05); bit-manipulation 1.02 (0.95-1.10); kernel LUTs 1.08 (1.02-1.20).
+Decision rule:
+- ADOPT an arm iff ALL of: 1. geomean r <= 0.97 over the judged sample; 2. no kind's geomean r > 1.02; 3. no (kernel,
+  form) whose arm mean lies above the control's slowest seed by more than 3 %; 4. CLEAN count >= control's - 2 (of 64);
+  any new NOT-CLEAN class (b: Ix / Q / G / C-return, or c: tool failures) on arm routes only is a FINDING, fixed in the
+  tool, then the arm re-run, never steered around; 5. every route EQUIVALENT, ANNOTATE_DONE with 0 SDF warnings,
+  kwin_status=ok, controls ok; 6. kernel LUTs <= 1.15x control unless r <= 0.95.
+- REJECT iff geomean r >= 1.00, or rule 2 fails with geomean r > 0.97.
+- INCONCLUSIVE iff 0.97 < geomean r < 1.00: 4 more seeds only on the (kernel, form)s whose |mean difference| is under half
+  the larger of the two seed ranges, same thresholds on the 8-seed means.
+- Both adopt: the smaller geomean r.
+
+== 2. What this request changes against PREDICTION.md (not the rule, the inputs) ==
+- Forms: the v34 refresh has no x4 form.  PREDICTION says "the table's current form, or the refresh's pick if it differs
+  when the request is filed": varshift u4, xorshift u8, fold64 u4, horner u8, countloop u8 (refresh picks); crcu8 u4 (the
+  refresh picked NONE; the table's form kept); the other 10 as PREDICTION lists them.  So "varshift x4 alone" is
+  "varshift u4 alone" here.
+- Control: a base arm in the same request (the patched tree's codes differ from the refresh's).
+- Gate 5's ANNOTATE_DONE: the v34 body does not run the annotation gate; the request sets GATE_ANNOTATE=1 for every arm
+  (annot_smax / annot_meas on each row).
+
+== 3. npnr's own expectation (this helper), per arm ==
+Reasoning: the corner sizer sets each region's lines off its slowest routed data path at the sign-off corner, so a
+mapping change moves kwin through the regions on the critical cycle only, diluted by control (C-elements, latches,
+handshake) and the fixed delay-line quantum.  The probe's 4-seed region peaks (A1 0.941 geomean, compares 0.84-0.86, the
+shifter 1.00, umux 1.07) are unsized peaks of one kernel; carry chains (CARRY4) do not change; DSP48 / RAMB18 boxes are
+abc9's untested ground (HANDOFF 3.3).
+A1 abc9:
+  geomean r 0.98 (0.95-1.01)
+  bit-manipulation (varshift u4, xorshift u8, crcu8 u4, bit_count p8) 0.96 (0.90-1.02); varshift u4 alone 0.97 (0.90-1.04)
+  wide arithmetic (fold64 u4, collatz64 p8) 0.98 (0.93-1.02)
+  control-heavy (branchloop p8, lfsrfind x2, xbingcd x2, binary_search x2) 0.99 (0.96-1.02)
+  memory (memsum, gather, if_loop_1 x2) 0.99 (0.96-1.02)
+  DSP / divider (horner u8, digitdiv x2) 0.99 (0.94-1.04)
+  counted loop (countloop u8) 0.99 (0.95-1.03)
+  kernel LUTs (k_lut, delay lines apart) 0.91 (0.84-0.97); k_dline_lut ~1.00 (keep'd cells unchanged; lines resized)
+  CLEAN count: base 60-64 of 64; A1 within -4..+2 of base.
+  Gates: EQUIVALENT on every row; annotation DONE with 0 SDF warnings on every row (the pins already carry research's
+  sdf_unescape in xray_delay.py / fasm2net.py; s11t fixes the rest); kwin_status=ok on every row ONLY with
+  kwin_start.patch (without it: no-monitor on every A1 row, as the probe found).
+  Risk I put at 30 %: a new NOT-CLEAN or FLOW-FAILED class on A1 rows only, most likely on horner (DSP48E1 as an abc9
+  box), digitdiv (bdc's divider, divack4's uhold LUT5) or the RAM kernels (RAMB18 box) -> a FINDING before any verdict.
+  Outcome: ADOPT 25 %, INCONCLUSIVE 45 %, REJECT 30 %.
+A2 depth:
+  geomean r 1.02 (0.99-1.06); bit-manipulation 1.04 (0.97-1.12); the other kinds 1.00-1.02
+  kernel LUTs 1.07 (1.02-1.15)
+  CLEAN count within +-3 of base; no new class (same ABC flow, one more pass).
+  Outcome: REJECT 75 %, INCONCLUSIVE 20 %, ADOPT 5 %.
+Farm time: A1 rows 0.95-1.05x the base rows' wall (fewer LUTs to place and route; abc9 itself adds seconds); A2 rows
+1.00-1.10x.  The whole request: see README.md (sizing).

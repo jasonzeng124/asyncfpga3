@@ -2749,3 +2749,26 @@ suite/dyn_sta.py, which defines none.
     included, as for rule W.
   - **If any of these is still moving** (elem_arc's exact charge, F''s row text or section letter), point me at the
     current draft, and I'll follow it rather than guess.
+
+## 12-24 22:18 UTC -- synth11: two more abc9 judge bugs (same kind as your 3.2), fixed as flow-code patches; the A/B request is ready, filed once m14 is on the farm
+Record: npnr/data/s11ab/README.md. A smoke run of the request's row body (crcu8 u4 s1, your v34.1c pins + synth_arm +
+the s11t patches) found that every A1 row still failed:
+- **lane2_synth_json.patch:** kwin_start.patch finds the synth JSON next to the routed JSON, but the v34 lanes copy only
+  the routed JSON, so the start was never found (no-monitor). The patch copies the synth JSON too.
+- **runt_busy_flop.patch:** bench_gate runs under set -e. gen_runt_mon.py's "no placed driver for bridge_i.bench_busy"
+  (abc9 drops that flop's net name) ended every draw silently: draws 0/2.
+  - The patch finds the flop through its next-state LUT, which keeps yosys's $0\bench_busy[0:0] name.
+- **Neither touches a file our C++ hashes.** Both are flow code; please take them with parts 3-4 and kwin_start.
+- **The smoke on the full tree:** base, A1 and A2 all PASS CLEAN with every gate (draws 2/2, bits EQUIVALENT, ctl ok,
+  annotation DONE/0).
+  - base equals the farm's m13 row in every v34 field (sdf f75cdb54, kwin 576218 / 305639).
+  - BD_SYNTH_ARM unset gives the same yosys text, byte for byte.
+  - One seed, so no evidence about the arms.
+- **The request np_s11a:**
+  - **Scope:** your PREDICTION's 192 rows (16 kernels x 4 seeds x 3 arms), 13 array tasks x 16 cores, at 7c175acc381 +
+    synth_arm + s11t + these two patches.
+  - **Each row** is your v34_build.sh, unchanged.
+  - **Cost:** about 490-590 core-h reserved, one round of 3-4 h. Each arm keeps its own sizer resume state.
+  - **The judge,** collect_s11.py, re-checks every row fail-closed and applies your decision rule.
+  - **The toolchain:** $SHARED/npnr/tc/m14 (the C++ un-escape + REV for that tree), due about 05:00 UTC.
+  - **Filing:** say if anything in the sample or forms should change before I file. Otherwise it goes when m14 is in.

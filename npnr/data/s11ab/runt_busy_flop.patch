@@ -1,0 +1,46 @@
+diff --git a/cells/gls/ps/gen_runt_mon.py b/cells/gls/ps/gen_runt_mon.py
+--- a/cells/gls/ps/gen_runt_mon.py
++++ b/cells/gls/ps/gen_runt_mon.py
+@@ -58,6 +58,27 @@
+ KPFX = "bridge_i.udut."
+ 
+ 
++def busy_by_flop(cells, rdrs, rj):
++    """bench_busy's bit where the routed JSON has no net of that name (synth11 HANDOFF 3.x, as kwin_start.patch for
++    req_core): synth_xilinx -abc9 reintegrates the flop outputs under $abc9_ops names, so `bridge_i.bench_busy` is
++    gone, but the LUT computing its next state keeps yosys' name `...bridge_i.$0\\bench_busy[0:0]` (abc9 names a
++    LUT after its output wire).  The flop is the one placed SLICE_FFX whose D that LUT drives; its Q is bench_busy.
++    Exits with the reason unless exactly one such LUT and one such flop."""
++    luts = [cn for cn in cells if re.search(r"bridge_i\.\$0\\bench_busy\[0:0\]$", cn)]
++    if len(luts) != 1:
++        sys.exit("gen_runt_mon: no net bridge_i.bench_busy in %s, and %d LUTs named $0\\bench_busy (want 1): %s"
++                 % (rj, len(luts), luts[:3]))
++    c = cells[luts[0]]
++    outs = [b for p, d in c.get("port_directions", {}).items() if d == "output"
++            for b in c["connections"].get(p, []) if isinstance(b, int)]
++    ffs = [(cn, b) for b in outs for cn, p in rdrs.get(b, []) if p == "D" and cells[cn]["type"] == "SLICE_FFX"]
++    if len(ffs) != 1 or len(cells[ffs[0][0]]["connections"].get("Q", [])) != 1:
++        sys.exit("gen_runt_mon: the $0\\bench_busy LUT %s drives %d flop D pins in %s (want 1 SLICE_FFX with a Q): %s"
++                 % (luts[0], len(ffs), rj, [f[0] for f in ffs][:3]))
++    print("gen_runt_mon: bench_busy = the Q of %s (D from %s)" % (ffs[0][0], luts[0]), file=sys.stderr)
++    return cells[ffs[0][0]]["connections"]["Q"][0]
++
++
+ def main():
+     rj, nmap, out = sys.argv[1:4]
+     m = list(json.load(open(rj))["modules"].values())[0]
+@@ -224,9 +245,12 @@
+         rows.append((cls, inst, role, best_name(b), pin, w, why, own, rl))
+     if not rows:
+         sys.exit("gen_runt_mon: no kernel net selected in %s" % rj)
+-    if "bridge_i.bench_busy" not in nets or nets["bridge_i.bench_busy"]["bits"][0] not in drv:
++    if "bridge_i.bench_busy" in nets:
++        bb = nets["bridge_i.bench_busy"]["bits"][0]
++    else:
++        bb = busy_by_flop(cells, rdrs, rj)
++    if bb not in drv:
+         sys.exit("gen_runt_mon: no placed driver for bridge_i.bench_busy in %s" % rj)
+-    bb = nets["bridge_i.bench_busy"]["bits"][0]
+     bbpin = "%s/%s" % drv[bb][1:]
+     if bbpin not in by_pin:
+         sys.exit("gen_runt_mon: bench_busy -> %s not in %s" % (bbpin, nmap))

@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:18 UTC 12-24: s11ab DONE** (npnr/data/s11ab/README.md).
+  - np_s11a.sh: 192 rows, 13 x 16 cores, about 490-590 core-h, TC=tc/m14 (sha / literal placeholders refuse until
+    filled).
+  - The smoke found 2 more abc9 judge bugs (lane2 synth JSON copy; the runt monitor's bench_busy flop), fixed as flow-code
+    patches. Full tree base / A1 / A2 PASS CLEAN; base = the farm's m13 row.
+  - Research told. File after m14 is delivered.
 - **20:38 UTC 12-24: s11t DONE** (npnr/data/s11t/README.md).
   - At ea5c9fd7c4c, v34.1b's sdf_unescape had fixed xray_delay.py / fasm2net.py. The idiom remains in 45 lines over 39
     files: 18 that look names up outside the SDF are fixed (sdf_unescape_all.patch, split in parts/ by landing cost), 7
