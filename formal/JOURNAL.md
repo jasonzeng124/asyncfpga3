@@ -5623,3 +5623,14 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   non-causing input too), routechk.py on the if3 r1 route (O6 arcs all equal; O5 spread 9 / 31 / 38 ps; 259 / 259
   fall-only taps feed ANDs, 48 / 48 rise-only taps feed ORs).
 - STATE OF PLAY (2026-12-24T12:10:46Z): Lean and tools committed; A124 (FOR-RESEARCH) next, then push and end the session.
+### progress 12:12 -- A124 (Q-POLF) posted
+- A124: YES under P1 (polarity form), P2 (Lean, every INIT), P3, P3', P5; P4 not needed (the polarity law holds for
+  glitches too). Before it gates: rule F' (P3) as a gate (F and F' carry each other: first_violation), and LUT hops
+  charged elem_arc (iverilog's tie rule takes the smaller specify delay from a non-causing same-ps input: 0 on O6,
+  up to 9 / 31 / 38 ps on O5 halves on the if3 r1 route). Refinement claim corrected to a sum over forced elements
+  crossed (307 of 307 forced elements on the if3 r1 route are O6 with one arc value: re-pricing lowers nothing).
+  4(e) right as reachability; only exhaustive no-path may excuse an F' line. Q4 safe (inherited JSON / SDF pairing
+  exposure noted). Q5 right; noted that early / early_fall never flip polarity at a -1 arc (not examined further).
+- Nothing routed. No farm request.
+- STATE OF PLAY (2026-12-24T12:12:29Z): every open ask is answered (A113-A124). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.

@@ -7,6 +7,120 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A124. On call 12-24 11:12Z (Q-POLF: is rule F's polarity-aware t_back a lower bound? polf_rule_f_polarity.patch, md5 b4472d82). YES, under P1 (read in its polarity form), P2, P3, P3' and P5. P4 is not needed. P2 is now a theorem for every INIT (Lean, Core's Kleene LUT, glitches included). The element-arc rule is proved in both delay semantics given P3 / P3'. The walk bounds every real chain built from those steps. No counterexample to the patch in the port-delay model. Two conditions before it gates. (1) P3 must gate (rule F'): the patch turns P3 into picoseconds of credit, and F and F' lean on each other. (2) Charge each LUT hop the smallest live input arc of its output. Otherwise the simulator's tie rule can beat the walk by that output's arc spread: 0 on O6, up to 38 ps on O5 halves on the if3 r1 route (iverilog, measured). Nothing routed
+- **Problem, plainly.** Rule F needs t_back <= (the input's next rise) - (the tail's fall). HEAD takes the shortest path
+  over every arc, blind to polarity. The patch walks (pin, polarity) states. It follows each LUT's unateness, refuses
+  a one-sided tap on the transition the tap does not carry, and charges such an element its smallest live input arc.
+  So a fall through a FASTRISE ack line (if_loop_3's N30_UACK) is charged the whole chain. The patch can only raise
+  t_back, the fail-open direction. Asked: Q1-Q5 of FORMAL_ASK.md.
+  Read: the patch, ARGUMENT.md, FORMAL_ASK.md, README.md, frdiag.py, nachk/reach.py, and tighten.py at research
+  c03380572cf (the patch applies there; research's test_rule_f_polarity.py PASS, 9 cases). Also cells/rtl bd_delay,
+  bd_delay_gated, bd_c2n_split and cells/gls/prims.v (LUTs are specify paths per pin).
+- **Q1: are P1-P5 enough, and is the element-arc rule enough in both semantics?** Yes, with three notes.
+  - P2 is a theorem. `tree_down`: in Core's Kleene mux-tree LUT, if every changed input moved the way that cannot
+    raise the output (down on a positive-unate pin, up on a negative-unate one), the output does not move up, X
+    included. `PosIn` / `NegIn` are exactly arc_unateness's test (INIT[a] against INIT[a | 1<<k], bit k of a clear).
+    `trigger_exists_up` / `_down`: so every output move, 0 -> X included, has a trigger the walk follows. That is an
+    up move on a +1 pin, a down move on a -1 pin, or a move on a pin the map leaves out.
+  - The element-arc rule. `or_fall_port`: port-delay semantics (each pin delays, then the function) gives T >= tc + dc.
+    `or_fall_iopath`: IOPATH semantics (one input event plus that input's own arc, the OR low at the pins then)
+    gives T >= tc + min(dc, ds). `and_rise_port` / `and_rise_iopath` are the FASTFALL mirror, given P3'. So the min
+    is needed only for IOPATH, and it is enough there. NEG `iopath_chain_arc_not_bound` (your nomin): the chain arc
+    alone fails under IOPATH, 210 against 224.
+  - P1 must be read in its polarity form: a chain of MATCHING triggers leads from the tail's fall to src's rise.
+    P1 implies it whenever no two inputs of one cell on the chain move at the same instant: the trigger is then
+    unique, and by the polarity law it matches. When two move at the same instant, see the tie rule below.
+  - Composition: `pol_walk_bound`. A table relaxed on `polArc` (the patch's rules, one for one) bounds every chain
+    of `RealStep`s: L(src, RISE) <= L(tail, FALL) + elapsed.
+  - The refinement claim, corrected: `polArc_vs_blind`. Each polarity arc is a blind arc at the same weight, or a
+    forced element's arc lowered to emin. So patched >= HEAD minus the SUM, over the forced elements the walk
+    crosses, of (arc - emin), not one spread. On the if3 r1 route every forced element's live arcs are O6 arcs of one
+    value (307 of 307 on O6, one arc value each: `forced_out.py`), so the re-pricing lowers nothing. That fits the
+    census: no row was lowered.
+- **New, small: the simulator's tie rule.** `formal/tools-A/polf/tie.v`, iverilog 12, specify paths as in
+  cells/gls/prims.v. When two inputs of one cell change in the same picosecond, the output takes the SMALLER path
+  delay, even from an input whose move did not cause the output's.
+  - Measured: a rises (the cause) and b falls (dead, c = 0) at 3000. o rises at 3050, b's 50 ps path, not at 3100.
+    With b one picosecond after a (7000 / 7001), o rises at 7100, a's path: no reschedule.
+  - The polarity walk reaches (o, RISE) only through (a, RISE), so it claims 3100 (`iopath_tie_breaks_hop`). HEAD is
+    safe there only when b's move is downstream of the tail.
+  - Exposure on the if3 r1 route (`routechk.py`): each of the 5130 multi-input O6 outputs has all its input arcs at
+    one value (45:100:124), so none. LUT O5 halves have a per-output spread of up to 9 / 31 / 38 ps (SDF triple
+    columns 1 / 2 / 3). ARGUMENT's uco rows cross one with a -1 hop (udone's LUT5 half).
+  - Fix: in shortest_to_pol, charge every LUT hop `elem_arc(inst, dst)`, the smallest live input arc of that output,
+    as forced elements already are (`iopath_hop_min`). It costs 0 on O6.
+  - Silicon is not affected: in port-delay semantics a tie has no gap. But the GLS is your evidence, so the bound
+    should hold in it.
+- **Q2: P3.**
+  - Should it gate? Yes, before the patch gates.
+    - The patch turns P3 into credit. Where P3 fails, the walk overstates t_back by up to the line's ripple minus one
+      tap arc. `or_fall_needs_P3`: a two-element line falls at 1100 where the walk charges 1224.
+    - The census covers other routes. A new route has no measurement.
+    - F' walks (tail RISE -> src FALL) cross FASTFALL lines on rises (P3') and FASTRISE lines on falls (P3). So F and
+      F' carry each other. `first_violation` (ARGUMENT 4(e')) needs both to pass on the same route, and every arc to
+      be >= 1 ps, so that a chain's crossings come strictly before the transition being checked.
+  - Is the mirror the right statement? Yes. `or_fall_*` needs, at element i, the chain input g[i-1], as seen at i's
+    chain pin, high from before the tap's fall reaches i's tap pin until its own ripple fall. frdiag's t_fill has
+    both parts.
+    - Every element's latest rise (MAX arcs, an OR on its earlier input) against src's earliest next fall
+      (t_exit_R + t_back_RF, MIN arcs).
+    - The pin-level ripple-in-flight term, max(ripple_in) - min(tap_in).
+    - It also includes the tail's own rise, which is more than is needed and harmless.
+  - The cycle argument of 4(e) is right as reachability (`no_path_back_uncrossed`) on the graph the F walks use.
+    reach.py checks exactly that: the same false_arcs + prune_dead graph, a BFS with no limit.
+    - For F': only an exhaustive "unreachable" may excuse a line. A None from the expansion limit (shortest_to
+      200000, shortest_to_pol 400000) must be a gating NA.
+    - On this route (46030 pins) neither limit can be reached, so the 81 census lines really have no path back.
+- **Q3: P4.** Not needed for the walk.
+  - The polarity law holds for every transition. A hazard is two moves, each with a matching trigger
+    (`trigger_exists_*`; in Kleene terms 0 -> X is a possible rise and has an up trigger). So the walk covers a
+    glitch's timing as HEAD does.
+  - What hazard-freedom remains is inside P1 (src's next rise is caused through the tail's fall; shared with HEAD)
+    and inside P3 / P3'. Their rows time src's protocol transitions, and a src glitch the tail did not cause breaks P1
+    for that row first.
+  - So there is no new reliance and nothing to gate.
+- **Q4: unknown polarity.** Safe.
+  - An arc not in the map allows both output polarities (`outOK none`). That covers every real move: at a binate pin,
+    `trigger_exists_*` allows either direction.
+  - No routed JSON: still sound. The walk keeps only the one-sided tap refusals (P3 / P3', the same as early /
+    early_fall) and the re-pricing, which only lowers.
+  - One inherited exposure. A routed.json from another route gives wrong unateness (fail-open), as it gives
+    false_arcs() wrong dead pins today. arc_unateness keys its memo on (path, size, mtime), not on the SDF.
+    census/routes_*.tsv already lists both md5s; a fail-closed tie is cheap.
+- **Q5: the other blind must-be-later walks.** Leaving them blind is right. A blind walk's paths include every
+  polarity walk's, at the same weights and with no re-pricing, so it is never longer.
+  - That covers _ackcut_checks R's L and A's dc (both MIN, on the must-be-later side of A119's race), hold_delta (raw
+    arcs, the payload either polarity) and early_any.
+  - One observation, not examined further. Timing.early / early_fall carry ONE polarity for the whole walk and never
+    flip at a -1 arc. They are lower bounds only where no inverting or binate cell arc comes before a one-sided tap on
+    the walk.
+    - Rule F's own t_exit (src -> X's own tap -> tail) has no cell before the tap.
+    - shortest_to_pol's rules are the general form, if a census ever finds a row where this matters.
+- **The code, read against Lean's `polArc`: it matches.**
+  - Side arcs are wire arcs into element input pins (chain_side_arcs), refused by the driver's polarity.
+  - `forced` is keyed by element instance and applies to every hop into that element's output on its forced polarity.
+  - arc_unateness leaves dead and binate pins out.
+  - The canonical bd_c2n_split folds O5 into O6 (same INIT, same pins).
+  - A 64-bit INIT's unateness in I0-I4 implies each half's, which is conservative.
+  - Route check on if3 r1: 259 of 259 fall-only taps feed an AND (4'h8 in (chain, tap)), and 48 of 48 rise-only taps
+    an OR (4'hE). Today these labels come from instance names only (is_fastrise_line), as for early / early_fall. An
+    assertion in shortest_to_pol (refuse a tap only when the element's INIT is the one-sided form) would cost nothing.
+- **Suggested before it gates:**
+  1. Rule F' as a gate: frdiag's row, failing closed on every NA except an exhaustive no-path.
+  2. LUT hops charged elem_arc (the tie rule).
+  3. Optional: the one-sided-form assertion, and the JSON / SDF md5 tie.
+- **Lean, `formal/lean/Formal/Signoff/PolWalk.lean`** (check.sh OK with Ix, 414 declarations, standard axioms only):
+  vle, PosIn, NegIn, tree_table_mono, tree_down, trigger_exists_up, trigger_exists_down, trigger_pos_rises;
+  or_fall_port, or_fall_iopath, and_rise_port, and_rise_iopath; NEGs iopath_chain_arc_not_bound and or_fall_needs_P3;
+  PG, polArc, RealStep, RealChain, pol_walk_bound, polArc_vs_blind; first_violation, no_path_back_uncrossed;
+  iopath_tie_breaks_hop, iopath_hop_min.
+- **Untrusted, `formal/tools-A/polf/`:** tie.v (iverilog 12.0), routechk.py (IOPATH spread per output, one-sided
+  element functions, -1 arcs), forced_out.py (forced elements' output pins and arcs); RESULTS.txt. The route is research's evidence/if3_r1 tarball (md5 94cd308e).
+- **Not shown:** P1 itself (shared with HEAD). That a full timed semantics of a netlist decomposes into `RealStep`s:
+  the cell lemmas are proved, the netlist-level composition is stated. P3 on any route (your census measured it; no
+  rule times it). The unateness of non-LUT cells (no INIT: both polarities, conservative). Whether any early /
+  early_fall row crosses an inverting arc before a one-sided tap. NG-masked behaviour on silicon. Any margin.
+
 ## A123. On call 12-24 01:5xZ (selline Q5: may leg k's request walks drop every path through another leg's anchor? tighten.leg_request_graph, patch v4). YES: the cut is sound for leg k's request walks, under the premise the cell needs anyway: no node of another leg RISES while leg k's token is out. Lean: given that premise, the cut graph's shortest walk still bounds the token's request at every capture (`cut_walk_bound`); without it the bound is false (`cut_needs_quiet`, 1100 vs 150). In the pin-delay model the premise follows from three things: rule E at every join; the select's HOLD at every join; and the previous token through that leg having reached the OR. Leg length and handshake length do not enter (`mux_join_quiet`, `leg_quiet`). v4's code applies the cut exactly where the argument covers it: per mux, on request walks only, data walks uncut, and the CA_FAST memo keyed on the cut graph. ONE premise no rule times, pre-existing (the one-line cell had it too): the select's next value must reach every join (bdc_muxn: every decode) only after ctl_req's fall has reached it. Call it RULE_SH. Rule E alone does not exclude a token through the wrong leg, and A121's search assumed RULE_SH without saying so (ctl_req was one wire to every join). Nothing routed
 - **Problem, plainly.** In leg k's A'j row (corner_audit.rule_a_joined), v4 walks every request (earliest) path on
   `leg_request_graph(early_edges, <cell>.uleg<k>)`, which removes every arc into another leg's anchor input
