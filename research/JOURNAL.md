@@ -26687,3 +26687,24 @@ Toolchain (farm): npnr_a21 e5015ac1c00ecc25 on every row; rule 9e84d69e6af3, flo
   x2 / u4); v34w1p_x8: lfsrfind / xorshift / fibcall / usqrt u8 PASS + CLEAN, crcu8 u8 CONTROL-FAILED (same as x2 / u4),
   fold64 u8 OUT_OF_MEMORY at 32G after 10045 s (FLOW-FAILED): a declared rerun at 64G, under m11 if the switch holds.
   Running: 6 x8 rows, the SINGLE part.
+
+### progress 05:11 (m11 switch: 2 / 3 refresh rows byte-equal, lfsrfind diverges in the C++ round's iteration 1 (asked npnr); v34 body switched to m11, flow code f2f2d732fa0d, start-test running; v341c interim)
+Toolchain: npnr m11 2dc4edc13efbf58f (np_np_build_m11, built 04:16Z; toolchain.sh BD_NPNR_REQUIRE=a21 rc 0); farm rows npnr_a21 e5015ac1c00ecc25.   Seeds: 1
+- Switch test (research/data/v34/m11switch/, PREDICTION stamped before the runs): v34w1p_s/8 bit_count p8 and v34w1p_s/11
+  test_memory_12 x2 byte-equal to the farm's a21 + Python rows; v34w1p_m/7 lfsrfind x2 PASS CLEAN both, kwin 10509114 ->
+  10763637 (+2.4 %): identical through iteration 0, iteration 1's in-place rounds end Python "clean, 153 elements" vs C++
+  "short 1, 150 elements" from the same route. Outcome bar (4.5) held 3 / 3; byte-equal 2 / 3 (predicted 2-3). Asked npnr
+  (FOR-NPNR 12-24) to replay iteration 1 on the compat build: rounding (the C++ value stands) or a port bug.
+- Decision: PROGRAM 8's "every farm request runs the C++ round" overrides my committed rule's "keep the refresh's waves on
+  a21": v34_build.sh now pins m11 (v34_tc: sha 2dc4edc13efbf58f + a21's legaliser fingerprint + the C++ round's string,
+  toolchain.sh), stamps sizer=rulec:<in-process rounds>/<rounds> (divack4 kernels fall back inside m11: visible there),
+  collect_v34.py accepts both binaries and has a sizer column. Flow code 4d7c9b50b038 -> f2f2d732fa0d (rule code unchanged
+  9e84d69e6af3). Checks: v34_check rc 0, test_collect_v34 0 FAIL, neg_collect each mutant rc 1, v34check_neg rc 0. Note: the
+  flow code does not hash research/data/v32/v32_code.sh (the a21 pin lived there); the pin is now in v34_build.sh, a flow path.
+- Start-test of the switched body: v34w1p_s.sh task 11 (row 84, test_memory_12 x2 s1) at 3218c8280e on CPUs 16,17 from
+  05:10Z (the first try refused correctly: my harness's private SHARED lacked npnr/; a farm task sees the real SHARED).
+  Then: wave 2 for the decided kernels and fold64 u8's declared rerun at 64G, both on m11.
+- v341c interim (04:42Z, helper report): rule W (A121's mux ack race) 0 rows < 0 on 106 rcache routes (40 kernels, 974
+  muxes, a18 routes): SLOW min +4143 ps, FAST min +1848 (ns_search s2 x2 umux9); NEG (fir s1, +20 ns on umux0.uxa's
+  feedback) gates at -13362 / -16857. Part 2 decided by (b): crcu8 x2 s1's all1 GLS still PASSes, the static sign-off at
+  all1 is NOT-CLEAN (12 gating rows per corner) -> ctl_fail ok; bit_count x2 / collatz p8 stay ok.
