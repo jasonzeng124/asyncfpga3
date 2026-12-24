@@ -27011,3 +27011,9 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   SUPERSEDED.md; **1j** ONCALL/audit.md's 1.643 / 1.709 marked retired. Rebuilt research/data/v34/table_v341b: **ours /
   Dynamatic 4.2 = 1.868 over 36** (37: 1.704 / 26; validation 2.373 / 10 = the reviewer's recompute), a21 menu 0.948 / 35.
   Open before shipping: 1b subtract the bench fall, 1c one hold rule, 1f fibcall's menu, 1k; the 8 WAITING kernels.
+- 16:55Z: **gap breakdown (weekly review part 2; research/data/gapbreak):** over the 36 kernels of the 4.2 geomean, ours /
+  Dynamatic 4.2 = 1.868 = **0.952 (ours / unbuffered Dynamatic) x 1.882 (Dynamatic's cycles) x 1.043 (its period)**: the
+  whole gap is Dynamatic overlapping iterations, not a faster clock (the 37: 0.808 x 2.024 x 1.041; validation 1.457 x
+  1.557 x 1.046). **Lever: open work 13** (iterations in flight); 5 / 11 act on ~4 %. PREDICTION: P1 / P2 missed (period
+  gains are commoner than predicted: 15 kernels < 0.9), P3 partly (8 / 12), P4 cycles held / period missed, P5 held.
+  For the owner: by "big gains first" this puts 13 ahead of 10-12.
