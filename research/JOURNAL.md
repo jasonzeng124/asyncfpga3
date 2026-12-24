@@ -26877,3 +26877,14 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   open on that side: 16 "edge: may improve" kernels (4.2's CP sweep), the rolled MILP placements (f20r / f22r). Farm:
   v34w2b_x8 5 / 8, selab1a_l 25 / 28, v34w1p_x8_r1 and v34rr1_x8_r2 still submitted.
 - 12:23Z: helper **dynedge** spawned (CPUs 20-27; brief $SHARED/helpers/dynedge/BRIEF.md): (1) stage2 for real + f20r / f22r route-wave drafts for the rolled MILP placements, (2) the edge rule's next CP solves (16 "may improve" kernels) as a dynbuf_milp-style draft, (3) pass2.py's port-B held-out gap as a tool fix with a failing-before test; interim when (1) is start-tested, final by 17:00Z.
+- 12:37Z: **dynedge interim** -> FILED 4 Dynamatic requests (start-tested by dynedge at 117a00ff655, npnr_a21, dynsta
+  902edb1d502b, ANNOTATE_DONE 0 SDF warnings): dynbuf_milp_next1 (37 MILP solves = the edge rule's next CPs, 64 CP solves
+  over 37 kernels: 16 "may improve" (CP 1.5 x4, 150 x13) + 32 refine; 4G, 100 min; start-tests close two edges: tm12
+  fpl22 24 / 150 both existing placements, digitdiv fpl22 1.5 infeasible), dynbuf_f20ra (145 rolled reps, 17 port B, 23
+  GLS; 16G, 495 min; ~41 core-h; start-test horner fpga20_2 OK, PASS 5060 / FAIL 2530, so_slow 9024 vs rolled om 14070),
+  dynbuf_f22ra (201, ~71 core-h; mul_example fpl22_2 port B OK), dynbuf_altra (45 rolled alts, config C; ~23 core-h; fill
+  fpl22_100 OK). Stage2 ran for real into $SHARED/dyn38/front_milp: 414 placements (23 om + 391 MILP), 529 arms, 0 refused,
+  cmp-equal to dyncol's scratch run; rolled/rtl_scan.tsv: 52 of 111 store rows collide on the default wrapper and pass with
+  port B. Patch dynedge_waves.patch (md5 3396c92c11b1: rolled data, routes, manifests +88426 lines, headers, next_p1 /
+  milp_tasks_next) applied. hold=FAIL (-33 ps) on all three route start-tests is pre-existing (3305 / 4992 landed
+  Dynamatic rows; the body never refuses on it): noted for open work 2. Farm load before filing: ours ~8 tasks.
