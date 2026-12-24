@@ -1,0 +1,56 @@
+// merge_rules.py: per line the largest proposal of rule_slow, rule_fast
+// corner_audit.py /tmp/task/runs/ca/p8_collatz64_1_0/seed1: per-line proposal at corner b1_c0_i0, guards lo 1.000 hi 1.000, rule-A guard max(0.000*t, 0), slack 0, floor 1; c_lo 273 ps. ONE route: re-route and run the full stack before using it.  [rule_slow]
+// CA_SIZERULE=1 (sizerule1, research/data/sizerule/README.md): c_mlo 344 ps, floor file none  [rule_slow]
+// corner_audit.py /tmp/task/runs/ca/p8_collatz64_1_0/seed1: per-line proposal at corner b1_c0_i0, guards lo 1.000 hi 1.000, rule-A guard max(0.000*t, 0), slack 0, floor 1; c_lo 114 ps. ONE route: re-route and run the full stack before using it.  [rule_fast]
+// CA_SIZERULE=1 (sizerule1, research/data/sizerule/README.md): c_mlo 146 ps, floor file none  [rule_fast]
+`define BD_SZ_BRIDGE_I_UDUT_UCMPI0 15   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMUX0 7   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_UMUX1 3   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_OLINK 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_OLINK_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_RLINK 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_RLINK_UACK 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UORI6 99   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N180_FOLINK 3   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N180_FOLINK_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N181_FOLINK 3   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N181_FOLINK_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N184_FOLINK 3   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N184_FOLINK_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMUX2 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE1 3   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N1__1 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N1__1_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N13 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N13_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N15__0 3   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N15__0_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N15__1 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N15__1_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N15__1_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N7 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N7_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N7_SDELAY 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N8 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N8_UACK 2   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N8_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N9 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N9_UACK 2   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_3 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_3_UACK 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_3_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_5 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_5_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_5_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_7 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_7_UACK 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_9 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_9_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_9_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_INDEX_11 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_INDEX_11_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_INDEX_11_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_4 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_4_UACK 3   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_4_SDELAY 1   // rule_slow
