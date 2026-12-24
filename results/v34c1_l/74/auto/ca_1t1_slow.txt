@@ -1,0 +1,45 @@
+skew: walk() compiled (_walkc-806f57a6e62c1fea.cpython-312-x86_64-linux-gnu.so)
+corner_audit /tmp/task/runs/ca/su_if_loop_1_2_1t1/seed1
+  corner: 
+  nextpnr: UNSTAMPED
+  guards: rule E/J 1.000*req vs 1.000*sel; rule A/F/H/I/K/L guard max(0.000*t_data, 0 ps); slack 0
+  rule A data launches from constant drivers: DROPPED (a constant never transitions)
+  audits exit: tighten 1, skew 1, arb_fork 0
+  verdict: CLEAN -- 0 sized row(s) below slack, 0 other gating row(s); 15 superseded / 25 covered (verdict.tsv)
+  per-link cost at this corner: c_lo 273 ps (cheapest link-to-link step on the route), lut_lo 124 ps; chain mean steps 273-889 ps
+  sizing rule: CA_SIZERULE=1 (sizerule1): chains and LUT/wire at one band 1, CARRY4/F7F8/FF at --cell; shortened lines priced at own mean step; selects sized by E/M; floor file none
+  trim: CA_TRIM=1: a proposal for this route's bits (LUT INIT entries, no re-route): 11 of 56 sized line(s) can move, each priced exactly at its new entry (input wire + entry arc + chain), at most to its placed length; the other lines keep their size
+  rule E: BD_SKEW_STEER_SELF=1: a latch launch at a select gate whose request C-element carries the select's own channel request is bounded by that request (research/data/sizerule/steerE.md)
+  rule E: BD_SKEW_MUXN=1: every bdc_muxnN's select decode sel[k] = ctl_req & (s == k) is a select gate too (its ctl_req pin against each index pin; tighten.py muxn_decode_sites(); research/data/muxsel/)
+  join-aware: CA_JOINAWARE=1: 4 operator(s) sized at their data's captures (A'j: latch data vs its enable, select vs its gate's request; C-elements wait for their last input; join credit), their A' rows reported as 'a'; 0 kept on A' (rows 'j' say why)
+  bench capture: CA_BENCHCAP=1: in A'j, a D / CE pin of a flip-flop on a BUFG clock is captured by that clock >= 19000 ps after the operator's request first reaches a flop on it (gen_bench.py's 2-flop synchronisers at <= 100 MHz, less 1 ns); an input of the operator's own join is not data
+  WARNING chain(s) ['bridge_i.ua_end_snk'] map to BD_SZ_BRIDGE_I_UA_END_SNK, which sizes.vh does not set (kept, measured)
+  WARNING chain(s) ['bridge_i.upsnk'] map to BD_SZ_BRIDGE_I_UPSNK, which sizes.vh does not set (kept, measured)
+negative at this corner: 15
+  D   -4437  bridge_i.udut.ucond_br3 (bd_steer) req   516  sel  4953  guard    0  margin  -4437   PAD by 8 bd_delay element(s) (604 ps ea) -- VIOLATION
+  D   -4319  bridge_i.udut.ucond_br4 (bd_steer) req   376  sel  4695  guard    0  margin  -4319   PAD by 8 bd_delay element(s) (604 ps ea) -- VIOLATION
+  D   -4306  bridge_i.udut.ucond_br2 (bd_steer) req   376  sel  4682  guard    0  margin  -4306   PAD by 8 bd_delay element(s) (604 ps ea) -- VIOLATION
+  a   -2919  bridge_i.udut.uselect0  8 links   3419 ps   req  4841  peak  7760  guard    0  margin  -2919   PAD to 14 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_USELECT0
+  a   -2521  bridge_i.udut.umux3     1 links    100 ps   req   941  peak  3462  guard    0  margin  -2521   PAD to 11 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UMUX3
+  a   -2027  bridge_i.udut.ucmpi2   14 links   5389 ps   req  6255  peak  8282  guard    0  margin  -2027   PAD to 19 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UCMPI2
+  a   -1548  bridge_i.udut.uselect0 8 links  from bridge_i.udut.ulink_n_dataResult.many.stage[1].u.ctl.u.u/O6: req 5731 (1x)  data 7279 (1x, bridge_i.udut.uselect0
+            depends on: BRIDGE_I_UDUT_USELECT0
+  a   -1478  bridge_i.udut.umux3 1 links  from bridge_i.udut.ulink_n_falseResult_7.many.stage[1].u.ctl.u.u/O6: req 1793 (1x)  data 3271 (1x, bridge_i.udut.umux3.ud
+            depends on: BRIDGE_I_UDUT_UMUX3
+  a    -854  bridge_i.udut.ucmpi0    8 links   3674 ps   req  4748  peak  5602  guard    0  margin   -854   PAD to 10 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UCMPI0
+  D    -851  bridge_i.udut.ucond_br6 (bd_steer) req   405  sel  1256  guard    0  margin   -851   PAD by 2 bd_delay element(s) (604 ps ea) -- VIOLATION
+  D    -764  bridge_i.udut.ucond_br5 (bd_steer) req   564  sel  1328  guard    0  margin   -764   PAD by 2 bd_delay element(s) (604 ps ea) -- VIOLATION
+  D    -725  bridge_i.udut.ucond_br8 (bd_steer) req   408  sel  1133  guard    0  margin   -725   PAD by 2 bd_delay element(s) (604 ps ea) -- VIOLATION
+  a    -520  bridge_i.udut.ucmpi2 14 links  from bridge_i.udut.ulink_n10__1.ctl.u.u/O6: req 7205 (1x)  data 7725 (1x, bridge_i.udut.ucmpi2.uz_n37)  guard 0  margin
+            depends on: BRIDGE_I_UDUT_UCMPI2
+  D    -174  bridge_i.udut.ucond_br7 (bd_steer) req   564  sel   738  guard    0  margin   -174   PAD by 1 bd_delay element(s) (604 ps ea) -- VIOLATION
+  a     -23  bridge_i.udut.ucmpi0 8 links  from bridge_i.udut.ulink_n1__1.ctl.u.u/O6: req 5430 (1x)  data 5453 (1x, bridge_i.udut.ucmpi0.uz_n4)  guard 0  margin -2
+            depends on: BRIDGE_I_UDUT_UCMPI0
+proposal: 2 line(s) changed, kernel links 68 -> 66; verify: 0 sized constraint(s) below slack
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER1_UMEM0_UCO   9 ->   8   bound by C bridge_i.udut.umem_controller1_uport.umem0.uco (135 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_6_UACK   2 ->   1   floor 1
+wrote /tmp/task/runs/ca/su_if_loop_1_2_1t1/rule_slow/{report.txt, lines.tsv, sizes.vh, verify.txt, soak.sdf}
