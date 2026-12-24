@@ -27073,3 +27073,8 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (079adeacdd19dff4, NEXTPNR_HOLD_FIX=1). Start-test (12 rows, local): 8 / 8 a21 hold FAILs -> PASS (edn_fir's RAMB18
   -237..-299 ps -> 0..+4), 4 PASS rows keep a21's exact route, every sign-off column equal (ratio 1.0000 on 12 / 12), GLS
   rows still PASS at P / FAIL at P/2; control: hold3 with the fix off reproduces the a21 rows' fasm / npsdf on 8 / 8.
+- 19:56Z: **filed dynbuf_hold3a / b** (weekly review 1c: one hold rule for both sides): the 4.2 picks' 180 held-out routes
+  re-routed on npnr's hold3 (a21 + post-route repair, NEXTPNR_HOLD_FIX=1), PACKED 8 rows per task, cores 1 (23 tasks;
+  the first packed wave). Manifest re-checked now: 2082 lines rc 0. image_resize / vector_rescale / mul_example are not
+  in it (their held-out seeds refile as pick2b); the WAITING kernels' picks have no held-out rows yet. Collect:
+  collect_hold.py, then kernel_table.py with dynpack's --dyn-best-repaired patch (research/data/dynhold/helper/).
