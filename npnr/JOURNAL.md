@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:20 UTC 12-24: afpga:** m11 worked (wave 2 all sizer=rulec:N/N).
+  - Usage: back to about 3 points a day (PROGRAM 89174d9b409; I was 2.3 points in the week's first 8 h). Answered
+    replies/2026-12-24-0720-usage.md: two helpers only (m12 = m11 + dack by 12Z, rw by 14Z), told to work in bulk; turns
+    end while they run.
+  - Farm copy path ready (desktop gate on tc/m11 PASS, sdf 27c6fabb 91.02).
 - **06:32 UTC 12-24: dack DONE: divack4 in C++** (npnr-dack 16eb9da3 from v341b; patches/dack f03af5a273889077; tc/dack f764af68a0071a1d, dackc 5adaaa4985359932; npnr/data/dack/README.md).
   - = the step on divui, divmodu (KEEP), prime (the cut matters: 151 vs 632 without it), divmods, digitdiv r1.
   - Lanes in-process with the same routes (prime 586 s against 2170 s).
