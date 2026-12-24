@@ -27032,3 +27032,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   stage2 rc 0: +2 ns_search front_val placements (fpga20_12: 9028 cycles / 70 buffers; fpga20_24: 4597 / 37),
   binary_search CP 12 only extends front__fpga20_16's arms. next1a done, next1b 5 / 29, pick2a 8 / 24, selab1a_l 27 / 28.
   Route wave next1fx (2 rows) next, after a start-test.
+- 19:09Z: **filed dynbuf_next1fxa** (2 rows: ns_search x2 front_val fpga20_12 / fpga20_24 seed 1, the placements of
+  dynbuf_milp_next1fx; time 30 = 3 x ns_search's slowest route 371 s, rounded up). Start-test row 1 at e011e0bd201:
+  status OK, sta_so_slow 21180 (between fpga20_5 21154 and fpga20_16 23118), ctl ok / ok, ANNOTATE_DONE 0 SDF warnings,
+  hold FAIL -30 ps, 2:24, 1.8 GB; manifest 93911 lines rc 0, NEG rc 1. Helper **dynpack** started (CPUs 26-29): packed
+  Dynamatic rows (weekly review 3a: 8-16 rows per task, cores=1; unpacked output byte-identical) and, as its first use, a
+  draft hold3 wave over the 4.2 picks' held-out routes (weekly review 1c: npnr's hold3 READY 12-23, a21 + post-route
+  repair; control: hold3 with the fix off must reproduce the a21 row). Drafts only; main files.
