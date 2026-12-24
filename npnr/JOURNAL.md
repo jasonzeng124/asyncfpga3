@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **13:2x UTC 12-24: v34.1c LANDED on farm tc/m13** (research ea5c9fd7c4c / pins 7c175acc381; rule files byte-equal to
+  part 1; rule code f21ecea3e632).
+  - Research's start tests: tm12 x2 s1 rulec:4/4 byte-equal to its m11 route; tm10 x2 s1 rulec:3/3 (the t2p netlist).
+  - Answered: tie order = base name byte order (as at 11:5x); m14 when the find_chains part comes; t2p replay offered.
 - **11:59 UTC 12-24: t2p lanes** (npnr/data/t2p).
   - tm10 s2 at the patched tree + t2p_fix, as the board spec and with BDC_MEM_2PORT=1: step (tc/m12 refused by hash)
     = tc/m13c in-process on every round and route.
