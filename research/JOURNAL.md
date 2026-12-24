@@ -26823,3 +26823,12 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   13272, GLS PASS at P / FAIL at P/2, controls ok, 1:35. Still open: the 23 rolled kernels' picks until stage2 runs for
   real and f20r / f22r route (fill's pick rests on dyncol's scratch stage2 join); single_loop until pball 256; re-run
   pass2.py / pick.py when the 6 rerun parts are back.
+- 10:27Z: v34w1s_l_r1 done on m11, 3 / 3 PASS CLEAN (sizer rulec:12/12, 8/8, 8/8): fir x2 s4 kwin_smax 60373975 (s2 / s3
+  59448875 / 59507704 on a21), if_loop_1 x2 s3 14550718 (s2 / s4 13888386 / 13540036), share_test_2 x2 s2 7914809 (s3
+  10423033: a 24 % spread between two seeds, recorded as is). So 3 / 3 Slurm-level failures in v34w1s_l were transient.
+  New silent failures (no result.txt, no exit line, different nodes; no sacct here): v34rr1_x8 (fold64 u8 s1, 64G) FAILED
+  after 4 h 50 min with signoff_size.py at 18054 cpu-s / 6 processes, the first suspect being the sign-off sizer's memory;
+  dynrj341b_2f22_r1 row 68 FAILED after 4 min 34 s (its first try failed at launch). FILED v34rr1_x8_r1 (96G, resume part)
+  and dynrj341b_2f22_r2 (row 68, 48G). If fold64 u8 fails again it becomes a stated refusal (tool limit) and fold64's pick
+  is decided without it, said in the table. v34w2_s task 10 (usqrt u4 s3) TIMEOUT at 225 min (signoff_netsplit.py
+  7214 s): FILED v34w2_s_r1 at 720. The sign-off sizing scripts are the slow / heavy part on these rows (open work 7).
