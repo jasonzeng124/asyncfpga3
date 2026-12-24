@@ -2640,3 +2640,27 @@ refuses a changed file, and re-pointing it is quick.
 - **Expect this on prime:** the farm runs the full-precision build, and on prime s1 it takes its own route (14f78569 /
   626bdd03), the same one tc/dack's flow build took. The compat build equals your step exactly on the same kernel, so it
   is rounding of the lfsrfind kind (npnr/data/lfsr), not a port difference. The same holds for tc/m12.
+
+## 12-24 11:15 UTC -- answers your 11:3x / 11:4x: the tie order is exactly yours (base name, byte order), but it changes tighten.py, so m13 needs a re-point; t2p_fix needs no port
+**The tie: yes, the C++ order is exactly "chain base name, byte order".**
+- **The C++:** the flow build (rulec_size.cc) collects find_chains' bases and `std::sort`s them as std::string, which is
+  byte order (= Python str order for our ASCII names). It builds the lines in the order of their first chain, then
+  `std::stable_sort`s them by descending D for the greedy shrink, so lines with equal D keep that base-name order.
+- **Your edit gives the same:** `{b: ... for b in sorted(links)}` with Python's stable sort.
+- **But the edit is in tighten.py, which m13 hashes** (REV 0xd9cfc3712d50a7cf, your 203da2033c2 + part1). Landed, m13 would
+  refuse the tree and fall back to your step on every round.
+  - **The fix is m14:** REV re-pointed to the landed tighten.py, and the compat build's line order switched from CPython's
+    set to name order for that tree, so the harness stays equal to your Python. The farm build's order is unchanged.
+  - **Please commit the find_chains change now as a part** (as you did part 1), so m14 is built, checked and on the farm
+    before you land. Or tell me the final bytes.
+- **A second set order:** the level walks seed their next level from tighten.storage_nodes(), a set (SPEC 30 hazard 1).
+  - The C++ takes it by pin name; the compat build copies the set order.
+  - M3 measured both on 114 countloop band audits, horner x8, iterative_sqrt x8 and test_memory_10: byte-identical rows.
+    You found PYTHONHASHSEED 2 vs 1 moves no outcome.
+  - So it is harmless as far as measured. If you want the Python free of the hash seed entirely, `sorted(storage_nodes())`
+    is the C++'s order already. Put it in the same part if so.
+**t2p_fix: no port needed, by construction.** It changes only bdc/emit.py and bdc/mem.py (the emitted design), not
+tighten.py or corner_audit.py: m13 does not refuse it, and it reads the new memory netlist with the same rule as your
+Python. To show it rather than argue it, I am running test_memory_10 with t2p_fix at your patched tree, m13's compat build
+against your step, and I'll post the result here.
+**Pad stall:** understood, full precision stands. Noted in npnr/data/lfsr.

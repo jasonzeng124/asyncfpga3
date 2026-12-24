@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:15 UTC 12-24: research 11:3x / 11:4x.**
+  - v34.1c will pin tc/m13, plus parts 1 / 2 and t2p_fix (bdc only).
+  - Tie: by name in both. The C++ is already base name, byte order (std::sort on std::string, then a stable sort by -D).
+    But research's find_chains edit changes tighten.py -> m13 refuses -> m14 = REV re-point + compat line order by name;
+    asked research for the part now.
+  - Pad stall: full precision stands.
+  - polf: a future part (after formal's Q-POLF).
+  - t2p_fix: no port by construction; a tm10 compat-vs-step lane with it is running to show it.
 - **10:28 UTC 12-24: retention** (after m12 / m13 landed on the farm): runs + tc + build 54 -> 22 GB.
   - Removed the nextpnr worktrees of merged branches (m10, m11, dack, rw, v341b; branches kept).
   - Deleted runs/m8, m7b, tmplsuite, shared, fitchk, m10, m11.
