@@ -26981,3 +26981,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   leave the 4.2 geomean until held out). **FILED dynbuf_pick2a** (24 rows: seeds 2-5 of the 6 with no pending candidate;
   start-test horner rolled s2 GLS OK 1:43; manifest 259 lines rc 0 / NEG rc 1). countnegative / iterative_sqrt /
   video_filter wait for next1a / next1b (2 / 4 and 3 / 29 done; queued behind v34c). v34w2d_m done; v34w2c_l 3 / 4.
+- 16:12Z: v34c at 107 rows (research/data/v34c/progress/cmp_1615.tsv): **no row CLEAN at v34.1b is not CLEAN at v34c**; the 4
+  not-clean rows were not clean at v34.1b too (fold64 x2 s1 and iir x2 s4 NOT-CLEAN, xbingcd p8 s1 BUILD-FAILED "PNR FAILED
+  on attempt 1/1" in both, crcu8 u8 CONTROL-FAILED). **P5 holds**: crcu8 x2 / u4 CONTROL-FAILED -> PASS CLEAN (part 2
+  decides their controls), modul64 s2 / s3 CONTROL-FAILED -> CLEAN. **P4 holds so far**: test_memory_10 x2 s1 / s4 x0.876 /
+  x0.848, test_memory_18 x2 s1 x0.843 (t2p). fasm byte-equal: m11-origin 17 / 17 (P2), a21-origin 72 / 89 = 81 % (P3
+  50-90 %). Largest other moves: crc32buf x2 s1 x1.0625, share_test_1 x2 s3 x0.947, lfsrfind x2 s1 x1.024 (per seed; P7
+  is per kernel, judged at the collect).
