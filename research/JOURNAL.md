@@ -26769,3 +26769,7 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
 - 08:04Z: v34w1p_x8 task 3 (row 22, horner u8 s1) PASS CLEAN (kwin_smax 7743720, 11 / 11); task 4 still running at 8 h
   (cap 12 h). v34w1s_l 14 tasks still running, 45 / 53 FAILED (resume part when done); v34w2_x8 2 left, _s 1 left,
   selab1a_l 5 left; v34rr1_x8 waiting. polf: routed if_loop_3 A/B under way. PROGRAM unchanged (owner 12-24 section).
+- 08:40Z: v34w2_x8 done, 16 / 16 PASS CLEAN (m11, u8 seeds 2-5; kwin_smax mean (range), ps): countloop 3172605
+  (3077685-3403429), twoloops 5411256 (5349519-5501934), xorshift 9052716 (8380829-9464991), fibcall 2946418
+  (2911853-2980359). v34w1s_l: a third Slurm-level failure, task 79 (row 140, share_test_2 x2 s2: FAILED at 5 h 17 min,
+  summary.txt empty, no result.txt); the resume part (45, 53, 79) gets mem=32G to rule out a silent OOM. 4 left running.
