@@ -1,4 +1,4 @@
-# dynedge, milp_next1 follow-up (helper dynedge, final report 2026-12-24 ~15:10Z; written by the main session from its message)
+# dynedge, milp_next1 follow-up (helper dynedge, final report received 2026-12-24 before 15:07Z; written by the main session from its message)
 
 Every routed number: nextpnr e5015ac1c00ecc25 (npnr_a21, toolchain.sh rc 0), dynsta patch set 902edb1d502b.
 
@@ -23,7 +23,7 @@ Not checked: no route row re-run.
 **Done.** stage2 for real (tools 8b3ef2da5c3) on milp_out without the 3 drifted arms: arms 1771 -> 1832 (57 ok, 4 infeasible
 at CP 1.5: digitdiv, digitsum, ipow, single_loop), 33 new placements in $SHARED/dyn38/front_milp, 0 existing rows changed,
 3 rep/alt flips. RTL port scan of the 13 new store placements: 6 default, 7 port B, 0 refused. Manifest sha256 -c over 93813
-lines rc 0 (NEG rc 1). The 3 drifted tarballs: moved by the main session to $SHARED/dyn38/milp_out_drift/ (12-24 ~15:1xZ).
+lines rc 0 (NEG rc 1). The 3 drifted tarballs: moved by the main session to $SHARED/dyn38/milp_out_drift/ (12-24, before 15:07Z).
 
 **Filed with this report:** dynbuf_next1a (4 x8 rows, 32G, 90 min), dynbuf_next1b (29 rows, 16G, 330 min; start-test row 26
 test_memory_10 fpl22_82 VAL + port B OK, so_slow 14420, ctl ok/ok, ANNOTATE_DONE, 0 SDF warnings, 1:33, 1.8 GB),
