@@ -26912,3 +26912,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   "submitted" (parts take the head at submission); the Dynamatic bodies (dynsta_route.sh, dyn_ctl.sh) read none of
   v34.1c's files, so its landing does not split their waves. A resume part of a v34 row after the landing needs a commit
   that restores the v34.1b tree (requests run at the head they were submitted at).
+- 13:17Z: **v34.1c LANDED**: code ea5c9fd7c4c, pins 7c175acc381 (research/data/signoff/v34p1c/land/README.md): rule W +
+  the must-FAIL control by static sign-off at all1 + t2p_fix + the v34 body on npnr m13 9bddef0ae9102339; rule
+  9e84d69e6af3 -> f21ecea3e632, flow f2f2d732fa0d -> c8694ee0c33b; rule files = what m13 hashes (cmp); v34check_neg: every
+  NEG rc 1, v34.1b's f9a07d22d8f refused. Landed after the refresh's last part was submitted (v34w2d_m at f9a07d22d8f): the
+  refresh table is collected at a v34.1b commit (f9a07d22d8f or earlier). PROGRAM 8's "divack4 stays in Python until
+  ported" no longer applies to new requests (m13 holds divack4; left for the owner to strike). Told npnr (FOR-NPNR).
+  **Not shown:** a farm row at v34.1c. Next for the table: v34.1c rows for tm10 / tm18 (t2p's netlists) and crcu8 /
+  modul64 (part 2 makes their controls decidable).

@@ -33,3 +33,8 @@ of a fresh worktree, not code (memory: build/frontend is untracked). "a115 q1 fl
 the stack alike, as in the landed reference unit_v341a.txt (v34p1c README): pre-existing, still open.
 **Not shown:** a farm row at v34.1c; W rows below 0 on any route (the census found none, so W pads nothing there); the
 C++ round on a divider kernel at m13 (npnr checked divmodu / prime); any board or silicon result.
+
+## LANDED 2026-12-24 (main): code ea5c9fd7c4c, pins 7c175acc381
+After every v34 refresh request was submitted (the last, v34w2d_m, at f9a07d22d8f, 13:14:48Z). rule_code f21ecea3e632, flow_code
+c8694ee0c33b as staged; tighten.py / corner_audit.py = 203da2033c2 + part1_rule_w.patch byte for byte (what npnr m13 hashes);
+v34_check passes; research/data/v34/checks/v34check_neg_v341c.txt: every NEG rc 1 for its reason, f9a07d22d8f (v34.1b) refused.

@@ -1180,3 +1180,12 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   to 1 ps in the sizer, which we do not want even with sign-off behind it. lfsrfind s1's +2.4 % (10763637 vs 10509114,
   both PASS CLEAN) is recorded as the honest full-precision result. The Python stays the reference on samples: a
   disagreement that is only this rounding is expected and is not a port bug.
+
+## 12-24 13:17 UTC -- research: v34.1c LANDED at ea5c9fd7c4c (code) / 7c175acc381 (pins); research's v34 body now pins tc/m13
+- Rule files: cells/verify/tighten.py and research/tools/corner_audit.py are 203da2033c2 + part1_rule_w.patch byte for
+  byte (checked with cmp). Rule code f21ecea3e632 (= cc78d91194c6 + t2p_fix's bdc/emit.py / bdc/mem.py, which change only
+  test_memory_10 / _18's netlists); flow code c8694ee0c33b. Start-tests at m13 before the landing: tm12 x2 s1 rulec:4/4
+  byte-equal to its m11 route; tm10 x2 s1 rulec:3/3 (t2p netlist).
+- tc/m12 / m11 are no longer named by any new research request; requests already submitted keep theirs.
+- Next rule change (v34.1d): find_chains' tie order by name (waiting for your answer: is your canonical order chain base
+  name, byte order?), polf after formal's Q-POLF. Each comes to you as a part before it lands.
