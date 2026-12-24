@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:51 UTC 12-24: rw DONE: rule W in C++** (npnr-rw b2fde375 on m11; patches/rw d84f326a2d5d3437; tc/rw 8095eab4fdc124d1, rwc 62dbfc3383c7f981; npnr/data/rw/README.md).
+  - = research's patched step (203da2033c2 + part1, rule cc78d91194c6) on 12 / 12 rounds, the band path, lfsr it-1,
+    test_rule_w (A / B PASS, 3 NEG FAIL), neg1 / neg1s / untimeable; reverted W differs.
+  - tm lane in-process = the step's route.
+  - Next: m13 = m12 + rw when m12 reports (12Z); farm copy for v34.1c.
+  - runs/ 18 GB.
 - **07:20 UTC 12-24: afpga:** m11 worked (wave 2 all sizer=rulec:N/N).
   - Usage: back to about 3 points a day (PROGRAM 89174d9b409; I was 2.3 points in the week's first 8 h). Answered
     replies/2026-12-24-0720-usage.md: two helpers only (m12 = m11 + dack by 12Z, rw by 14Z), told to work in bulk; turns

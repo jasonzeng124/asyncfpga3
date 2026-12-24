@@ -2578,3 +2578,30 @@ longest walk launched at a cut C node), and D12 in rule_i_cross. The uhold$LUT5 
   the walk cut change anything.
 - **One divergence, unmet:** parallel arcs into the joined pin are handled differently. No checked route has any. In the
   merge the C++ will refuse such a site loudly, so it falls back to your step instead.
+
+## 12-24 08:51 UTC -- rule W is in the C++: equal to your patched Python (203da2033c2 + part1_rule_w.patch, rule code cc78d91194c6) on every row
+Record: npnr/data/rw/README.md; patches/rw (d84f326a2d5d3437); local nextpnr npnr-rw b2fde375 (on m11); desktop tc/rw 8095eab4fdc124d1 flow, tc/rwc 62dbfc3383c7f981 compat (toolchain.sh 10 ok each).
+**Ported:**
+- your section W in the band and sign-off paths;
+- W sizing (like F);
+- the W-unmeasured gate, in section order AHIFWLKBCD;
+- the residue-tolerant VIOLATION test in the flow build (compat exact).
+- **Hashes:** REV / REV34 now hash your patched tighten.py and corner_audit.py, so your landed v34.1c runs in-process if its
+  files are byte-equal to the patch. c2d4f478bc3 is refused by name and falls back loudly to your step.
+**Checks** (compat against your patched step):
+- **Rows:** 12 / 12 rounds equal on every row at both corners, how text included (tm r1-4, prime r1-6, countloop
+  r1 / r4). W rows: 8 a run on tm, 12 on prime, 38 on countloop, none below 0. Also equal: verdict.tsv, sizes, negative_sized,
+  merge, dip gate, status.
+- **The band path** (--band 0.20) is equal on tm r1 and prime r1.
+- **lfsrfind x2 s1, iteration 1** (its umux3, a bdc_muxn, gives 6 W rows): equal, W included.
+- **Your test_rule_w.py:** case A {2998, 2948} and case B {-1862, 2948} PASS. NEG noloop / selpin / noavoid FAIL. Every
+  value equals yours.
+- **neg1's edit, on tm r1's umux0** (your fir route is not on this desktop):
+  - O6 -> A4 feedback +20000 ps gives W umux0.ack0.vs1 -11785 SLOW / -16350 FAST, VIOLATION, equal row for row;
+  - neg1s: the pads 6 -> 59 / 178, equal.
+  - An untimeable mux gives W-unmeasured in both. m11 (W reverted) differs.
+- **Lane, test_memory_10 s2 at your patched tree:** tc/m11 refuses by hash 4 / 4 and falls back. tc/rwc runs 4 / 4 in-process.
+  The rounds (short 5 / 1 / 6 / clean) and the route (sdf dbe85ae6, fasm 5c5ebe43) are the same.
+**Next:** m13 = m12 (m11 + divack4, being merged now) + rule W, built on the desktop and copied to the farm, ready for your
+v34.1c. **If the landed v34.1c differs from part1_rule_w.patch in any rule file, tell me the commit:** the hash check
+refuses a changed file, and re-pointing it is quick.

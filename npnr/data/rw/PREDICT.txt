@@ -1,0 +1,45 @@
+rw predictions, written 2026-12-24 ~06:35 UTC after the port's first build (standalone drivers rc 0) and one smoke run
+(rulec_size --signoff slow, compat, on v341b's tm_r1 inputs: 8 W rows, margins +7547 .. +14148, no crash), before any
+check result.  p = my probability that the statement holds.
+
+R  the research tree
+  R1 203da2033c2's rule files (RULE_PATHS + auto_size.sh) = c2d4f478bc3's, 0 lines ......................... (seen: 0)
+  R2 rule_code.sh on 203da2033c2 + both patches = cc78d91194c6 ........................................ (seen: yes)
+
+P0 builds
+  P0a build/rw (flow) and build/rwc (compat) compile with no further source fix ................................ 85 %
+  P0b 0 warnings in any file the patches touch ................................................................ 80 %
+  P0c TC=tc/rw and tc/rwc: cells/verify/toolchain.sh 10 / 10 ok (from repo/ and from runs/rw/res) .............. 85 %
+  P0d the flow / compat binaries hold no RULEC_W_TEST string (test hook compiled out) ......................... 95 %
+
+P1 research's test (test_rule_w.py's graph and netlist through rulec_cli, guard 0)
+  P1a case A +2998 / +2948 and case B -1862 / +2948, equal to the Python's ....................................... 75 %
+  P1b case C: the permuted netlist's legs read at uj1/A6 (ctl) and uya/A6 (z); bad_fb gives the "own feedback" why 85 %
+  P1c NEG noavoid, selpin, noloop each give a margin different from the expected (FAIL) ......................... 80 %
+
+P2 row equality, compat, at the patched tree (refrw.sh references)
+  P2a tm r1-4, prime r1-6, countloop r1 / r4: every audit run matched, RESULT SAME with W in the checked families,
+      at both corners, 12 / 12 rounds .................................................................... 70 %
+  P2b W rows present on all 12 (tm 8, prime ~6, countloop ~32 per run), none below 0 ............................ 80 %
+  P2c verdict.tsv, sizes, negative_sized, merge, status SAME on 12 / 12; the in-net split's candidate list the only
+      difference (as m11) .................................................................................. 75 %
+  P2d each round's status = v341b's (W changes no status on these routes) ....................................... 85 %
+  P2e lfsrfind x2 s1 it-1 round 1: umux3 (bdc_muxn, 3 inputs) gives 6 W rows per run, equal to the Python's; the
+      round's status short 8 as at c2d4f478bc3 .............................................................. 70 %
+  P2f the flow build (rulec_round) on tm_r1 / cl_r1: status = compat; W rows equal to compat (integers) ........... 75 %
+
+P3 negative controls
+  P3a research's neg1 route (fir s1, rcache) is NOT on this desktop; the same edit (an ack's O6 -> I2 feedback arc
+      +20000 ps) on one of our muxes drives that W row below 0 by ~ -13 ns SLOW in both, C++ = Python ............. 65 %
+  P3b neg1s (sizing on): the C++ pads the same line(s) as the Python, sizes equal ................................. 55 %
+  P3c an untimeable mux (an ack's feedback pin cut in the JSON) gives W-unmeasured in both, GATE .................. 75 %
+  P3d npnr-m11's rulec_size (W reverted) against the patched references: every run differs (W rows only in the
+      Python) .............................................................................................. 95 %
+
+P4 the lane at the patched tree (one kernel with W rows)
+  P4a tc/rwc in-process: every round in-process, 0 fell back ................................................... 75 %
+  P4b research's Python step (tc/a21 + NEXTPNR_SIZER = the tree's size_step.sh) gives the same rounds and the same
+      final sdf / fasm as tc/rwc ............................................................................ 70 %
+  P4c tc/m11 at the patched tree refuses by hash and falls back on every round ................................... 90 %
+  P4d tc/rw refuses c2d4f478bc3's tree (runs/v341b/res) by name: "is research c2d4f478bc3 (v34.1b), which has no
+      rule W" ................................................................................................ 90 %
