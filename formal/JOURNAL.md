@@ -5553,3 +5553,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   simulation, decode 0, request OR fanout-free; 2 NEGs caught), si_mux.py (exhaustive SI search: clean with rules E, F
   and RULE_ACK; NEGs fail; without RULE_ACK only the other input's acknowledge loses its fall: a race, pre-existing).
 - STATE OF PLAY (2026-12-24T00:39:00Z): A121 not yet posted; SI case N=3 L=2 still running; then FOR-RESEARCH A121, then port B (Q-PB).
+### progress 00:51 -- A121 (selline Q1-Q4) and A122 (port B's uco_b) posted
+- A121: no counterexample. Q1 yes. The masked-input condition holds on bd_mux's frozen INITs (Kleene, Lean) and on the
+  yosys-synthesized bdc_muxn for N = 3, 4, 5, 9, 17 (tern.py: 2794 data checks, decode, request OR, 0 failures; 2 NEGs
+  caught, one with the mux's own function). The one-line cell needed the same condition. Q4 confirmed for the shipped
+  flow (rule 1 links every mux operand). leg_launch_filter fails open when an input is not fed directly by a link
+  (BDC_NO_LINK); one-line fail-closed fix given. in_j_ack cannot rise but can fall late. Q2 yes under rules E and F
+  (si_mux.py, CLEAN 96-7884 states; NEGs fail). New, pre-existing race: another input's acknowledge must fall before
+  z_ack's next rise; per-input lines shorten the other side; unmeasured, row suggested. Q3 yes (drain_any_leg).
+  A119's n30 path now sizes only umux3.uleg1.
+- cluster: the SI model first held back only the anchor for bd_delay_gated, while its taps come from j_k; that is a
+  model error, fixed (rule F's audit_fastfall already counts the anchor). Noted in A121.
+- A122: Ch carries over to port B per RAM (payload masked by s_req[1], which falls after done after b_ack after every
+  ack_b): best_B + delta_B >= T_HOLD (ADDR 360 / DI 667 / WE 197 ps at -1, = DS189). Width: no 7-series data sheet
+  gives a block-RAM minimum pulse width (DS189 Table 30 has FMAX only; prjxray BRAM sdf only SETUP / HOLD). Suggested
+  period >= 2576 ps (FMAX_BRAM_WF_NC -1) and high / low >= 1288 ps as a stand-in. Lean PortB.lean (portb_hold,
+  portb_high_width). DS187 itself not read (no PDF renderer here). Nothing routed.
+- check.sh OK on Ix + MuxLeg + PortB (305 declarations audited, standard axioms only).
+- STATE OF PLAY (2026-12-24T00:51:18Z): every open ask is answered (A113-A122). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.

@@ -9,7 +9,8 @@ current inputs) or any enabled environment move may happen next.  Checked in eve
 Timing assumptions, each a switch (default on; turning one off is a negative control that must fail):
   RULE_E   s changes only while ctl_req = 0 and ctl_ack = 0 (the control channel's contract) and reaches the joins
            (an SI wire s_pin) before ctl_req rises (rule E);
-  RULE_F   a leg's tap source may not rise again while any element of its line is still 1 (rule F's drain).
+  RULE_F   a leg's tap source (bd_mux: the anchor; bdc_muxn's gated line: the join, with the anchor counted as part
+           of the line) may not rise again while any element of its line is still 1 (rule F's drain).
 Environment: inputs k: req_k rises when ack_k = 0, falls when ack_k = 1; select: s may change (any value) when
 ctl_req = ctl_ack = 0, ctl_req rises when ctl_ack = 0, falls when ctl_ack = 1; consumer: z_ack rises when z_req = 1,
 falls when z_req = 0.  Lines: FASTFALL (g0 = buffer of the anchor, g_i = g_{i-1} AND tap; tap = anchor for bd_mux,
@@ -20,7 +21,8 @@ def lut(init, *ins):
     a = sum((1 << i) for i, v in enumerate(ins) if v)
     return (init >> a) & 1
 
-def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_ack=True):
+def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_ack=True, muxn=None):
+    muxn = (N >= 3) if muxn is None else muxn
     # signal names
     sig = []
     env = [f"req{k}" for k in range(N)] + ["ctl", "zack"]
@@ -30,12 +32,12 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
     an = [f"a{k}" for k in range(N)]
     gn = [[f"g{k}_{i}" for i in range(L)] for k in range(N)]
     sig += jn + an + [g for row in gn for g in row] + ["zreq"] + [f"ack{k}" for k in range(N)]
-    if N >= 3:
+    if muxn:
         sig += [f"sel{k}" for k in range(N)]
     idx = {n: i for i, n in enumerate(sig)}
     def v(st, n): return st[idx[n]]
     for k in range(N):
-        if N == 2:
+        if not muxn:
             init = 0x0000AE08 if k == 0 else 0x0000EA80
             gates.append((jn[k], (lambda k, init: lambda st: lut(init, v(st, f"req{k}"), v(st, "ctl"), v(st, "spin"),
                                                                  v(st, f"j{k}"), 0))(k, init)))
@@ -43,7 +45,7 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
             gates.append((f"sel{k}", (lambda k: lambda st: int(v(st, "ctl") == 1 and v(st, "spin") == k))(k)))
             gates.append((jn[k], (lambda k: lambda st: lut(0x00E8, v(st, f"req{k}"), v(st, f"sel{k}"), v(st, f"j{k}"), 0))(k)))
         gates.append((an[k], (lambda k: lambda st: v(st, jn[k]))(k)))
-        tap = an[k] if N == 2 else jn[k]
+        tap = an[k] if not muxn else jn[k]
         for i in range(L):
             if i == 0:
                 gates.append((gn[k][0], (lambda k: lambda st: v(st, an[k]))(k)))
@@ -101,11 +103,17 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
         return ex
 
     def blocked(st, n):
-        # RULE_F: a leg's tap source (the anchor) may not rise while its line still holds a 1
-        if rule_f and n in an and v(st, n) == 0:
-            k = an.index(n)
-            if any(v(st, g) for g in gn[k]):
-                return True
+        # RULE_F: a leg's TAP SOURCE may not rise again while its line still holds a 1 -- rule F's row (tighten.py
+        # audit_fastfall: side taps from one net; t_flush covers every element's ripple input).  bd_mux's bd_delay taps
+        # from the anchor a_k (chain input a_k too); bdc_muxn's bd_delay_gated taps from the join j_k while its chain
+        # input is the anchor a_k = buf(j_k), so the anchor is part of what must drain before j_k re-rises.
+        if not rule_f or v(st, n) != 0:
+            return False
+        for k in range(N):
+            if n == (jn[k] if muxn else an[k]):
+                pend = [an[k]] if muxn else []
+                if any(v(st, g) for g in pend + gn[k]):
+                    return True
         return False
 
     init = tuple(0 for _ in sig)
@@ -145,6 +153,8 @@ def main():
         ("NEG bd_mux N=2 L=2, s changes while ctl_req is high", 2, 2, True, True, True, True, False),
         ("NEG muxn N=3 L=2, no rule E", 3, 2, True, False, True, False, False),
         ("INFO bd_mux N=2 L=3 FASTFALL, no RULE_ACK", 2, 3, True, True, True, False, False, False),
+        ("muxn structure (decode + bd_c2 joins, gated lines) N=2 L=3", 2, 3, True, True, True, False, True, True, True),
+        ("NEG muxn structure N=2 L=3, no rule F", 2, 3, True, True, False, False, False, True, True),
         ("INFO muxn N=3 L=2 gated, no RULE_ACK", 3, 2, True, True, True, False, False, False),
     ]
     bad = 0
@@ -153,7 +163,8 @@ def main():
     for case in cases:
         lab, N, L, ff, re_, rf, mid, exp = case[:8]
         rack = case[8] if len(case) > 8 else True
-        n, viol, first, sig = build(N, L, ff, re_, rf, mid, rack)
+        mx = case[9] if len(case) > 9 else None
+        n, viol, first, sig = build(N, L, ff, re_, rf, mid, rack, mx)
         clean = not viol
         ok = clean == exp
         bad += not ok

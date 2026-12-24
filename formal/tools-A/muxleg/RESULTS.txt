@@ -1,0 +1,44 @@
+# formal A121 (untrusted), 2026-12-24T00:49Z. Research worktree at 754cda21975 + research/data/selline/patches/selline_v2.patch (md5 3174b1ca), BDC_LINK_FASTFALL=1.
+# yosys: Yosys 0.62 (git sha1 7326bb7d6, g++ 13.3.0-6ubuntu2~24.04.1 -fPIC -O3); synth_xilinx -family xc7 -flatten -nosrl -nolutram -nobram -noclkbuf (cells/flow.sh's command), one bdc_muxn module as top.
+# json md5: m17_32.json=17bee31e m17_5.json=af3f5e69 m3_1.json=a7ab3995 m3_32.json=2b5cd852 m3_7.json=451ec946 m4_32.json=6c63bc09 m5_32.json=7df88618 m9_32.json=ac94ee46 m9_8.json=39773170 
+## tern.py (data masking: s = k, one bit of input k known, every other input X; decode: sel[k] = 0 under ctl X with s = k' != k, and under ctl 0 with s X)
+bdc_muxn17_32: N=17 W=32 data checks 1088 fails 0; decode joins 17 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'LUT5', 'LUT6', 'MUXF7', 'MUXF8', 'OBUF']
+bdc_muxn17_5: N=17 W=5 data checks 170 fails 0; decode joins 17 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'LUT5', 'LUT6', 'MUXF7', 'MUXF8', 'OBUF']
+bdc_muxn3_1: N=3 W=1 data checks 6 fails 0; decode joins 3 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT5', 'LUT6', 'OBUF']
+bdc_muxn3_32: N=3 W=32 data checks 192 fails 0; decode joins 3 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT5', 'LUT6', 'OBUF']
+bdc_muxn3_7: N=3 W=7 data checks 42 fails 0; decode joins 3 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT5', 'LUT6', 'OBUF']
+bdc_muxn4_32: N=4 W=32 data checks 256 fails 0; decode joins 4 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'LUT6', 'OBUF']
+bdc_muxn5_32: N=5 W=32 data checks 320 fails 0; decode joins 5 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'LUT5', 'LUT6', 'MUXF7', 'MUXF8', 'OBUF']
+bdc_muxn9_32: N=9 W=32 data checks 576 fails 0; decode joins 9 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'LUT5', 'LUT6', 'MUXF7', 'MUXF8', 'OBUF']
+bdc_muxn9_8: N=9 W=8 data checks 144 fails 0; decode joins 9 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'LUT5', 'LUT6', 'MUXF7', 'MUXF8', 'OBUF']
+## tern.py --or (request OR |r: each leg tail one path to z_req; Kleene 0 / 1 / X)
+bdc_muxn17_32: request OR over 17 legs: 0 bad
+bdc_muxn17_5: request OR over 17 legs: 0 bad
+bdc_muxn3_1: request OR over 3 legs: 0 bad
+bdc_muxn3_32: request OR over 3 legs: 0 bad
+bdc_muxn3_7: request OR over 3 legs: 0 bad
+bdc_muxn4_32: request OR over 4 legs: 0 bad
+bdc_muxn5_32: request OR over 5 legs: 0 bad
+bdc_muxn9_32: request OR over 9 legs: 0 bad
+bdc_muxn9_8: request OR over 9 legs: 0 bad
+## tern.py --neg (NEG1 one INIT bit flipped; NEG2 the same mux function, reconvergent XOR decomposition; Boolean function checked equal to the mux for s = 0, 1, 2)
+bdc_muxn3_1: N=3 W=1 data checks 6 fails 1; decode joins 3 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT5', 'LUT6', 'OBUF']
+NEG neg1_flip.json: caught
+bdc_muxn3_1: N=3 W=1 data checks 6 fails 2; decode joins 3 fails 0; cells ['$scopeinfo', 'IBUF', 'LUT1', 'LUT2', 'LUT3', 'LUT5', 'LUT6', 'OBUF']
+NEG neg2_xor.json: caught
+## si_mux.py (exhaustive SI search; cases and switches in its docstring)
+bd_mux N=2 L=1 FASTFALL                                    states      96  CLEAN  as expected
+bd_mux N=2 L=3 FASTFALL                                    states    1032  CLEAN  as expected
+bd_mux N=2 L=3 symmetric                                   states     116  CLEAN  as expected
+muxn N=3 L=2 gated                                         states    7884  CLEAN  as expected
+muxn N=3 L=1 gated                                         states     432  CLEAN  as expected
+NEG bd_mux N=2 L=3 FASTFALL, no rule F                     states  136128  VIOLATIONS {'PERSIST:g': 201120, 'PERSIST:j': 11712, 'PERSIST:zreq': 33216, 'PERSIST:ack': 9600, 'TOKEN': 30624, 'ONEHOT': 32256, 'PERSIST:a': 21760}  as expected
+NEG bd_mux N=2 L=2, no rule E (s reaches the joins late)   states   54348  VIOLATIONS {'PERSIST:spin': 7056, 'PERSIST:j': 8904, 'PERSIST:ack': 4130, 'TOKEN': 11448, 'PERSIST:a': 3956, 'ONEHOT': 9756, 'PERSIST:g': 15504, 'PERSIST:zreq': 13008}  as expected
+NEG bd_mux N=2 L=2, s changes while ctl_req is high        states   28224  VIOLATIONS {'PERSIST:j': 7056, 'PERSIST:ack': 2352, 'TOKEN': 6048, 'PERSIST:zreq': 6912, 'PERSIST:a': 2016, 'PERSIST:g': 8064, 'ONEHOT': 5184}  as expected
+NEG muxn N=3 L=2, no rule E                                states  368352  VIOLATIONS {'PERSIST:spin': 67104, 'PERSIST:sel': 212072, 'PERSIST:j': 20240, 'TOKEN': 64992, 'PERSIST:ack': 20288, 'PERSIST:zreq': 67728, 'ONEHOT': 44064, 'PERSIST:g': 75344, 'PERSIST:a': 11120}  as expected
+INFO bd_mux N=2 L=3 FASTFALL, no RULE_ACK                  states    1248  VIOLATIONS {'PERSIST:ack': 8}  as expected
+muxn structure (decode + bd_c2 joins, gated lines) N=2 L=3 states    2592  CLEAN  as expected
+NEG muxn structure N=2 L=3, no rule F                      states  497012  VIOLATIONS {'PERSIST:g': 539266, 'PERSIST:sel': 120856, 'PERSIST:zreq': 107888, 'PERSIST:ack': 35040, 'TOKEN': 98164, 'PERSIST:a': 79958, 'PERSIST:j': 79776, 'ONEHOT': 110164}  as expected
+INFO muxn N=3 L=2 gated, no RULE_ACK                       states   12150  VIOLATIONS {'PERSIST:ack': 162}  as expected
+RESULT: OK
+rc=0

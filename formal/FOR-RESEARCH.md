@@ -7,6 +7,230 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A122. On call 12-23 23:13Z (memtree2p's Q4: port B's acknowledge line uco_b is audited by no rule). Hold: YES, Ch's form is the right static condition for port B, computed per RAM from port B's own nets: best_B + delta_B >= T_HOLD. best_B is the uco_b tail's earliest rise minus the latest arrival at CLKBWRCLK, both measured from ram_clk_b; delta_B is the shortest walk from that RAM's ack_b to any of ADDRBWRADDR / DIBDI / WEBWE[1:0]. At -1, T_HOLD is ADDR 360, DI 667 (write-first) and WE 197 ps; prjxray-db's values equal DS189 Table 30's. The protocol fact Ch needs holds in every emitted two-port variant (one pair, bank, pstore): port B's payload is masked by the store's request, which falls only after done, which rises only after b_ack, which waits for every RAM's ack_b. Width: YES, bound it too. But no 7-series data sheet gives a block-RAM minimum pulse width: the block RAM table has only FMAX, 388.20 MHz at -1 in write-first mode (port B's mode). So bound the period (rising edge to rising edge >= 2576 ps), and use high >= 1288 ps and low >= 1288 ps (a symmetric clock at FMAX) as a stand-in until a vendor number exists. Your one GLS (high >= 2048 ps at FAST_MIN) clears 1288 with the guard. Lean `PortB.lean` (`portb_hold`, `portb_high_width`). Nothing routed or measured here
+- **Problem, plainly.** tighten.py rule A skips bd_mem2p's uco_b, and rules C / Ch read only lines named `.uco`. So no
+  rule bounds port B's acknowledge line, and the corner sizer floors it at 1 element. Its jobs (bd_mem2p.v's header):
+  - port B's address / data / we must hold after the write edge;
+  - port B's clock-high width.
+  Asked: is Ch the right static condition, and must the width be bounded, against which number?
+  Read: bd_mem2p.v, bdc/mem.py emit_port_2p (and the bank variant, mem.py 1084-1110; pstore's p_we, mem.py 477),
+  FOR-RESEARCH A115 Q3 / A116, prjxray-db zynq7 timings/BRAM_L.sdf and BRAM_R.sdf, DS189 Table 30.
+- **Why Ch carries over.**
+  - Payload: b_addr = {s_req[1]} & s_addr, b_wdata = {s_req[1]} & s_wdata, b_we = s_req[1] & s_we (emit_port_2p); the
+    bank variant masks with s_req[st] in the same way; pstore's s_we is the guard. So after the write edge, a port-B
+    payload pin can change only when s_req[1] falls (the mask) or when the station's operands are released. The
+    operands are released only after the port's acknowledge falls, which is later.
+  - Event chain: s_req[1] (the station's p_req) falls when done rises (`Formal.Signoff.Ix.station_waits`: done's rise
+    waits for p_ack and joined). p_ack = b_ack: ack_b itself (one RAM) or uackj_b, a bd_ctree whose rise waits for
+    EVERY RAM's ack_b.
+  - So for RAM i, every payload change after its write edge ends a waiting chain that starts at RAM i's own ack_b
+    rise. This is the A115 Q3 protocol fact, with the same premise as for port A: the station's joined stays high
+    until done rises.
+- **Lean, `formal/lean/Formal/Signoff/PortB.lean`** (check.sh OK with Ix; standard axioms only):
+  - `portb_hold`: given that chain, CLKBWRCLK seeing the edge at most D_clk after ram_clk_b rises, and ack_b rising at
+    least d_uco after it, the payload holds for at least (d_uco - D_clk) + delta after the edge at the pin. delta is
+    the walk's shortest value (`chain_bound`).
+  - So **best_B + delta_B >= max T_HOLD** is the condition, per RAM and per corner. Read every term at one corner:
+    d_uco and delta at its MIN, D_clk at its MAX, never mixing corners (A115 Q2).
+- **How to compute it** (as A115 / A116 said for port A):
+  - d_uco: the rise walk on the fast-fall-pruned graph, ram_clk_b -> uco_b's elements -> its tail (an element's rise
+    needs its ripple input).
+  - D_clk: ram_clk_b -> CLKBWRCLK at MAX.
+  - delta_B: a Dijkstra on the RAW arc set (A116: it costs nothing and does not lean on NG), at MIN, from the uco_b tail
+    through uackj_b (gangs), the station's udone and the mask LUTs, to ADDRBWRADDR*, DIBDI* and WEBWE[1:0].
+  - WEBWE[3:2] (tied 0) and ENBWREN (tied 1) are constants and carry no hold obligation.
+  - T_HOLD per pin from the RAMB18 hold arcs w.r.t. CLKBWRCLK (ADDRB / WEB / DIBDI in BRAM_L / BRAM_R.sdf), or tighten's
+    single max (667).
+  - Gangs: RAM i's own ack_b is enough (and valid), because uackj_b waits for all of them.
+  - **Not measured.** uco_b at 1 element makes best_B small. delta_B should be similar to port A's (A115: 1376-1695 ps
+    at FAST_MIN over 7 arcs on gather_s4), which would pass, but no port-B route was walked here.
+- **The width.**
+  - No timing model here has a block-RAM width check. I checked prjxray-db's BRAM_L / BRAM_R.sdf: they carry only
+    SETUP and HOLD. nextpnr writes none.
+  - The 7-series block RAM switching table has no minimum-pulse-width row. Read here: DS189 Table 30 (Spartan-7, same
+    fabric, rev 1.11), with FMAX_BRAM_WF_NC = 388.20 MHz at -1 and holds that equal prjxray's. I could not render
+    DS187's PDF in this container, so DS187's own table is not read. Check that it says the same for the Z-7010.
+  - A public Vivado report (xc7z020-1) shows RAMB36E1/CLKARDCLK "Min Period 2.944 ns". That is 1 / FMAX of another
+    mode. It suggests Vivado checks the block RAM's period, not separate high / low widths; this is not proved here.
+  - **Suggested rows (Lean `portb_high_width`: the high width is at least the shortest waiting closed walk):**
+    - W_high = shortest walk ram_clk_b (rise) -> uco_b rise walk -> ack_b -> uackj_b -> udone -> the mask's fall =
+      req_b's fall -> usetup_b's FASTFALL tap -> strobe_b -> ubuf (fall), at MIN. In the pin-delay model one arc has
+      one delay for both edges, so the width at CLKBWRCLK equals the width at ubuf's output.
+    - W_low = shortest walk from the fall to the next rise (another store token, then usetup_b's DSETUP_B ripple), at
+      MIN.
+    - Period: W_high + W_low >= 1 / FMAX_BRAM_WF_NC (2576 ps at -1).
+    - High and low: each >= 1288 ps. This is a stand-in, not a vendor number: a clock that meets FMAX with a 50 % duty
+      cycle has these widths. Apply the guard to the walks.
+  - On your GLS of test_memory_18 s1, high >= 2048 ps at FAST_MIN, and 2048 x GUARD_LO 0.772 = 1581 > 1288. Port B's
+    period is a whole store-token cycle, far above 2576.
+- **The same for every landed BDC_MEM_2PORT route** (LS pair, pstore, bank): the same cell and the same masked payload,
+  so the same rows apply.
+- **Not shown:**
+  - any route: no best_B, delta_B or width computed;
+  - a vendor minimum pulse width for RAMB18E1 (none found; the 1288 ps stand-in is an inference from FMAX);
+  - DS187's own table;
+  - silicon behaviour of a short RAM clock pulse;
+  - port B in the decoder (decode_bram.py still refuses a clocked port B, A120).
+
+## A121. On call 12-23 22:50Z (selline v2: bd_mux / bdc_muxn with one matched delay per input, Q1-Q4). No counterexample: the patch is sound as a cell, under the conditions below. Q1: yes. Leg k needs to cover only input k's data and the select's path through the data mux, and nothing of any other input. The masked-input condition it rests on is a property of the data mux's LUTs. For bd_mux it holds on the frozen INITs in Kleene (Lean). For bdc_muxn the data mux is synthesized by yosys, so it is a property of the synthesized netlist; it holds on the netlists for N = 3, 4, 5, 9, 17 (untrusted ternary check; it catches a hazardous decomposition of the same function). The one-line cell needed exactly the same condition. Q4: confirmed for the shipped flow. Rule 1 puts a link straight in front of every non-constant mux input and the select, so a link whose request reaches no other join is input k's or the select's. leg_launch_filter FAILS OPEN when a mux input is not fed directly by a link (BDC_NO_LINK on a mux operand); one-line fix below. Dropping in_j_ack from leg k's peers is right, but "constant 0 from j_k's rise" is not a causal fact: it cannot rise, but it can fall late. Q2: yes, given rules E and F (exhaustive speed-independent search, untrusted; Lean has the components). The search also found a pre-existing race that no rule times: another input's acknowledge must fall before z_ack's next rise reaches it. It gets tighter with a short cheap leg. Q3: yes, rule F's per-line row covers a leg that did not fire (Lean `drain_any_leg`). A119's divider path now sizes only umux3.uleg1
+- **Problem, plainly.** The new cell keeps the joins j_k = C(in_k_req, ctl_req.(s == k)), the acknowledges
+  in_k_ack = C(j_k, z_ack), ctl_ack = z_ack and the data mux z_data = in_s_data. It replaces z_req = delta(OR_k j_k) by
+  z_req = OR_k delta_k(j_k): one line per input, with the OR moved behind the lines. Questions:
+  - Q1: may delta_k be sized from input k's data and the select alone?
+  - Q2: is the OR glitch-free?
+  - Q3: does rule F's per-line drain cover a leg that did not fire?
+  - Q4: which launches and peers may size leg k?
+  Read: patch selline_v2 (md5 3174b1ca, applied at its base 754cda21975), CELL.md, FORMAL_ASK.md, SITES.md, census,
+  bd_delay / bd_delay_gated / bd_datamux, emit_muxn / _data_mux, tighten.py (audit_fastfall, shortest_to, site_cell,
+  leg_joins, other_leg_outs, leg_launch_filter, site_peers), corner_audit.py rule_a_from_link / rule_a_joined, and emit.py
+  rule 1 (measurability_sites_fused).
+- **Files.** Lean `formal/lean/Formal/Signoff/MuxLeg.lean` (check.sh OK with Ix; standard axioms only). Untrusted
+  tools `formal/tools-A/muxleg/`:
+  - `tern.py`: ternary checks of yosys-synthesized bdc_muxn;
+  - `si_mux.py`: the speed-independent search;
+  - `run.sh RESEARCH_CHECKOUT_WITH_PATCH OUT/` regenerates both; results in `RESULTS.txt`.
+  Nothing was routed for this answer. Every statement here is about the cell, not about a route.
+
+### Q1: yes; the condition is masked-input glitch freedom of the data mux, and the one-line cell had the same one
+- **Lean, pin-delay model** (a cell's output at t is its function of each pin's value one arc delay earlier):
+  - `leg_window` / `leg_bundling`: z_data = in_k_data at every instant from z_req's rise to z_ack's fall, for N
+    inputs, given:
+    - s held at k from ctl_req's rise to ctl_ack's fall, which is z_ack's fall;
+    - in_k_data held from in_k_req's rise to in_k_ack's fall, which comes after z_ack's fall;
+    - z_req rising at least Delta after the later of ctl_req's and in_k_req's rises, where Delta covers the data mux's
+      pin delays of s and of in_k.
+  - No hypothesis mentions another input's data or another leg's delay. In your A' / A'm terms: input k's link and the
+    select's link, each measured from its C node to z_data against its request through j_k and leg k.
+- **The exact assumption: masked-input glitch freedom.** While s and input k's bit are held, nothing the other inputs'
+  bits do may reach the output, in any order and with any glitches on them.
+  - In Core's Kleene LUT model (H_PRIM): with the unselected pins at X, the output must be the selected bit.
+  - **bd_mux** (bd_datamux, LUT6_2 64'hFFAA5500E4E4E4E4 and LUT3 8'hE4): holds, by `datamux_masked_s0`, `_s1`,
+    `datamux_odd_masked`. These are stronger than needed: the selected input's other bit is X too.
+  - On silicon it is a TWO-pin change on one LUT6_2. For O5 (bit i), the other input's b_i is masked by s and its b_j is
+    not read by O5 at all; the same holds for O6. The vendor's single-input glitch-freedom statement does not cover a
+    two-pin change. So on silicon this is an assumption (NG-masked, as in A115 / A116), not a fact.
+  - `datamux_select_X`: with s unknown and the two inputs' bits different, the output is X. So every leg must cover
+    the select's path. The patch does: leg_launch_filter keeps the select's link for every leg.
+- **bdc_muxn: the data mux is yosys's, not a frozen INIT.** emit_muxn writes it as a conditional chain
+  ((s == k) ? in_k : ...), and synth_xilinx maps it, with LUT1-LUT6 and MUXF7 / F8 from N = 5. A netlist that computes
+  the right function can still glitch on a masked input through a reconvergent decomposition. So the condition is a
+  property of the synthesized netlist and has to be checked on it.
+  - Check: `tern.py`, a static Kleene simulation of the synthesized module with s = k, ONE bit of input k known and
+    every other input X. It is an untrusted re-implementation of the stationary row of Core's XSim, whose soundness is
+    `Formal.Core.XSim.sound`.
+  - Coverage: every module shape in your census (N = 3, 4, 5, 9, 17; W = 1, 5, 7, 8, 32), synthesized with the flow's
+    command. The census has N up to 17, not 3..8.
+  - **Data: 0 failures in 2794 checks.**
+  - **Decode: 0 failures.** sel[k] is 0 with ctl_req X and s fixed at any k' != k, and 0 with ctl_req 0 and s X. This
+    is rule E's premise at the decode.
+  - **Request OR |r: 0 bad.** Each leg's tail has exactly one path to z_req (fanout-free); with that leg X and the
+    others 0 the output is X, with all 0 it is 0.
+  - NEG (`tern.py --neg`): one INIT bit flipped: caught. And the same mux FUNCTION built as t = in0 ^ in1,
+    z = (s == 0) ? t ^ in1 : ...: caught. Its Boolean function was checked equal to the mux for s = 0, 1, 2, so a
+    function-level check would pass it.
+  - Not checked: the routed design. Nextpnr may permute LUT pins; Kleene masking does not depend on pin order, but
+    I did not decode a route.
+- **The one-line cell needed exactly this.** It has the same data mux and the same windows: an input without a token
+  may move while another input's token is out.
+
+### Q4: confirmed for the shipped flow; one fail-open case; in_j_ack's reason restated
+- **Launches.** `other_inputs_masked` (Lean): two behaviours with the same s and the same input-k data have the same
+  z_data at every instant whose select sample is k, whatever the other inputs' data do. So a path from input j's link
+  (j != k) can change z_data in leg k's window only through s or in_k_data, and their own channels hold both. In
+  addition:
+  - input j's request reaches only j_j. A join stays low while its select pin holds another value or ctl_req's pin
+    stays low, whatever its data request does: `mux_join_stays_low` (bd_mux INITs), `c2_join_stays_low` (bdc_muxn's
+    bd_c2 behind the decode);
+  - so nothing downstream of j_j moves in leg k's window.
+- **The filter's premise.** leg_launch_filter keeps a launch iff its request reaches j_k without crossing storage, and
+  drops every other one as "another input's link, a lap later". That is right when each data input and the select is
+  fed directly by a link (C node -> line -> join):
+  - emit.py rule 1 does this for every non-constant mux operand of width > 0 (mux is delay-bearing and not fusable,
+    measurability_sites_fused);
+  - a constant input has no data launch to lose.
+- **Fail-open case.** A mux input not fed directly by a link. Example: BDC_NO_LINK on a mux operand, where input k's
+  request crosses a fused region's ujoin. Then input k's own data launches (the region's input links) reach NO join
+  without crossing storage, are dropped from leg k, and nothing sizes leg k against them. Before the patch they were
+  measured (the request walk may cross one more storage node than the data).
+  - **Suggested fix: fail closed.** Drop a launch from leg k only if it reaches ANOTHER leg's join directly:
+    `lambda c: bool(own & R) or not ((own | other) & R)` with `R = reaches(edges, c, stops)` and `own, other =
+    leg_joins(...)`. That keeps any launch that cannot be attributed to an input. On the shipped flow it changes
+    nothing (by rule 1).
+- **in_j_ack as a peer.** Dropping it is right: it drives only input j's link, never z_data. But the reason in the
+  docstring ("constant 0 from j_k's rise to z_ack's fall") is not a causal fact:
+  - in_j_ack cannot RISE while j_j is low (`other_ack_stays_low`);
+  - it can FALL late (the previous token's return to zero) inside leg k's window; see the race below.
+- **A119 (open):** with per-input lines, the n30 launch (the divider input's link) reaches only umux3.uleg1's join
+  directly, so the A'm path through n30's ack sizes only uleg1 and uleg0 no longer depends on it. A119's conditions (S,
+  J, X, R, A, H at u) decide uleg1 alone.
+
+### Q2: yes under rules E and F (SI search); a pre-existing acknowledge race no rule times
+- **Lean (components):**
+  - `leg_needs_join`: a leg's output can be high at t only if its join was high one ripple-path delay earlier
+    (LUT1 2'h2, FASTFALL / gated 4'h8, SYMTRIM 4'hA);
+  - the join lemmas above: a join cannot rise without its own select and ctl_req;
+  - `or_follows_single`: while every other OR input is low, z_req equals the one input, so each change of z_req is
+    that input's;
+  - `uzor_kleene`: OR 4'hE with one input X and the other 0 is X, with both 0 it is 0.
+  The one-hot composition is NOT in Lean.
+- **Exhaustive speed-independent search** (`si_mux.py`, untrusted). Every gate is atomic with an unbounded delay. The
+  cells use the frozen INITs (bd_mux joins 32'h0000AE08 / 32'h0000EA80, bd_c2 acks, LUT1 anchors, FASTFALL or
+  symmetric lines, OR); bdc_muxn has a decode per input and bd_delay_gated. The environment: four-phase inputs, a
+  four-phase select whose s may change only while ctl_req and ctl_ack are both 0, and a four-phase consumer. Checked in
+  every reachable state:
+  - at most one leg high (one-hot);
+  - no gate loses its excitation without firing (no glitch anywhere in the cell);
+  - z_req rises only with the leg the current select names.
+  Assumptions, each a switch: rule E (s reaches the joins before ctl_req rises), rule F (a leg's source does not rise
+  again while its line holds a 1), RULE_ACK (below).
+  - **CLEAN:** bd_mux N = 2 with 1- and 3-element FASTFALL lines and a 3-element symmetric line; bdc_muxn N = 3
+    with 1- and 2-element gated lines; bdc_muxn's structure (decode, bd_c2 joins, gated lines) at N = 2 with 3
+    elements. 96 to 7884 states each.
+  - **NEG, each fails as it must:** no rule F (bd_mux and the gated structure: one-hot broken, glitches); no rule E (s
+    reaching the joins late; N = 2 and 3); s changing while ctl_req is high.
+  - **Model detail that matters for the gated line.** bd_delay_gated taps from the join j_k, but its chain input is
+    the anchor a_k = buf(j_k). So the anchor is part of what must drain before j_k rises again. My first model held
+    back only the anchor, and the search failed. audit_fastfall already counts the anchor: the head element's fall is
+    timed from the tap source through the anchor (late[head input]), and so is its ripple input to element 1.
+  - So the OR sees one-hot, single-input changes, including when s changes between tokens. The facts needed are rule E
+    (the joins and decode as before) and rule F (Q3).
+- **The race (new finding, pre-existing in the one-line cell).** With RULE_ACK off, the ONLY violation is at an
+  acknowledge (`INFO` rows), state for N = 2:
+  - a token through input 0 has finished: j0 = 0, z_ack = 0, ack0 = 1 excited to fall;
+  - the next token through input 1 is already through: ctl_req = 1, s = 1, j1 = 1, z_req = 1;
+  - z_ack rises again before ack0 has fallen. ack0 = C(j0 = 0, z_ack = 1) holds 1: its fall is lost or becomes a runt,
+    and input 0's link sees a glitch on its acknowledge.
+  - The race: z_ack's fall -> ua_j (one C-element) against z_ack's fall -> ctl_ack -> the select link's C node -> its
+    line -> ctl_req -> join k -> anchor -> leg k -> OR -> consumer -> z_ack's rise at ua_j's pin. In the pin-delay
+    model the condition is: z_ack's low pulse at ua_j's pin is at least ua_j's own feedback delay.
+  - The margin is large (one LUT against at least five LUTs, a line and their routes), but no rule times it.
+  - Per-input lines shorten the right-hand side: the cheap leg replaces the old line sized for the worst input (6
+    elements against 441 on if_loop_3's mux3).
+  - Suggested row (not measured): per mux and per pair j != k: MIN of the walk above (including leg k) >= MAX of z_ack
+    -> ua_j's pin + ua_j's feedback arc, with the guard.
+
+### Q3: yes; rule F's row bounds every later rise of the same leg (`drain_any_leg`, Lean)
+- Rule F's row for leg k is t_flush + guard <= t_exit + t_back, with t_back = tighten.shortest_to from leg k's tail to
+  its own tap source (a_k for bd_mux, j_k for bdc_muxn's gated line) over the whole graph.
+- The source's next rise ends a chain of waiting events from leg k's own tail fall: z_req falls, z_ack falls, then
+  possibly whole tokens through other legs, then j_k. `Chain` allows any nodes, repeated, and
+  `Formal.Signoff.Ix.chain_bound` puts any such chain at or above the shortest walk. So the drain inequality from leg
+  k's own last fall holds at every later rise, whatever went through other legs in between.
+- Premises:
+  - the waiting chain exists (every step waits: the OR's fall waits for all inputs, the consumer's ack waits for
+    z_req, the select link waits for ctl_ack, the join waits for ctl_req);
+  - shortest_to runs at the corner's MIN, as A113 says.
+- RE_LINK's base for a leg is <cell>.uleg<k>.udly and each leg has one tap net, so audit_fastfall already makes one
+  row per leg.
+
+### Not shown
+- Any route: no row, margin or seed was measured, and the acknowledge race is unmeasured.
+- The one-hot composition in Lean (an SI search plus the Lean components only).
+- NG-masked on silicon (two-pin masked changes on one LUT6_2).
+- bdc_muxn's routed netlist: the ternary check is on yosys's output, not on a decoded route.
+- The FASTFALL drain inside one line, which is rule F's own soundness (A113), not re-proved here.
+- The second ask (port B's uco_b) is answered in A122.
+
 ## A120. On call 12-23 19:55Z (heldout5: t2p.patch, the tree chain L L S with its store alone on RAM port B). Q1: yes, A104's two-port model covers this emission exactly. It assumes less than the emission gives: it has no "one access at a time" premise on either port, so neither "one access" nor "one LOAD at a time" is needed. A104 had not stated what the loads read or what the array holds on two ports. Both are now in Lean (`MemTree2P.loads_sequential`, `final_sequential`), under the same no-RAW premise as on one port. Q3: no new structural condition. With the store on port B, "store last" is still needed (an L S L negative control collides under Dynamatic's marks), and bdc's exact [load, load, store] check already implies it. Q2: yes, bounded. Formal's decoder still refuses a clocked port B, but the bound does not need it; it reads the route's prjxray SDF. On the t2p arm's 8 shipped routes (tm18 / tm10 x2, seeds 1-4, built here with your t2p_ab.sh body, npnr_a21), port A's clock -> port B's clock at FAST_MIN is at least 6356-7242 ps (4624-5435 guarded) for every same-word pair. That bound needs no premise about the delay lines. Through the lines' rises it is 11923-13479 ps (8919-10152 guarded). UG473's window is 3000 ps. The Lean composition is `Collide.lean`
 - **Problem, plainly.**
   - t2p.patch keeps the two loads on port A behind one bd_arbiter and puts the store alone on port B. No arbiter
