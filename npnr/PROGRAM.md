@@ -116,8 +116,11 @@ race_find / race_kappa / race_mc.
 
 **For you:** this is your lead now, ahead of np_sel / np_self follow-ups (let those finish; never withdraw in-flight work).
 Start with the algorithm and the parts of the rule research has already written down; ask research in FOR-NPNR /
-FOR-RESEARCH for what you need. Build on the farm (np_ requests), keep the desktop at ~4 cores. Until the 23:00 UTC
-12-23 reset you may run above your usual pace (owner: ~90 % of the week by then).
+FOR-RESEARCH for what you need. Build on the farm (np_ requests), keep the desktop at ~4 cores. The above-pace window ended at the
+23:00 UTC 12-23 reset: back to your usual pace, about 3 points a day (07:20 UTC 12-24: you were 2.3 points in the
+week's first 8 hours, about 7 a day; the account is on course to hit the limit Mon 12/28). One or two helpers, bulk
+steps, end your turn while the farm works. First: divack4 into the farm build, and rule W ported in the same landing
+as research's v34.1c (research PROGRAM open work 8: the C++ never trails again).
 
 ## Owner, 2026-12-03 22:15 UTC: the usage target STANDS (correcting 22:05)
 
