@@ -15,6 +15,14 @@ WAVE pb:     the port-B candidates still to route (PICKS = pick.py --portb-next:
              a MILP placement's seed 1, an on-merges front's missing seeds, each with WRAP38_PORTB=1 added to its env
              -> routes_pb.tsv, dynbuf_pb<a..>; collect them apart (collect_cols.py results/dynbuf_pb? results/dynrj341b_4ompb
              --refused refused_pb.tsv > cols_pb.tsv) and give them to pick.py as --portb-cols / --portb-refused.
+WAVE new (--wave-name NAME required; helper dynedge 2026-12-24): seed 1 of every MILP placement of PLACEMENTS, rep or alt,
+             that no default-wrapper routes file of OUTDIR routes at seed 1 (OUTDIR/routes_*.tsv whose name is not pick*,
+             pb* or *pb: pass2.py's p1 stage) -> routes_NAME.tsv, dynbuf_NAME<a..>: the placements a later MILP round
+             added (the edge rule's next steps, stage2.py again), whatever label they got (config C: reps and alts are
+             candidates alike; a lower CP may move a kind group's rep, so f20+NAME's check that filed rows stay reps can
+             fail). Tables tag dynbuf_f20 / dynbuf_f22 (rep) or dynbuf_alt (alt):<algo>:<CP>; no GLS sample (the pick
+             wave runs GLS on every pick's seed 2). A kernel with rows in OUTDIR/rtl_scan.tsv has a store memory: each
+             of its new placements needs its own scan row (rtl_scan.py) first, else nothing is written.
 Rows are ordered x8 (u8) first, then the rest; requests of at most 240 tasks; mem 32G for x8 rows, 16G otherwise.
 WRAPPER PORTS (OUTDIR/rtl_scan.tsv, optional; written by rtl_scan.py from build38's zero-delay RTL check of every MILP
 front with a store memory, default wrapper against WRAP38_PORTB=1): decision 'portb' (the default single-port wrapper
@@ -173,6 +181,41 @@ elif PASS == "pb":
                          "dynbuf_pb:%s:%s" % ("om" if rep == "om" else alg, cp)))
     if set(want) - got:
         sys.exit("mkreq: --portb-next rows not in PLACEMENTS: %s" % " ".join("%s/%s" % x for x in sorted(set(want) - got)))
+elif PASS == "new":
+    if not WNARG:
+        sys.exit("mkreq: WAVE new needs --wave-name NAME")
+    import glob as _g
+    routed, seen_rf = set(), []
+    for rf_ in sorted(_g.glob(os.path.join(OUTD, "routes_*.tsv"))):
+        w_ = os.path.basename(rf_)[len("routes_"):-len(".tsv")]
+        if w_ == WNAME or w_.startswith("pick") or w_.startswith("pb") or w_.endswith("pb"):
+            continue   # this wave's own file (rewritten here) / held-out seeds / port-B rows: not a default seed 1
+        seen_rf.append(w_)
+        for l in open(rf_):
+            x = l.rstrip("\n").split("\t")
+            if not l.startswith("#") and len(x) > 4 and x[0].isdigit() and x[2] == "1":
+                routed.add((x[1], x[4]))
+    store = {k for k, _ in SCAN}
+    noscan = []
+    for p in plc:
+        k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
+        col = "front_milp/" + staged
+        if rep not in ("rep", "alt") or (k, col) in routed:
+            continue
+        if k in store and (k, col) not in SCAN:
+            noscan.append("%s %s" % (k, col))
+            continue
+        env = scan_env(k, col, env)
+        if env is None:
+            continue
+        tag = "alt" if rep == "alt" else {"fpga20": "f20", "fpl22": "f22"}[alg]
+        rows.append((form == "u8", k, 1, form, col, "-", env, "dynbuf_%s:%s:%s" % (tag, alg, cp)))
+    if noscan:
+        sys.exit("mkreq: WAVE new: %d new placement(s) of store kernels have no rtl_scan.tsv row (rtl_scan.py first): %s" % (
+            len(noscan), " ".join(noscan[:8])))
+    if not rows:
+        sys.exit("mkreq: WAVE new: every placement has a seed-1 row in %s: nothing written" % ", ".join(seen_rf))
+    sys.stderr.write("mkreq: WAVE new: placements already routed at seed 1 by routes_{%s}.tsv: %d\n" % (",".join(seen_rf), len(routed)))
 else:
     sys.exit("unknown wave " + PASS)
 rows.sort(key=lambda r: (not r[0], r[1], r[4] != r[4].split("/")[0], r[4], r[2]))

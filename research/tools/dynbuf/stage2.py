@@ -6,6 +6,11 @@ frequencies then in milp_out's sibling milp_in/<kf>/freq_vec.csv, or milp_in_rol
     front.sh-style K dir to DEST/<front>__<arm>/<K>/ (v/, export.mlir, est.txt, vsim.txt, vec.src, vec.hex, hw.mlir,
     shape.txt, line.txt: what build38.sh reads); <arm> = the placement's first arm (fpga20 before fpl22, CP ascending);
     a MILP placement whose hw.mlir equals on-merges' is not staged (it IS on-merges: its route is the om row's);
+    a placement ALREADY staged keeps its name: if an arm of its group has DEST/<front>__<arm>/<K>/hw.mlir with the
+    group's md5, that arm names it (helper dynedge 2026-12-24: an arm added later at a smaller CP -- the edge rule's
+    next steps, e.g. CP 24 reproducing a CP-32 placement -- would otherwise rename a routed, maybe picked, placement:
+    its routes rows would match no placement and its circuit would be staged and routed again under a new name);
+    the placement's CP column is its name's, its arms column lists every arm that gave it;
   * OUTDIR/front_milp_manifest.sha256: sha256 of every staged file, paths ./front_milp/<front>__<arm>/<K>/... relative
     to DEST's parent ($SHARED/dyn38);
   * OUTDIR/arms_all.tsv: every arm of the sweep (also refused / infeasible / failed ones, with the line's reason);
@@ -106,15 +111,21 @@ for kf, k, form, front, fx, mf, env, st in scope:
         p["hw"] = h
         if alg != "on-merges" and p["status"] == "ok":
             groups.setdefault(h, []).append((a, alg, cp, cpf, p))
-    names = {}
+    names, named = {}, {}
     kinds = collections.defaultdict(list)   # (alg, cycles, census) -> [(cpf, name)]
     for h, g in groups.items():
         a, alg, cp, cpf, p = g[0]
         if h == om_md5:
             names[h] = "om"
             continue
+        kcp = cpf   # the kind group's rep: its smallest-CP member (by the placement's smallest CP, as before)
+        old = [x for x in g if os.path.exists(os.path.join(DEST, "%s__%s" % (front, x[0]), k, "hw.mlir"))
+               and md5(os.path.join(DEST, "%s__%s" % (front, x[0]), k, "hw.mlir")) == h]
+        if old:   # staged by an earlier run: keep that name (docstring)
+            a, alg, cp, cpf, p = old[0]
         names[h] = a
-        kinds[(alg, p["cycles"], p["census"])].append((cpf, a))
+        named[h] = (a, alg, cp)
+        kinds[(alg, p["cycles"], p["census"])].append((kcp, a))
         sd = os.path.join(DEST, "%s__%s" % (front, a), k)
         src = [os.path.join("v", f) for f in AO[a].vfiles()] + FILES
         if os.path.isdir(sd):
@@ -134,7 +145,8 @@ for kf, k, form, front, fx, mf, env, st in scope:
     for h, g in groups.items():
         if names[h] == "om":
             continue
-        a, alg, cp, cpf, p = g[0]
+        a, alg, cp = named[h]
+        p = g[0][4]
         kg = "%s:%d:%s" % (alg, p["cycles"], p["census"].replace(" ", ","))
         plc_rows.append((k, front, form, env, mf, "%s__%s" % (front, a), a, alg, cp, ",".join(x[0] for x in g), p["cycles"], p["nbuf"],
                          p["census"].replace(" ", ","), kg, "rep" if a in rep else "alt", h))

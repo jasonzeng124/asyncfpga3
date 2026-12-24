@@ -21,7 +21,16 @@ current tool set is a candidate -- the alt wave included; main's decision of 202
             then name).  Two reruns with the same N that both have a result.txt for one (routes file, row) exit 1
             (no stated order).
 Then per stage: supersede.py (one task dir per routes row; log OUTDIR/supersede_<stage>.log) and collect_cols.py on
-the chosen dirs -> OUTDIR/cols_<stage>.tsv and OUTDIR/refused_<stage>.tsv.  OUTDIR/pass2.txt lists every DIR looked at:
+the chosen dirs -> OUTDIR/cols_<stage>.tsv and OUTDIR/refused_<stage>.tsv.
+  wrapper   stage p2 holds the held-out seeds of every pick, and a port-B pick (picks.txt line ending 'portb') is
+            routed there with WRAP38_PORTB=1 added to its placement's env (mkreq.py WAVE pick).  Its rows are seeds of
+            the candidate '<front>+portb', not of '<front>', so they go apart: a p2 row whose routes env is its
+            placement's p1 env (the env of the same kernel and front in the p1 routes files: the wrapper its own wave
+            routed, port B already where the RTL scan forced it) -> cols_p2 / refused_p2; a p2 row whose env is that
+            env plus WRAP38_PORTB=1 -> OUTDIR/cols_p2_pb.tsv / refused_p2_pb.tsv (always written, header only when
+            empty), which pick.py table takes as --portb-cols / --portb-refused.  Read from the routes rows the wave
+            routed, not from today's picks.txt (a later pick round may change a pick; the rows stay what they were).
+            Exit 1 if a p2 row's placement has no p1 row, has p1 rows with different envs, or its env is neither.  OUTDIR/pass2.txt lists every DIR looked at:
 stage, rerun or original, results with / without patches=, kept or why not.  Default stages: every stage that has a DIR.
 collect_cols.py: this checkout's with the dynsta set's collect_cols.patch applied unless present (a copy in TMPDIR; the
 route bodies apply it the same way; --collect FILE overrides).  Run from the top of a checkout that also holds results/
@@ -30,10 +39,16 @@ route bodies apply it the same way; --collect FILE overrides).  Run from the top
     python3 research/tools/dynbuf/pick.py pick PLACEMENTS research/data/dynbuf/cols_p1.tsv \\
         --refused research/data/dynbuf/refused_p1.tsv --portb-cols research/data/dynbuf/cols_pb.tsv \\
         --portb-refused research/data/dynbuf/refused_pb.tsv --arms ARMS > research/data/dynbuf/picks.txt
+    python3 research/tools/dynbuf/pick.py table PLACEMENTS research/data/dynbuf/cols_p1.tsv research/data/dynbuf/cols_p2.tsv \\
+        --refused research/data/dynbuf/refused_p1.tsv --refused research/data/dynbuf/refused_p2.tsv --arms ARMS \\
+        --portb-cols research/data/dynbuf/cols_pb.tsv --portb-cols research/data/dynbuf/cols_p2_pb.tsv \\
+        --portb-refused research/data/dynbuf/refused_pb.tsv --portb-refused research/data/dynbuf/refused_p2_pb.tsv \\
+        > research/data/dynbuf/table_all.tsv
 (PLACEMENTS / ARMS: research/data/dynbuf/dyncol/README.md round 2.)  Exit 0 = written; 1 = a mixed tool set, a stage
-without a result of this tool set, an ambiguous rerun pair, a collect_cols.patch that neither applies nor is present, or
-supersede.py / collect_cols.py failed.
-Test: research/tools/dynbuf/test_pass2.sh (its `old` mode, the c512a2063bf glob list and pick.py, FAILS it)."""
+without a result of this tool set, an ambiguous rerun pair, a collect_cols.patch that neither applies nor is present, a
+p2 row whose wrapper cannot be told (above), or supersede.py / collect_cols.py failed.
+Test: research/tools/dynbuf/test_pass2.sh (its `old` mode, the c512a2063bf glob list and pick.py, FAILS it; its
+`before` mode, 117a00ff655's pass2.py and README table command, FAILS the port-B pick's held-out checks)."""
 import argparse
 import hashlib
 import os
@@ -92,7 +107,7 @@ def last_kv(path):
     return dict(re.findall(r"(\w+)=(\S+)", txt.splitlines()[-1] if txt else ""))
 
 
-seen, notes = [], []
+seen, notes, p1_rts = [], [], set()
 for name in sorted(os.listdir(a.results)):
     d = os.path.join(a.results, name)
     rq = os.path.join(a.requests, name + ".sh")
@@ -103,6 +118,8 @@ for name in sorted(os.listdir(a.results)):
     if not m or not m.group(1).startswith("research/data/dynbuf/"):
         continue
     st = stage_of(m.group(1))
+    if st == "p1":
+        p1_rts.add(m.group(1))   # every p1 routes file (any tool set): the wrapper each placement's own wave routed
     if st is None:
         notes.append("%s\t-\t-\t-\tleft out: RT=%s is not routes_<W>.tsv" % (name, m.group(1)))
         continue
@@ -131,7 +148,64 @@ os.makedirs(a.outdir, exist_ok=True)
 with open(os.path.join(a.outdir, "pass2.txt"), "w") as fo:
     fo.write("# dir\tstage\trole\tresults (patches=:count)\tdecision (pass2.py; this tree's dynsta set %s)\n" % PMD5)
     fo.write("".join(x + "\n" for x in notes))
+# collect_cols.py's headers when it finds no route (its default cols header and RHDR), for an empty p2_pb group
+COLS_HDR = "kernel\tseed\tsta_meas_old\tsta_meas\tsta_meas_dmax\tsta_rule\tsta_smax_old\tsta_smax\tuntimed\tform\tfront\tnextpnr\t" \
+    "arm\thold\thold_exact_ps\thold_same_ps\thold_crpr_ps\thold_nfail_exact\thold_nfail_crpr\n"
+REFUSED_HDR = "kernel\tseed\tform\tfront\tnextpnr\tarm\tstatus\treason\trows\tdir\n"
+
+
+def routes_rows(rt):
+    """{row n: (kernel, front, env)} of a routes file"""
+    m = {}
+    for l in open(rt):
+        f = l.rstrip("\n").split("\t")
+        if not l.startswith("#") and len(f) >= 7 and f[0].isdigit():
+            m[int(f[0])] = (f[1], f[4], f[6])
+    return m
+
+
+def with_portb(env):
+    """mkreq.py WAVE pick's env of a port-B pick (with_portb there)"""
+    if "WRAP38_PORTB=1" in env:
+        return env
+    return "WRAP38_PORTB=1" if env in ("-", "") else env + ",WRAP38_PORTB=1" if env == "VAL" else None
+
+
+def p2_by_wrapper(tds, rt_of):
+    """split stage p2's task dirs: {'p2': default-wrapper rows, 'p2_pb': port-B rows of port-B picks}"""
+    p1env = {}
+    for rt in sorted(p1_rts):
+        if os.path.exists(rt):
+            for k, fr, env in routes_rows(rt).values():
+                p1env.setdefault((k, fr), set()).add(env)
+    out, pbk, rows = {"p2": [], "p2_pb": []}, set(), {}
+    for td in tds:
+        name, t = os.path.basename(os.path.dirname(os.path.normpath(td))), os.path.basename(os.path.normpath(td))
+        rt = rt_of[name]
+        if rt not in rows:
+            rows[rt] = routes_rows(rt)
+        k, fr, env = rows[rt][int(t)]
+        d = p1env.get((k, fr))
+        if not d:
+            die("%s: %s %s has no row in a p1 routes file (%s): its wrapper cannot be told" % (td, k, fr, " ".join(sorted(p1_rts))))
+        if len(d) > 1:
+            die("%s: %s %s has p1 rows with different envs (%s): its wrapper cannot be told" % (td, k, fr, " / ".join(sorted(d))))
+        d = next(iter(d))
+        if env == d:
+            out["p2"].append(td)
+        elif env == with_portb(d):
+            out["p2_pb"].append(td)
+            pbk.add("%s %s" % (k, fr))
+        else:
+            die("%s: %s %s env %s is neither its p1 env %s nor that with WRAP38_PORTB=1" % (td, k, fr, env, d))
+    sys.stderr.write("pass2.py: stage p2: %d port-B rows of %d port-B picks (%s) -> cols_p2_pb.tsv\n" % (
+        len(out["p2_pb"]), len(pbk), ", ".join(sorted(pbk)) or "-"))
+    return out
+
+
 stages = a.stage or sorted({x["stage"] for x in seen})
+if not seen:   # every dir left out (e.g. a tree whose dynsta set no result carries, every dir having a result)
+    die("no results dir is kept: none carries this tree's dynsta set %s (pass2.txt)" % PMD5)
 sup = os.path.join(HERE, "supersede.py")
 for st in stages:
     ds = [x for x in seen if x["stage"] == st]
@@ -149,10 +223,19 @@ for st in stages:
     p = subprocess.run(cmd, stdout=subprocess.PIPE, universal_newlines=True)
     if p.returncode:
         die("stage %s: supersede.py exit %d" % (st, p.returncode))
-    with open(os.path.join(a.outdir, "cols_%s.tsv" % st), "w") as fo:
-        q = subprocess.run([sys.executable, a.collect] + p.stdout.split() +
-                           ["--refused", os.path.join(a.outdir, "refused_%s.tsv" % st)], stdout=fo)
-    if q.returncode:
-        die("stage %s: collect_cols.py exit %d" % (st, q.returncode))
-    sys.stderr.write("pass2.py: stage %s: %d dirs (%d reruns: %s) -> cols_%s.tsv\n" % (
-        st, len(ds), len(rr), " ".join(x["name"] for x in rr) or "-", st))
+    groups = {st: p.stdout.split()}
+    if st == "p2":   # the held-out seeds of a port-B pick are port-B rows (docstring: wrapper)
+        groups = p2_by_wrapper(groups[st], {x["name"]: x["rt"] for x in ds})
+    for out, tds in groups.items():
+        cf, rf = os.path.join(a.outdir, "cols_%s.tsv" % out), os.path.join(a.outdir, "refused_%s.tsv" % out)
+        if not tds:   # collect_cols.py needs a dir: an empty group is its two headers (pick.py reads none of its rows)
+            open(cf, "w").write(COLS_HDR)
+            open(rf, "w").write(REFUSED_HDR)
+            continue
+        with open(cf, "w") as fo:
+            q = subprocess.run([sys.executable, a.collect] + tds + ["--refused", rf], stdout=fo)
+        if q.returncode:
+            die("stage %s: collect_cols.py exit %d" % (st, q.returncode))
+    sys.stderr.write("pass2.py: stage %s: %d dirs (%d reruns: %s) -> %s\n" % (
+        st, len(ds), len(rr), " ".join(x["name"] for x in rr) or "-",
+        " ".join("cols_%s.tsv (%d task dirs)" % (o, len(v)) for o, v in groups.items())))

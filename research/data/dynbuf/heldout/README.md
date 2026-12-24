@@ -13,6 +13,9 @@ and heldout/cols_p2_def.tsv (181 rows), and the table run as
 (5 kernels routed with WRAP38_PORTB=1 on their default wrapper -- image_resize, mul_example, share_test_2, vector_rescale,
 video_filter -- were checked: their seed-1 rows carry the same env, so their held-out seeds are the same circuit.)
 The tool fix (pass2.py writing a port-B held-out file, with a test that fails on today's behaviour) is still to do.
+[Tool fix, helper dynedge 2026-12-24: pass2.py writes cols_p2_pb.tsv / refused_p2_pb.tsv by each pick-wave row's
+wrapper; on these results its cols_p2 / cols_p2_pb are cmp-equal to cols_p2_def.tsv / cols_p2_pb.tsv here and README_all's
+table command gives table_all.tsv byte for byte; test_pass2.sh `before` mode FAILS on the earlier pass2.py.]
 **Result:** 54 kernels; 52 with 4 held-out seeds, fold64 1 (pick s2 / s3 / s5 refused), expint no pick (every route
 REBUILD-FAILED). factor_so_slow (pick / on-merges in the pick's form, held-out means) geomean 0.512 over 53. The edge
 rule flags 16 kernels "may improve" (another CP could beat the pick: PROGRAM 4.2's CP sweep is not finished) and 32

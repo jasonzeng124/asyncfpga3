@@ -50,9 +50,18 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    whose result.txt lines carry this tree's dynsta set (patches=), alt wave included -- PROGRAM 4.2 "each side takes
    its best per kernel by its own static time", and an alt is a routed placement of ours like a rep; stage by the
    routes name (pick* -> p2, *pb / pb* -> pb, the rest -> p1); declared reruns ("# NAME: RERUN" header) through
-   supersede.py; collect_cols.py with the set's collect_cols.patch -> cols_p1 / cols_pb (/ cols_p2) + refused_*.
-   pick.py then lists an unrouted alt as missing like a rep. Test: research/tools/dynbuf/test_pass2.sh (`old` mode
-   FAILS). The commands below are the pre-v34.1b record (v34.1a and before):
+   supersede.py; collect_cols.py with the set's collect_cols.patch -> cols_p1 / cols_pb (/ cols_p2) + refused_*;
+   stage p2's held-out seeds of a PORT-B pick (picks.txt line ending 'portb', routed with WRAP38_PORTB=1 added) ->
+   cols_p2_pb / refused_p2_pb, told by each pick-wave row's routes env against its placement's p1 env (port B already
+   forced on the placement's own wave by the RTL scan stays in cols_p2; pass2.py's docstring "wrapper"; helper dynedge
+   2026-12-24: heldout/README.md's hand split, made a rule). The held-out table:
+       python3 research/tools/dynbuf/pick.py table PLC research/data/dynbuf/cols_p1.tsv research/data/dynbuf/cols_p2.tsv \
+           --refused research/data/dynbuf/refused_p1.tsv --refused research/data/dynbuf/refused_p2.tsv --arms ARMS \
+           --portb-cols research/data/dynbuf/cols_pb.tsv --portb-cols research/data/dynbuf/cols_p2_pb.tsv \
+           --portb-refused research/data/dynbuf/refused_pb.tsv --portb-refused research/data/dynbuf/refused_p2_pb.tsv \
+           > research/data/dynbuf/table_all.tsv      # PLC / ARMS: dyncol/README.md round 2 (scope_all + rolled joined)
+   pick.py then lists an unrouted alt as missing like a rep. Test: research/tools/dynbuf/test_pass2.sh (`old` and
+   `before` modes FAIL). The commands below are the pre-v34.1b record (v34.1a and before):
        python3 research/tools/static/collect_cols.py results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? \
            results/dynbuf_edn22 results/dynbuf_f20cr --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
    (dynbuf_f20cr re-runs f20c's tasks 457 / 458, which died at launch with no result.txt: their f20c dirs count only
@@ -118,7 +127,12 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    <0.75 x>" (2 -> 1.5), none above "edge: may improve: CP <1.5 x>" (100 -> 150), and a neighbour more than 1.5x away
    gets "refine: CP <midpoint>" (the doubling steps 8 -> 100: 12, 24, 48, 82). pick.py --next writes those CPs;
    mk_milp_tasks.py --cps turns them into milp_tasks_next.tsv for a dynbuf_milp-style request (same body, TB =
-   that file); then stage2 / mkreq / pick again. An edge closes once its next step was tried (an infeasible 1.5 closes
+   that file); then stage2 / mkreq / pick again. stage2.py keeps an already staged placement's name (an arm at a
+   smaller CP that reproduces it only extends its arms column: without that, milp_next1's CP 24 of test_memory_12 would
+   rename its routed pick fpl22_32 and stage it again; test_stage2_names.sh); the new placements are routed by
+       python3 research/tools/dynbuf/mkreq.py new SCOPE PLACEMENTS OUTDIR research/cluster/requests --wave-name NAME
+   = seed 1 of every MILP placement, rep or alt, that no default-wrapper routes file of OUTDIR routes at seed 1
+   (test_mkreq_new.sh; a store kernel's new placement needs its rtl_scan.tsv row first: rtl_scan.py). An edge closes once its next step was tried (an infeasible 1.5 closes
    it). Decision rule: PREDICTION_all.txt.
    Rolled C (PROGRAM 4.2 "including the original rolled C"; audit T272 A4-1b): a second scope with its own files,
    research/data/dynbuf/rolled/ (scope_all.tsv and its waves' files are not touched). scope_rolled.tsv = the rolled-C

@@ -26895,3 +26895,13 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   result). Fixed with --no-renames in both (not flow / rule paths; v34_check passes). collect: 262 rows, CLEAN 228,
   NOT-CLEAN 26, WAITING 8, FLOW-FAILED 0; picks made 51, WAITING 1 (iterative_sqrt -> v34w1p_x8_r1), NONE 1 (crcu8).
   fold64's pick: u4 (seed-1 kwin_smax 8498678 vs u8 8585116; x2 NOT-CLEAN). FILED v34w2c_l (fold64 u4 s2-5, m11).
+- 12:49Z: dynedge tools patch (md5 52e836d9770e) applied: (1) **stage2.py renamed already-staged placements** when a new,
+  smaller-CP arm reproduces the same hw (tm12's CP-24 arm = its pick front_val__fpl22_32: the pick would have become
+  fpl22_24, been staged twice, and its routed rows matched no placement); now a staged placement keeps its name / CP and
+  the new arm only extends its arms column; with no new arms it reproduces scope_all's and the rolled files byte for
+  byte. (2) mkreq.py WAVE new (seed 1 of every MILP placement no default-wrapper routes file routes yet; refuses while a
+  new store placement lacks an rtl_scan row). (3) pass2.py writes cols_p2_pb / refused_p2_pb for port-B picks' held-out
+  rows (env = placement's p1 env + WRAP38_PORTB=1), and README_all's table command gives table_all.tsv byte for byte
+  (md5 da7f2ae4cac3); pass2 no longer exits 0 writing nothing when every dir is left out. Tests re-run here: test_stage2_
+  names / test_mkreq_new / test_pass2 PASS; old modes of the first two FAIL (dynedge: test_pass2's before / old FAIL).
+  milp_next1 still submitted: dynedge stages its arms with the FIXED stage2 when they land.
