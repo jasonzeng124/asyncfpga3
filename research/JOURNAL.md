@@ -26861,3 +26861,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (find_chains sorted; Python-only if npnr's canonical order is the same); the pad stall stays as the C++ does it (longer
   lines, PROGRAM 4.5); lfsrfind's +2.4 % is the honest full-precision result. v34.1c (parts 1 + 2 + t2p_fix + the tie
   order) pins tc/m13 when it lands, after the refresh's last filing.
+- 11:43Z: **v34.1c staged and checked, not landed** (research/data/signoff/v34p1c/land/README.md; one patch
+  v34p1c_stack.patch md5 7b0bc1dc5823 = parts 1 + 2 + t2p_fix + nextpnr -> npnr m13 9bddef0ae9102339 + tm10 / tm18
+  emission expects; rule f21ecea3e632, flow c8694ee0c33b). Start-tests at m13 (prediction 11:15:19Z, all held): tm12 x2 s1
+  PASS CLEAN rulec:4/4 byte-equal to its m11 route; tm10 x2 s1 (t2p netlist) PASS CLEAN rulec:3/3, kwin_smax 1004060 =
+  memtree2p_ab's a21 arm to the ps. run_unit HEAD vs stack: identical but test_suite_ctl, which failed only for want of
+  build/frontend in the fresh worktree (rc 0 with it): that was also polf's "BAD at HEAD" (triaged: environment). Part 2's
+  test_route_ctl.sh on the stack's tm12 route rc 0 with both NEGs BAD for their reasons. The tie-order fix and polf touch
+  tighten.py, which m13 hashes: they wait for v34.1d with npnr's port. Lands after the refresh's last filing.
