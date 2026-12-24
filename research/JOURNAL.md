@@ -26927,3 +26927,6 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (dynbuf_f22ra 201, milp_next1 37, f20ra 45 left), so v34c waits and is fed in parts; **each part runs at the head at
   its submission, so nothing touching v34_code.sh's pins (v34.1d: sorted ties, polf) lands until every v34c part shows
   submitted.** Header text in mk_requests_v34.py now names m13.
+- 14:29Z: all 8 v34c requests accepted and started at 31767cc1c38 (none rejected); first parts in, the rest "to come" as
+  room appears (v34c2_x8 all 24 in). dynbuf_f20ra done 145 / 145 COMPLETED (dynedge reads it). selab1a_l 25 / 28,
+  v34w2c_l / v34w2d_m submitted, no result yet. dynbuf_f22ra / milp_next1 submitted.
