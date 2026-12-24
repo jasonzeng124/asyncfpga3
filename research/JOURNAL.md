@@ -27017,3 +27017,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   1.557 x 1.046). **Lever: open work 13** (iterations in flight); 5 / 11 act on ~4 %. PREDICTION: P1 / P2 missed (period
   gains are commoner than predicted: 15 kernels < 0.9), P3 partly (8 / 12), P4 cycles held / period missed, P5 held.
   For the owner: by "big gains first" this puts 13 ahead of 10-12.
+- 16:56Z: helper **benchfall** started (weekly review 1b): measure the bench's request-fall stall inside our kernel window on
+  quadrec / varshift / while_loop_3 / test_memory_10 / _12 x 4 seeds, ground truth by an ideal-bench GLS re-run (bench /
+  harness change only) with a NEG, check the cheap per-call trace reading against it, and a per-route correction tool +
+  the table column proposal; PREDICTION first; results to $SHARED/helpers/benchfall/keep. Usage at the 16:50 report:
+  research 4.2 points in 24 h (target ~6). Open, mine: 1f (fibcall: Dynamatic's scope has front_val_u4 only; ours picks u8
+  -> a Dynamatic u8 front, as xorshift's front_u8b), the held-out wave for countloop / countnegative / iterative_sqrt /
+  video_filter / prime after next1a / next1b, packing for the next Dynamatic waves (8-16 rows per task, cores=1).
