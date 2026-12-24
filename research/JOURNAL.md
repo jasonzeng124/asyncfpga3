@@ -27024,3 +27024,5 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   research 4.2 points in 24 h (target ~6). Open, mine: 1f (fibcall: Dynamatic's scope has front_val_u4 only; ours picks u8
   -> a Dynamatic u8 front, as xorshift's front_u8b), the held-out wave for countloop / countnegative / iterative_sqrt /
   video_filter / prime after next1a / next1b, packing for the next Dynamatic waves (8-16 rows per task, cores=1).
+- 17:38Z: v34c at 205 / 266 rows, no CLEAN -> not-clean regression. Dynamatic requests (pick2a, next1a / b, next1fx) still
+  queued behind v34c; selab1a_l 26 / 28 (tasks 25, 28 long). benchfall running.
