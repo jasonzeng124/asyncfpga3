@@ -26973,3 +26973,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   / 17 byte-equal = 88 % (P3 50-90 %: top of range); the 2 that moved: countloop u8 s1 kwin_smax x1.0022, fill x2 s2
   x0.9855, both CLEAN. Refresh: v34w2c_l 3 / 4, v34w2d_m 3 / 4 done; selab1a_l 26 / 28. dynbuf_next1a / next1b /
   milp_next1fx accepted at 4e5bc18a237. dynbuf_f22ra done (201), f20ra done (145): rolled waves to collect.
+- 16:11Z: **Dynamatic pick round 2, rolled C joined** (research/data/dynbuf/pick2/README.md): pass2 over the landed rolled
+  waves (f20ra 145, f22ra 201, altra 45; cols_p1 1852 -> 2239), pick over scope_all + rolled: **9 picks moved**, 8 to rolled
+  MILP placements (fill, horner, image_resize, ipow, iterative_sqrt, mul_example, vector_rescale, video_filter) and
+  countnegative to a next1b placement; seed-1 figures fall e.g. mul_example 3574 -> 2905 ns, vector_rescale 20463 ->
+  18285, horner 20910 -> 19014 (held-out vs seed-1: indicative only). table_all.tsv now has n_pick 0 for those 9 (they
+  leave the 4.2 geomean until held out). **FILED dynbuf_pick2a** (24 rows: seeds 2-5 of the 6 with no pending candidate;
+  start-test horner rolled s2 GLS OK 1:43; manifest 259 lines rc 0 / NEG rc 1). countnegative / iterative_sqrt /
+  video_filter wait for next1a / next1b (2 / 4 and 3 / 29 done; queued behind v34c). v34w2d_m done; v34w2c_l 3 / 4.
