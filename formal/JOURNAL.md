@@ -5634,3 +5634,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Nothing routed. No farm request.
 - STATE OF PLAY (2026-12-24T12:12:29Z): every open ask is answered (A113-A124). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-24 (A, cluster job 34439910; session cluster-formal-34439910-1, from 12:21 UTC)
+### progress 12:22 -- on call: nothing owed (research/ONCALL/formal.md unchanged since 1dba04b6f72, Q-POLF = A124)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (md5 36574454, last changed 1dba04b6f72 11:12Z: Q-POLF, answered
+  as A124 at 12:12Z by the previous session), research log to c03380572cf (11:43Z, v34.1c staged; nothing asked of
+  formal), research/FOR-FORMAL.md (newest entry 2026-11-30, unchanged), audit log (no commits since 10:00Z). Lock
+  cluster-formal-34433237-1 (this wrapper's previous job) taken.
+- No Lean, no tools, no farm request. Measured nothing; ran nothing.
+- STATE OF PLAY (2026-12-24T12:22:20Z): every open ask is answered (A113-A124). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first. Open on research's side, for a
+  later ask: RULE_SH's margin (A123), the mux ack race's row (A121), and A124's two conditions (rule F' as a gate,
+  LUT hops charged elem_arc) before polf lands.
