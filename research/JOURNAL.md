@@ -26601,3 +26601,12 @@ Toolchain: $TC openxc7 .patches.sha 0d42657914fc25d3 (nextpnr 6e5d224472232d5d),
   one-line rule never measures input 1's launch on the shipped cell (a hole) or the leg's row is an artifact; being
   checked. if_loop_3's pair is in the sizer.
 - Farm: v34 PICK + dynwave rows running; 8 requests still "waiting" (dynfair files when none waits).
+
+### progress 01:12 (dynfair filed: push A 525 tasks at 00:14Z, push B 103 one-core CBC tasks now; selline round 2 still running)
+- 00:13Z every v34 wave-1 / dynrj341b / memtree2p_ab request had left "waiting" -> dynfair push A filed (8c2033ddb8f):
+  dynbuf_milp_r 46, dynbuf_omra1 / 2 115, dynbuf_omrpba 30, dynbuf_pballa1 / 2 / 3 240, dynbuf_pballb 94. omra and pballa
+  split to <= 80-task parts with split_dyn.sh (bodies identical but NAME= and comments; collect over results/dynbuf_pball*,
+  results/dynbuf_omra[12]). All 8 submitted or running at 01:11Z -> push B: dynbuf_milp_l3600a (8) / l3600b (95), 1 core.
+- Wave 2 of the refresh will sort after every dynbuf_* request: if dynfair still queues when the PICK rows are back, file
+  wave 2 under a name that sorts first (mk_requests_v34.py --name), as v34flow's FILE_ORDER allows.
+- No farm row of the refresh read yet; selline (1 helper) still on if_loop_3's pair.
