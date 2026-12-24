@@ -26869,3 +26869,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   build/frontend in the fresh worktree (rc 0 with it): that was also polf's "BAD at HEAD" (triaged: environment). Part 2's
   test_route_ctl.sh on the stack's tm12 route rc 0 with both NEGs BAD for their reasons. The tie-order fix and polf touch
   tighten.py, which m13 hashes: they wait for v34.1d with npnr's port. Lands after the refresh's last filing.
+- 12:22Z: **Dynamatic held-out table at v34.1b (config C)**, research/data/dynbuf/table_all.tsv + heldout/README.md: pass2.py
+  over all 71 Dynamatic results dirs (6 reruns in p1, pball_r1 in pb, the pick wave in p2); seed-1 picks with the reruns =
+  picks.txt byte for byte. 52 / 54 kernels with 4 held-out seeds (fold64 1, expint none); factor vs on-merges geomean
+  0.512 over 53. **Gap found:** port-B picks' held-out rows are read only through --portb-cols while pass2.py puts the pick
+  wave in cols_p2 (if_convert / loop_path / matrix / single_loop had n_pick 0); split by hand here, tool fix to do. Still
+  open on that side: 16 "edge: may improve" kernels (4.2's CP sweep), the rolled MILP placements (f20r / f22r). Farm:
+  v34w2b_x8 5 / 8, selab1a_l 25 / 28, v34w1p_x8_r1 and v34rr1_x8_r2 still submitted.
