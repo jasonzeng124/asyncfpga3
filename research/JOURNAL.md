@@ -26837,3 +26837,7 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   in 858 s (kwin_smax 7974833, sizer rulec:3/3) after its first try sat 225 min in signoff_netsplit.py: the resume went on
   from the saved sizes. signoff_size.py starts no pool (its 6 processes are the tree). dynbuf_picka done (8 x8 rows),
   pickb 17 / 192; dynrj341b_2f20t_r1 / _2f22t_r1 done; selab1a_l 23 / 28.
+- 11:09Z: wave 2b on m11 (task.txt: nextpnr 2dc4edc13efbf58f, flow f2f2d732fa0d). v34w2b_l done, varshift u4 s2-5 4 / 4 PASS
+  CLEAN, kwin_smax 5622605 / 5428047 / 5756069 / 5631727 (mean 5609612; seed 1 5769365); v34w2b_x8 3 / 8 back, quadrec u8
+  s2-4 PASS CLEAN 4341478 / 4337402 / 4444126 (seed 1 4231864). selab1a_l 25 / 28; dynbuf_pickb, v34rr1_x8_r2,
+  v34w1p_x8_r1, dynrj341b_2f22_r2 submitted.
