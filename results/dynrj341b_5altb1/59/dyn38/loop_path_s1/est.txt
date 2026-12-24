@@ -1,0 +1,14 @@
+== loop_path (/tmp/task/runs/arms/fpga20_100/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/task/repo/build/frontend/loop_path/comp/handshake_transformed.mlir
+buffered (on-merges): 44 units, 5 buffer slots; loops (header: blocks): {1: [1]}
+  call                                          cycles    169  result -  C -  ok
+status: ok (1 of 1 calls right)
+cycles per iteration: 1.000  [mean interval between back-edge entries of the loop header (166)]
+  lower bound on cycles per iteration for ANY buffer placement (loop recurrences): bb1 1
+  loop bb1 [1]: 167 header executions; back-edge intervals median 1, range 1-1 (n=166), mean 1.000
+critical path in Dynamatic's timing model: 20.344 ns: mem_controller5>load0.D -> load0>addi0.D -> addi0>fork3.D -> fork3>shli0.D -> shli0>addi2.D -> addi2>cmpi0.D -> cmpi0>andi0.D -> andi0>fork4.D -> fork4>cond_br2.D -> cond_br2>control_merge0.V -> control_merge0>mux0.V -> cond_br1>mux0.R -> fork4>cond_br1.R -> andi0>fork4.R -> cmpi0>andi0.R -> addi2>c
+period ESTIMATE: 14.87 ns (= 0.7311 x 20.344; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+ns per iteration ESTIMATE: 14.87
+latency per call ESTIMATE (cycles x period, 1 calls): mean 2513.6 ns, median 2513.6, range 2513.6-2513.6
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
