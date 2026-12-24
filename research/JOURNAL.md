@@ -27229,3 +27229,37 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   s2-5, binary_search s2-5; gls_at_p PASS on each s2). Collect (collect_hold.py on hold3a + hold3b) waits for hold3b (18 / 22
   at 21:46Z). Farm at 21:46Z: v34c 10 tasks still out (c1_l 124/130, c1_x8 10/12, c2_l 23/24, c2_x8 23/24); fibu8ma 13 / 22;
   pick2b, pick3a, fibu8oma submitted.
+
+### progress 21:54 (hold3b row 47's timeout diagnosed: a vvp shadow the farm's faster gensim let through; rerun drafted; v34.1c wave 2: crcu8 u4 and lfsrfind's moved pick)
+- **dynbuf_hold3b task 6 row 47 (edn_fir s4 x2 VAL) = FLOW-FAILED row-timeout-10min** (601 s; its 7 siblings 49-93 s).
+  Partial result (result_partial.txt): status OK, hold=PASS (+4 ps), sta_so_crpr_u 8880.4, fasm adfc84ad493a. The row's
+  controls ran: GLS at P PASS (right 8 / 8, gensim 6.9 s), at P/2 HANG = FAIL as required; sweep.tsv then has no P row:
+  sweep38.sh's shadow step. The shadow is hash-chosen (md5 of netlist + vectors + period, 1 in 20) and skipped when the
+  generator run took >= 10 s (SHADOW_MAX_S). **Local start test of a 1-row rerun (dynbuf_hold3c, PACK=1, body
+  byte-identical to hold3b's; CPU 16, JOBS=1): the same route (fasm adfc84ad493a, npsdf b33ba5bb3222), the P run chosen
+  for a shadow there too, but gensim took 11 s here -> skipped(long); row OK in 129 s, ctl_neg / ctl_flip ok.** So
+  whether the vvp shadow runs depends on the machine's gensim speed (6.9 s on the farm node, 11 s here); the row budget
+  (3 x a21's 106 s, which had no shadow: the repair changed the netlist, hence the hash) did not cover a vvp run. Timing
+  the forced shadow locally (GENSIM_SHADOW=force, CPU 17) to size the rerun's limit before filing.
+- **Dry-run collect of hold3a + the 20 hold3b tasks in (164 / 180 rows)**: FAIL->PASS 65, PASS->PASS 73, FAIL->FAIL 2
+  (if_loop_3 s4 -26 ps, 1 endpoint given up; varshift u4 s5 -3 ps), status OK 160, CONTROL-FAILED 3 (fold64 s2 / s3 / s5,
+  as on a21: PREDICTION's "stay so"), FLOW-FAILED 1 (row 47); sta_so_slow hold3 / a21 = 1.0000 on 140 / 140. Interim.
+- **v34.1c wave 2 (research/data/v34/mk_wave2.sh v34c3 at 8673f7e3af9, a worktree)**: 8 rows not yet tasked at v34.1c:
+  crcu8 u4 s2-5 (lines 387-390; crcu8's pick u4 exists only at v34.1c) and **lfsrfind u8 s2-5 (275-278): lfsrfind's
+  pick moved x2 -> u8** (seed-1 kwin_smax: u8 10704932 ps now fastest; x2 was 10509114 at v34.1b). Still WAITING on
+  v34c rows: iterative_sqrt (u8 s1 stale), twoloops. countloop / fold64 picks unchanged (figures +0.2 / +0.6 %).
+  Request files v34c3_s (4 tasks, 16G, 60 min) and v34c3_x8 (4, 32G, 330 min) = the generator's, header line 3 FILED;
+  start test of v34c3_s task 1 (crcu8 u4 s2) running on CPU 16 with SHARED pointed at a scratch dir (npnr linked), so
+  no sizer state lands in $SHARED/v34state for the farm task to resume from.
+- 22:12Z: **FILED dynbuf_hold3c** (1 task, routes row 47 = edn_fir s4, PACK=1, cores 1, 16G, time 125, ROWMIN 120; body
+  byte-identical to hold3b's, md5 of the row body dec56af1ae1a both): the forced-shadow start test confirmed the diagnosis
+  -- with GENSIM_SHADOW=force the row took 1129 s here (129 s without), both shadows SAME; the vvp run of the 106 us P
+  simulation is ~16 min here, ~12 at the farm's gensim speed, past the 10-min budget. research/data/dynhold/start_test_hold3c.txt.
+  Collect with `--rerun dynbuf_hold3c` (checked on the start-test output: 1 replaced, FAIL->PASS; without it rc 1).
+  General point for packed waves: a row budget of 3 x a history WITHOUT a shadow does not cover a hash-chosen vvp shadow
+  (1 in 20 runs, only where gensim is under 10 s): 1 row of 180 here.
+- 22:12Z: **FILED v34c3_s (crcu8 u4 s2-5, 4 tasks, 16G, 60 min) and v34c3_x8 (lfsrfind u8 s2-5, 4 tasks, 32G, 330 min)**: wave
+  2 at v34.1c as mk_wave2.sh wrote it (picks_at_wave2.tsv updated: lfsrfind x2 -> u8; iterative_sqrt / twoloops WAITING on
+  v34c's last x8 rows). Start test of v34c3_s task 1 (research/data/v34c/start_test_v34c3_s1.txt): PASS CLEAN, 16:42 on one
+  CPU, rule f21ecea3e632 / flow c8694ee0c33b / nextpnr 9bddef0ae9102339; SHARED pointed at scratch (v34state empty after).
+  v34c3_x8 not start-tested (same body; lfsrfind u8 s1 ran at v34.1c in v34c1_x8 task 5). No pinned file changes.
