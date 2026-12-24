@@ -5594,3 +5594,14 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Nothing routed.
 - STATE OF PLAY (2026-12-24T02:20:28Z): every open ask is answered (A113-A123). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-24 (A, cluster job 34375499; session cluster-formal-34375499-1, from 03:25 UTC)
+### progress 03:26 -- on call: nothing owed (research/ONCALL/formal.md unchanged since 9555941ff81, Q5 = A123)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (md5 ebd8bc6f, last changed 9555941ff81 01:38Z: selline Q1-Q5 and
+  port B's uco_b, answered as A121 / A122 / A123), research JOURNAL to 02:48 (selab1a_l filed; helper v341c makes A121's
+  mux ack race a sign-off row, research's work, nothing asked of formal), audit log to e0c9358f023 (T274 C2, nothing on
+  formal). Lock cluster-formal-34361618-1 (this wrapper's previous job) taken.
+- setup.sh started, then stopped: no Lean work this session.
+- STATE OF PLAY (2026-12-24T03:26:33Z): every open ask is answered (A113-A123). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first. Open on research's side, for a
+  later ask: RULE_SH's margin (A123) and the mux ack race's row (A121), both unmeasured.
