@@ -26726,3 +26726,7 @@ Toolchain: npnr m11 2dc4edc13efbf58f (np_np_build_m11, built 04:16Z; toolchain.s
 - Landing plan: tasks run at their filing commit, so v34.1c (parts 1 + 2) lands once the refresh's last request is filed
   (wave 2b after the x8 rows, x8 resume parts after the 720-min cap ~11:15Z); npnr ports W in the same landing (heads-up
   posted). Not withdrawn or re-pinned meanwhile.
+- 05:49 helper polf spawned (CPUs 20-27): rule F's t_back aware of the transition's polarity (v341c part 3): argument with a
+  fail-open check, patch + unit test + NEGs, census of F rows, if_loop_3 x2 s1 routed control vs arm on m11 (the arm's
+  changed rule tree makes the C++ round fall back to size_step.sh: stamped), FORMAL_ASK. Final by 14:00Z. Usage at 00:41
+  local report: research 1.5 points in the new week's first ~7 h (the promotion counts use half).
