@@ -13,3 +13,4 @@ column; the a21 on-merges menu's ratio stays beside it. The 4.2 figure has no ho
 **Flag (dynedge, 12-24 ~14:55Z):** flow v33 (a909b5f2861) changed binary_search / ns_search / prime / expint's fixtures
 after the MILP sweep; whether any table_all.tsv row of these kernels used the v33 fixture is being checked. Of them,
 binary_search is in the 4.2 geomean (ratio 2.709). **Checked 15:07Z: not affected** (research/data/dynbuf/dynedge/REPORT_next1.md).
+Superseded by research/data/v34/table_v341b (complete refresh, pick round 2).

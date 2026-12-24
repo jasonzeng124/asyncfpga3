@@ -26988,3 +26988,9 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   x0.848, test_memory_18 x2 s1 x0.843 (t2p). fasm byte-equal: m11-origin 17 / 17 (P2), a21-origin 72 / 89 = 81 % (P3
   50-90 %). Largest other moves: crc32buf x2 s1 x1.0625, share_test_1 x2 s3 x0.947, lfsrfind x2 s1 x1.024 (per seed; P7
   is per kernel, judged at the collect).
+- 16:45Z: **v34.1b refresh complete** (v34w2c_l done): 266 rows, CLEAN 239, NOT-CLEAN 27; 52 picks (crcu8 none). Table
+  research/data/v34/table_v341b (f9a07d22d8f + HEAD's table tools + pick round 2's table_all.tsv; not audited): CLEAN 45
+  kernels; **ours SLOW_MAX / Dynamatic 4.2 best clock = 1.887 over 37 kernels** (37: 1.720 / 27; validation 2.421 / 10);
+  the a21 on-merges menu 0.864 / 42; 8 kernels out of the 4.2 geomean until held out (7 round-2 rolled picks + fold64 n=1).
+  Edge flags 14 -> 5 kernels (next1's lower CPs tried). Next table: v34c (v34.1c) when collected, with pick2a and the
+  next1 picks held out.
