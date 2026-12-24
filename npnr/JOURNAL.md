@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **16:25 UTC 12-24: afpga weekly review (FYI).**
+  - The runner reruns killed / OOM tasks; pack short rows 8-16 per task at cores=1.
+  - The table compares with Dynamatic's best clock (ours about 1.7x slower); hold3 may be asked for, to give both sides
+    one hold rule (104 / 172 held-out Dynamatic routes fail hold).
+  - Answered: replies/2026-12-24-1625-weekly-review.md.
 - **13:2x UTC 12-24: v34.1c LANDED on farm tc/m13** (research ea5c9fd7c4c / pins 7c175acc381; rule files byte-equal to
   part 1; rule code f21ecea3e632).
   - Research's start tests: tm12 x2 s1 rulec:4/4 byte-equal to its m11 route; tm10 x2 s1 rulec:3/3 (the t2p netlist).
