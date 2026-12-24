@@ -26766,3 +26766,6 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   checks; as a diagnostic, min +1588 SLOW on if_loop_3 r1, refresh routes +2050 SLOW / +886 FAST. Routed if_loop_3 A/B on
   m11 running (both arms on the Python sizer: the C++ round refuses divack4's site). polf's addendum (06:18Z, before any
   routed row): seeds 2-4 show n30 is not on the critical cycle, so |dkwin| < 5 % expected unless umux3 drops below 30.
+- 08:04Z: v34w1p_x8 task 3 (row 22, horner u8 s1) PASS CLEAN (kwin_smax 7743720, 11 / 11); task 4 still running at 8 h
+  (cap 12 h). v34w1s_l 14 tasks still running, 45 / 53 FAILED (resume part when done); v34w2_x8 2 left, _s 1 left,
+  selab1a_l 5 left; v34rr1_x8 waiting. polf: routed if_loop_3 A/B under way. PROGRAM unchanged (owner 12-24 section).
