@@ -27026,3 +27026,5 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   video_filter / prime after next1a / next1b, packing for the next Dynamatic waves (8-16 rows per task, cores=1).
 - 17:38Z: v34c at 205 / 266 rows, no CLEAN -> not-clean regression. Dynamatic requests (pick2a, next1a / b, next1fx) still
   queued behind v34c; selab1a_l 26 / 28 (tasks 25, 28 long). benchfall running.
+- 18:20Z: v34c 214 / 266 rows, no regression; selab1a_l 27 / 28; Dynamatic requests still queued (0 new results); benchfall
+  running.
