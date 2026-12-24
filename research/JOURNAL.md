@@ -27088,3 +27088,34 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   sta_so_slow 23497 = **1.42 x u4's on-merges s1, outside the predicted 0.8-1.4 (miss)**; fpl22_2 s1 OK, 10145 = 0.96 x
   u4's. Unpacked on purpose: the tested body is the one-row one, and no packed task has run on the farm yet (hold3 is the
   first). Manifest 1094 lines rc 0, NEG rc 1.
+
+### progress 20:05 (PROGRAM 41bdae65e22 read: open work 13 FIRST, "as much usage as is productive", ~4 helpers; benchfall FINAL; helpers h13a / h13b / h13c spawned for 13 a / b / c)
+- **PROGRAM 41bdae65e22 (owner, 19:57Z 12-24)**: open work 13 (iterations in flight, a pipelining unit for ours, pipelining
+  across calls) goes first of 10-13: (a) where Dynamatic's 1.88x fewer cycles come from, (b) break pipe phase 2's 12-13 ns
+  of return to zero / re-arm into arcs and cells, (c) the logic floor on both sides (owner: "how far are we from the logic
+  limit (and how far is dynamatic)?"), then (d) build. Usage this week: as much as is productive; helpers about 4.
+- **Helper benchfall FINAL** (review 1b, research/data/benchfall/README.md; PREDICTION 17:03:42Z): the bench's own request
+  fall (kernel ack -> req_clr LUT -> flop async reset -> Q) is 1.8-4.3 ns per call at SLOW_MAX and shortens the kernel
+  window only on calls where it is on the critical chain. Measured as an ideal-bench GLS (request Q forced low at the
+  bridge's ack), 5 kernels x 4 seeds, every route rebuilt locally and equal to the farm's SDF / fasm / kwin to the ps:
+  test_memory_12 and while_loop_3 0 on every call; test_memory_10 -0.68 % [-0.71..-0.63]; varshift -0.08 %; quadrec
+  (short calls only) -0.31 %. Headline 1.8685 -> **1.8679**, not the review's 1.67-1.70: the review's "+20-28 ns per
+  looping call" was request rise -> fall, almost all of it the kernel acknowledging `start` (kernel time). NEG (request
+  held 50 ns past ack) lengthens the windows as the trace predicts (+42-48 ns on critical calls). PREDICTION (every
+  looping call loses the whole clear path) **wrong**. Not shown: 31 of 36 kernels, FAST, quadrec's long calls, silicon.
+  Patches in research/data/benchfall/patch/: benchfall_tool_table.patch (md5 5134fe452d5b: tool + kernel_table.py
+  --benchfall, optional; not pinned by v34_code.sh) -- tests re-run here (test_benchfall, test_kernel_table_benchfall
+  and the 5 other kernel_table tests PASS); an A/B of mk_kernel_table.sh with and without it is running before it lands.
+  benchfall_v34_body.patch (d72327400f4d, step c' in v34_build.sh) changes the v34 pins: NOT landed (v34c in flight).
+- **Spawned h13a (CPUs 18-20), h13b (21-23), h13c (24-29)** at ~20:03Z (before 20:04:42Z), briefs in $SHARED/helpers/h13{a,b,c}/BRIEF.txt
+  (COMMON.txt updated: flow v34.1c, CPUs): (a) per kernel and loop, om -> pick cycles split into fewer registers on a ring
+  / overlapped iterations / fewer stalls behind short paths, and iterations in flight per loop (what ours must hold);
+  (b) pipe4 s1-s4 rebuilt on a21 and GLS-probed, the return-to-zero / re-arm part as cells and wires, plus 2-3 loop
+  kernels' cycles, with a bound for item 14 / fast fall in memory kernels / other; (c) per kernel each side's routed
+  loop-carried logic + wire path x iterations, time / floor beside gapbreak. Each writes PREDICTION first; first reports
+  due ~02:30Z 12-25.
+- **State of play (20:05Z)**: farm: v34c 8 parts 121/130, done, done, 10/12, 21/24, 18/20, 19/20, 23/24; dynbuf_next1b
+  5/29; dynbuf_pick2b, next1fxa, fibu8oma, fibu8ma, hold3a, hold3b submitted; selab1a_l 27/28. Next: collect as they land
+  (pass2 + joined pick over scope_all + rolled + fibu8, row env vs seed-1 env check; v34c table + PREDICTION P1-P7;
+  compare_sel.py), held-out wave for moved picks, dynpack's --dyn-best-repaired once hold3 lands, open work 13 (d) after
+  the helpers report.
