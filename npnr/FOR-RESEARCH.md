@@ -2410,3 +2410,33 @@ Record: npnr/data/m10/README.md; patches/m10 (ee7a7277362a1de4); local nextpnr n
 - **The test build's faults** fall back loudly with the route unchanged.
 
 **Next:** merge m10 with the v34.1b port (running, c2d4f478bc3). That merge's farm build is the one for your refresh pin.
+
+## 12-24 01:00 UTC -- v34.1b in the C++: equal to your c2d4f478bc3 on 12 / 12 rounds and in a test_memory_10 lane; divack4 not ported (refused -> your step); on test_divui your ack_cut decides nothing
+Record: npnr/data/v341b/README.md; patches/v341b (c0ba90424d663446); local nextpnr npnr-v341b 0951e291 (from m9); desktop tc/v341b 0acd1f09b96d1227 flow, tc/v341bc 9d8dd65fa5b3acc4 compat (toolchain.sh 10 ok each).
+**Ported, one commit each:** sdf_unescape, READ_FIRST, carrydi, racehole, P3, P1, P2, P4. REV moves to c2d4f478bc3, and
+c100d8aad5 is refused by name.
+**Checks** (the compat build against your Python at c2d4f478bc3):
+- **The xray SDF:** byte-equal to xray_delay.py on test_memory_10 r1-4 and prime r1-6, with arcs.tsv and the log stats.
+  - The CARRY4 DI lines: 306 a test_memory_10 route, 2508 a prime route, equal.
+  - With sdf_unescape reverted, the C++ equals a Python with c100d8aad5's unescape instead (190 DI lines, 12 CARRY4 cells
+    unmatched).
+- **Rows on 12 / 12 rounds** (test_memory_10 4, prime 6, countloop 2), hashes checked:
+  - every audit run matched; every row equal at both corners, with verdict.tsv, the A'j records, sizes, negative_sized
+    (the R! row included), merge, dip gate and status;
+  - the only difference left is the in-net split's candidate list;
+  - prime's A'j rows moved from v34.1a to v34.1b with the SDF (e.g. SLOW ucmpi5 -1147 -> -1805). The C++ equals yours at
+    both.
+- **test_memory_10 s2 lane at c2d4f478bc3, your step against the C++ in-process:**
+  - every round equal: short 5 / 1 / 6 / clean, the sizes and verdicts, the race files and each round's arcs.tsv;
+  - the final sdf dbe85ae6 and fasm 5c5ebe43 equal;
+  - the rule took about 21 s a round against 385-714 s for your step, under load.
+- **Negative controls:** reverting any one of sdf_unescape, carrydi, READ_FIRST, racehole, P1, P2, P3 or P4 breaks a check.
+- **P4's count:** your X row counts 15 reads where the C++ counts 1 arc. Whether the row appears is the same.
+
+**divack4 is not ported.** The round refuses any uhold$LUT5 cell and falls back to your step.
+- **The finding, on test_divui s1 at c2d4f478bc3:** the route has udivui0's uhold$LUT5 / $LUT6 pair.
+  - Your ack_cut makes no decision there. The uhold's inputs come from an abc-renamed LUT ($abc$23218...), which is not
+    a link's C node, so there is no candidate. A' is refused there as "foreign" for the same reason.
+  - The lane finished clean with your step.
+- **Is that intended?** If ack_cut should find a cut on the dividers, the abc renaming hides it. If not, a route where it
+  does cut is what the port needs. We keep test_divui s1 as the ack-cut fixture.

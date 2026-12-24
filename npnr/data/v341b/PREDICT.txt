@@ -1,0 +1,32 @@
+v341b predictions, written 2026-12-23 ~23:25 UTC, after the xray port (parts sdf_unescape, READ_FIRST, carrydi) and
+before racehole / rev2fix / divack4 / REV were ported.  One result was already seen when this was written: xray_rc_cli
+on tm_r1 equal to the Python's SDF / arcs.tsv (check 1, first route).
+
+1. xray SDF (xray_rc_cli, the template path) byte-equal to xray_delay.py at c2d4f478bc3 on tm_r1-r4 and prime pr2
+   r1-r6, SDF and arcs.tsv, DI lines present on every route (prime: > 100 DI lines): 85 %.  countloop has no
+   nextpnr.sdf left (runs/m5c2/ref1a/cl_r*/round), so neither xray_delay.py nor the C++ can be run on it: not checked
+   there (certain).  The in-process listing path: equal on the lane's rounds (check 6, a test build is not planned:
+   the listing feeds the same Pass) 75 %.
+2. Compat row equality at c2d4f478bc3 (tm r1-r4, cl r1 / r4, prime pr2 r1-r6) after racehole + P1-P4 + REV:
+   every row at both corners, verdict.tsv, jd, sizes, negative_sized, merge, dip gate: equal on all 12 rounds 70 %;
+   the in-net split's candidate list the only difference (as m9).  On these routes P1 / P4 / divack4 add no row
+   (no unread arc line, no cut cone, twin miss 0, no uhold$LUT5 cell: all were checked to be absent or are expected
+   absent), so the breaks research expects show only in P2's Ix rows: before P2 every Ix row differs where the
+   EARLY close differs (tm 13 / cl 61 per corner), after P2 equal (80 %).  prime's A'j row moves with carrydi's DI
+   arcs (the SDF changes); since both sides read the same SDF, "before carrydi" is shown as the c100d8aad5 SDF's row
+   vs the c2d4f478bc3 SDF's row (both equal Python <-> C++) 70 %.
+   The compat round's status: equal to the Python step's tail (R! row with AUTO_RACE_Z unset at n == 0 or round >= 3)
+   on all 12, 75 %.
+3. An ack-cut route (test_divui s1, v20 spec, Python step lane at c2d4f478bc3): the new emission puts a
+   <unit>.uhold$LUT5 / $LUT6 pair in the routed design (85 %); ack_cut's decision is CUT at >= 1 C node (60 %).  If
+   divack4 is not ported in time, the round refuses such a design loudly (certain by construction).
+4. sdf_unescape: on a route with the harness's backslash cells (every route: 92 per research) the C++ SDF equals the
+   patched Python (with 1) and the old C++ (m9's xray_rc_core) equals the OLD Python (c100d8aad5's unesc) and
+   differs from the new on every backslash cell line: 85 %.
+5. Negative controls: reverting each ported part makes check 2 or 3 differ: racehole (R! row) 90 %, P2 (Ix rows)
+   85 %, P3 (on these routes no arc has MIN > MAX at SLOW; FAST may have the 14 BRKH_INT pips: if none is routed, P3's
+   revert changes nothing -> a planted case is needed) 50 % that the real routes show it, P1 / P4 need planted
+   cases (certain), carrydi: the m9 xray SDF lacks the DI lines (certain), divack4: only on check 3's route.
+6. Lane test_memory_10 s2: the Python step (tc/m9, round refused by hash) and tc/v341bc in-process give the same
+   rounds, statuses and final sdf / fasm: 75 %.
+7. Builds: build/v341b and build/v341bc build first time (80 %); toolchain.sh 10 / 10 ok on both (90 %).

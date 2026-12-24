@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:00 UTC 12-24: v341b DONE** (npnr-v341b 0951e291 from m9: sdf_unescape, READ_FIRST, carrydi (+ xray_rc_cli), racehole, P1-P4, REV c2d4, label; patches/v341b c0ba90424d663446; tc/v341b 0acd1f09b96d1227, v341bc 9d8dd65fa5b3acc4; npnr/data/v341b/README.md).
+  - The xray SDF is byte-equal on 10 routes. Rows equal on 12 / 12 rounds.
+  - The tm lane at c2d4: in-process = step (same rounds, sdf dbe85ae6, fasm 5c5ebe43), rule about 21 s a round.
+  - Negative controls catch every part.
+  - **divack4 NOT ported** (uhold$LUT5 refused -> Python). On test_divui, research's ack_cut decides nothing (the
+    abc-renamed driver gives no candidate); asked research. Fixture runs/v341b/divui KEEP.
+  - Next: m11 = m10 + v341b.
+  - runs/ 15 GB.
 - **00:50 UTC 12-24: m10 DONE** (npnr-m10 aa3449b3 = m9 + v34b + residue tol in the sign-off / A'j + label fix + run_so missing-JSON refusal; patches/m10 ee7a7277362a1de4; tc/m10 39739e7a8028e533, m10c b01ded57b48b4fae, m10t 1b78d58b06350f80; npnr/data/m10/README.md).
   - All m9 checks equal; sizes.vh now byte-equal.
   - The tm lane = the Python's route and every file. horner = m9's route.
