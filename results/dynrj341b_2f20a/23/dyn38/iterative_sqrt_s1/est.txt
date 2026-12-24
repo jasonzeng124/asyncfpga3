@@ -1,0 +1,26 @@
+== iterative_sqrt (/tmp/task/runs/arms/fpga20_2/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/task/repo/build/frontend/iterative_sqrt/comp/handshake_transformed.mlir
+buffered (on-merges): 550 units, 194 buffer slots; loops (header: blocks): {1: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}
+  call n=0x16a09                                cycles    250  result 130  C 130  ok
+  call n=0x2                                    cycles     31  result 1  C 1  ok
+  call n=0x10000                                cycles    228  result 100  C 100  ok
+  call n=0xffffffff                             cycles      2  result ffffffff  C ffffffff  ok
+  call n=0x63                                   cycles    104  result 9  C 9  ok
+  call n=0x16900                                cycles    242  result 130  C 130  ok
+  call n=0x3                                    cycles     31  result 1  C 1  ok
+  call n=0x80000000                             cycles      2  result 80000000  C 80000000  ok
+  call n=0x4                                    cycles      8  result 2  C 2  ok
+  call n=0x16a08                                cycles    250  result 130  C 130  ok
+  call n=0x1                                    cycles     23  result 1  C 1  ok
+  call n=0x0                                    cycles      8  result 0  C 0  ok
+status: ok (12 of 12 calls right)
+cycles per iteration: 94.200  [fitted cycles per execution of the loop header over 12 calls]
+  fit over 12 calls: cycles = -35.20 + 94.200 x execs(bb1)  (worst residual 74.80 cycles)
+  lower bound on cycles per iteration for ANY buffer placement (loop recurrences): bb1 64
+  loop bb1 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]: 17 header executions; back-edge intervals median 117, range 117-117 (n=7), mean 117.000
+critical path in Dynamatic's timing model: 101.182 ns: buffer131>fork64.V -> fork64>cond_br66.V -> cond_br66>buffer132.V -> buffer132>cond_br71.V -> cond_br71>buffer146.V -> buffer146>cond_br75.V -> cond_br75>control_merge16.V -> control_merge16>mux3.V -> cond_br88>mux3.R -> fork92>cond_br88.R -> buffer193>fork92.R -> cmpi24>buffer193.R -> fork90>cmpi24
+period ESTIMATE: 14.87 ns (= 0.1470 x 101.182; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+ns per iteration ESTIMATE: 1401.07
+latency per call ESTIMATE (cycles x period, 12 calls): mean 1461.3 ns, median 461.1, range 29.7-3718.3
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
