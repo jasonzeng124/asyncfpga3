@@ -26994,3 +26994,12 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   the a21 on-merges menu 0.864 / 42; 8 kernels out of the 4.2 geomean until held out (7 round-2 rolled picks + fold64 n=1).
   Edge flags 14 -> 5 kernels (next1's lower CPs tried). Next table: v34c (v34.1c) when collected, with pick2a and the
   next1 picks held out.
+- 16:47Z: read the owner's weekly review round 2 (fa8436b8299, PROGRAM-HISTORY 12-24 16:20): the 4.2 table's fixes before it
+  ships (1a-k), a gap breakdown with PREDICTION first (part 2), farm practice (pack 8-16 short Dynamatic rows per task,
+  cores=1; never refile node-killed / OOM tasks: the runner retries them). Note: dynbuf_pick2a (24 one-row 2-core tasks,
+  filed 16:1x before the review) is the old shape; the next Dynamatic waves get packed rows.
+  **1a done:** pick.py's figure is now --col, default sta_so_crpr_u (the table's own sign-off; --col sta_so_slow gives the
+  old picks byte for byte); 2 picks move: countloop u8 fpga20_32 -> u4 fpga20_16, prime fpl22_2.5 -> fpl22_2 (both need
+  held-out seeds; countloop has next1 rows, so with countnegative / iterative_sqrt / video_filter after next1); pick2a's 6
+  unchanged. table_all.tsv on crpr_u: factor (pick / on-merges, same column) geomean 0.505 over 41 picks with 4 held-out
+  seeds. test_pass2.sh's synthetic cols gain sta_so_crpr_u: patched PASS, old / before FAIL; test_pick_* PASS.

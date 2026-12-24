@@ -60,7 +60,7 @@ echo 'echo no routes' > $Q/dynbuf_milp.sh; mkdir -p results/dynbuf_milp/1
 ok() {  # ok DIR KERNEL FRONT P [PATCHES [SEED]]
   mkdir -p "$1"
   echo "status=OK kernel=$2 seed=${6:-1} form=x2 front=$3 nextpnr=e5015ac1c00ecc25 arm=a hold=PASS ctl_neg=ok ctl_flip=ok sample=0 patches=${5:-$PM} rows=t" > "$1/result.txt"
-  printf 'kernel\tseed\tsta_meas\tsta_so_slow\n%s\t%s\t%s\t%s\n' "$2" "${6:-1}" "$4" "$4" > "$1/cols.tsv"; }
+  printf 'kernel\tseed\tsta_meas\tsta_so_slow\tsta_so_crpr_u\n%s\t%s\t%s\t%s\t%s\n' "$2" "${6:-1}" "$4" "$4" "$4" > "$1/cols.tsv"; }
 ok results/dynrj341b_1oma/1 kA front 10000; ok results/dynrj341b_1oma/2 kB front 10000
 mkdir -p results/dynrj341b_2f20a/1; ok results/dynrj341b_2f20_r1/1 kA front_milp/front__fpga20_8 10000
 ok results/dynrj341b_3f22b1/1 kB front_milp/front__fpl22_8 10000

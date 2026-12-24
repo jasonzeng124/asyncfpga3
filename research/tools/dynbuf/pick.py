@@ -7,8 +7,10 @@ refused_p1.tsv > cols_p1.tsv; pass 2 adds cols_p2.tsv / refused_p2.tsv). REFUSED
 line, the table's 'refused' column) and is a row of the table (row=refused: its placement, seed, status, reason). A
 refusal whose route also has an OK row (a rerun) is shown as row=refused-superseded and not counted.
   figure(kernel, placement, seed) = cycles over the suite call set (placements.tsv, the estimator's sum, = the exported
-  Verilog's by dyn_vsim) x P (ps) / 1000 = ns per call set. P = sta_so_slow (the re-based table's headline: setup
-  sign-off at the slow corner, no CRPR, before U; U = 3 % divides every figure alike and cannot move a pick).
+  Verilog's by dyn_vsim) x P (ps) / 1000 = ns per call set. P = --col, default sta_so_crpr_u: the re-based table's
+  headline Dynamatic sign-off (kernel_table.py: setup at the slow corner, CRPR, U = 3 % of P). Until 2026-12-24 it was
+  sta_so_slow (no CRPR, before U); CRPR is not uniform across routes, so the column can move a pick (weekly review
+  2026-12-24 16:20, item 1a: crpr_u / slow median 1.022 on the held-out routes). --col sta_so_slow gives the old picks.
 MODE pick: on placer seed 1 ONLY, per kernel, over every candidate of every front (form) it has -- on-merges and every
   routed MILP placement, reps and alts alike (placements.tsv 'rep'; the alt wave's rows are pass-2 rows like f20 / f22
   rows: PROGRAM 4.2, config C, research/tools/dynbuf/pass2.py) -- the smallest figure is the pick (a tie goes to
@@ -47,6 +49,8 @@ ap.add_argument("placements")
 ap.add_argument("cols", nargs="+")
 ap.add_argument("--refused", action="append", required=True,
                 help="collect_cols.py --refused file (the routes not used, with status and reason)")
+ap.add_argument("--col", default="sta_so_crpr_u", help="the period column of the figure (default sta_so_crpr_u, the "
+                "re-based table's headline sign-off; sta_so_slow = the figure before 2026-12-24)")
 ap.add_argument("--arms", required=True, help="stage2.py's arms_all.tsv: every arm tried (the CP grid of the edge rule)")
 ap.add_argument("--next", help="write the next CP steps of each flagged pick here (kernel front algo cps why)")
 ap.add_argument("--portb-cols", action="append", default=[], help="collect_cols.py table of port-B-only routes")
@@ -149,7 +153,8 @@ def refused_counts(k):
     return ",".join("%s:%d" % x for x in sorted(c.items())) or "0"
 
 
-def fig(key, seed, col="sta_so_slow"):
+def fig(key, seed, col=None):
+    col = col or A.col
     d = per.get(key, {}).get(seed)
     try:
         return plc[key]["cycles"] * float(d[col]) / 1000.0
@@ -223,7 +228,7 @@ if MODE == "pick":
 # by status (superseded ones not counted), status, seeds (pick row: the reported figure's refused held-out seeds;
 # refused row: its seed), reason
 print("\t".join(["kernel", "pick", "algo", "CP", "form", "pick_cycles", "om_cycles", "n_pick", "n_om", "pick_ns_heldout",
-                 "om_ns_heldout", "factor_so_slow", "factor_meas", "pick_on_meas_same", "edge",
+                 "om_ns_heldout", "factor_signoff", "factor_meas", "pick_on_meas_same", "edge",
                  "row", "refused", "status", "seeds", "reason", "om_used"]))
 
 
