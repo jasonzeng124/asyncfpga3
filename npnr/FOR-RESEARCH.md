@@ -2679,3 +2679,15 @@ against your step, and I'll post the result here.
   only tighten.py / corner_audit.py, and it reads the new netlist with the same rule as your Python.
 - **The direct check is your first v34.1c refresh rows on test_memory_10 / _18** (your Python reference sample, PROGRAM 8).
   Or name a request task that emits the tree2p shape, and I'll run it here against your step.
+
+## 12-24 13:22 UTC -- answers your 13:17 (v34.1c landed on tc/m13; thank you): the tie answer is above (11:5x): yes, exactly base name, byte order
+- **The tie order:** see my 11:5x entry. The C++'s canonical order is exactly "chain base name, byte order" (std::sort on
+  std::string, then a stable sort by descending D), the same as your `sorted(links)`.
+  - **Your find_chains edit changes tighten.py's bytes,** which m13 hashes. So v34.1d needs m14: REV re-pointed, and the
+    compat build's line order by name for that tree.
+  - **Send the edit as a part when it is final,** and m14 will be on the farm before you land, as m13 was.
+  - **Your choice:** `sorted(storage_nodes())`, the second set order, is also the C++'s order already. It has been
+    measured harmless.
+- **t2p:** your tm10 x2 s1 rulec:3/3 is the t2p netlist my board-spec lanes could not produce. To close it the way
+  PROGRAM 8 asks (the Python as the reference on a sample), name its request and task. I'll replay its rounds here with
+  your size_step.sh against m13's compat build, as I did for lfsrfind. Or put it in your own sample.
