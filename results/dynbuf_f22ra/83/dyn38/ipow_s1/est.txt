@@ -1,0 +1,31 @@
+== ipow (/tmp/task/runs/arms/fpl22_4/vec.hex)
+method: Dynamatic on-merges buffers (its own dynamatic-opt pass) -> cycle-level simulation of its Verilog units, answers checked against the C -> cycles; period = longest path in Dynamatic's timing model (components.json) x a factor fitted on 3 routed kernels (ESTIMATE)
+fixture: /tmp/task/repo/build/frontend/ipow/comp/handshake_transformed.mlir
+buffered (on-merges): 65 units, 15 buffer slots; loops (header: blocks): {1: [1]}
+  call b=0x3 e=0x1                              cycles      6  result 3  C 3  ok
+  call b=0x3 e=0x3                              cycles     11  result 1b  C 1b  ok
+  call b=0x3 e=0xf                              cycles     21  result daf26b  C daf26b  ok
+  call b=0x3 e=0x3f                             cycles     31  result 7dd4e9ab  C 7dd4e9ab  ok
+  call b=0x3 e=0xff                             cycles     41  result 265a6ab  C 265a6ab  ok
+  call b=0x3 e=0xfff                            cycles     61  result 7cda6aab  C 7cda6aab  ok
+  call b=0x3 e=0xffff                           cycles     81  result 4da6aaab  C 4da6aaab  ok
+  call b=0x3 e=0xfffff                          cycles    101  result da6aaaab  C da6aaaab  ok
+  call b=0x3 e=0xffffff                         cycles    121  result a6aaaaab  C a6aaaaab  ok
+  call b=0x3 e=0xfffffff                        cycles    141  result 6aaaaaab  C 6aaaaaab  ok
+  call b=0x3 e=0x7fffffff                       cycles    156  result aaaaaaab  C aaaaaaab  ok
+  call b=0x2 e=0xa                              cycles     21  result 400  C 400  ok
+  call b=0xfffffffd e=0x5                       cycles     16  result ffffff0d  C ffffff0d  ok
+  call b=0x7 e=0x0                              cycles      2  result 1  C 1  ok
+  call b=0x5 e=0xd                              cycles     21  result 48c27395  C 48c27395  ok
+  call b=0xffffffff e=0x7                       cycles     16  result ffffffff  C ffffffff  ok
+  call b=0x3039 e=0x3                           cycles     11  result a266369  C a266369  ok
+status: ok (17 of 17 calls right)
+cycles per iteration: 4.994  [fitted cycles per execution of the loop header over 17 calls]
+  fit over 17 calls: cycles = 1.12 + 4.994 x execs(bb1)  (worst residual 0.88 cycles)
+  lower bound on cycles per iteration for ANY buffer placement (loop recurrences): bb1 4
+  loop bb1 [1]: 168 header executions; back-edge intervals median 5, range 2-5 (n=152), mean 4.618
+critical path in Dynamatic's timing model: 7.452 ns: fork1>cmpi0.D -> cmpi0>fork2.D -> fork2>cond_br5.D -> cond_br5>control_merge0.V -> control_merge0>fork6.V -> fork6>mux1.V -> cond_br7>mux1.R -> buffer10>cond_br7.R -> fork9>buffer10.R -> shrsi0>fork9.R -> constant2>shrsi0.R -> fork7>constant2.R -> source1>fork7.R
+period ESTIMATE: 14.87 ns (= 1.9959 x 7.452; calibration rms error 14.1 %, worst leave-one-out 25.3 %)
+ns per iteration ESTIMATE: 74.28
+latency per call ESTIMATE (cycles x period, 17 calls): mean 750.7 ns, median 312.3, range 29.7-2320.2
+does NOT capture: the period is an ESTIMATE: Dynamatic's pre-synthesis unit delays scaled by one factor fitted on 3 single-seed routes; nothing of this circuit was synthesised, placed or routed (no LUT packing, no wires, no seed scatter); on-merges is the only placement here: Dynamatic's MILP placements (fpga20 / fpl22 at a target period) need Gurobi or CBC and this build has neither ('LLVM ERROR: CBC not installed!'); they give other buffers, fewer cycles where on-merges serialises a loop on a multi-cycle unit (memory, muli), and other periods; the cycle model is transcribed from the Verilog library in dynamatic/data/verilog of the owner's build; it is not Dynamatic's own simulation (export-rtl and hls-verifier are not built), so a transcription error would not show in the answers unless it changed a value; one call per simulation from reset, the environment always ready: no back-to-back calls, no host I/O; LSQ kernels and floating point are not simulated (reported as such); memory: an ideal 1-cycle BRAM behind Dynamatic's mem_controller; no BRAM mapping or timing
