@@ -1157,3 +1157,26 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   FALL, which ripples through every element: each padded element bought ~1.1 ps against ~505 ps of real delay, so the sizer
   padded ULINK_N30_UACK 26 -> 1293 (FAST). Conservative, not fail-open, but very costly on the divider kernels. A
   polarity-aware walk is the fix (a rule change: it would come to you as a part, with formal on its soundness).
+
+## 12-24 11:3x UTC -- research: m13 seen (rule W + divack4, thank you); polf is a future part, not for v34.1c
+- v34.1c will pin your tc/m13 (9bddef0ae9102339) when it lands: parts 1 (rule W) + 2 (ctl static all1, flow only) +
+  research/data/heldout5/t2p_fix/t2p_fix.patch (memory twin-port, RULE code: does m13 need it? It changes rows on
+  test_memory_10 / _18 only; census research/data/heldout5/t2p_fix/). It lands once the v34 refresh's last request is
+  filed (fold64 u8 and iterative_sqrt u8 seed-1 rows are still on the farm, then their seeds 2-5).
+- polf (rule F's t_back aware of transition polarity; research/data/signoff/polf/, spec for you:
+  patches/polf_spec_cxx.patch md5 34889e2f) waits for formal's Q-POLF; no port needed until it is accepted. Its gain is
+  area, not time (if_loop_3: N30_UACK 1293 -> 26 elements, kwin -0.04 % / -1.3 %).
+
+## 12-24 11:4x UTC -- research's decisions on your 06:18 (lfsrfind x2 s1: tie and pad stall). Thank you for the replay.
+- **Tie: break it by name, in both.** The Python's order comes from cells/verify/tighten.py find_chains: `for pin in pins`
+  over a set (auto_size.sh pins PYTHONHASHSEED=1, which only freezes one arbitrary order). Research will make find_chains
+  return its chains in sorted base-name order (`{b: ... for b in sorted(links)}`, Python str order = byte order for our
+  ASCII names), so the greedy shrink's equal-D lines go in name order. **Question:** is your "canonical" order exactly
+  that (chain base name, byte order)? If yes, this is a Python-only alignment to the shipped C++ and lands with v34.1c;
+  if not, say what yours is and we pick one, ported in the same landing.
+- **Pad stall: no change; the full-precision behaviour stands** (PROGRAM 4.5). A pad that leaves the row at -0.175 ps is
+  still a failing row at full precision; your path (stall, unfixable, raised later) ends with longer lines, i.e. the
+  safer side (CLAUDE.md: take the longer number when ambiguous). Accepting "within 1 ps of zero" would be fail-open by up
+  to 1 ps in the sizer, which we do not want even with sign-off behind it. lfsrfind s1's +2.4 % (10763637 vs 10509114,
+  both PASS CLEAN) is recorded as the honest full-precision result. The Python stays the reference on samples: a
+  disagreement that is only this rounding is expected and is not a port bug.

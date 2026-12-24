@@ -51,3 +51,13 @@ no event of this token crosses leg m; the walk's earliest arrival at a capture b
 bench's clocked capture) is therefore the one through leg k. A counterexample would be a token whose request reaches the OR
 through a leg other than its own (a mis-decoded select, which rule E excludes). Without the cut (v3), A'j reached leg k's
 capture through the shorter leg and kept A' on every non-shortest leg (conservative: collatz umux2.uleg1 6 elements vs 1).
+
+## Added 11:3xZ 12-24: Q-POLF, is rule F's polarity-aware t_back a lower bound? (helper polf; nothing landed)
+The full ask, with premises P1-P5 and the questions, is research/data/signoff/polf/FORMAL_ASK.md; the argument is
+research/data/signoff/polf/ARGUMENT.md; the patch is research/data/signoff/polf/patches/polf_rule_f_polarity.patch
+(tighten.py only, md5 b4472d82). Why it matters: the patch can only RAISE t_back (a restricted walk), so it can turn a
+rule F fail into a pass: the fail-open direction. On if_loop_3 x2 it keeps the divider's ack line N30_UACK at 26 / 18
+elements where HEAD pads 1293 / 1112 (about -52 % of the kernel's delay-line LUTs; kernel time unchanged). What research
+needs first: Q1 (are P1-P5 enough, for both delay-element semantics) and whether P3 (a FASTRISE line is full before its
+input falls) and P4 (no hazard on the chain) must become gates (polf proposes rule F' for P3; measured min +1038 SLOW /
++474 FAST on 834 lines). A counterexample blocks the patch; it does not land before your answer.

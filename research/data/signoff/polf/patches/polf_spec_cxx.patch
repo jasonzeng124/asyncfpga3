@@ -1,0 +1,31 @@
+diff --git a/research/data/speed/rulec/SPEC.md b/research/data/speed/rulec/SPEC.md
+index ed7f5fef08b..ddc640db2cd 100644
+--- a/research/data/speed/rulec/SPEC.md
++++ b/research/data/speed/rulec/SPEC.md
+@@ -743,6 +743,8 @@ return best
+ 
+ - `reaches(edges, start, stops)` (T:803-813): DFS; returns `seen` = start + every pin reachable with interior pins not in stops (stops included, not expanded; start expanded). Topology (c).
+ - `shortest_to(edges, start, target, limit=200000)` (T:690-709): Dijkstra on the FULL graph (through S, cycles allowed), heap of `(t, pin)` (ties pop in pin-string order). Pop: `if pin == target: return t` (before the stale test); skip stale `t > best[pin]`; `n += 1; if n > limit: return None`; relax `dst not in best or t+d < best[dst]`. Returns the exact distance, None if unreachable or > 200000 expansions (the cut-off depends on pop order). One Dijkstra with early exit per call.
++- `arc_unateness(sdf=None)` (polf 12-24): {(inst/Ak, inst/O): +1 | -1} over canon_routed_cells of `<sdf stem>_routed.json` (absent -> {}): per cell with a binary INIT of 2^n chars and outputs O*, logical index k -> physical pin from X_ORIG_PORT_A<j> == 'I<k>' exactly (a multi-port record: no entry); for k < n: up = some address a (bit k 0) with INIT[a] < INIT[a | 1<<k], down = some with >; up and not down -> +1, down and not up -> -1, else no entry (binate or dead); one entry per output. Memo key (path, size, mtime_ns), one netlist kept.
++- `shortest_to_pol(edges, back, start, start_rise, target, target_rise, unate, limit=400000, sides=None)` (polf 12-24): Dijkstra over states (pin, rise:bool), heap `(t, pin, rise)`. Pop: `if pin == target and rise == target_rise: return t`; skip stale; `n += 1; if n > limit: return None`. For each arc (pin, dst, d): skip if `(pin, dst)` in FF when rise, in FR when fall (FF / FR = sides or the two side-arc sets); `through` = pin is an input, dst an output of the same instance; through -> next polarities by unate[(pin, dst)]: +1 {rise}, -1 {not rise}, missing {rise, not rise}; wire -> {rise}. Weight `arc_later(pin, dst, d)`, except through an element `inst` that has an FF tap (forced = rise) or an FR tap (forced = fall) when the next polarity == forced: `min(arc_later(p, dst, w) : p in back[dst], inst(p) == inst, (dst, w) in edges[p])` (memoized per dst). Relax `(dst, r2) not in best or t + w < best`.
+ - `is_const(p)` = inst(p) in CONST_DRV (T:922-923).
+ - `starts_reaching(back, pin, stops, limit=20000)` (T:926-941): backward DFS:
+   ```
+@@ -935,7 +937,7 @@ audit_fastfall(edges, back, chains, timing) -> rows (T:728-800):
+    - if ripple_in and tap_in: `t_flush = max(t_flush, max(ripple_in) - min(tap_in))`;
+    - `fall, prev = min(cand), out`; `t_flush = max(t_flush, fall)`.
+ 4. `t_exit = timing.early_fall(src).get(tail)` (unconfined); fall None or t_exit None -> row reason `chain not traceable in the SDF` (T:786-790).
+-5. `t_back = shortest_to(edges, tail, src)` (full graph, through S); None -> reason `no path from the tail back to its input` (T:791-795).
++5. `t_back = shortest_to_pol(edges, back, tail, False, src, True, unate, sides=(FF, FR))` (10.12; polf 12-24, replacing `shortest_to(edges, tail, src)`): from the tail's FALL to src's RISE, full graph, through S, every arc via arc_later (MIN in the sign-off); `unate = arc_unateness()` once per run (audit_fastfall's `unate` argument, None -> the routed netlist beside SDF); None -> reason `no path from the tail back to its input`.
+ 6. `t_reuse = t_exit + t_back`; `guard = g(t_flush)`; row `(base, len(links), t_flush, t_reuse, guard, t_reuse - t_flush - guard)` (T:796-799). All values order-free (min / max).
+ 
+ main (T:2374-2400): header only if rows. Per row in order: margin None -> `  {base:<40} {reason} -- not audited` (gap), problems += 1; margin < 0 -> `  {base:<40} {n:>2} links   flushed {t_flush:>5}  reusable {t_reuse:>5}  guard {guard:>4}  margin {margin:>6}   VIOLATION`, problems += 1. Then the 3 smallest margins >= 0 (stable sort on margin over row order) with `   ok`; then `  {len(rows)} fast-fall lines audited; worst margin {m or 'n/a'} ps{' (' + base + ')' if any}`, worst = first strict minimum over rows with a margin.
+@@ -1023,7 +1025,7 @@ Steps:
+ | A | early + late, confined to region / parent | every start of every request site's cell boundary (+ upstream link controllers) |
+ | H | early_fall / early (start), early_any (every labelled state node), early (external starts), confined early_fall / early for t_exit | ≈ all of S once (cached), + controllers, + external data starts |
+ | I | early, early_fall, late of each controller; late of each feeder latch output | controllers + latch outputs |
+-| F | late, early_fall from each tap net; one Dijkstra tail -> tap | FASTFALL lines |
++| F | late, early_fall from each tap net; one polarity Dijkstra tail (fall) -> tap (rise) | FASTFALL lines |
+ | L | early x2 + late, confined to the link | dc controllers |
+ | K | early | dc controllers |
+ | B | early + late | every start in each RAM clock pin's cone |

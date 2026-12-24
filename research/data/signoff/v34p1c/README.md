@@ -183,7 +183,7 @@ v34w1s_l task 27, was still RUNNING at 04:00Z).
 - make F's t_back a polarity-tracking walk, or
 - as a smaller step, have the sizer refuse a pad whose observed credit is below a stated fraction of its nominal delay.
 
-Both touch memo-key files (tighten.py, signoff_size.py). A polarity-aware F can only remove credit, so it can turn passes
+Both touch memo-key files (tighten.py, signoff_size.py). [ERRATUM 2026-12-24, helper polf: backwards. A polarity-aware walk restricts the paths, so its t_back can only RISE (more credit): it can turn fails into passes, the fail-open direction; hence formal (Q-POLF).] Was: "A polarity-aware F can only remove credit, so it can turn passes
 into fails. It needs its own census before it gates.
 
 ## What this does NOT show

@@ -26841,3 +26841,23 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   CLEAN, kwin_smax 5622605 / 5428047 / 5756069 / 5631727 (mean 5609612; seed 1 5769365); v34w2b_x8 3 / 8 back, quadrec u8
   s2-4 PASS CLEAN 4341478 / 4337402 / 4444126 (seed 1 4231864). selab1a_l 25 / 28; dynbuf_pickb, v34rr1_x8_r2,
   v34w1p_x8_r1, dynrj341b_2f22_r2 submitted.
+- 11:12Z: **polf FINAL** (research/data/signoff/polf/README.md; nothing landed): rule F's t_back walks tail FALL -> src
+  RISE through each LUT's unateness (from the routed INIT) and the lines' FASTRISE / FASTFALL taps (patch tighten.py only,
+  md5 b4472d82; rule code -> 7a46d7590e7f; C++ spec patches/polf_spec_cxx.patch). Unit 9 cases + 5 NEGs; run_unit 43 / 45
+  at HEAD and patched alike. Census 128 rcache routes: t_back raised on 337 / 2394 SLOW (median +412, max +3850 ps) and
+  311 / 2142 FAST F rows, 0 lowered, 0 verdicts changed (smallest changed HEAD margin +2379). Routed if_loop_3 x2 s1 / s3
+  on m11 (both arms on the Python sizer): N30_UACK 1293 -> 26 and 1112 -> 18 elements, kernel delay-line LUTs 2397 -> 1131
+  and 2110 -> 1016 (-52 %), kwin_smax -0.04 % / -1.3 % (one route per arm: no speed gain beyond scatter; s1's kwin is set
+  by UMUX3 = 159, rule A'm); all 4 PASS CLEAN, GLS 10 / 10 at both SLOW vertices, ANNOTATE_DONE 0 SDF warnings, fasm
+  EQUIVALENT, ffmux clean; the s3 control byte-equal to farm a21 row 174. Prediction missed rows changed (30-70 % vs 14 %)
+  and s1 kwin (15-60 % faster); its 06:18Z addendum (before any routed row) had falsified the kwin mechanism. P3 (FASTRISE
+  line full before its input falls) unchecked by any rule: 834 lines min +1038 SLOW / +474 FAST. **Decision: not landed.**
+  It raises t_back only, so it can turn a fail into a pass (fail-open direction): formal first (Q-POLF posted in
+  research/ONCALL/formal.md), then npnr's port; rule F' (P3 as a gate) with it. Its gain is area (open work 3's area
+  column), not time. Erratum written into research/data/signoff/v34p1c/README.md part 3 (it said the opposite direction).
+  **npnr:** m12 (m11 + divack4) and m13 (m12 + rule W, 9bddef0ae9102339) ready; lfsrfind s1's m11 divergence is not a port
+  bug (npnr 06:18: compat = our Python on every row): an exact tie (the Python's order is set order, PYTHONHASHSEED=1) and
+  a pad stall at full precision (-0.175 ps vs our rounded +1 ps). Decided (FOR-NPNR 11:4x): ties by name in both
+  (find_chains sorted; Python-only if npnr's canonical order is the same); the pad stall stays as the C++ does it (longer
+  lines, PROGRAM 4.5); lfsrfind's +2.4 % is the honest full-precision result. v34.1c (parts 1 + 2 + t2p_fix + the tie
+  order) pins tc/m13 when it lands, after the refresh's last filing.
