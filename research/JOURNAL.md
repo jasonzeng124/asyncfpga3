@@ -27078,3 +27078,7 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   the first packed wave). Manifest re-checked now: 2082 lines rc 0. image_resize / vector_rescale / mul_example are not
   in it (their held-out seeds refile as pick2b); the WAITING kernels' picks have no held-out rows yet. Collect:
   collect_hold.py, then kernel_table.py with dynpack's --dyn-best-repaired patch (research/data/dynhold/helper/).
+- 19:57Z: **filed dynbuf_pick2b** (16 rows: pick2a's rows 9-24; image_resize / mul_example / vector_rescale s2-5 with
+  WRAP38_PORTB=1 as their seed-1 routes, ipow s2-5 unchanged). pick2a closed with tasks 9-11 / 13 CANCELLED (log only, no
+  result.txt), 14-24 never submitted. Start-test task 9 (mul_example s2, GLS): OK, RTL judge collision=0, GLS PASS at P /
+  FAIL at P/2, sta_so_slow 10074 (seed 1: 8802), 2:21.
