@@ -1,0 +1,24 @@
+dack predictions, written 2026-12-24 ~03:05 UTC, before any C++ of the port was written or any check run.
+(p = my probability that the prediction holds)
+
+P1  fixture runs/v341b/divui (test_divui s1, 3 rounds): the C++ compat (rulec_size --signoff at both corners, then
+    rulec_round_compat) equals the step's recorded outputs on every round: verdict.tsv, sizes (defines), negative_sized
+    (per corner and merged), status, chains.  p = 0.85
+P1b the C++ finds NO ack-cut candidate on divui (ackcut_decisions empty: no "ACKCUT" line on either side; the uhold
+    half's inputs are driven by an abc-renamed LUT and the join, no link C node).  The "A' refused ... foreign" texts
+    are A''s own (already ported) and stay equal.  p = 0.85
+P2  research's ackcut_checks_test.py (16 cases) and ix_d12_test.py (4 cases), fed to the C++ as SDF + routed JSON
+    (synthetic designs written by a converter): the C++ gives the same cut / refusal and the same refusal word on
+    16 / 16 and 4 / 4; the exact note texts equal on >= 14 / 16.  p = 0.6 (the converter is new work; twin cases need a
+    MIN SDF)
+P3a digitdiv s1 at c2d4f478bc3: the routed design has a <unit>.uhold$LUT5 cell whose ack pin is driven from a link's
+    uack chain, so ackcut_decisions has >= 1 candidate.  p = 0.7
+P3b ack_cut CUTs at >= 1 C node on digitdiv round 1 (some check may refuse instead).  p = 0.45
+P3c every digitdiv round: the C++ equals the step (verdict, sizes, negative_sized, status) and its ACKCUT lines equal
+    the Python's (same C nodes, same CUT / REFUSED, same text).  p = 0.55
+P4  negative controls: each of J, X, R, A, H-worst-row, D12 reverted makes at least one comparison differ, given the
+    synthetic tests (H-worst-row needs a duplicated H label: planted).  p = 0.7; D12 needs a cut at an Ix row's up:
+    on real routes unlikely (p 0.2), on ix_d12_test likely (p 0.8)
+P5  a lane with the C++ compat build in-process (divui or a deciding kernel): every round in-process, 0 fell back, the
+    same round statuses and final sdf / fasm as the step's lane.  p = 0.7
+P6  build/dack and build/dackc first time; toolchain.sh 10 ok / 0 fail on both.  p = 0.8

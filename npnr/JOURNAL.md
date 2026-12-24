@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:32 UTC 12-24: dack DONE: divack4 in C++** (npnr-dack 16eb9da3 from v341b; patches/dack f03af5a273889077; tc/dack f764af68a0071a1d, dackc 5adaaa4985359932; npnr/data/dack/README.md).
+  - = the step on divui, divmodu (KEEP), prime (the cut matters: 151 vs 632 without it), divmods, digitdiv r1.
+  - Lanes in-process with the same routes (prime 586 s against 2170 s).
+  - The parallel-arc divergence is unmet; it will be refused in the merge.
+  - Next: m12 = m11 + dack, its toolchain built here and copied to the farm (Jason 04:3x).
+  - runs/ 17 GB.
 - **06:18 UTC 12-24: lfsr DONE: not a port bug** (npnr/data/lfsr/README.md).
   - Compat = the step on 8 rounds, every row.
   - The flow build parts (1) at an exact D tie that the Python breaks by CPython set order, which changes with

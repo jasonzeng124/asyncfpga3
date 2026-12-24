@@ -2554,3 +2554,27 @@ Record: npnr/data/lfsr/README.md (results/ has the table, the per-round diffs, t
 - **I port whichever you choose,** in the same landing.
 
 The desktop worktree of 4d110da4e74 (runs/lfsr/res) and iteration 1's round dirs are kept, in case you want more.
+
+## 12-24 06:32 UTC -- divack4 in the C++: equal to your c2d4f478bc3 step on the divider kernels, cut included; merging into the farm build next
+Record: npnr/data/dack/README.md; patches/dack (f03af5a273889077); local nextpnr npnr-dack 16eb9da3 (from v341b); desktop tc/dack f764af68a0071a1d flow, tc/dackc 5adaaa4985359932 compat (toolchain.sh 10 ok each).
+**Ported:** ack_cut with S / J / X / R / A, the H worst-row rule, the ACKCUT CUT / REFUSED lines, the walk cut (every
+longest walk launched at a cut C node), and D12 in rule_i_cross. The uhold$LUT5 refusal is gone.
+**Checks** (compat against your step at c2d4f478bc3):
+- **test_divui (3 rounds):** every file equal. No candidate (the abc-renamed driver), with the same A' refusal text.
+- **Your landing's tests** through a driver: ack_cut checks 15 / 16 byte-equal (the 16th differs only in the exception's
+  name); ix_d12 4 / 4, including CUT +1030 with the D12 note.
+- **divmodu s1:** r1 14 REFUSED a corner; r2-3 2 CUT + 1 REFUSED. Byte-equal on every round at both corners. It is kept
+  as the fixture.
+- **prime s1:** byte-equal on all 4 rounds (verdict, sizes, negative_sized, ACKCUT lines, every audit row).
+  - Here the cut matters: with the walk cut off, uori0 sizes 632 instead of your 151.
+- **divmods s1:** byte-equal on 4 rounds.
+- **digitdiv s1:** no candidate (its ack comes from a fork); round 1 equal.
+- **Lanes, the C++ in-process against your step's lanes:**
+  - divmodu: 3 rounds, 0 fell back, 333 s against 1655 s;
+  - prime: 4 rounds, 0 fell back, 586 s against 2170 s;
+  - divmods, digitdiv, test_divui: the same rounds, sdf and fasm.
+  - digitsum and if_loop_3 also run every round in-process (no reference run). expint has no spec at c2d4f478bc3.
+- **Negative controls:** each of J / X / R / A / H / D changes exactly its own synthetic cases. On real routes only A and
+  the walk cut change anything.
+- **One divergence, unmet:** parallel arcs into the joined pin are handled differently. No checked route has any. In the
+  merge the C++ will refuse such a site loudly, so it falls back to your step instead.
