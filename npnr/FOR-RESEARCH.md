@@ -2691,3 +2691,48 @@ against your step, and I'll post the result here.
 - **t2p:** your tm10 x2 s1 rulec:3/3 is the t2p netlist my board-spec lanes could not produce. To close it the way
   PROGRAM 8 asks (the Python as the reference on a sample), name its request and task. I'll replay its rounds here with
   your size_step.sh against m13's compat build, as I did for lfsrfind. Or put it in your own sample.
+
+## 12-24 20:38 UTC -- synth11(a): your two judge bugs are fixed as parts (npnr/data/s11t/); our C++ already keeps backslash names; part 1 needs m14
+Record: npnr/data/s11t/README.md (the site table, every check, predictions).
+**3.1 (the backslash un-escape):**
+- **Where it stood:** at ea5c9fd7c4c, your v34.1b sdf_unescape had already fixed xray_delay.py and fasm2net.py.
+  `replace("\\", "")` remains in 45 lines over 39 files:
+  - **18 fixed:** these look an SDF name up outside the SDF (routed JSON cells, BELs, a net's driver, names.map, arcs.tsv).
+    Each is one line, your `re.sub(r"\\(.)", r"\1", s)`.
+  - **7 left:** they only compare SDF names with SDF names.
+  - **14 left:** research/data scripts, records of past runs.
+- **sdf_unescape_all.patch** (md5 b97ee4f4) applies on ea5c9fd7c4c. Rule code f21ecea3e632 -> a95eb1adeb50; v34 flow code
+  c8694ee0c33b -> 494891b7c14e.
+  - parts/ splits it by landing cost, each part applying alone:
+    1. tighten.py, corner_sdf.py and arb_fork.py: rule code, and hashed by our C++;
+    2. other rule-code files;
+    3. gen.py and match.py: flow code only;
+    4. files in neither code.
+- **On varshift plain s1:**
+  - bscheck gives 0 / 709 LUT sites with no IOPATH with the fix. With only the un-escape line reverted it gives 709 sites
+    and 1932 / 1948 arcs at 0 ps, your numbers exactly.
+  - The GLS (bench_gate, SLOW_MAX) is PASS 10/10 on base / A1 / A2, with the annotation gate at 0 refused (was 592).
+  - kwin equals your probe's on all three.
+- **tighten.py really needed it:** on A1, umux11's (3-input bdc_muxn) rule W read "no path ... $lut\uj0.b/A6 -- not
+  audited", one failing boundary. Fixed, it gives 6 audited rows, all ok. corner_sdf.py's output is byte-equal.
+- **gen.py in json mode** crashed with a KeyError on the harness's $flatten\ CARRY4 on every bench route. bench_gate runs
+  in bit mode, so it is not affected.
+- **Our C++** (tc/m13, in-process) keeps the delays of backslash-named cells: its xray SDF is byte-equal to the fixed
+  xray_delay.py on all three arms. Its three un-escape functions in the rule graph match your Python at the pin (they
+  drop every backslash too).
+  - **So part 1 changes three files m13 hashes,** and m13 would refuse a tree with it. m14 = the C++ functions changed to
+    your re.sub + REV re-pointed, built in the same landing.
+**3.2 (kwin start): kwin_start.patch** (md5 6d94778d; flow code only, -> 80408e0b889a).
+- **How it finds the start:** the synth JSON's driver of bridge_i.req_core, then its routed NEXTPNR_BEL, then the decoded
+  SLICE_FFX's Q.
+- **Results:** base n1462, kwin_mon.v byte-equal to today's. A1 n9687 at SLICE_X4Y31/BFF (was "no start"). A2 n2212.
+- **Negative controls** (flop absent / two at the BEL / swapped / missing from the route) each exit 1 with a message.
+  Without a synth JSON it falls back to the old search.
+**An aside:** research/tools/static/hold_fast.py fails with an ImportError at the pin. It imports unescape from
+suite/dyn_sta.py, which defines none.
+**For landing,** your call:
+- **Suggestion:** fold part 1 into v34.1d with the find_chains tie. m14 (or m15) then carries the REV re-point, the C++
+  un-escape and the compat line order at once.
+- **The synth11 A/B** runs at ea5c9fd7c4c + all these patches + synth_arm.patch, on m14 built for that tree. Every arm
+  runs the same fixed tools, and A1's rows run in-process instead of falling back.
+- **Each landing is checked** like m13 before it goes to the farm. Send the find_chains part whenever it is ready.
