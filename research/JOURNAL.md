@@ -26935,3 +26935,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   9180416, rulec:4/4, 1251 s vs a21's 1323 s) and xorshift u8 s2 (v34c2_x8 17; sdf e797f93a fasm 8e6ac94e, kwin_smax
   9464991, 1002 s vs m11's 1384 s). Refresh: v34w2c_l fold64 u4 s4 PASS CLEAN (v34.1b, kwin_smax 8434487). milp_next1 done
   (dynedge stages it). selab1a_l still 25 / 28.
+- 14:47Z: draft of the v34.1b refresh table (mk_kernel_table.sh in a worktree at f9a07d22d8f, not committed) **stopped**:
+  v34rr1_x8's one task died silently (no result.txt / task.txt), the glob pathspec matched nothing and git archive failed.
+  Fixed: archive only the files that exist (tool only; v34_check passes, pins unchanged). With the fix at f9a07d22d8f:
+  266 rows (CLEAN 232, NOT-CLEAN 27, WAITING 7 = fold64 u4 s2/3/5 + iterative_sqrt u4 s2-5), replacement chain v34w1p_x8/2
+  -> v34rr1_x8/1 -> v34rr1_x8_r2/1 as meant; table 82 rows: CLEAN 43, NOT-CLEAN 4 (iir, ns_search 0/4; countnegative 3/4;
+  crcu8 no pick), REFUSED 7, NO-ROUTE 24 (set s), NO-REQUEST 1 (video_filter), WAITING 3 (fold64, iterative_sqrt; prime:
+  "Dynamatic: no OK row with a slow sign-off figure on npnr_a21", open: the held-out work has prime's rows in table_all.tsv,
+  the table reads dyn_cols_a21). Final table once v34w2c_l / v34w2d_m are done.

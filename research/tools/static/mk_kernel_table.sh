@@ -57,8 +57,15 @@ if [ ${#V34Q[@]} -gt 0 ]; then
   [ -f "$R/research/data/v34/collect_v34.py" ] || { echo "mk_kernel_table.sh: v34 results (${V34Q[*]}) but no research/data/v34/collect_v34.py" >&2; exit 1; }
   rm -rf "$O/v34_results"; mkdir -p "$O/v34_results"; VD=()
   for q in "${V34Q[@]}"; do
-    git archive origin/claude/cluster -- ":(glob)results/$q/*/result.txt" ":(glob)results/$q/*/task.txt" | tar x -C "$O/v34_results" \
-      || { echo "mk_kernel_table.sh: git archive of results/$q failed" >&2; exit 1; }
+    # only the files that exist: a request whose every task died without result.txt / task.txt (v34rr1_x8, 12-24: one
+    # silent FAILED) made the glob pathspec match nothing and git archive fail; its tasks then read as having no result
+    VF=$(git ls-tree -r --name-only origin/claude/cluster "results/$q/" | grep -E "^results/$q/[^/]+/(result|task)\.txt$")
+    mkdir -p "$O/v34_results/results/$q"
+    if [ -n "$VF" ]; then
+      # shellcheck disable=SC2086
+      git archive origin/claude/cluster -- $VF | tar x -C "$O/v34_results" \
+        || { echo "mk_kernel_table.sh: git archive of results/$q failed" >&2; exit 1; }
+    fi
     VD+=("$O/v34_results/results/$q")
     echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}') (v34)" >> "$O/inputs.txt"
   done
