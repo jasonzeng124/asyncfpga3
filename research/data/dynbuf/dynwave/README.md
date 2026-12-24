@@ -200,7 +200,14 @@ Heads moved during the tests (d74c5485da -> 4d5be3ad8b; journal commits only); r
 part until it is explained.
 
 ## 6. Collect / pick (README_all pass 2): old rows never mix with new ones
-- **At v34.1b, pass 2 collects ONLY the new requests:**
+- **From 2026-12-24 (main's decision, config C) pass 2 is `research/tools/dynbuf/pass2.py research/data/dynbuf`, not
+  the glob list below.** It takes every results dir whose request routes a research/data/dynbuf routes file and whose
+  results carry this tree's dynsta set, so the alt wave (dynrj341b_5alt*) joins pass 1 like f20 / f22: PROGRAM 4.2 says
+  "each side takes its best per kernel by its own static time", and an alt placement is a routed placement of ours like
+  any rep (loop_path's port-B twin of an alt was already a candidate). Old tool sets stay out by their patches= value,
+  declared reruns (header "# NAME: RERUN") go through supersede.py, and pick.py now lists an unrouted alt as missing.
+  Test: research/tools/dynbuf/test_pass2.sh; its `old` mode (the lines below + c512a2063bf's pick.py) FAILS it.
+- **Until c512a2063bf, pass 2 collected ONLY these new requests (no alt):**
 
       collect_cols.py results/dynrj341b_1om* results/dynrj341b_2f2?? results/dynrj341b_3* --refused refused_p1.tsv > cols_p1.tsv
 

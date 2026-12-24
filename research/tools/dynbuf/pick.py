@@ -10,7 +10,9 @@ refusal whose route also has an OK row (a rerun) is shown as row=refused-superse
   Verilog's by dyn_vsim) x P (ps) / 1000 = ns per call set. P = sta_so_slow (the re-based table's headline: setup
   sign-off at the slow corner, no CRPR, before U; U = 3 % divides every figure alike and cannot move a pick).
 MODE pick: on placer seed 1 ONLY, per kernel, over every candidate of every front (form) it has -- on-merges and every
-  routed MILP placement -- the smallest figure is the pick (a tie goes to on-merges). Writes picks.txt lines
+  routed MILP placement, reps and alts alike (placements.tsv 'rep'; the alt wave's rows are pass-2 rows like f20 / f22
+  rows: PROGRAM 4.2, config C, research/tools/dynbuf/pass2.py) -- the smallest figure is the pick (a tie goes to
+  on-merges). Writes picks.txt lines
   "kernel staged" (MILP picks only: pass 2 routes their seeds 2-5) to stdout, and the decision per kernel to stderr.
   A kernel with a seed-1 row missing for some candidate is picked among the rest and the missing ones are listed.
 MODE table: per kernel, the pick (by MODE pick's rule) and its held-out figure = mean over seeds 2-5 (n given), the
@@ -162,8 +164,9 @@ for k in kernels:
     have = [(fig(key, 1), plc[key]["rep"] != "om", plc[key]["wrap"] == "portb", key) for key in cands if fig(key, 1) is not None]
     rf1 = ["%s[%s]" % (key[1], refused_seed(key, 1)[0]["status"]) for key in cands
            if fig(key, 1) is None and refused_seed(key, 1)]
-    miss = [key[1] for key in cands if fig(key, 1) is None and not refused_seed(key, 1)
-            and plc[key]["rep"] != "alt"]   # alts count only if routed (wave alt)
+    # every placement is a candidate, alts too (PROGRAM 4.2 "each side takes its best per kernel by its own static
+    # time"; config C, 2026-12-24): an alt without a seed-1 row is missing like a rep, never silently out of the pick
+    miss = [key[1] for key in cands if fig(key, 1) is None and not refused_seed(key, 1)]
     rtxt = "; refused routes %s%s" % (refused_counts(k), (", seed 1 of: " + " ".join(rf1)) if rf1 else "")
     if not have:
         picks[k] = None

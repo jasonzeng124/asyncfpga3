@@ -39,3 +39,42 @@ status OK, sample=1, gls_at_p PASS / gls_at_neg FAIL, ctl ok / ok, patches=902ed
 +-~12 %), READ_FIRST netlist; wall 2-12 min (pball single_loop x2 rows <= 132 s + a full GLS).
 D3e (pball_r1 row 255) as written above.
 Decision: a status other than OK / CONTROL-FAILED or a FLOW-FAILED -> the draft is not ready, reported as is.
+
+==== ROUND 2 (main's message after c512a2063bf: alt joins = config C; tasks A-E)
+== R2-A/B (stamp 2026-12-24T09:48:30Z, before any round-2 code or run).
+R2-A test_pass2.sh (new; fixture tree in mktemp): mode `patched` (pass2.py + pick.py of this tree) PASSES every check; mode `old`
+     (dir selection by c512a2063bf's documented globs 1om* 2f2?? 3* / 4ompb, and c512a2063bf's pick.py) FAILS at least: the alt row
+     is not in cols_p1, the alt is not the pick, the unrouted alt is not listed as missing.
+R2-B pass2.py on the v34.1b results (cluster cceff74f6da; no rerun has a result.txt yet) chooses exactly round 1's config-C dirs:
+     p1 = dynrj341b_1om* 2f2?? 3* 5alt* + dynbuf_omra1/2 (+ the 5 pending reruns, which add nothing); pb = dynrj341b_4ompb +
+     dynbuf_pball* + dynbuf_omrpba (+ pball_r1 pending); every pre-v34.1b dynbuf_* dir is excluded by its patches= value.
+     So its cols_p1 / refused_p1 equal round 1's restart/cols_p1rc.tsv / refused_p1rc.tsv and its cols_pb / refused_pb equal
+     restart/cols_pbb.tsv / refused_pbb.tsv byte for byte (same collect_cols.py: the dynsta-patched one), and pick.py gives
+     round 1's picks_C.txt: the 7 moves collatz, collatz64, dot2, fibcall, if_loop_1, share_test_1, test_memory_12.
+R2-D (same-binary check, before choosing the row): m11 2dc4edc13efbf58f vs npnr_a21 e5015ac1c00ecc25, same Dynamatic row, same
+     seed, same chipdb (md5 2a05b2f64b70 in both TCs: the same file behind both symlinks), same yosys: fasm byte-equal and npsdf
+     md5 equal (the C++ sizing round is the only new code and a Dynamatic netlist has no bd cell to size). Confidence ~70 %:
+     a different compile of the same placer / router code could still differ in float order.
+== R2-C / R2-D rows (stamp 2026-12-24T09:55:47Z, before the runs). Row: config-C pick-wave draft dynbuf_pickb task 49 = dot2 x2
+front_milp/front__fpga20_32 seed 2, the pick's GLS sample (an ALT placement: the alt wave's row 18 is its seed 1, so_slow 13272.0,
+farm 92 s; dot2 on-merges seeds 1-5 span 12936-13805, +-3.3 %).
+R2-C a21 arm (the draft as generated, fresh full worktree at origin/claude/research c512a2063bf + the draft + routes_pick.tsv,
+     CPUs 28,29, JOBS=2): status=OK, sample=1, gls_at_p PASS / gls_at_neg FAIL, ctl_neg ok / ctl_flip ok, patches=902edb1d502b,
+     nextpnr=e5015ac1c00ecc25, so_slow in 12350-14200 (13272 +-7 %), wall 1:30-8:00, maxrss < 4 GB.
+R2-D m11 arm (a local copy of the same file with NT=$SHARED/npnr/tc/m11, its sha check and NP_WANT = 2dc4edc13efbf58f; nothing
+     else changed; CPUs 30,31, run beside the a21 arm): fasm_md5, npsdf_md5 and so_slow equal to the a21 arm's; the routed fasm
+     files cmp equal. (As R2-D above: ~70 %.)
+Decision: R2-C status other than OK / CONTROL-FAILED -> the C drafts are not ready, reported as is. R2-D not byte-equal -> stop,
+report first differing fasm lines and so_slow both ways before anything else; bodies unchanged either way.
+== ROUND 2 RESULTS (recorded 2026-12-24T10:01:53Z)
+R2-A MATCH: test_pass2.sh patched PASS (8 checks + 4 NEGs + restore); old FAIL on exactly the 3 predicted checks (alt row not in
+     cols_p1, alt not the pick, unrouted alt not missing), rc 1. The 5 existing dynbuf tests still pass with the new pick.py.
+R2-B MATCH: pass2.py kept the 43 predicted dirs (p1 36 incl. 5 pending reruns, pb 7 incl. pball_r1) and left out all 20 pre-v34.1b
+     dynbuf_* dirs with RT= by patches= (b52ce8af1757 / 79eab0fba0d5); cols_p1 / refused_p1 / cols_pb / refused_pb cmp-equal to
+     round 1's cols_p1rc / refused_p1rc / cols_pbb / refused_pbb; picks.txt cmp-equal to picks_C.txt. Not predicted: the decision
+     lines now list 45 more missing candidates, all rolled-form alts of the unrouted rolled stage2 (the new pick.py rule).
+R2-C MATCH: row 49 status=OK sample=1, so_slow 13363.0 (seed 1 13272.0, +0.7 %), gls_at_p PASS 7490 / gls_at_neg FAIL 3740,
+     ctl ok / ok, hold PASS, patches=902edb1d502b, nextpnr e5015ac1c00ecc25, wall 1:35, maxrss 1.8 GB.
+R2-D MATCH (the 70 % side): m11 and a21 give the same fasm (cmp), the same npsdf_md5 / so_slow / every result column but nextpnr=,
+     path-normalised sdf / routed json equal, bitstream payload equal; pnr.log checksums differ only through the OUT path in yosys's
+     src= attributes (same json into both binaries: same checksums, fasm, sdf). NEG: seed 3 gives another fasm.

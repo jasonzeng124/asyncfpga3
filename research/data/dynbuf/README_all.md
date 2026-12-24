@@ -44,7 +44,15 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    writes the rows wave f22 has now that the filed routes_f22.tsv lacks (routes_edn22.tsv, request dynbuf_edn22,
    tables tag dynbuf_f22:...; header req/header_supp.txt, header_vars_edn22.txt, part_times.tsv line dynbuf_edn22),
    and only after checking that every filed row is still a row of the wave, column for column.
-5. Pass 2:
+5. Pass 2 (from 2026-12-24, v34.1b, config C: main's decision after helper dyncol's sensitivity):
+       python3 research/tools/dynbuf/pass2.py research/data/dynbuf
+   chooses the results dirs by rule, not by glob: every dir whose request routes a research/data/dynbuf routes file and
+   whose result.txt lines carry this tree's dynsta set (patches=), alt wave included -- PROGRAM 4.2 "each side takes
+   its best per kernel by its own static time", and an alt is a routed placement of ours like a rep; stage by the
+   routes name (pick* -> p2, *pb / pb* -> pb, the rest -> p1); declared reruns ("# NAME: RERUN" header) through
+   supersede.py; collect_cols.py with the set's collect_cols.patch -> cols_p1 / cols_pb (/ cols_p2) + refused_*.
+   pick.py then lists an unrouted alt as missing like a rep. Test: research/tools/dynbuf/test_pass2.sh (`old` mode
+   FAILS). The commands below are the pre-v34.1b record (v34.1a and before):
        python3 research/tools/static/collect_cols.py results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? \
            results/dynbuf_edn22 results/dynbuf_f20cr --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
    (dynbuf_f20cr re-runs f20c's tasks 457 / 458, which died at launch with no result.txt: their f20c dirs count only

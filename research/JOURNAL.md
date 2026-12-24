@@ -26808,3 +26808,18 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   remove the seed-1 selection bias. The pick wave is redrafted for C before filing. FILED the 6 rerun parts as drafted
   (22 rows, ~6 core-h, each start-tested on one row): dynrj341b_1om_r1, _2f20_r1, _2f20t_r1 (TIMEOUT row, split),
   _2f22_r1, _2f22t_r1, dynbuf_pball_r1 (rows 255 / 256 have a result: collect with --rerun dynbuf_pball_r1).
+- 10:08Z: **dyncol round 2 done** (research/data/dynbuf/dyncol/README.md "Round 2"; patch md5 5b8fa11969de applied):
+  config C is the tooling's rule, not a hand edit: research/tools/dynbuf/pass2.py replaces the typed glob list (collects
+  every results dir that routes a research/data/dynbuf file and carries this tree's dynsta set; old tool sets out by
+  patches=; reruns by their RERUN header through supersede.py), pick.py lists an unrouted alt as missing instead of
+  dropping it; test_pass2.sh PASS here (8 checks, 4 NEGs; dyncol: c512a2063bf's globs + pick.py fail its 3 alt checks).
+  C picks byte-identical to round 1's config C; the 7 moved picks: collatz p8 fpl22_64 -> fpga20_100 (-0.5 %), collatz64
+  p8 fpga20_64 -> fpga20_100 (-8.8 %), dot2 x2 fpl22_8 -> fpga20_32 (-5.8 %), fibcall x4 fpga20_16 -> fpga20_32 (-5.2 %),
+  if_loop_1 x2 fpl22_16 -> fpga20_64 (-4.4 %), share_test_1 x2 fpga20_5 -> fpl22_100 (-1.2 %), test_memory_12 x2 fpl22_16
+  -> fpl22_32 (-1.8 %). **Same binary (PROGRAM 4.2): npnr m11 and npnr_a21 give a byte-equal fasm (f28a4e7848a4) and sdf
+  (33bf39a6c1fc) on dot2's pick row s2**, every result field equal but nextpnr=; NEG: seed 3 gives another fasm. One route
+  of one kernel: the Dynamatic bodies keep naming a21. FILED the pick wave for C: dynbuf_picka (8 x8 rows, 32G, 30 min) and
+  dynbuf_pickb (192 rows, 16G, 330 min), 200 rows ~7.8 task-h; start-test row 49 (dot2 s2) OK, so_slow 13363 vs seed 1's
+  13272, GLS PASS at P / FAIL at P/2, controls ok, 1:35. Still open: the 23 rolled kernels' picks until stage2 runs for
+  real and f20r / f22r route (fill's pick rests on dyncol's scratch stage2 join); single_loop until pball 256; re-run
+  pass2.py / pick.py when the 6 rerun parts are back.

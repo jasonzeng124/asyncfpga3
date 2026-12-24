@@ -42,8 +42,8 @@ f22 51 twoloops u8). Start-tests below show both TIMEOUT rows finish in 6:29 / 3
 - **The rolled MILP placements are still unrouted (f20r / f22r).** Five of the 23 rolled kernels (fill, fold64, ipow,
   iterative_sqrt, horner) have a rolled on-merges within 1.5x of the pick. A typical MILP factor (0.67-0.83) would beat the
   pick there, so those picks stay open until f20r / f22r route.
-- **Sensitivity, not the rule (config C):** pass 2 never collects the alt wave (the README's decision). If it did, 7 picks
-  would move: collatz64 -8.8 %, dot2 -5.8 %, fibcall -5.2 %, if_loop_1 -4.4 %, share_test_1 -1.2 %, test_memory_12 -1.8 %,
+- **Sensitivity, not the rule (config C)** [round 2: C IS now the rule, see "Round 2"]: pass 2 never collects the alt wave
+  (the README's decision). If it did, 7 picks would move: collatz64 -8.8 %, dot2 -5.8 %, fibcall -5.2 %, if_loop_1 -4.4 %, share_test_1 -1.2 %, test_memory_12 -1.8 %,
   collatz -0.5 %.
 - **The asymmetry is already in B:** loop_path's pick is the port-B twin of an alt placement, and its own default-wrapper
   row is not a candidate. Main decides whether alt joins.
@@ -104,7 +104,7 @@ f22 51 twoloops u8). Start-tests below show both TIMEOUT rows finish in 6:29 / 3
   open. The stage2 run I used wrote to scratch (/tmp), NOT to $SHARED/dyn38/front_milp. Main must run stage2 for real
   before f20r / f22r.
 - **Local results are not farm results.** The start-test numbers are local and are not substituted for farm rows.
-- **Alt rows are out of the pick by the README's rule.** C is a sensitivity only.
+- **Alt rows are out of the pick by the README's rule.** C is a sensitivity only. [Round 2: superseded, C is the rule.]
 - **P1's explanation** rests on the 0.5x control's mechanism; no extra GLS was run to locate the edge.
 - **The "old" column** is README_all's pass 2 at v34.1a, with on-merges rows that never ran controls. It is not the static
   table's Dynamatic column (dynsta_a21).
@@ -118,3 +118,107 @@ f22 51 twoloops u8). Start-tests below show both TIMEOUT rows finish in 6:29 / 3
 - restart/: cols of the restart configs, rolled_stage2/.
 - drafts/; starttests/; tools/.
 - dyncol.patch.
+
+## Round 2 (2026-12-24, 09:43-10:06Z, date -u): config C made the rule; C pick wave; same-binary check
+Main's decisions after round 1: P1's explanation accepted; **the alt wave joins the pick (config C)**, by PROGRAM 4.2 "each side
+takes its best per kernel by its own static time" (recorded after seeing the sensitivity; its direction is against us). Code base
+c512a2063bf (patch: dyncol_r2.patch in $SHARED/helpers/dyncol/keep/round2/, not inside itself; `git apply --check` clean
+on c512a2063bf and on 868099e4e80). Every routed number below: npnr_a21
+e5015ac1c00ecc25 (and m11 2dc4edc13efbf58f where named), dynsta set 902edb1d502b. Predictions: PREDICTION.txt "ROUND 2" (stamped
+09:48:30Z and 09:55:47Z, before the code and the runs; all four MATCH).
+
+**A. Config C in the tooling (research/tools/dynbuf/pass2.py, pick.py, test_pass2.sh)**
+- `pass2.py research/data/dynbuf` replaces the typed glob list. It chooses the results dirs by rule:
+  - scope: every dir whose request's RT= names a research/data/dynbuf routes file;
+  - stage, by the routes name: pick* -> p2, *pb / pb* -> pb, the rest (alt included) -> p1;
+  - tool set: every patches= must be this tree's dynsta md5; old sets are left out, a mixed dir stops;
+  - declared reruns (header "# NAME: RERUN") go through supersede.py;
+  - collect_cols.py runs with the set's collect_cols.patch applied unless present, as the bodies do.
+- pick.py: an unrouted alt is now listed as missing like a rep (it was silently out); the docstring says reps and alts.
+- test_pass2.sh: fixture with an alt that must win, an unrouted alt, a launch death + its rerun, an old tool set that would win,
+  a port-B wave. `patched` PASSES (8 checks, 4 NEGs: mixed tool set, two _r1 reruns on one row, an undeclared rerun, a tree
+  whose set no result has). `old` (c512a2063bf's README globs + pick.py) FAILS 3 checks (round2/tests/). The 5 other dynbuf tests
+  and req/test_body_guards.sh still pass. Real-tree NEG: a collect_cols.patch that does not apply stops pass2.py (rc 1).
+- Docs: dynwave README sec. 6, README_all "Pass 2", req/header_common.txt's COLLECT line (one sentence each citing 4.2).
+- On the real results (cluster cceff74f6da): 43 dirs kept (p1 36 incl. 5 pending reruns, pb 7 incl. pball_r1), 20 pre-v34.1b
+  dynbuf_* dirs left out by patches= (research/data/dynbuf/pass2.txt). cols_p1 / refused_p1 / cols_pb / refused_pb are
+  cmp-equal to round 1's restart/cols_p1rc / refused_p1rc / cols_pbb / refused_pbb (written to research/data/dynbuf/).
+
+**B. Config C picks** (research/data/dynbuf/picks.txt, cmp-equal to round 1's pick/picks_C.txt; picks_decision.txt;
+routes_pick.tsv). PLACEMENTS / ARMS are, as for B, research/data/dynbuf/placements.tsv / arms_all.tsv joined with the rolled
+scope's (restart/rolled_stage2/, my scratch stage2 run; main runs stage2 for real before f20r / f22r):
+
+    cat research/data/dynbuf/placements.tsv <(grep -v '^#' research/data/dynbuf/dyncol/restart/rolled_stage2/placements.tsv) > PLC
+    cat research/data/dynbuf/arms_all.tsv <(grep -v '^#' research/data/dynbuf/dyncol/restart/rolled_stage2/arms_all.tsv) > ARMS
+    python3 research/tools/dynbuf/pick.py pick PLC research/data/dynbuf/cols_p1.tsv --refused research/data/dynbuf/refused_p1.tsv \
+        --arms ARMS --portb-cols research/data/dynbuf/cols_pb.tsv --portb-refused research/data/dynbuf/refused_pb.tsv \
+        > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt      # PLC md5 4297ae77766a, ARMS eb4ee866fdc2
+
+  Without the join, fill would be picked as x2 fpl22_5 and get 4 more rows (its rolled on-merges + port B wins by 0.4 %).
+  The decision lines list 45 more missing candidates than round 1's: all rolled-form alts of the unrouted rolled stage2.
+- **The 7 picks that moved B -> C** (each an alt placement; pick/TABLE.md has the C column with B beside it):
+
+  | kernel | B (old rule) | C (rule) | change |
+  |---|---|---|---|
+  | collatz | p8 fpl22_64 10936.6 | p8 fpga20_100 10878.3 | -0.5 % |
+  | collatz64 | p8 fpga20_64 32310.1 | p8 fpga20_100 29475.3 | -8.8 % |
+  | dot2 | x2 fpl22_8 2732.2 | x2 fpga20_32 2574.8 | -5.8 % |
+  | fibcall | x4 fpga20_16 1864.5 | x4 fpga20_32 1767.0 | -5.2 % |
+  | if_loop_1 | x2 fpl22_16 6839.5 | x2 fpga20_64 6537.0 | -4.4 % |
+  | share_test_1 | x2 fpga20_5 24222.4 | x2 fpl22_100 23941.7 | -1.2 % |
+  | test_memory_12 | x2 fpl22_16 163.5 | x2 fpl22_32 160.6 | -1.8 % |
+
+- Port B under C: `pick.py --portb-next` lists only single_loop fpga20_8 (pball 256, in the filed dynbuf_pball_r1), as under B,
+  so no alt pick needs a new port-B row.
+
+**C. The C pick wave: round2/drafts/dynbuf_picka.sh (8 x8 rows, 32G, 30 min) / dynbuf_pickb.sh (192 rows, 16G, 330 min). NOT FILED.**
+- These are B's 200 rows with the 7 moved picks' 28 rows changed. Times use the same rule as before: 3 x the slowest v34.1b row of
+  the picks' kernel / form (x8 xorshift u8 333 s; the rest matrix x4 port B 6557 s), which is unchanged by C. Projected ~7.8 task-h
+  (B 7.9 by the same method).
+- Bodies from NAME= down are byte-identical to the start-tested file and to round 1's B drafts. Only the header changed
+  (header_vars.txt: the C start-test).
+- The 50 kernel/fronts pass the manifest check: 2322 lines, rc 0; NEG rc 1.
+- **Start-test, row 49** = dot2 x2 front_milp/front__fpga20_32 seed 2, an ALT pick and the GLS sample. Fresh full worktree at
+  868099e4e80, CPUs 28,29:
+  - status=OK, sta_so_slow 13363.0 (its seed 1: 13272.0, +0.7 %), sta_meas 7484.6;
+  - gls_at_p PASS (7490), gls_at_neg FAIL (3740), ANNOTATE_DONE with 0 SDF warnings;
+  - ctl_neg ok, ctl_flip ok, hold PASS, patches=902edb1d502b;
+  - **wall 1:35**, maxrss 1.8 GB (round2/starttests/pickC49).
+
+**D. Same binary: m11 2dc4edc13efbf58f = npnr_a21 e5015ac1c00ecc25 on this Dynamatic row, byte for byte** (round2/same_binary/SAME_BINARY.txt).
+- Same row and seed through the body. The m11 arm was a local copy that changed only NT, its sha check and NP_WANT. Both arms
+  used the same chipdb (md5 2a05b2f64b70) and the same yosys, and toolchain.sh with BD_NPNR_REQUIRE=a21 gave rc 0 on both.
+- What matched:
+  - result.txt is identical except nextpnr=;
+  - the fasm is cmp-equal (f28a4e7848a4);
+  - npsdf_md5 33bf39a6c1fc is equal;
+  - the sdf, routed json and synth json are equal once the task's OUT path is replaced;
+  - the bitstream payload after the sync word is equal.
+- pnr.log's two Checksum lines differ. The cause is yosys's src= attributes, which carry the OUT path. Fed the same json, both
+  binaries print the same checksums and give the same fasm / sdf / routed json.
+- NEG: seed 3 gives a different fasm (41836 lines).
+- **The bodies may keep naming a21.** This was shown on one row, and it says nothing about a netlist with bd cells.
+
+**What round 2 does NOT show**
+- The held-out seeds (2-5) of C. Only one row of the wave ran, and that run was local.
+- That m11 = a21 on other kernels or seeds. One route was compared, not a sample. By construction a Dynamatic netlist never
+  calls the sizing round, and both binaries behave the same on the one netlist they shared here.
+- The rolled MILP placements are still unrouted, so the R kernels' picks stay open. The join uses my scratch stage2.
+- No rerun had a result.txt when this ran (dynbuf_pball_r1 and the 5 dynrj341b_*_r1 were "submitted"). After they land,
+  run pass2.py and pick.py again. single_loop can still move (pball 256).
+
+**Files (round 2).**
+- Under dyncol/:
+  - round2/drafts/: the C pick wave, NOT FILED. The round-1 drafts/dynbuf_pick{a,b}.sh are config B and superseded.
+  - round2/starttests/: pickC49, m11_49 and the C manifest check with its NEG.
+  - round2/same_binary/SAME_BINARY.txt.
+  - round2/tests/: test_pass2 in patched and old mode, the other dynbuf tests, and pass2.py's collect-patch NEG.
+  - round2/table_C.tsv and pick/TABLE.md (C column, B beside it); tools/table_c.py.
+  - PREDICTION.txt, "ROUND 2".
+- Outside dyncol/ (all in the patch):
+  - research/tools/dynbuf/{pass2.py, test_pass2.sh, pick.py, req/header_common.txt};
+  - research/data/dynbuf/{pass2.txt, cols_p1.tsv, cols_pb.tsv, refused_p1.tsv, refused_pb.tsv, supersede_p1.log,
+    supersede_pb.log, picks.txt, picks_decision.txt, routes_pick.tsv, header_vars.txt};
+  - research/data/dynbuf/dynwave/README.md (sec. 6) and research/data/dynbuf/README_all.md ("Pass 2").
+- The cols / refused tables are byte copies of restart/cols_p1rc / refused_p1rc / cols_pbb / refused_pbb under the names the
+  README commands use. Main may drop either copy.
