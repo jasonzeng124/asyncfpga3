@@ -26773,3 +26773,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (3077685-3403429), twoloops 5411256 (5349519-5501934), xorshift 9052716 (8380829-9464991), fibcall 2946418
   (2911853-2980359). v34w1s_l: a third Slurm-level failure, task 79 (row 140, share_test_2 x2 s2: FAILED at 5 h 17 min,
   summary.txt empty, no result.txt); the resume part (45, 53, 79) gets mem=32G to rule out a silent OOM. 4 left running.
+- 08:47Z: v34w1p_x8 done: task 4 (row 34, iterative_sqrt u8 s1) CANCELLED DUE TO PREEMPTION at 9 h 26 min (no result.txt):
+  FILED v34w1p_x8_r1 (array=4, m11, goes on from its a21 sizer state). FILED v34w1s_l_r1 (tasks 45 / 53 / 79, 32G, m11).
+  mk_wave2.sh v34w2b: 258 rows (CLEAN 214, NOT-CLEAN 25, FLOW-FAILED 1, WAITING 18); picks made 50, WAITING 2 (fold64 ->
+  v34rr1_x8, iterative_sqrt -> v34w1p_x8_r1), NONE 1 (crcu8). New picks: horner u8 (seed-1 kwin_smax 7743720), quadrec u8
+  (4231864), varshift u4 (5769365; its u8 s1 is NOT-CLEAN, rule G 181 sign-off rows at both corners, unfixable, and slower
+  anyway at 5961020). FILED v34w2b_x8 (8: horner / quadrec u8 s2-5, 32G) and v34w2b_l (4: varshift u4 s2-5), both on m11;
+  cost centre 144 core-h. Request headers and README sec. 1 said "npnr_a21" after the m11 switch: corrected in
+  mk_requests_v34.py / README (not flow paths; v34_check still passes); v34w2_* were filed with the stale sentence.

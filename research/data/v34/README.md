@@ -14,7 +14,7 @@ One (kernel, seed, form) line of tasks_v34.txt, on the checkout the request was 
    `V34_RULE_CODE`, code_dirty=0) and **the flow code** (`v34_flow_code` over V34_FLOW_PATHS = `V34_FLOW_CODE`, flow_dirty=0:
    suite_one.sh, auto_size.sh, research/tools/verdict, bench_gate.sh, margin_gate.sh, route_ctl.sh, area.py, kwin_sum.py and the
    rest of cells/gls, the generator sources, build_bench.sh, flow.sh, lane2.sh, this body, tasks_v34.txt, both fingerprint files);
-   the nextpnr must be npnr_a21 e5015ac1c00ecc25 (v32_tc, toolchain.sh into toolchain.txt); the form's fixture must emit the
+   the nextpnr must be npnr m11 2dc4edc13efbf58f since 2026-12-24 05:1xZ (m11switch/; wave 1 and v34w1s_* ran on npnr_a21 e5015ac1c00ecc25) (v34_tc, toolchain.sh into toolchain.txt); the form's fixture must emit the
    netlist the line expects (v32_emit).
 2. **Sizes and judges** with suite_one.sh (flow v33's environment less AUTO_GUARD_E, which the corner rule does not read, and
    SUITE_CORNERS, whose P columns the kernel windows replace): auto_size.sh's in-place corner sizer (rule() at RULE_CORNERS="slow
