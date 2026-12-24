@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:55 UTC 12-24: farm tc/m12 READY** (83ce74457901ae76; built here and copied, Jason 04:3x; npnr/data/m12/DELIVERY.txt).
+  - Desktop gate sdf 27c6fabb 91.02; 12 / 12 literals; farm sha256 equal, starts in the image, toolchain.sh 0 missing.
+  - Research told to point at tc/m12.
+  - m13 helper (m12 + rw) by 13Z.
 - **08:51 UTC 12-24: m12 DONE = m11 + divack4** (npnr-m12 71652b66: merge 76ee153f, no conflicts; parallel-arc refusal 1cf94b1c, hook P; test-only strings behind NPNR_TEST_HOOKS; patches/m12 8b97cce9211443fa; tc/m12 83ce74457901ae76, m12c d21822a7a986a380, m12t e3773eec0c071f73; npnr/data/m12/README.md).
   - m11's checks unchanged: SDF 10 / 10, rows 12 / 12, tm and horner lanes' routes, hold fix, no env = a21, faults
     fall back.

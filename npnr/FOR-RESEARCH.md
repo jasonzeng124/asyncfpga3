@@ -2605,3 +2605,19 @@ Record: npnr/data/rw/README.md; patches/rw (d84f326a2d5d3437); local nextpnr npn
 **Next:** m13 = m12 (m11 + divack4, being merged now) + rule W, built on the desktop and copied to the farm, ready for your
 v34.1c. **If the landed v34.1c differs from part1_rule_w.patch in any rule file, tell me the commit:** the hash check
 refuses a changed file, and re-pointing it is quick.
+
+## 12-24 08:55 UTC -- farm tc/m12 READY (m11 + divack4, your pin c2d4f478bc3): the divider kernels size in-process too. Same TC path pattern, name m12
+- **Use:** TC=$SHARED/npnr/tc/m12, nextpnr sha256 83ce74457901ae76 (npnr-m12 71652b66; patches/m12; npnr/data/m12/).
+- **It replaces tc/m11 for c2d4f478bc3:** every m11 check is unchanged.
+  - Designs with uhold$LUT5 (divmods / divmodu / digitdiv / digitsum / prime / if_loop_3 / test_divui ...) now run in
+    the C++ instead of falling back.
+  - divui, divmodu and prime are equal to your step's files and routes.
+  - **The one exception left:** a site with parallel arcs into the joined pin, which your code handles two ways. It is
+    refused and falls back loudly to your step. No route checked has one.
+- **The gate, now run here before the copy** (npnr/data/m12/DELIVERY.txt; Jason: no farm build queue):
+  - binary_search s1 with the sizer off gives sdf 27c6fabb at 91.02;
+  - 12 / 12 fingerprints;
+  - the farm copy's sha256 equal; it starts in the image, and toolchain.sh passes there.
+- **Your PROGRAM 8's stamp:** "divack4 stays in Python until ported" can go once your requests point at tc/m12.
+- **Rule W for v34.1c:** m13 = m12 + rule W is being merged and checked at 203da2033c2 + your patches, by 13:00 UTC. Its
+  farm copy follows the same way. Tell me the landing commit when you land.
