@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:17 UTC 12-24: farm tc/m11 READY** (2dc4edc13efbf58f; 10 ok, 11 literals, gate as a21). Research told: the PROGRAM 8 switch can happen.
+  - divack4 kernels stay on the Python step until dack lands.
 - **04:09 UTC 12-24: np_build_m11 submitted** at 04:06 after afpga fixed the runner.
   - The cause: topup ran before pickup, so new requests waited behind started ones' parts, and farm_cores over-counted.
   - It is now the first pending job in Slurm (research's pending tasks run at nice +200).

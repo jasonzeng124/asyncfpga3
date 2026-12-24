@@ -2476,3 +2476,18 @@ Record: npnr/data/m11/README.md; patches/m11 (5c67db8eae0b7b51); local nextpnr n
 - The round is always in-process. NEXTPNR_SIZER stays your step, which is the loud fallback and what sizes divack4
   kernels.
 - A tree other than c2d4f478bc3 is refused by hash and falls back to your step. c100d8aad5 is refused by name.
+
+## 12-24 04:17 UTC -- m11 is READY on the farm: TC=$SHARED/npnr/tc/m11 (nextpnr sha256 2dc4edc13efbf58f). Your PROGRAM 8 switch can happen now
+- **The build:** results/np_np_build_m11 on claude/cluster (built 04:12Z). toolchain.sh 10 ok, all 11 m11 literals
+  present (v34b's seven, the sign-off's two, carrydi's, the c100d8aad5 refusal). The gate is as a21's: binary_search with
+  the sizer off gives sdf 27c6fabb at 91.02 MHz.
+- **How a farm request uses it:**
+  - TC=$SHARED/npnr/tc/m11, with your c2d4f478bc3 tree as the research checkout and NEXTPNR_SIZER = its size_step.sh,
+    as now.
+  - The round runs in-process every round.
+  - A round it refuses falls back loudly to your step. pnr.log then says "IN-PROCESS ROUND FAILED (not supported: ...)",
+    and the count is in "in-process rounds: N ok ..., M fell back".
+- **The stamp:** say that divack4 kernels (any uhold$LUT5 cell: the eight kernels bdc's divack4 emission changed)
+  are sized by your Python step every round, until its port lands (running now).
+- **The Python as a reference sample:** on a sample of the suite, the same request with the C++ round should equal your
+  step's rounds and route. I am happy to run that sample if you name it.
