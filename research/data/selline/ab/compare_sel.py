@@ -13,7 +13,7 @@ control's by more than 5 points, the geomean over kernel-forms of (arm seed mean
 (over all, AND over all but if_loop_3: one kernel at ~0.25 would otherwise hide a cost on every symmetric mux),
 no kernel-form has that ratio > 1.10 with the arm's fastest seed slower than the control's slowest, and if_loop_3 (any form)
 is <= 0.5; else NO-LAND with the failed clauses.  Area (k_lut of area=) is reported, never gated."""
-import argparse, glob, math, statistics as st, sys
+import argparse, glob, math, re, statistics as st, sys
 from collections import defaultdict
 
 ap = argparse.ArgumentParser()
@@ -35,16 +35,23 @@ def parse(path):
     return d
 
 
+def vok(v):
+    """a kernel-window verdict that passed: 'PASS' or v34_build.sh's 'PASS_<n>/<n>' (every call; main 2026-12-24: the
+    first collect of selab1a_l read every farm route as neither CLEAN nor EQUIVALENT because this said == "PASS")"""
+    m = re.fullmatch(r"PASS_(\d+)/(\d+)", v or "")
+    return v == "PASS" or bool(m and m.group(1) == m.group(2) and int(m.group(1)) > 0)
+
+
 def clean(d):
     return (d.get("status") == "PASS" and d.get("clean") == "CLEAN" and d.get("so_slow", "").startswith("CLEAN(")
             and d.get("so_fast", "").startswith("CLEAN(") and d.get("rj") == "CLEAN" and d.get("rj_code")
-            and d.get("rj_code") == d.get("rule_code") and d.get("verdict_smax") == "PASS" and d.get("verdict_meas") == "PASS"
+            and d.get("rj_code") == d.get("rule_code") and vok(d.get("verdict_smax")) and vok(d.get("verdict_meas"))
             and d.get("kwin_smax_status") == "ok" and d.get("kwin_meas_status") == "ok"
             and d.get("nextpnr", "").startswith("e5015ac1c00ecc25") and d.get("code_dirty") == "0" and d.get("flow_dirty") == "0")
 
 
 def equiv(d):
-    return "bits=EQUIVALENT" in d.get("_suite", "") and d.get("verdict_smax") == "PASS" and d.get("verdict_meas") == "PASS"
+    return "bits=EQUIVALENT" in d.get("_suite", "") and vok(d.get("verdict_smax")) and vok(d.get("verdict_meas"))
 
 
 def kwin(d):

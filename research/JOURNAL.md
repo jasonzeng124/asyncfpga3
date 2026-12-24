@@ -27180,3 +27180,21 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   Start-test (row 21, video_filter s2, port B, GLS; fresh worktree at a5183a40b62, CPUs 30,31): status OK, RTL judge
   collision=0 PASS, sta_so_slow 14109 (seed 1: 14165), GLS PASS at P / FAIL at P/2, hold PASS, 2:31, 1.8 GB. The filed
   body equals the tested one (non-comment lines), routes file byte-equal.
+
+### progress 21:06 (selab1a_l (selline A/B part A) done: NO-LAND by its rule, but the cost is rule F's t_back padding on one digitdiv seed, not the select line; compare_sel.py's verdict test fixed; h13d spawned)
+- **21:0xZ: h13d spawned** (CPUs 18-20, brief $SHARED/helpers/h13d/BRIEF.txt): 13 d's first step, a prediction from our
+  routed event graphs (search.py / whatif.py / protocol.py storage row) of what buildable storage buys ours on the memory
+  loops where Dynamatic holds 2-10 iterations (h13a hold.tsv), and which cell / protocol rule stops a second iteration
+  entering; reuses h13b's dot2 / memsum graphs. First report ~04:00Z.
+- **selab1a_l** (research/data/v34sel/RESULT_selab1a.md): 27 / 28 (task 28 video_filter x2 s4 TIMEOUT at 720 min).
+  **compare_sel.py bug found and fixed**: it wanted verdict == "PASS" but the farm writes PASS_<n>/<n>, so the first collect
+  read every route on both sides as not CLEAN and not EQUIVALENT; fixed in both copies (PASS or PASS_n/n, n equal),
+  test_compare_sel.sh +2 cases 10 / 10 ok, the old code FAILS the real-format case. Decision: INCOMPLETE by the tool,
+  **NO-LAND whatever video_filter s4 gives**: if_loop_3 ratio 0.637 > 0.5 and the geomean without if_loop_3 1.117 > 1.03.
+  CLEAN arm 21 / 27, control 20 / 27; all arm routes EQUIVALENT. The rows: the control's if_loop_3 is bimodal (s1 / s2
+  114.5 / 115.6 ms, s3 / s4 51.6 / 50.3; v34c reproduces it exactly) and the arm runs all 4 at 49.7-56.9 ms (the select line
+  removes the slow mode, no gain on the good seeds); the arm's digitdiv s3 is 155.0 ms vs 39.5 (its divider ack line
+  ULINK_N24__2_UACK 1422 elements, "bound by F ... udivui0.udly", delay-line LUTs 3817 vs 546: v341c's rule-F t_back
+  pathology, polf's fix not landed, Q-POLF open). Other kernels 0.96-1.02 (geomean 1.000). Next, after Q-POLF: arm + polf
+  on digitdiv s3 and if_loop_3 s1-4.
+- 21:03Z: v34c2_s done; dynbuf_next1fxa done (ns_search's 2 placements; pick to re-run).
