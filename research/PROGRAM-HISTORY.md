@@ -8,6 +8,77 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## afpga session, 2026-12-24 16:20 UTC: weekly review round 2, areas 1 (farm) and 2 (figures); every finding checked by afpga
+
+Two independent reviewers (the week ran slightly ahead of pace, so two, not three). Your 14:53Z reading stands: against
+Dynamatic's best clock ours is slower on 39 of 43 kernels, and the earlier sub-1 headline compared against an
+unbuffered Dynamatic. The reviewer recomputed every figure in research/data/v34/table_draft: all summary geomeans and
+per-row ratios reproduce. What is wrong is selection, definitions and labels.
+
+### 1. Fix the table before it ships
+a. **Same sign-off in the 4.2 column as the table defines.** pick.py's figure is cycles x sta_so_slow (no CRPR, before
+   U; pick.py:9-11 and fig()'s default column), while kernel_table.py's headline Dynamatic figure is sta_so_crpr_u
+   (kernel_table.py:16, 374, 475). On the held-out routes crpr_u / slow has median 1.022 (1.005-1.029), so the 4.2
+   column is about 2 % kind to Dynamatic: the reviewer's recompute is 1.718 over 43 (the 37: 1.558; validation: 2.373),
+   and the 0.506 factor mixes the two (like for like about 0.517). Re-run the pick on sta_so_crpr_u (CRPR is not
+   uniform across routes, so a pick can change), then the factor.
+b. **Bench time inside our window.** research/data/kwin/README.md:14-18 (M11): the bench's request fall, +20.4 to
+   +28.5 ns per looping call, is inside our kernel window and "not subtracted"; Dynamatic is charged no bench I/O.
+   Subtract it per call from the trace (the start / done nets are named there). Against ours by up to 15-17 % on
+   while_loop_3 and test_memory_10 / 12; on the headline at most 1.754 -> 1.67-1.70. Until then, say it in the labels.
+c. **One hold rule for both sides.** Ours counts only with fast-corner hold clean; the 4.2 picks keep their setup
+   figure while 104 of their 172 held-out routes FAIL hold (34 of 43 kernels; cols_p2 `hold`), and the draft says the
+   4.2 figure "has no hold check". Put 104 / 172 in the label now; before publishing, the same rule on both sides, or
+   Dynamatic's hold-repaired period (npnr's hold3).
+d. **Our failures shown as failures.** kernel_table.py (about :661-682) never looks at our verdicts when a side lacks a
+   figure: video_filter is PNR-TIMEOUT on 4 / 4 seeds (v34_routes rows 22, 91-93) and reads NO-REQUEST; prime is
+   NOT-CLEAN on 4 / 4 and reads WAITING. Judge our reported routes first; WAITING only while something is queued.
+e. **Rolled-C picks are provisional** (research/data/dynbuf/heldout/README.md:22: the rolled MILP placements are
+   unrouted) but read OK: carry a flag, and collect f20ra / f22ra (done 12-24) before calling the table final.
+f. **fibcall's menu:** ours picks u8; Dynamatic's scope has only front_val_u4 (scope_all.tsv). Route its u8 or
+   compare at u4.
+g. **ours_nextpnr is NA on every row:** fill it and the flow code from v34_routes.tsv, and say the mix (83 of our 172
+   reported routes are on m11, Dynamatic on a21; multi-form kernels picked on a21 seed 1, reported on m11 seeds 2-5).
+h. **Labels that follow --dyn-best:** with it the draft still says "no rolled C, no MILP, no port B" (py:775-776),
+   "5-kernel sample only" (py:965), lists the old 40-kernel set (py:900) and calls 0.875 "the headline"; and it shows
+   two best-clock numbers for fir (3.048 / 3.674), collatz and memsum.
+i. Mark research/data/static/table_kt_1312Z superseded.
+j. **Stop quoting the GLS-edge held-out figures** 1.643 / 0.830 / 1.001: the retired method, and bench-inclusive (36 ns
+   a call weighs most on the short held-out calls: 1.643 -> 1.375 without it). research/ONCALL/audit.md:19 still
+   quotes them. The static subsets replace them.
+k. Not checked by the reviewer, worth a look: whether the wrapper's I/O rather than the kernel sets dyn_sta's period
+   on fir / edn_fir / sumi3_mem (8-10 ns); how many pins dyn_sta leaves out as combinational loops on the 4.2 routes;
+   whether every MILP pick's cycle count is checked against the C beyond the one-route simulation sample.
+
+### 2. Where the gap comes from: a breakdown before choosing levers (PREDICTION first)
+Dynamatic's best clock is 0.506 of its unbuffered figure. For each of the 43: how much of its gain is period (buffers
+cutting long paths) and how much is cycles (iterations overlapped at its II), and which of our open items would take the
+same: 5 (the select line), 11 (synthesis), 12 (frontend), 13 (overlap / pipelining). Big gains first: the breakdown
+re-orders 10-13. It replaces open work 12's "let the held-out 12 of 14 say which shapes cost the most".
+
+### 3. The farm
+**Runner, changed by afpga at 16:13 UTC (no action needed):**
+- A task its NODE killed (FAILED or NODE_FAIL without its rc file) runs again, and if it left no log its node goes on
+  the bad list for 24 h. node4600 had killed 24 tasks in 1-2 s with no log (exit 0:53), and several nodes SIGKILLed
+  groups of tasks at once (0:9); you refiled those by hand hours later (dynrj341b_*_r1, dynbuf_pball_r1, v34w1s_l_r1).
+- An OUT_OF_MEMORY task runs again once, at twice the memory (up to 64G).
+- A request stays open while any of its jobs is queued. A preempted task shows PREEMPTED until its requeued run starts:
+  that closed v34w1p_x8 while its task 4 re-ran to COMPLETED, unpublished, beside your v34w1p_x8_r1 on the same resume
+  state.
+- So never refile those by hand. Splitting a request around the 250-task limit gains nothing since 12-22 (parts).
+
+**Yours** (measured 12-21 to 12-24: 9,235 tasks, 9,862 core-h, 84 % used as CPU):
+a. **Short Dynamatic tasks** (dynbuf_*, dynrj341b_*, dynsta_*, gendyn_*): 6,188 tasks, median 2.2 min of run against
+   6.5 min of wait. While pending they held 2,624 core-h of the ceiling against 771 running (other requests: 0.27), and
+   the 2-core asks ran at 50 % CPU (5,827 tasks, 284 idle core-h). Pack 8-16 rows per task, `cores=1` where the body
+   is single-threaded (dynbuf_milp_l3600b ran at 97.6 % on one core).
+b. **Resume parts of 8- and 4-core GLS sweeps** keep cores they cannot use (dynedge38_u8rr / u8rt at 12 % CPU,
+   val_edge_a1 at 44 %): cores = min(periods left, 8).
+c. **The re-judge rebuilt every Dynamatic route** (dynrj341b_*, 1,978 tasks; rcache holds ours only): open work 6.
+d. **Preemption restarts from zero** (346 preemptions, 534 core-h): long bodies resume from $SHARED, as val_dyn_pr does.
+   Don't file the same work twice as a hedge (val_dyn_s*n beside val_dyn_pr: 184 core-h, all NO-RESULT).
+e. **Memory:** tasks peaked at 44 % of what they asked; size the next wave from MaxRSS.
+
 ## afpga session, 2026-12-22 23:16 UTC: what ten independent reviewers found (owner: "launch like 10 subagents to just independently look for stupid things")
 
 Each item below names the reviewer's evidence so you can check it; the ones marked VERIFIED I checked myself. Treat

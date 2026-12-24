@@ -106,6 +106,10 @@ Goals, in strict priority order [Goals, undated, original file]:
   kind of task; split a task known to exceed 12 h by form or round [12-22 23:16 item 2].
 - **Farm task cores and memory:** what tasks of that kind used (2 or 3 cores for smax-style tasks); memory by kernel
   class, e.g. a separate request for the x8 slice [12-10 18:05; 12-22 23:16 item 2].
+- **Farm, short tasks and retries** [weekly review 12-24; PROGRAM-HISTORY.md, section 2026-12-24 16:20, part 3]: pack
+  8-16 short rows per task, `cores=1` for a single-threaded body. The runner itself re-runs node-killed tasks and
+  out-of-memory ones (once, at twice the memory), and keeps a request open while a preempted task waits to run again:
+  never refile those by hand (a refile runs beside the retry on the same resume state).
 - **Watchers:** at most 55 minutes, then re-arm [12-01 18:15]. **Context:** compacts at 400k tokens [afpga, 12-01].
 - **Effort:** sessions run at max effort (`.claude/settings.json`) [11-05]. No model is set in this file.
 - **Bot node:** 16 cores and 64 GB; heavy runs go to the farm or stay small [11-17; 12-22 21:40; 12-22 23:16 item 8].
@@ -258,7 +262,12 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
    12-23: "latency figures are nice but do we suck at bandwidth/area": our area columns are filled before the table
    ships (kernel-only, delay-line LUTs apart; today every row reads "not measured"), and throughput is also measured with
    calls overlapped on both sides once open work 13 makes that possible, beside today's back-to-back figure (see
-   PROGRAM-HISTORY.md, sections 2026-12-22 22:34, 22:38, 22:47 and 23:16 item 3).
+   PROGRAM-HISTORY.md, sections 2026-12-22 22:34, 22:38, 22:47 and 23:16 item 3). Before it ships, the 12-24 weekly
+   review's fixes (PROGRAM-HISTORY.md, section 2026-12-24 16:20, part 1, each checked by afpga): Dynamatic's 4.2 figure
+   on the column's own sign-off (sta_so_crpr_u, not sta_so_slow: about 1.718, not 1.754), M11's bench fall out of our
+   window, one hold rule for both sides, our failures shown as failures (video_filter, prime), the rolled-C picks
+   flagged and collected, fibcall's menu, the nextpnr column, labels that follow --dyn-best. With it, part 2: where
+   Dynamatic's best clock gains (period or overlapped iterations) and which of open work 5 / 11 / 12 / 13 takes the same.
 4. **Land the held items now, no quiet windows:** fofall A, divack3, suitejoin, pm_ab, item 77's checks; then
    rulefast7_v3, rulefast8_c and rule_dict; ruleval_v8s as the ~30-route sample (see PROGRAM-HISTORY.md, section
    2026-12-22 23:16 item 2).
@@ -270,7 +279,8 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
    sized for its own path; the sizer learns per-input lines; formal re-proves the cell. Separately, whether the A'm path
    that sizes if_loop_3's 441-element line is false (formal A119) decides how long the divide input's line must be.
 6. **The routed-file cache** for every farm task, both sides: one packed file per route, md5-checked, O(1) retention,
-   no knob (see PROGRAM-HISTORY.md, section 2026-12-22 22:05).
+   no knob (see PROGRAM-HISTORY.md, section 2026-12-22 22:05). Dynamatic's routes too: the re-judge (dynrj341b_*)
+   rebuilt all 1,978 of them because rcache holds ours only [weekly review 12-24].
 7. **Tool speed-ups** (2 helpers): generator structure pass once per route, gcc harness once per interface, fasm2frames
    on antlr 4.10, no bitstream for LANE_NORUN, one fingerprint, kernel-net sizer, bench harness, race_mc batched,
    in-run checkpoints (see PROGRAM-HISTORY.md, sections 2026-12-22 22:10 and 23:16 item 5).
@@ -308,8 +318,9 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
 12. **The frontend is ours to change too** [owner 18:50 UTC 12-23, "thoughts on modifying dynamatic frontend"; 12-03
     "not to be afraid to modify the stack internals"]. Today bdc/frontend.sh runs Dynamatic's pipeline with Python
     rewrites of LLVM IR text spliced in (fe_ifconv, fe_unroll, fe_predicate, fe_prefetch, fe_exitmerge, fe_const_split)
-    and work-arounds for translate-llvm-to-std crashing on `freeze` and `llvm.abs`. Order: let the held-out 12 of 14
-    (open work 5) say which shapes cost the most, then change the pass that makes them: (a) branch or select chosen per
+    and work-arounds for translate-llvm-to-std crashing on `freeze` and `llvm.abs`. Order: let open work 3's gap breakdown
+    (PROGRAM-HISTORY.md, section 2026-12-24 16:20, part 2) say which shapes cost the most, then change the pass that
+    makes them: (a) branch or select chosen per
     diamond on our delay model, since a select pays both arms and a steer / merge only the taken one; (b) loop headers
     in lower-cf-to-handshake in the form bdc wants, instead of repairing the control_merge form afterwards (open work
     10's first lead); (c) bitwidth / range analysis (narrower adds, shorter carry chains, shorter matched delays); (d)
