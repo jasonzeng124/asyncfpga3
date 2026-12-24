@@ -27304,3 +27304,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   Next: h13c / h13d results -> 13 d's build decision (prediction + sample first); v34c complete -> eval_v34c.py final,
   mk_wave2.sh for iterative_sqrt / twoloops, then v34.1d (+ m14) and the benchfall body step; collects as the farm
   returns (hold3c --rerun; pick2b / pick3a -> table_all; fibu8 -> join with env_check; ipow a21 remap in hold3_src).
+- 22:29Z: **Pick round 4: fibu8 joined (dynbuf_fibu8oma + fibu8ma done; research/data/dynbuf/pick4/README.md)**: cols_p1
+  2269 -> 2296 (fibu8's 27 seed-1 rows), cols_p2 190 -> 214 (pick2b 5 / pick3a 19 rows in, both still running).
+  **fibcall's pick unchanged and final: front_val_u4__fpga20_32 (1805.7 ns) over 45 candidates, missing 0** -- Dynamatic
+  built from our u8 fixture (22 MILP placements + on-merges) does not beat its u4 placement (weekly review 1f answered;
+  the u8 on-merges s1 start test was already 1.42 x u4's). picks.txt byte-identical (ca50d421a511). table_all.tsv: new
+  held-out factors countloop 0.971, countnegative 0.554, image_resize 0.484, iterative_sqrt 0.670, test_memory_10 0.724
+  (4 seeds), prime 0.637 (3), ipow 0.643 (1); picks with >= 4 held-out seeds 42 -> 47, geomean factor 0.509 -> 0.524.
