@@ -23,7 +23,7 @@
 # and re-run checks/v34check_neg.sh there; nothing else holds a code.
 . research/data/v32/v32_code.sh
 V34_RULE_CODE=9e84d69e6af3      # set by research/data/v34/pin_codes.sh: v34.1b rule code at the stack the refresh is filed at
-V34_FLOW_CODE=4d7c9b50b038      # set by research/data/v34/pin_codes.sh at the stack the refresh is filed at
+V34_FLOW_CODE=f2f2d732fa0d      # set by research/data/v34/pin_codes.sh at the stack the refresh is filed at
 V34_FLOW_PATHS="research/data/v34/v34_build.sh research/data/v34/tasks_v34.txt research/data/v34/fingerprints.txt research/data/v33/fingerprints.txt
  research/tools/suite/suite_one.sh research/tools/auto/auto_size.sh research/tools/verdict research/tools/eventgraph/bench_gate.sh
  research/tools/eventgraph/gensim.sh research/tools/eventgraph/simagg.sh research/tools/margin/margin_gate.sh
