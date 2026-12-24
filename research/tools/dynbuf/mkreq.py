@@ -48,7 +48,8 @@ still be a row of the wave, column for column (seed, form, manifest, env, tables
 OUTDIR/routes_NAME.tsv and request dynbuf_NAME (dynbuf_NAMEa, b, ... if it needs more than one part); the filed routes
 file and requests are never written; the rows keep the wave's tables tag (dynbuf_f22:<algo>:<CP>[,gls]).
 fronts_manifest.sha256 is rewritten as for every wave (stage2's lines only gain). Header: req/header_supp.txt +
-header_common.txt; OUTDIR/header_vars_NAME.txt is read after header_vars.txt; part_times.tsv names dynbuf_NAME."""
+header_common.txt; OUTDIR/header_vars_NAME.txt is read after header_vars.txt; part_times.tsv names dynbuf_NAME.
+WAVE new --wave-name NAME reads OUTDIR/header_vars_NAME.txt after header_vars.txt too (its own start-test, times)."""
 import collections, os, sys
 
 ARGV = sys.argv[1:]
@@ -332,13 +333,14 @@ hv = dict(DATE=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), NKF=str(len(o
           ALG={"f20": "fpga20", "f22": "fpl22"}.get(PASS, "-"), PREDDATE="2026-12-23T07:17:18Z")
 if SUPP:
     hv.update(SUPV)
+hv["NEWKNOWN"] = "none recorded (WAVE new: key NEWKNOWN of OUTDIR/header_vars_<wave>.txt)"
 PSD = os.path.join(os.environ.get("R") or os.getcwd(), "research/data/static/patches/dynsta")
 PSF = sorted(f for f in (os.listdir(PSD) if os.path.isdir(PSD) else []) if f.endswith(".patch"))
 if not PSF:
     sys.exit("mkreq: no dynsta patch set in %s: the header names its md5" % PSD)
 import hashlib as _hl
 hv["DYNSTAMD"] = _hl.md5(b"".join(open(os.path.join(PSD, f), "rb").read() for f in PSF)).hexdigest()[:12]
-for vf in [os.path.join(OUTD, "header_vars.txt")] + ([os.path.join(OUTD, "header_vars_%s.txt" % SUPP)] if SUPP else []):
+for vf in [os.path.join(OUTD, "header_vars.txt")] + ([os.path.join(OUTD, "header_vars_%s.txt" % (SUPP or WNARG))] if SUPP or WNARG else []):
     if os.path.exists(vf):
         hv.update((a, b.replace("\\n", "\n")) for a, b in (l.rstrip("\n").split("\t", 1) for l in open(vf) if "\t" in l and not l.startswith("#")))
 for kk, vv in hv.items():

@@ -134,6 +134,17 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    = seed 1 of every MILP placement, rep or alt, that no default-wrapper routes file of OUTDIR routes at seed 1
    (test_mkreq_new.sh; a store kernel's new placement needs its rtl_scan.tsv row first: rtl_scan.py). An edge closes once its next step was tried (an infeasible 1.5 closes
    it). Decision rule: PREDICTION_all.txt.
+   FIXTURES (helper dynedge, 2026-12-24): a MILP arm reads FIXROOT/<k>/comp/handshake_transformed.mlir from the request's
+   own checkout, and no input check covered it. Flow v33 (a909b5f2861, 12-23) changed binary_search's, ns_search's,
+   prime's and expint's after their fronts were staged: dynbuf_milp_next1 (02396e6dce7) placed binary_search's v33
+   circuit (fpga20 CP 12, under front's name) and failed ns_search's CP 12 / 24 (Dynamatic's CFG check); dynbuf_milp_l3600a
+   (728b14cd47a) ran expint's 11 arms (milp_out_l3600) on the v33 fixture too. research/tools/dynbuf/fixture_guard.sh K
+   FIXROOT FRONT_K WORK says whether the fixture's on-merges circuit is the staged front's hw.mlir byte for byte
+   (test_fixture_guard.sh); on next1's 37 tasks as the farm saw them: 35 MATCH, DIFFERS on exactly those two. The 3 next1
+   arms are left out of placements.tsv / arms_all.tsv (stage2 ran on a view of milp_out without them) and re-run on the
+   fixture the fronts were made from (fixhist/<kf>/, = the sweep's: milp_tasks_next1fx.tsv, dynbuf_milp_next1fx, whose
+   body runs the guard; a later MILP request should carry it too). Routes of next1's 33 new placements: routes_next1.tsv
+   (dynbuf_next1a/b; part_times.tsv, header_vars_next1.txt).
    Rolled C (PROGRAM 4.2 "including the original rolled C"; audit T272 A4-1b): a second scope with its own files,
    research/data/dynbuf/rolled/ (scope_all.tsv and its waves' files are not touched). scope_rolled.tsv = the rolled-C
    front ($SHARED/dyn38/front/<k>, files = research/data/dynsil/k38/front_manifest.sha256) of the 23 headline kernels
