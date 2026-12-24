@@ -27297,3 +27297,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   most the 2P column; test only if 13 c / d leave it on the table: a one-channel and an every-channel box on countloop and
   varshift, 4 seeds with NEXTPNR_SEED pinned, rule-A gates, sized first with eg_bounds.py's Cw1 edit. Also noted:
   whatif.py's fastfall:INST zeroes DACK falls too (overstates B); eg_bounds.py's B leaves DACK / SDELAY alone.
+- **State of play (22:15Z)**: farm: v34c 6 tasks out (c1_l 126/130, c1_x8 11/12, c2_x8 23/24); v34c3_s / v34c3_x8
+  (wave 2 at v34.1c) submitted; dynbuf_hold3c (row 47 rerun) waiting; dynbuf_pick2b, pick3a, fibu8oma (2/5), fibu8ma (18/22)
+  queued or running. Helpers: h13c (13 c, logic floor both sides; REPORT v1 21:06Z), h13d (13 d, storage-lever prediction
+  + A/B), v341d (v34.1d rule part, first report ~03:30Z). Done today: h13a (13 a), h13b (13 b), benchfall, hold3 collect.
+  Next: h13c / h13d results -> 13 d's build decision (prediction + sample first); v34c complete -> eval_v34c.py final,
+  mk_wave2.sh for iterative_sqrt / twoloops, then v34.1d (+ m14) and the benchfall body step; collects as the farm
+  returns (hold3c --rerun; pick2b / pick3a -> table_all; fibu8 -> join with env_check; ipow a21 remap in hold3_src).
