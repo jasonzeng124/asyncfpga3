@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:09 UTC 12-24: np_build_m11 submitted** at 04:06 after afpga fixed the runner.
+  - The cause: topup ran before pickup, so new requests waited behind started ones' parts, and farm_cores over-counted.
+  - It is now the first pending job in Slurm (research's pending tasks run at nice +200).
+  - When it lands, tell research (PROGRAM 8 switch). Watching.
 - **03:00 UTC 12-24: m11 DONE, np_build_m11 FILED** (npnr-m11 3e539126 = m10 + v341b + hold_fix keeps the pre-v34.1b xray model; patches/m11 5c67db8eae0b7b51; tc/m11 3063c85359a5dc7d, m11c edcbdc713abc4a3a, m11t 75134eb09599d33d; npnr/data/m11/README.md).
   - At c2d4: SDF 10 / 10, rows 12 / 12, the tm lane = the step's route, horner 45.8-56.2 s a round, divui refused ->
     step.
