@@ -1,0 +1,619 @@
+corner_audit /tmp/task/runs/ca/rj_fibcall_1_0/seed1
+  corner: 
+  nextpnr: UNSTAMPED
+  guards: rule E/J 1.000*req vs 1.000*sel; rule A/F/H/I/K/L guard max(0.000*t_data, 0 ps); slack 0
+  rule A data launches from constant drivers: DROPPED (a constant never transitions)
+  audits exit: tighten 1, skew 1, arb_fork 0
+  verdict: CLEAN -- 0 sized row(s) below slack, 0 other gating row(s); 38 superseded / 78 covered (verdict.tsv)
+  per-link cost at this corner: c_lo 114 ps (cheapest link-to-link step on the route), lut_lo 56 ps; chain mean steps 114-351 ps
+  sizing rule: CA_SIZERULE=1 (sizerule1): chains and LUT/wire at one band 1, CARRY4/F7F8/FF at --cell; shortened lines priced at own mean step; selects sized by E/M; floor file none
+  rule E: BD_SKEW_STEER_SELF=1: a latch launch at a select gate whose request C-element carries the select's own channel request is bounded by that request (research/data/sizerule/steerE.md)
+  rule E: BD_SKEW_MUXN=1: every bdc_muxnN's select decode sel[k] = ctl_req & (s == k) is a select gate too (its ctl_req pin against each index pin; tighten.py muxn_decode_sites(); research/data/muxsel/)
+  join-aware: CA_JOINAWARE=1: 10 operator(s) sized at their data's captures (A'j: latch data vs its enable, select vs its gate's request; C-elements wait for their last input; join credit), their A' rows reported as 'a'; 0 kept on A' (rows 'j' say why)
+  bench capture: CA_BENCHCAP=1: in A'j, a D / CE pin of a flip-flop on a BUFG clock is captured by that clock >= 19000 ps after the operator's request first reaches a flop on it (gen_bench.py's 2-flop synchronisers at <= 100 MHz, less 1 ns); an input of the operator's own join is not data
+  WARNING chain(s) ['bridge_i.upsnk'] map to BD_SZ_BRIDGE_I_UPSNK, which sizes.vh does not set (kept, measured)
+
+NEGATIVE at this corner (38; rule D is a screen, listed but not gated):
+  D      -3764  bridge_i.udut.ucond_br11 (bd_steer) req   160  sel  3924  guard    0  margin  -3764   PAD by 16 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D      -3685  bridge_i.udut.ucond_br8 (bd_steer) req   232  sel  3917  guard    0  margin  -3685   PAD by 16 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D      -3654  bridge_i.udut.ucond_br12 (bd_steer) req   240  sel  3894  guard    0  margin  -3654   PAD by 15 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D      -3507  bridge_i.udut.ucond_br9 (bd_steer) req   240  sel  3747  guard    0  margin  -3507   PAD by 15 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D      -3467  bridge_i.udut.ucond_br10 (bd_steer) req   151  sel  3618  guard    0  margin  -3467   PAD by 15 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a      -3057  bridge_i.udut.umux13 1 links  from bridge_i.udut.ulink_n_falseResult_49.many.stage[1].u.ctl.u.u/O6: req 1381 (1x)  data 4438 (2x, bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23194)  guard 0  margin -3057
+  D      -2242  bridge_i.udut.ucond_br6 (bd_steer) req   157  sel  2399  guard    0  margin  -2242   PAD by 10 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D      -2221  bridge_i.udut.ucond_br7 (bd_steer) req   241  sel  2462  guard    0  margin  -2221   PAD by 10 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D      -1935  bridge_i.udut.ucond_br5 (bd_steer) req   358  sel  2293  guard    0  margin  -1935   PAD by 8 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a      -1824  bridge_i.udut.umux13    1 links     45 ps   req   713  peak  2537  guard    0  margin  -1824   PAD to 17 -- VIOLATION
+  a      -1564  bridge_i.udut.uaddi7    5 links    740 ps   req   971  peak  2535  guard    0  margin  -1564   PAD to 13 -- VIOLATION
+  D      -1223  bridge_i.udut.ucond_br24 (bd_steer) req   100  sel  1323  guard    0  margin  -1223   PAD by 6 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a      -1033  bridge_i.udut.ucmpi2   12 links   2047 ps   req  2541  peak  3574  guard    0  margin  -1033   PAD to 17 -- VIOLATION
+  D      -1016  bridge_i.udut.ucond_br23 (bd_steer) req   160  sel  1176  guard    0  margin  -1016   PAD by 5 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a      -1011  bridge_i.udut.uaddi5   18 links   2937 ps   req  3390  peak  4401  guard    0  margin  -1011   PAD to 23 -- VIOLATION
+  D       -953  bridge_i.udut.ucond_br19 (bd_steer) req   146  sel  1099  guard    0  margin   -953   PAD by 4 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -878  bridge_i.udut.ucond_br14 (bd_steer) req   100  sel   978  guard    0  margin   -878   PAD by 4 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -845  bridge_i.udut.ucond_br22 (bd_steer) req   220  sel  1065  guard    0  margin   -845   PAD by 4 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -708  bridge_i.udut.ucond_br13 (bd_steer) req   213  sel   921  guard    0  margin   -708   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -704  bridge_i.udut.ucond_br20 (bd_steer) req   241  sel   945  guard    0  margin   -704   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a       -610  bridge_i.udut.uandi0    7 links   1113 ps   req  1490  peak  2100  guard    0  margin   -610   PAD to 10 -- VIOLATION
+  D       -586  bridge_i.udut.ucond_br21 (bd_steer) req   251  sel   837  guard    0  margin   -586   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a       -582  bridge_i.udut.uaddi7 5 links  from bridge_i.udut.ulink_n83__1.ctl.u.u/O6: req 1333 (1x)  data 1915 (1x, bridge_i.udut.uaddi7.$auto$alumacc.cc:512:replace_alu$5301.genblk1.slice[7].genblk1.carry4)  guard 0  margin -582
+  a       -572  bridge_i.udut.ucmpi1   16 links   3181 ps   req  3644  peak  4216  guard    0  margin   -572   PAD to 19 -- VIOLATION
+  D       -519  bridge_i.udut.ucond_br26 (bd_steer) req   168  sel   687  guard    0  margin   -519   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -515  bridge_i.udut.ucond_br17 (bd_steer) req   160  sel   675  guard    0  margin   -515   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -450  bridge_i.udut.ucond_br18 (bd_steer) req   160  sel   610  guard    0  margin   -450   PAD by 2 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -349  bridge_i.udut.ucond_br16 (bd_steer) req   151  sel   500  guard    0  margin   -349   PAD by 2 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -304  bridge_i.udut.ucond_br15 (bd_steer) req   173  sel   477  guard    0  margin   -304   PAD by 2 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -197  bridge_i.udut.ucond_br29 (bd_steer) req   241  sel   438  guard    0  margin   -197   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -177  bridge_i.udut.ucond_br25 (bd_steer) req   241  sel   418  guard    0  margin   -177   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D       -166  bridge_i.udut.ucond_br28 (bd_steer) req   241  sel   407  guard    0  margin   -166   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a       -163  bridge_i.udut.uaddi5 18 links  from bridge_i.udut.ulink_n47.ctl.u.u/O6: req 3938 (1x)  data 4101 (1x, bridge_i.udut.uaddi5.$auto$alumacc.cc:512:replace_alu$5298.genblk1.slice[7].genblk1.carry4)  guard 0  margin -163
+  a       -146  bridge_i.udut.ucmpi3    2 links    279 ps   req   620  peak   766  guard    0  margin   -146   PAD to 3 -- VIOLATION
+  a       -122  bridge_i.udut.usubi0    7 links   1356 ps   req  1730  peak  1852  guard    0  margin   -122   PAD to 8 -- VIOLATION
+  a        -86  bridge_i.udut.ucmpi2 12 links  from bridge_i.udut.ulink_n50.ctl.u.u/O6: req 3154 (1x)  data 3240 (1x, bridge_i.udut.ucmpi2.uz_n84)  guard 0  margin -86
+  D        -46  bridge_i.udut.ucond_br27 (bd_steer) req   157  sel   203  guard    0  margin    -46   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a        -31  bridge_i.udut.uandi0 7 links  from bridge_i.udut.ulink_n9__1.many.stage[1].u.ctl.u.u/O6: req 1829 (1x)  data 1860 (1x, bridge_i.udut.uandi0.$auto$alumacc.cc:512:replace_alu$5304.genblk1.slice[7].genblk1.carry4)  guard 0  margin -31
+
+every constraint, worst first (margin = guarded margin each audit gates on), and the lines it depends on
+  D   -3764  bridge_i.udut.ucond_br11 (bd_steer) req   160  sel  3924  guard    0  margin  -3764   PAD by 16 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D   -3685  bridge_i.udut.ucond_br8 (bd_steer) req   232  sel  3917  guard    0  margin  -3685   PAD by 16 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D   -3654  bridge_i.udut.ucond_br12 (bd_steer) req   240  sel  3894  guard    0  margin  -3654   PAD by 15 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D   -3507  bridge_i.udut.ucond_br9 (bd_steer) req   240  sel  3747  guard    0  margin  -3507   PAD by 15 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D   -3467  bridge_i.udut.ucond_br10 (bd_steer) req   151  sel  3618  guard    0  margin  -3467   PAD by 15 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a   -3057  bridge_i.udut.umux13 1 links  from bridge_i.udut.ulink_n_falseResult_49.many.stage[1].u.ctl.u.u/O6: req 1381 (1x)  data 4438 (2x, bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23194)  guard 0  margin -3057
+  D   -2242  bridge_i.udut.ucond_br6 (bd_steer) req   157  sel  2399  guard    0  margin  -2242   PAD by 10 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D   -2221  bridge_i.udut.ucond_br7 (bd_steer) req   241  sel  2462  guard    0  margin  -2221   PAD by 10 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D   -1935  bridge_i.udut.ucond_br5 (bd_steer) req   358  sel  2293  guard    0  margin  -1935   PAD by 8 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a   -1824  bridge_i.udut.umux13    1 links     45 ps   req   713  peak  2537  guard    0  margin  -1824   PAD to 17 -- VIOLATION
+  a   -1564  bridge_i.udut.uaddi7    5 links    740 ps   req   971  peak  2535  guard    0  margin  -1564   PAD to 13 -- VIOLATION
+  D   -1223  bridge_i.udut.ucond_br24 (bd_steer) req   100  sel  1323  guard    0  margin  -1223   PAD by 6 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a   -1033  bridge_i.udut.ucmpi2   12 links   2047 ps   req  2541  peak  3574  guard    0  margin  -1033   PAD to 17 -- VIOLATION
+  D   -1016  bridge_i.udut.ucond_br23 (bd_steer) req   160  sel  1176  guard    0  margin  -1016   PAD by 5 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a   -1011  bridge_i.udut.uaddi5   18 links   2937 ps   req  3390  peak  4401  guard    0  margin  -1011   PAD to 23 -- VIOLATION
+  D    -953  bridge_i.udut.ucond_br19 (bd_steer) req   146  sel  1099  guard    0  margin   -953   PAD by 4 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -878  bridge_i.udut.ucond_br14 (bd_steer) req   100  sel   978  guard    0  margin   -878   PAD by 4 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -845  bridge_i.udut.ucond_br22 (bd_steer) req   220  sel  1065  guard    0  margin   -845   PAD by 4 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -708  bridge_i.udut.ucond_br13 (bd_steer) req   213  sel   921  guard    0  margin   -708   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -704  bridge_i.udut.ucond_br20 (bd_steer) req   241  sel   945  guard    0  margin   -704   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a    -610  bridge_i.udut.uandi0    7 links   1113 ps   req  1490  peak  2100  guard    0  margin   -610   PAD to 10 -- VIOLATION
+  D    -586  bridge_i.udut.ucond_br21 (bd_steer) req   251  sel   837  guard    0  margin   -586   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a    -582  bridge_i.udut.uaddi7 5 links  from bridge_i.udut.ulink_n83__1.ctl.u.u/O6: req 1333 (1x)  data 1915 (1x, bridge_i.udut.uaddi7.$auto$alumacc.cc:512:replace_alu$5301.genblk1.slice[7].genblk1.carry4)  guard 0  margin -582
+  a    -572  bridge_i.udut.ucmpi1   16 links   3181 ps   req  3644  peak  4216  guard    0  margin   -572   PAD to 19 -- VIOLATION
+  D    -519  bridge_i.udut.ucond_br26 (bd_steer) req   168  sel   687  guard    0  margin   -519   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -515  bridge_i.udut.ucond_br17 (bd_steer) req   160  sel   675  guard    0  margin   -515   PAD by 3 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -450  bridge_i.udut.ucond_br18 (bd_steer) req   160  sel   610  guard    0  margin   -450   PAD by 2 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -349  bridge_i.udut.ucond_br16 (bd_steer) req   151  sel   500  guard    0  margin   -349   PAD by 2 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -304  bridge_i.udut.ucond_br15 (bd_steer) req   173  sel   477  guard    0  margin   -304   PAD by 2 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -197  bridge_i.udut.ucond_br29 (bd_steer) req   241  sel   438  guard    0  margin   -197   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -177  bridge_i.udut.ucond_br25 (bd_steer) req   241  sel   418  guard    0  margin   -177   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  D    -166  bridge_i.udut.ucond_br28 (bd_steer) req   241  sel   407  guard    0  margin   -166   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a    -163  bridge_i.udut.uaddi5 18 links  from bridge_i.udut.ulink_n47.ctl.u.u/O6: req 3938 (1x)  data 4101 (1x, bridge_i.udut.uaddi5.$auto$alumacc.cc:512:replace_alu$5298.genblk1.slice[7].genblk1.carry4)  guard 0  margin -163
+  a    -146  bridge_i.udut.ucmpi3    2 links    279 ps   req   620  peak   766  guard    0  margin   -146   PAD to 3 -- VIOLATION
+  a    -122  bridge_i.udut.usubi0    7 links   1356 ps   req  1730  peak  1852  guard    0  margin   -122   PAD to 8 -- VIOLATION
+  a     -86  bridge_i.udut.ucmpi2 12 links  from bridge_i.udut.ulink_n50.ctl.u.u/O6: req 3154 (1x)  data 3240 (1x, bridge_i.udut.ucmpi2.uz_n84)  guard 0  margin -86
+  D     -46  bridge_i.udut.ucond_br27 (bd_steer) req   157  sel   203  guard    0  margin    -46   PAD by 1 bd_delay element(s) (244 ps ea) -- VIOLATION
+  a     -31  bridge_i.udut.uandi0 7 links  from bridge_i.udut.ulink_n9__1.many.stage[1].u.ctl.u.u/O6: req 1829 (1x)  data 1860 (1x, bridge_i.udut.uandi0.$auto$alumacc.cc:512:replace_alu$5304.genblk1.slice[7].genblk1.carry4)  guard 0  margin -31
+  a      +6  bridge_i.udut.ucmpi4   12 links   2778 ps   req  3241  peak  3235  guard    0  margin      6   already exact
+  A     +14  bridge_i.udut.umux4 [peers no common source reaches: 32] 6 links  from bridge_i.udut.ulink_n45.many.stage[1].u.ctl.u.u/O6: req 1556 (1x)  data 1542 (1x, bridge_i.udut.umux4.udat.pair[4].u$LUT5)  guard 0  margin 14
+  a     +18  bridge_i.udut.ucmpi1 16 links  from bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6: req 4049 (1x)  data 4031 (1x, bridge_i.udut.ucmpi1.uz_n31)  guard 0  margin 18
+  A     +36  bridge_i.udut.umux2 [peers no common source reaches: 32] 6 links  from bridge_i.udut.ulink_n40__1.many.stage[1].u.ctl.u.u/O6: req 1555 (1x)  data 1519 (1x, bridge_i.udut.umux2.udat.pair[26].u$LUT5)  guard 0  margin 36
+  a     +38  bridge_i.udut.ucmpi0   13 links   2686 ps   req  3182  peak  3144  guard    0  margin     38   already exact
+  A     +44  bridge_i.udut.umux7 [peers no common source reaches: 32] 5 links  from bridge_i.udut.ulink_n30.many.stage[1].u.ctl.u.u/O6: req 1683 (1x)  data 1639 (1x, bridge_i.udut.umux7.udat.pair[28].u$LUT5)  guard 0  margin 44
+  A     +48  bridge_i.udut.umux11 [peers no common source reaches: 32] 4 links  from bridge_i.udut.ulink_n80.many.stage[1].u.ctl.u.u/O6: req 1352 (1x)  data 1304 (1x, bridge_i.udut.umux11.udat.pair[18].u$LUT5)  guard 0  margin 48
+  A     +82  bridge_i.udut.ucontrol_merge4  2 links    193 ps   req  1004  peak   942  guard    0  margin     62   already exact
+  H     +85  bridge_i.udut.ulink_n_trueResult_50.many.stage[1].u.ctl.u.u  1 links   enable   880  data   965 (sender)  guard    0  margin     85   already exact
+  E     +85  bd_mux bridge_i.udut.umux3 req bridge_i.udut.umux3.uj0/A2 1283 ps (1 x) sel bridge_i.udut.umux3.uj0/A3 1336 ps (2 x) launch bridge_i.udut.ulink_n54__0.many.stage[0].u.ctl.u.u/O6 tc 467 raw -53 guarded -53
+  E     +89  bd_mux bridge_i.udut.umux3 req bridge_i.udut.umux3.uj1/A5 1232 ps (1 x) sel bridge_i.udut.umux3.uj1/A1 1281 ps (2 x) launch bridge_i.udut.ulink_n54__0.many.stage[0].u.ctl.u.u/O6 tc 467 raw -49 guarded -49
+  A     +91  bridge_i.udut.umux10 [peers no common source reaches: 32] 7 links  from bridge_i.udut.ulink_n_trueResult_34.many.stage[1].u.ctl.u.u/O6: req 1812 (1x)  data 1721 (1x, bridge_i.udut.umux10.udat.pair[26].u$LUT5)  guard 0  margin 91
+  H     +92  bridge_i.udut.ulink_n_trueResult_32.many.stage[1].u.ctl.u.u  1 links   enable   858  data   950 (sender)  guard    0  margin     92   already exact
+  I     +97  bridge_i.udut.ulink_n80.many.stage[1].u.ctl.u.u  1 links   close  1732  data  1635  guard    0  margin     97   already exact  [from bridge_i.udut.ulink_n80.many.stage[0].u.ctl.u.u]
+  I     +99  bridge_i.udut.ulink_n28__1.many.stage[1].u.ctl.u.u  1 links   close  1845  data  1746  guard    0  margin     99   already exact  [from bridge_i.udut.ulink_n28__1.many.stage[0].u.ctl.u.u]
+  A    +100  bridge_i.udut.umux0 [peers no common source reaches: 32] 5 links  from bridge_i.udut.ulink_n40__0.many.stage[1].u.ctl.u.u/O6: req 1333 (1x)  data 1233 (1x, bridge_i.udut.umux0.udat.pair[30].u$LUT5)  guard 0  margin 100
+  A    +100  bridge_i.udut.uandi0 7 links joined: 34 capture(s); worst latch ulink_n19__1_folink.lat.pair[18].u$LUT5  launch ulink_n9__1.many.stage[1].u.ctl.u.u: data 2379 (1x: ulink_n9__1.many.stage[1].u.ctl.u.u > ulink_n9__1.many.stage[1].u.lat.pair[2].u$LUT5) at ulink_n19__1_folink.lat.pair[18].u$LUT5/A2  capture 2479 (2x: ulink_n9__1.many.stage[1].u.ctl.u.u > uandi0.ujoin.u.genblk1.g2.u.u > ulink_n19__1_folink.ctl.u.u) at ulink_n19__1_folink.lat.pair[18].u$LUT5/A1  guard 0  margin 100  (own-request bound 100)
+  H    +104  bridge_i.udut.ulink_n68__1.many.stage[1].u.ctl.u.u  2 links   enable  1096  data  1200 (sender)  guard    0  margin    104   already exact
+  A    +104  bridge_i.udut.umux3 [peers no common source reaches: 2] 3 links  from bridge_i.udut.ulink_n44.many.stage[1].u.ctl.u.u/O6: req 812 (1x)  data 708 (1x, bridge_i.udut.umux3.udat.pair[0].u$LUT5)  guard 0  margin 104
+  H    +116  bridge_i.udut.ulink_n_trueResult_34.many.stage[1].u.ctl.u.u  2 links   enable  1087  data  1203 (sender)  guard    0  margin    116   already exact
+  I    +118  bridge_i.udut.ulink_n_trueResult_20.many.stage[1].u.ctl.u.u  2 links   close  2133  data  2015  guard    0  margin    118   already exact  [from bridge_i.udut.ulink_n_trueResult_20.many.stage[0].u.ctl.u.u]
+  E    +118  bd_mux bridge_i.udut.umux11 req bridge_i.udut.umux11.uj0/A5 1724 ps (1 x) sel bridge_i.udut.umux11.uj0/A2 1791 ps (2 x) launch bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6 tc 825 raw -67 guarded -67
+  a    +121  bridge_i.udut.ucmpi0 13 links  from bridge_i.udut.ulink_n1__1.ctl.u.u/O6: req 3182 (0x)  data 3061 (1x, bridge_i.udut.ucmpi0.uz_n4)  guard 0  margin 121
+  A    +123  bridge_i.udut.ucontrol_merge3  2 links    144 ps   req  1048  peak   949  guard    0  margin     99   already exact
+  A    +128  bridge_i.udut.umux5 [peers no common source reaches: 32] 5 links  from bridge_i.udut.ulink_n28__0.many.stage[1].u.ctl.u.u/O6: req 1766 (1x)  data 1638 (1x, bridge_i.udut.umux5.udat.pair[26].u$LUT5)  guard 0  margin 128
+  I    +129  bridge_i.udut.ulink_n_trueResult_34.many.stage[1].u.ctl.u.u  2 links   close  2082  data  1953  guard    0  margin    129   already exact  [from bridge_i.udut.ulink_n_trueResult_34.many.stage[0].u.ctl.u.u]
+  H    +136  bridge_i.udut.ulink_n80.many.stage[1].u.ctl.u.u  1 links   enable   767  data   903 (sender)  guard    0  margin    136   already exact
+  E    +152  bd_steer bridge_i.udut.ucond_br11 req bridge_i.udut.ucond_br11.u$LUT5/A5 4664 ps (2 x) sel bridge_i.udut.ucond_br11.u$LUT5/A1 4512 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +152 guarded +152
+  E    +152  bd_steer bridge_i.udut.ucond_br11 req bridge_i.udut.ucond_br11.u$LUT6/A5 4664 ps (2 x) sel bridge_i.udut.ucond_br11.u$LUT6/A1 4512 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +152 guarded +152
+  A    +152  bridge_i.udut.ucmpi1 16 links joined: 10 capture(s); worst select ucond_br11  launch ulink_n9__0.many.stage[1].u.ctl.u.u: data 4512 (1x: ulink_n9__0.many.stage[1].u.ctl.u.u > ulink_n9__0.many.stage[1].u.lat.pair[10].u$LUT5) at ucond_br11.u$LUT5/A1  capture 4664 (2x: ulink_n9__0.many.stage[1].u.ctl.u.u > ucmpi1.ujoin.u.genblk1.g2.u.u > ucond_br11_j.u.genblk1.g2.u.u) at ucond_br11.u$LUT5/A5  guard 0  margin 152  (own-request bound 152)
+  A    +158  bridge_i.udut.ucontrol_merge5  3 links    323 ps   req  1523  peak  1421  guard    0  margin    102   already exact
+  A    +159  bridge_i.udut.umux8 [peers no common source reaches: 2] 2 links  from bridge_i.udut.ulink_n_trueResult_22.many.stage[1].u.ctl.u.u/O6: req 1028 (1x)  data 869 (1x, bridge_i.udut.umux8.udat.pair[0].u$LUT6)  guard 0  margin 159
+  A    +162  bridge_i.udut.uaddi7 5 links joined: 64 capture(s); worst latch ulink_n_trueResult_48.many.stage[0].u.lat.pair[24].u$LUT6  launch ulink_n83__1.ctl.u.u: data 2708 (1x: ulink_n83__1.ctl.u.u > ulink_n83__1.lat.pair[4].u$LUT5) at ulink_n_trueResult_48.many.stage[0].u.lat.pair[24].u$LUT6/A2  capture 2870 (3x: ulink_n83__1.ctl.u.u > uaddi7.ujoin.u.genblk1.g2.u.u > ucond_br26_j.u.genblk1.g2.u.u > ulink_n_trueResult_48.many.stage[0].u.ctl.u.u) at ulink_n_trueResult_48.many.stage[0].u.lat.pair[24].u$LUT6/A4  guard 0  margin 162  (own-request bound 162)
+  E    +164  bd_steer bridge_i.udut.ucond_br8 req bridge_i.udut.ucond_br8.u$LUT5/A2 4669 ps (2 x) sel bridge_i.udut.ucond_br8.u$LUT5/A1 4505 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +164 guarded +164
+  E    +164  bd_steer bridge_i.udut.ucond_br8 req bridge_i.udut.ucond_br8.u$LUT6/A2 4669 ps (2 x) sel bridge_i.udut.ucond_br8.u$LUT6/A1 4505 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +164 guarded +164
+  H    +166  bridge_i.udut.ulink_n_trueResult_20.many.stage[1].u.ctl.u.u  1 links   enable   916  data  1082 (sender)  guard    0  margin    166   already exact
+  E    +167  bd_mux bridge_i.udut.umux0 req bridge_i.udut.umux0.uj1/A2 1568 ps (1 x) sel bridge_i.udut.umux0.uj1/A1 1554 ps (2 x) launch bridge_i.udut.ulink_n47.ctl.u.u/O6 tc 725 raw +14 guarded +14
+  I    +169  bridge_i.udut.ulink_n_falseResult_29.many.stage[1].u.ctl.u.u  2 links   close  2307  data  2138  guard    0  margin    169   already exact  [from bridge_i.udut.ulink_n_falseResult_29.many.stage[0].u.ctl.u.u]
+  E    +171  bd_mux bridge_i.udut.umux8 req bridge_i.udut.umux8.uj0/A5 1236 ps (1 x) sel bridge_i.udut.umux8.uj0/A2 1155 ps (2 x) launch bridge_i.udut.ufork21.u.genblk1.g2.u.u/O6 tc 335 raw +81 guarded +81
+  a    +172  bridge_i.udut.ucmpi3 2 links  from bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6: req 938 (1x)  data 766 (1x, bridge_i.udut.ucmpi3.uz_n104)  guard 0  margin 172
+  I    +180  bridge_i.udut.ulink_n68__0.many.stage[1].u.ctl.u.u  1 links   close  2179  data  1999  guard    0  margin    180   already exact  [from bridge_i.udut.ulink_n68__0.many.stage[0].u.ctl.u.u]
+  E    +180  bd_mux bridge_i.udut.umux4 req bridge_i.udut.umux4.uj0/A1 1996 ps (1 x) sel bridge_i.udut.umux4.uj0/A3 1991 ps (2 x) launch bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6 tc 1006 raw +5 guarded +5
+  E    +186  bd_mux bridge_i.udut.umux0 req bridge_i.udut.umux0.uj0/A1 1653 ps (1 x) sel bridge_i.udut.umux0.uj0/A2 1620 ps (2 x) launch bridge_i.udut.ulink_n47.ctl.u.u/O6 tc 725 raw +33 guarded +33
+  E    +190  bdc_muxn bridge_i.udut.umux13 req bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23195/A6 1605 ps (1 x) sel bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23195/A1 1415 ps (2 x) launch bridge_i.udut.ulink_n_index_57.many.stage[0].u.ctl.u.u/O6 tc 0 raw +190 guarded +190
+  A    +196  bridge_i.udut.umux6 [peers no common source reaches: 32] 5 links  from bridge_i.udut.ulink_n_trueResult_20.many.stage[1].u.ctl.u.u/O6: req 1704 (1x)  data 1508 (1x, bridge_i.udut.umux6.udat.pair[22].u$LUT6)  guard 0  margin 196
+  E    +198  bd_mux bridge_i.udut.umux7 req bridge_i.udut.umux7.uj0/A3 1851 ps (1 x) sel bridge_i.udut.umux7.uj0/A2 1848 ps (2 x) launch bridge_i.udut.ucond_br20_j.u.genblk1.g2.u.u/O6 tc 915 raw +3 guarded +3
+  H    +202  bridge_i.udut.ulink_n7.many.stage[1].u.ctl.u.u  2 links   enable   948  data  1150 (sender)  guard    0  margin    202   already exact
+  I    +207  bridge_i.udut.ulink_n28__0.many.stage[1].u.ctl.u.u  1 links   close  2286  data  2079  guard    0  margin    207   already exact  [from bridge_i.udut.ulink_n28__0.many.stage[0].u.ctl.u.u]
+  A    +207  bridge_i.udut.umux1 [peers no common source reaches: 32] 4 links  from bridge_i.udut.ulink_n43.many.stage[1].u.ctl.u.u/O6: req 1424 (1x)  data 1217 (1x, bridge_i.udut.umux1.udat.pair[10].u$LUT5)  guard 0  margin 207
+  H    +209  bridge_i.udut.ulink_n28__0.many.stage[1].u.ctl.u.u  2 links   enable  1150  data  1359 (sender)  guard    0  margin    209   already exact
+  E    +210  bd_mux bridge_i.udut.umux10 req bridge_i.udut.umux10.uj0/A2 1333 ps (1 x) sel bridge_i.udut.umux10.uj0/A3 1211 ps (2 x) launch bridge_i.udut.ufork25.u.genblk1.g2.u.u/O6 tc 319 raw +122 guarded +122
+  E    +211  bd_mux bridge_i.udut.umux5 req bridge_i.udut.umux5.uj0/A5 2037 ps (1 x) sel bridge_i.udut.umux5.uj0/A3 2038 ps (2 x) launch bridge_i.udut.ucond_br24_j.u.genblk1.g2.u.u/O6 tc 1021 raw -1 guarded -1
+  H    +212  bridge_i.udut.ulink_n_falseResult_43.many.stage[1].u.ctl.u.u  1 links   enable   914  data  1126 (sender)  guard    0  margin    212   already exact
+  I    +221  bridge_i.udut.ulink_n40__0.many.stage[1].u.ctl.u.u  1 links   close  1805  data  1584  guard    0  margin    221   already exact  [from bridge_i.udut.ulink_n40__0.many.stage[0].u.ctl.u.u]
+  E    +225  bd_mux bridge_i.udut.umux1 req bridge_i.udut.umux1.uj0/A5 1279 ps (1 x) sel bridge_i.udut.umux1.uj0/A2 1169 ps (2 x) launch bridge_i.udut.ufork12.u.genblk1.g2.u.u/O6 tc 309 raw +110 guarded +110
+  E    +230  bd_mux bridge_i.udut.umux6 req bridge_i.udut.umux6.uj0/A3 1893 ps (1 x) sel bridge_i.udut.umux6.uj0/A2 1848 ps (2 x) launch bridge_i.udut.ucond_br19_j.u.genblk1.g2.u.u/O6 tc 937 raw +45 guarded +45
+  H    +240  bridge_i.udut.ulink_n40__1.many.stage[1].u.ctl.u.u  2 links   enable   952  data  1192 (sender)  guard    0  margin    240   already exact
+  H    +240  bridge_i.udut.ulink_n_falseResult_29.many.stage[1].u.ctl.u.u  2 links   enable   994  data  1234 (sender)  guard    0  margin    240   already exact
+  A    +243  bridge_i.udut.ucontrol_merge2  2 links    275 ps   req   896  peak   653  guard    0  margin    243   already exact
+  H    +246  bridge_i.udut.ulink_n_falseResult_29.many.stage[2].u.ctl.u.u  2 links   enable  1080  data  1326 (sender)  guard    0  margin    246   already exact
+  E    +247  bd_mux bridge_i.udut.umux10 req bridge_i.udut.umux10.uj1/A1 1346 ps (1 x) sel bridge_i.udut.umux10.uj1/A2 1187 ps (2 x) launch bridge_i.udut.ufork25.u.genblk1.g2.u.u/O6 tc 319 raw +159 guarded +159
+  E    +249  bd_mux bridge_i.udut.umux4 req bridge_i.udut.umux4.uj1/A2 1932 ps (1 x) sel bridge_i.udut.umux4.uj1/A1 1858 ps (2 x) launch bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6 tc 1006 raw +74 guarded +74
+  A    +254  bridge_i.udut.uaddi5 18 links joined: 64 capture(s); worst latch ulink_n63_folink.lat.pair[26].u$LUT6  launch ulink_n47.ctl.u.u: data 4626 (1x: ulink_n47.ctl.u.u > ulink_n47.lat.pair[4].u$LUT5) at ulink_n63_folink.lat.pair[26].u$LUT6/A2  capture 4880 (2x: ulink_n47.ctl.u.u > uaddi5.ujoin.u.genblk1.genblk1.g3.u.u > ulink_n63_folink.ctl.u.u) at ulink_n63_folink.lat.pair[26].u$LUT6/A4  guard 0  margin 254  (own-request bound 254)
+  E    +256  bd_steer bridge_i.udut.ucond_br24 req bridge_i.udut.ucond_br24.u$LUT5/A5 1777 ps (2 x) sel bridge_i.udut.ucond_br24.u$LUT5/A1 1521 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +256 guarded +256
+  E    +256  bd_steer bridge_i.udut.ucond_br24 req bridge_i.udut.ucond_br24.u$LUT6/A5 1777 ps (2 x) sel bridge_i.udut.ucond_br24.u$LUT6/A1 1521 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +256 guarded +256
+  A    +256  bridge_i.udut.ucmpi3 2 links joined: 12 capture(s); worst select ucond_br24  launch ulink_n73__1.many.stage[1].u.ctl.u.u: data 1521 (1x: ulink_n73__1.many.stage[1].u.ctl.u.u > ulink_n73__1.many.stage[1].u.lat.pair[0].u$LUT5) at ucond_br24.u$LUT5/A1  capture 1777 (2x: ulink_n73__1.many.stage[1].u.ctl.u.u > ucmpi3.ujoin.u.genblk1.g2.u.u > ucond_br24_j.u.genblk1.g2.u.u) at ucond_br24.u$LUT5/A5  guard 0  margin 256  (own-request bound 256)
+  A    +263  bridge_i.udut.umux8     2 links    201 ps   req   644  peak   381  guard    0  margin    263   tighten to 1
+  I    +265  bridge_i.udut.ulink_n40__1.many.stage[1].u.ctl.u.u  2 links   close  2285  data  2020  guard    0  margin    265   already exact  [from bridge_i.udut.ulink_n40__1.many.stage[0].u.ctl.u.u]
+  I    +269  bridge_i.udut.ulink_n_trueResult_46.many.stage[1].u.ctl.u.u  2 links   close  2184  data  1915  guard    0  margin    269   already exact  [from bridge_i.udut.ulink_n_trueResult_46.many.stage[0].u.ctl.u.u]
+  E    +269  bd_mux bridge_i.udut.umux9 req bridge_i.udut.umux9.uj0/A3 1768 ps (1 x) sel bridge_i.udut.umux9.uj0/A2 1638 ps (2 x) launch bridge_i.udut.ulink_n81.ctl.u.u/O6 tc 758 raw +130 guarded +130
+  E    +272  bd_mux bridge_i.udut.umux12 req bridge_i.udut.umux12.uj0/A5 1902 ps (1 x) sel bridge_i.udut.umux12.uj0/A2 1806 ps (2 x) launch bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6 tc 907 raw +96 guarded +96
+  A    +276  bridge_i.udut.umux12 [peers no common source reaches: 2] 2 links  from bridge_i.udut.ulink_n_trueResult_38.many.stage[1].u.ctl.u.u/O6: req 1195 (1x)  data 919 (1x, bridge_i.udut.umux12.udat.pair[0].u$LUT5)  guard 0  margin 276
+  E    +280  bd_steer bridge_i.udut.ucond_br7 req bridge_i.udut.ucond_br7.u$LUT5/A1 3697 ps (1 x) sel bridge_i.udut.ucond_br7.u$LUT5/A5 3417 ps (1 x) launch bridge_i.udut.ulink_n1__1.ctl.u.u/O6 tc 0 raw +280 guarded +280
+  E    +280  bd_steer bridge_i.udut.ucond_br7 req bridge_i.udut.ucond_br7.u$LUT6/A1 3697 ps (1 x) sel bridge_i.udut.ucond_br7.u$LUT6/A5 3417 ps (1 x) launch bridge_i.udut.ulink_n1__1.ctl.u.u/O6 tc 0 raw +280 guarded +280
+  A    +280  bridge_i.udut.ucmpi0 13 links joined: 6 capture(s); worst select ucond_br7  launch ulink_n1__1.ctl.u.u: data 3417 (1x: ulink_n1__1.ctl.u.u > ulink_n1__1.lat.pair[16].u$LUT5) at ucond_br7.u$LUT5/A5  capture 3697 (1x: ulink_n1__1.ctl.u.u > ucond_br7_j.u.genblk1.g2.u.u) at ucond_br7.u$LUT5/A1  guard 0  margin 280  (own-request bound 280)
+  A    +284  bridge_i.udut.umux3     3 links    241 ps   req   684  peak   410  guard    0  margin    274   tighten to 1
+  E    +290  bdc_muxn bridge_i.udut.umux13 req bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23193/A6 1606 ps (1 x) sel bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23193/A4 1316 ps (2 x) launch bridge_i.udut.ulink_n_index_57.many.stage[0].u.ctl.u.u/O6 tc 0 raw +290 guarded +290
+  H    +293  bridge_i.udut.ulink_n28__1.many.stage[1].u.ctl.u.u  1 links   enable   601  data   894 (sender)  guard    0  margin    293   already exact
+  H    +298  bridge_i.udut.ulink_n43.many.stage[1].u.ctl.u.u  1 links   enable   674  data   972 (sender)  guard    0  margin    298   already exact
+  H    +303  bridge_i.udut.ulink_n_falseResult_27.many.stage[1].u.ctl.u.u  1 links   enable   872  data  1175 (sender)  guard    0  margin    303   already exact
+  H    +305  bridge_i.udut.ulink_n40__0.many.stage[1].u.ctl.u.u  1 links   enable   744  data  1049 (sender)  guard    0  margin    305   already exact
+  I    +307  bridge_i.udut.ulink_n_falseResult_23.many.stage[1].u.ctl.u.u  1 links   close  1750  data  1443  guard    0  margin    307   already exact  [from bridge_i.udut.ulink_n_falseResult_23.many.stage[0].u.ctl.u.u]
+  E    +309  bd_steer bridge_i.udut.ucond_br12 req bridge_i.udut.ucond_br12.u$LUT5/A1 4791 ps (2 x) sel bridge_i.udut.ucond_br12.u$LUT5/A4 4482 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +309 guarded +309
+  E    +309  bd_steer bridge_i.udut.ucond_br12 req bridge_i.udut.ucond_br12.u$LUT6/A1 4791 ps (2 x) sel bridge_i.udut.ucond_br12.u$LUT6/A4 4482 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +309 guarded +309
+  I    +313  bridge_i.udut.ulink_n_trueResult_32.many.stage[1].u.ctl.u.u  2 links   close  2261  data  1948  guard    0  margin    313   already exact  [from bridge_i.udut.ulink_n_trueResult_32.many.stage[0].u.ctl.u.u]
+  a    +318  bridge_i.udut.ucmpi4 12 links  from bridge_i.udut.ulink_n84.ctl.u.u/O6: req 3499 (1x)  data 3181 (1x, bridge_i.udut.ucmpi4.uz_n133)  guard 0  margin 318
+  E    +319  bdc_muxn bridge_i.udut.umux13 req bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23194/A6 1606 ps (1 x) sel bridge_i.udut.umux13.$abc$23192$auto$blifparse.cc:557:parse_blif$23194/A1 1287 ps (2 x) launch bridge_i.udut.ulink_n_index_57.many.stage[0].u.ctl.u.u/O6 tc 0 raw +319 guarded +319
+  A    +321  bridge_i.udut.umux9 [peers no common source reaches: 32] 4 links  from bridge_i.udut.ulink_n_trueResult_32.many.stage[1].u.ctl.u.u/O6: req 1731 (1x)  data 1410 (1x, bridge_i.udut.umux9.udat.pair[28].u$LUT5)  guard 0  margin 321
+  E    +323  bd_steer bridge_i.udut.ucond_br10 req bridge_i.udut.ucond_br10.u$LUT5/A4 4529 ps (2 x) sel bridge_i.udut.ucond_br10.u$LUT5/A5 4206 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +323 guarded +323
+  E    +323  bd_steer bridge_i.udut.ucond_br10 req bridge_i.udut.ucond_br10.u$LUT6/A4 4529 ps (2 x) sel bridge_i.udut.ucond_br10.u$LUT6/A5 4206 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +323 guarded +323
+  E    +324  bd_mux bridge_i.udut.umux8 req bridge_i.udut.umux8.uj1/A1 1370 ps (1 x) sel bridge_i.udut.umux8.uj1/A2 1136 ps (2 x) launch bridge_i.udut.ufork21.u.genblk1.g2.u.u/O6 tc 335 raw +234 guarded +234
+  E    +325  bd_steer bridge_i.udut.ucond_br6 req bridge_i.udut.ucond_br6.u$LUT5/A4 3679 ps (1 x) sel bridge_i.udut.ucond_br6.u$LUT5/A5 3354 ps (1 x) launch bridge_i.udut.ulink_n1__1.ctl.u.u/O6 tc 0 raw +325 guarded +325
+  E    +325  bd_steer bridge_i.udut.ucond_br6 req bridge_i.udut.ucond_br6.u$LUT6/A4 3679 ps (1 x) sel bridge_i.udut.ucond_br6.u$LUT6/A5 3354 ps (1 x) launch bridge_i.udut.ulink_n1__1.ctl.u.u/O6 tc 0 raw +325 guarded +325
+  E    +327  bd_mux bridge_i.udut.umux5 req bridge_i.udut.umux5.uj1/A5 2040 ps (1 x) sel bridge_i.udut.umux5.uj1/A1 1925 ps (2 x) launch bridge_i.udut.ucond_br24_j.u.genblk1.g2.u.u/O6 tc 1021 raw +115 guarded +115
+  E    +327  bd_steer bridge_i.udut.ucond_br19 req bridge_i.udut.ucond_br19.u$LUT5/A4 1624 ps (2 x) sel bridge_i.udut.ucond_br19.u$LUT5/A5 1297 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +327 guarded +327
+  E    +327  bd_steer bridge_i.udut.ucond_br19 req bridge_i.udut.ucond_br19.u$LUT6/A4 1624 ps (2 x) sel bridge_i.udut.ucond_br19.u$LUT6/A5 1297 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +327 guarded +327
+  E    +330  bd_mux bridge_i.udut.umux7 req bridge_i.udut.umux7.uj1/A2 1916 ps (1 x) sel bridge_i.udut.umux7.uj1/A1 1781 ps (2 x) launch bridge_i.udut.ucond_br20_j.u.genblk1.g2.u.u/O6 tc 915 raw +135 guarded +135
+  A    +347  bridge_i.udut.usubi0 7 links joined: 32 capture(s); worst latch ulink_n45.many.stage[0].u.lat.pair[30].u$LUT5  launch ulink_n31.many.stage[1].u.ctl.u.u: data 2496 (1x: ulink_n31.many.stage[1].u.ctl.u.u > ulink_n31.many.stage[1].u.lat.pair[4].u$LUT5) at ulink_n45.many.stage[0].u.lat.pair[30].u$LUT5/A1  capture 2843 (2x: ulink_n31.many.stage[1].u.ctl.u.u > usubi0.ujoin.u.genblk1.g2.u.u > ulink_n45.many.stage[0].u.ctl.u.u) at ulink_n45.many.stage[0].u.lat.pair[30].u$LUT5/A3  guard 0  margin 347  (own-request bound 347)
+  E    +353  bd_mux bridge_i.udut.umux6 req bridge_i.udut.umux6.uj1/A3 1948 ps (1 x) sel bridge_i.udut.umux6.uj1/A1 1780 ps (2 x) launch bridge_i.udut.ucond_br19_j.u.genblk1.g2.u.u/O6 tc 937 raw +168 guarded +168
+  I    +359  bridge_i.udut.ulink_n_falseResult_21.many.stage[1].u.ctl.u.u  1 links   close  1992  data  1633  guard    0  margin    359   already exact  [from bridge_i.udut.ulink_n_falseResult_21.many.stage[0].u.ctl.u.u]
+  E    +363  bd_mux bridge_i.udut.umux9 req bridge_i.udut.umux9.uj1/A1 1859 ps (1 x) sel bridge_i.udut.umux9.uj1/A2 1635 ps (2 x) launch bridge_i.udut.ulink_n81.ctl.u.u/O6 tc 758 raw +224 guarded +224
+  E    +373  bd_steer bridge_i.udut.ucond_br9 req bridge_i.udut.ucond_br9.u$LUT5/A1 4708 ps (2 x) sel bridge_i.udut.ucond_br9.u$LUT5/A5 4335 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +373 guarded +373
+  E    +373  bd_steer bridge_i.udut.ucond_br9 req bridge_i.udut.ucond_br9.u$LUT6/A1 4708 ps (2 x) sel bridge_i.udut.ucond_br9.u$LUT6/A5 4335 ps (1 x) launch bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u/O6 tc 0 raw +373 guarded +373
+  H    +379  bridge_i.udut.ulink_n_trueResult_46.many.stage[1].u.ctl.u.u  1 links   enable   817  data  1196 (sender)  guard    0  margin    379   0 links -- the sender is slow enough on its own
+  E    +393  bd_mux bridge_i.udut.umux11 req bridge_i.udut.umux11.uj1/A3 1934 ps (1 x) sel bridge_i.udut.umux11.uj1/A1 1726 ps (2 x) launch bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6 tc 825 raw +208 guarded +208
+  D    +397  bridge_i.udut.umux3 (bd_mux)     req   765  sel   368  guard    0  margin    397   1 bd_delay element(s) (244 ps ea) of slack
+  I    +398  bridge_i.udut.ulink_n_trueResult_50.many.stage[1].u.ctl.u.u  1 links   close  2063  data  1665  guard    0  margin    398   already exact  [from bridge_i.udut.ulink_n_trueResult_50.many.stage[0].u.ctl.u.u]
+  A    +407  bridge_i.udut.ucmpi2 12 links joined: 31 capture(s); worst latch ulink_n66_folink.lat.odd.u  launch ulink_n50.ctl.u.u: data 3532 (1x: ulink_n50.ctl.u.u > ulink_n50.lat.pair[6].u$LUT5) at ulink_n66_folink.lat.odd.u/A5  capture 3939 (2x: ulink_n50.ctl.u.u > ucmpi2.ujoin.u.genblk1.g2.u.u > ulink_n66_folink.ctl.u.u) at ulink_n66_folink.lat.odd.u/A4  guard 0  margin 407  (own-request bound 407)
+  E    +419  bd_mux bridge_i.udut.umux1 req bridge_i.udut.umux1.uj1/A2 1408 ps (1 x) sel bridge_i.udut.umux1.uj1/A1 1104 ps (2 x) launch bridge_i.udut.ufork12.u.genblk1.g2.u.u/O6 tc 309 raw +304 guarded +304
+  E    +423  bd_mux bridge_i.udut.umux12 req bridge_i.udut.umux12.uj1/A3 1986 ps (1 x) sel bridge_i.udut.umux12.uj1/A1 1739 ps (2 x) launch bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6 tc 907 raw +247 guarded +247
+  I    +425  bridge_i.udut.ulink_n_falseResult_19.many.stage[1].u.ctl.u.u  1 links   close  2097  data  1672  guard    0  margin    425   already exact  [from bridge_i.udut.ulink_n_falseResult_19.many.stage[0].u.ctl.u.u]
+  H    +431  bridge_i.udut.ulink_n30.many.stage[1].u.ctl.u.u  1 links   enable  1030  data  1461 (sender)  guard    0  margin    431   already exact
+  I    +431  bridge_i.udut.ulink_n68__1.many.stage[1].u.ctl.u.u  2 links   close  2145  data  1714  guard    0  margin    431   already exact  [from bridge_i.udut.ulink_n68__1.many.stage[0].u.ctl.u.u]
+  E    +437  bd_mux bridge_i.udut.umux2 req bridge_i.udut.umux2.uj1/A5 2210 ps (1 x) sel bridge_i.udut.umux2.uj1/A1 1959 ps (2 x) launch bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6 tc 1160 raw +251 guarded +251
+  A    +438  bridge_i.udut.umux12    2 links    284 ps   req   809  peak   381  guard    0  margin    428   tighten to 1
+  H    +445  bridge_i.udut.ulink_n_trueResult_22.many.stage[1].u.ctl.u.u  1 links   enable   424  data   869 (sender)  guard    0  margin    445   0 links -- the sender is slow enough on its own
+  H    +446  bridge_i.udut.ulink_n_trueResult_48.many.stage[1].u.ctl.u.u  1 links   enable   866  data  1312 (sender)  guard    0  margin    446   0 links -- the sender is slow enough on its own
+  H    +447  bridge_i.udut.ulink_n68__0.many.stage[1].u.ctl.u.u  1 links   enable   865  data  1312 (sender)  guard    0  margin    447   0 links -- the sender is slow enough on its own
+  E    +447  bd_steer bridge_i.udut.ucond_br23 req bridge_i.udut.ucond_br23.u$LUT5/A5 1821 ps (2 x) sel bridge_i.udut.ucond_br23.u$LUT5/A4 1374 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +447 guarded +447
+  E    +447  bd_steer bridge_i.udut.ucond_br23 req bridge_i.udut.ucond_br23.u$LUT6/A5 1821 ps (2 x) sel bridge_i.udut.ucond_br23.u$LUT6/A4 1374 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +447 guarded +447
+  E    +451  bd_mux bridge_i.udut.umux2 req bridge_i.udut.umux2.uj0/A2 2360 ps (1 x) sel bridge_i.udut.umux2.uj0/A3 2095 ps (2 x) launch bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6 tc 1160 raw +265 guarded +265
+  I    +453  bridge_i.udut.ulink_n_trueResult_52.many.stage[1].u.ctl.u.u  1 links   close  1634  data  1181  guard    0  margin    453   already exact  [from bridge_i.udut.ulink_n_trueResult_52.many.stage[0].u.ctl.u.u]
+  H    +457  bridge_i.udut.ulink_n_falseResult_19.many.stage[1].u.ctl.u.u  1 links   enable   580  data  1037 (sender)  guard    0  margin    457   0 links -- the sender is slow enough on its own
+  D    +463  bridge_i.udut.umux0 (bd_mux)     req   843  sel   380  guard    0  margin    463   1 bd_delay element(s) (244 ps ea) of slack
+  H    +469  bridge_i.udut.ulink_n_falseResult_49.many.stage[1].u.ctl.u.u  1 links   enable   884  data  1353 (sender)  guard    0  margin    469   already exact
+  I    +470  bridge_i.udut.ulink_n7.many.stage[1].u.ctl.u.u  3 links   close  2523  data  2053  guard    0  margin    470   already exact  [from bridge_i.udut.ulink_n7.many.stage[0].u.ctl.u.u]
+  I    +471  bridge_i.udut.ulink_n_falseResult_49.many.stage[1].u.ctl.u.u  1 links   close  2482  data  2011  guard    0  margin    471   already exact  [from bridge_i.udut.ulink_n_falseResult_49.many.stage[0].u.ctl.u.u]
+  a    +473  bridge_i.udut.usubi0 7 links  from bridge_i.udut.ulink_n31.many.stage[1].u.ctl.u.u/O6: req 2239 (1x)  data 1766 (1x, bridge_i.udut.usubi0.$auto$alumacc.cc:512:replace_alu$5316.genblk1.slice[7].genblk1.carry4)  guard 0  margin 473
+  I    +480  bridge_i.udut.ulink_n_index_57.many.stage[1].u.ctl.u.u  1 links   close  1787  data  1307  guard    0  margin    480   already exact  [from bridge_i.udut.ulink_n_index_57.many.stage[0].u.ctl.u.u]
+  D    +492  bridge_i.udut.umux4 (bd_mux)     req   926  sel   434  guard    0  margin    492   2 bd_delay element(s) (244 ps ea) of slack
+  I    +493  bridge_i.udut.ulink_n33__1.many.stage[1].u.ctl.u.u  1 links   close  1767  data  1274  guard    0  margin    493   tighten to 0  [from bridge_i.udut.ulink_n33__1.many.stage[0].u.ctl.u.u]
+  D    +507  bridge_i.udut.umux11 (bd_mux)    req   899  sel   392  guard    0  margin    507   2 bd_delay element(s) (244 ps ea) of slack
+  E    +510  bd_steer bridge_i.udut.ucond_br5 req bridge_i.udut.ucond_br5.u$LUT5/A4 3758 ps (1 x) sel bridge_i.udut.ucond_br5.u$LUT5/A5 3248 ps (1 x) launch bridge_i.udut.ulink_n1__1.ctl.u.u/O6 tc 0 raw +510 guarded +510
+  E    +510  bd_steer bridge_i.udut.ucond_br5 req bridge_i.udut.ucond_br5.u$LUT6/A4 3758 ps (1 x) sel bridge_i.udut.ucond_br5.u$LUT6/A5 3248 ps (1 x) launch bridge_i.udut.ulink_n1__1.ctl.u.u/O6 tc 0 raw +510 guarded +510
+  I    +515  bridge_i.udut.ulink_n43.many.stage[1].u.ctl.u.u  1 links   close  2281  data  1766  guard    0  margin    515   tighten to 0  [from bridge_i.udut.ulink_n43.many.stage[0].u.ctl.u.u]
+  H    +516  bridge_i.udut.ulink_n45.many.stage[1].u.ctl.u.u  1 links   enable   787  data  1303 (sender)  guard    0  margin    516   0 links -- the sender is slow enough on its own
+  J    +517  ok       bridge_i.udut.ucontrol_merge5.uarb1 client 1: A0 late 320 ps, grant early 1001 ps, shared 75 ps, raw +681, guarded +681
+  J    +520  ok       bridge_i.udut.ucontrol_merge2.uarb1 client 1: A0 late 404 ps, grant early 1090 ps, shared 99 ps, raw +686, guarded +686
+  J    +520  ok       bridge_i.udut.ucontrol_merge4.uarb1 client 1: A0 late 404 ps, grant early 1071 ps, shared 217 ps, raw +667, guarded +667
+  D    +522  bridge_i.udut.umux8 (bd_mux)     req   901  sel   379  guard    0  margin    522   2 bd_delay element(s) (244 ps ea) of slack
+  E    +522  bd_steer bridge_i.udut.ucond_br22 req bridge_i.udut.ucond_br22.u$LUT5/A5 1785 ps (2 x) sel bridge_i.udut.ucond_br22.u$LUT5/A4 1263 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +522 guarded +522
+  E    +522  bd_steer bridge_i.udut.ucond_br22 req bridge_i.udut.ucond_br22.u$LUT6/A5 1785 ps (2 x) sel bridge_i.udut.ucond_br22.u$LUT6/A4 1263 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +522 guarded +522
+  H    +526  bridge_i.udut.ulink_n_falseResult_21.many.stage[1].u.ctl.u.u  1 links   enable   641  data  1167 (sender)  guard    0  margin    526   0 links -- the sender is slow enough on its own
+  J    +531  ok       bridge_i.udut.ucontrol_merge5.uarb2 client 1: A0 late 403 ps, grant early 1138 ps, shared 115 ps, raw +735, guarded +735
+  E    +537  bd_steer bridge_i.udut.ucond_br26 req bridge_i.udut.ucond_br26.u$LUT5/A5 1479 ps (1 x) sel bridge_i.udut.ucond_br26.u$LUT5/A4 942 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +537 guarded +537
+  E    +537  bd_steer bridge_i.udut.ucond_br26 req bridge_i.udut.ucond_br26.u$LUT6/A5 1479 ps (1 x) sel bridge_i.udut.ucond_br26.u$LUT6/A4 942 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +537 guarded +537
+  J    +544  ok       bridge_i.udut.ucontrol_merge4.uarb1 client 2: A0 late 400 ps, grant early 1130 ps, shared 0 ps, raw +730, guarded +730
+  H    +545  bridge_i.udut.ulink_n9__1.many.stage[1].u.ctl.u.u  1 links   enable   736  data  1281 (sender)  guard    0  margin    545   0 links -- the sender is slow enough on its own
+  D    +548  bridge_i.udut.umux7 (bd_mux)     req   936  sel   388  guard    0  margin    548   2 bd_delay element(s) (244 ps ea) of slack
+  A    +555  bridge_i.udut.umux1     4 links    584 ps   req   905  peak   350  guard    0  margin    555   tighten to 2
+  H    +557  bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u  1 links   enable   773  data  1330 (sender)  guard    0  margin    557   0 links -- the sender is slow enough on its own
+  I    +562  bridge_i.udut.ulink_n_trueResult_8.many.stage[1].u.ctl.u.u  1 links   close  1706  data  1144  guard    0  margin    562   tighten to 0  [from bridge_i.udut.ulink_n_trueResult_8.many.stage[0].u.ctl.u.u]
+  D    +575  bridge_i.udut.umux10 (bd_mux)    req  1014  sel   439  guard    0  margin    575   2 bd_delay element(s) (244 ps ea) of slack
+  D    +576  bridge_i.udut.umux1 (bd_mux)     req   970  sel   394  guard    0  margin    576   2 bd_delay element(s) (244 ps ea) of slack
+  D    +576  bridge_i.udut.umux5 (bd_mux)     req  1016  sel   440  guard    0  margin    576   2 bd_delay element(s) (244 ps ea) of slack
+  H    +578  bridge_i.udut.ucontrol_merge2_olink.ctl.u.u  1 links   enable   252  data   830 (sender)  guard    0  margin    578   0 links -- the sender is slow enough on its own
+  D    +579  bridge_i.udut.umux6 (bd_mux)     req   956  sel   377  guard    0  margin    579   2 bd_delay element(s) (244 ps ea) of slack
+  I    +585  bridge_i.udut.ulink_n_falseResult_43.many.stage[1].u.ctl.u.u  2 links   close  2570  data  1985  guard    0  margin    585   tighten to 1  [from bridge_i.udut.ulink_n_falseResult_43.many.stage[0].u.ctl.u.u]
+  E    +586  bd_steer bridge_i.udut.ucond_br20 req bridge_i.udut.ucond_br20.u$LUT5/A1 1729 ps (2 x) sel bridge_i.udut.ucond_br20.u$LUT5/A4 1143 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +586 guarded +586
+  E    +586  bd_steer bridge_i.udut.ucond_br20 req bridge_i.udut.ucond_br20.u$LUT6/A1 1729 ps (2 x) sel bridge_i.udut.ucond_br20.u$LUT6/A4 1143 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +586 guarded +586
+  F    +588  bridge_i.udut.ucontrol_merge5.udly 3 links flushed 493 reusable 1081 guard 0 margin 588
+  I    +600  bridge_i.udut.ulink_n_trueResult_22.many.stage[1].u.ctl.u.u  1 links   close  1636  data  1036  guard    0  margin    600   tighten to 0  [from bridge_i.udut.ulink_n_trueResult_22.many.stage[0].u.ctl.u.u]
+  I    +604  bridge_i.udut.ulink_n9__1.many.stage[1].u.ctl.u.u  1 links   close  2371  data  1767  guard    0  margin    604   tighten to 0  [from bridge_i.udut.ulink_n9__1.many.stage[0].u.ctl.u.u]
+  A    +608  bridge_i.udut.umux0     5 links    627 ps   req  1032  peak   424  guard    0  margin    608   tighten to 2
+  J    +609  ok       bridge_i.udut.ucontrol_merge3.uarb1 client 1: A0 late 476 ps, grant early 1285 ps, shared 105 ps, raw +809, guarded +809
+  J    +611  ok       bridge_i.udut.ucontrol_merge5.uarb1 client 2: A0 late 198 ps, grant early 964 ps, shared 56 ps, raw +766, guarded +766
+  H    +616  bridge_i.udut.ulink_n74__0.many.stage[1].u.ctl.u.u  1 links   enable   351  data   967 (sender)  guard    0  margin    616   0 links -- the sender is slow enough on its own
+  J    +618  ok       bridge_i.udut.ucontrol_merge2.uarb1 client 2: A0 late 332 ps, grant early 1125 ps, shared 78 ps, raw +793, guarded +793
+  H    +623  bridge_i.udut.ulink_n_trueResult_32.many.stage[0].u.ctl.u.u  1 links   enable  1032  data  1655 (sender)  guard    0  margin    623   0 links -- the sender is slow enough on its own
+  D    +624  bridge_i.udut.umux12 (bd_mux)    req   995  sel   371  guard    0  margin    624   2 bd_delay element(s) (244 ps ea) of slack
+  H    +625  bridge_i.udut.ulink_n_index_57.many.stage[0].u.ctl.u.u  1 links   enable   422  data  1047 (sender)  guard    0  margin    625   0 links -- the sender is slow enough on its own
+  H    +626  bridge_i.udut.ulink_n_trueResult_38.many.stage[1].u.ctl.u.u  1 links   enable   423  data  1049 (sender)  guard    0  margin    626   0 links -- the sender is slow enough on its own
+  D    +627  bridge_i.udut.umux2 (bd_mux)     req  1050  sel   423  guard    0  margin    627   2 bd_delay element(s) (244 ps ea) of slack
+  D    +632  bridge_i.udut.umux9 (bd_mux)     req  1010  sel   378  guard    0  margin    632   2 bd_delay element(s) (244 ps ea) of slack
+  I    +635  bridge_i.udut.ulink_n_falseResult_27.many.stage[1].u.ctl.u.u  1 links   close  2393  data  1758  guard    0  margin    635   tighten to 0  [from bridge_i.udut.ulink_n_falseResult_27.many.stage[0].u.ctl.u.u]
+  I    +646  bridge_i.udut.ulink_n_trueResult_38.many.stage[1].u.ctl.u.u  1 links   close  1969  data  1323  guard    0  margin    646   tighten to 0  [from bridge_i.udut.ulink_n_trueResult_38.many.stage[0].u.ctl.u.u]
+  H    +651  bridge_i.udut.ulink_n54__2.many.stage[1].u.ctl.u.u  1 links   enable   351  data  1002 (sender)  guard    0  margin    651   0 links -- the sender is slow enough on its own
+  H    +651  bridge_i.udut.ulink_n_falseResult_29.many.stage[0].u.ctl.u.u  2 links   enable  1047  data  1698 (sender)  guard    0  margin    651   0 links -- the sender is slow enough on its own
+  A    +652  bridge_i.udut.umux11    4 links    599 ps   req   996  peak   344  guard    0  margin    652   tighten to 2
+  I    +657  bridge_i.udut.ulink_n_falseResult_29.many.stage[2].u.ctl.u.u  2 links   close  2623  data  1966  guard    0  margin    657   tighten to 1  [from bridge_i.udut.ulink_n_falseResult_29.many.stage[1].u.ctl.u.u]
+  H    +659  bridge_i.udut.ulink_n1__1.ctl.u.u         1 links   enable  1038  data  1697 (outside)  guard    0  margin    659   0 links -- the sender is slow enough on its own
+  J    +659  ok       bridge_i.udut.ucontrol_merge3.uarb1 client 2: A0 late 363 ps, grant early 1193 ps, shared 153 ps, raw +830, guarded +830
+  I    +662  bridge_i.udut.ulink_n30.many.stage[1].u.ctl.u.u  1 links   close  2939  data  2277  guard    0  margin    662   tighten to 0  [from bridge_i.udut.ulink_n30.many.stage[0].u.ctl.u.u]
+  E    +663  bd_steer bridge_i.udut.ucond_br21 req bridge_i.udut.ucond_br21.u$LUT5/A5 1698 ps (2 x) sel bridge_i.udut.ucond_br21.u$LUT5/A4 1035 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +663 guarded +663
+  E    +663  bd_steer bridge_i.udut.ucond_br21 req bridge_i.udut.ucond_br21.u$LUT6/A5 1698 ps (2 x) sel bridge_i.udut.ucond_br21.u$LUT6/A4 1035 ps (1 x) launch bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u/O6 tc 0 raw +663 guarded +663
+  A    +673  bridge_i.udut.ucmpi4 12 links joined: 33 capture(s); worst latch ulink_n94_folink.lat.odd.u  launch ulink_n84.ctl.u.u: data 3417 (1x: ulink_n84.ctl.u.u > ulink_n84.lat.pair[6].u$LUT5) at ulink_n94_folink.lat.odd.u/A5  capture 4090 (2x: ulink_n84.ctl.u.u > ucmpi4.ujoin.u.genblk1.g2.u.u > ulink_n94_folink.ctl.u.u) at ulink_n94_folink.lat.odd.u/A4  guard 0  margin 673  (own-request bound 673)
+  H    +678  bridge_i.udut.ulink_n31.many.stage[1].u.ctl.u.u  1 links   enable   647  data  1325 (sender)  guard    0  margin    678   0 links -- the sender is slow enough on its own
+  H    +685  bridge_i.udut.ulink_n54__0.many.stage[1].u.ctl.u.u  1 links   enable   363  data  1048 (sender)  guard    0  margin    685   0 links -- the sender is slow enough on its own
+  F    +697  bridge_i.udut.ucontrol_merge2.udly 2 links flushed 622 reusable 1319 guard 0 margin 697
+  E    +698  bd_steer bridge_i.udut.ucond_br17 req bridge_i.udut.ucond_br17.u$LUT5/A5 1623 ps (1 x) sel bridge_i.udut.ucond_br17.u$LUT5/A4 925 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +698 guarded +698
+  E    +698  bd_steer bridge_i.udut.ucond_br17 req bridge_i.udut.ucond_br17.u$LUT6/A5 1623 ps (1 x) sel bridge_i.udut.ucond_br17.u$LUT6/A4 925 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +698 guarded +698
+  H    +699  bridge_i.udut.ucontrol_merge4_olink.ctl.u.u  1 links   enable   168  data   867 (sender)  guard    0  margin    699   0 links -- the sender is slow enough on its own
+  E    +704  bd_steer bridge_i.udut.ucond_br18 req bridge_i.udut.ucond_br18.u$LUT5/A5 1564 ps (1 x) sel bridge_i.udut.ucond_br18.u$LUT5/A4 860 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +704 guarded +704
+  E    +704  bd_steer bridge_i.udut.ucond_br18 req bridge_i.udut.ucond_br18.u$LUT6/A5 1564 ps (1 x) sel bridge_i.udut.ucond_br18.u$LUT6/A4 860 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +704 guarded +704
+  H    +707  bridge_i.udut.ulink_n83__1.ctl.u.u        1 links   enable  1045  data  1752 (sender)  guard    0  margin    707   0 links -- the sender is slow enough on its own
+  H    +709  bridge_i.udut.ulink_n74__2.many.stage[1].u.ctl.u.u  1 links   enable   349  data  1058 (sender)  guard    0  margin    709   0 links -- the sender is slow enough on its own
+  J    +716  ok       bridge_i.udut.ucontrol_merge5.uarb2 client 2: A0 late 229 ps, grant early 1145 ps, shared 0 ps, raw +916, guarded +916
+  I    +717  bridge_i.udut.ulink_n_trueResult_52.many.stage[2].u.ctl.u.u  1 links   close  1907  data  1190  guard    0  margin    717   tighten to 0  [from bridge_i.udut.ulink_n_trueResult_52.many.stage[1].u.ctl.u.u]
+  H    +721  bridge_i.udut.ulink_n33__1.many.stage[1].u.ctl.u.u  1 links   enable   258  data   979 (sender)  guard    0  margin    721   0 links -- the sender is slow enough on its own
+  A    +725  bridge_i.udut.umux6     5 links    823 ps   req  1199  peak   474  guard    0  margin    725   tighten to 2
+  E    +734  bd_steer bridge_i.udut.ucond_br14 req bridge_i.udut.ucond_br14.u$LUT5/A5 1962 ps (1 x) sel bridge_i.udut.ucond_br14.u$LUT5/A1 1228 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +734 guarded +734
+  E    +734  bd_steer bridge_i.udut.ucond_br14 req bridge_i.udut.ucond_br14.u$LUT6/A5 1962 ps (1 x) sel bridge_i.udut.ucond_br14.u$LUT6/A1 1228 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +734 guarded +734
+  H    +749  bridge_i.udut.ulink_n_trueResult_8.many.stage[1].u.ctl.u.u  1 links   enable   252  data  1001 (sender)  guard    0  margin    749   0 links -- the sender is slow enough on its own
+  I    +751  bridge_i.udut.ulink_n_falseResult_23.many.stage[2].u.ctl.u.u  1 links   close  1796  data  1045  guard    0  margin    751   tighten to 0  [from bridge_i.udut.ulink_n_falseResult_23.many.stage[1].u.ctl.u.u]
+  H    +753  bridge_i.udut.ulink_n_falseResult_23.many.stage[2].u.ctl.u.u  1 links   enable   195  data   948 (sender)  guard    0  margin    753   0 links -- the sender is slow enough on its own
+  H    +760  bridge_i.udut.ulink_n_trueResult_52.many.stage[2].u.ctl.u.u  1 links   enable   197  data   957 (sender)  guard    0  margin    760   0 links -- the sender is slow enough on its own
+  E    +765  bd_steer bridge_i.udut.ucond_br29 req bridge_i.udut.ucond_br29.u$LUT5/A1 1458 ps (1 x) sel bridge_i.udut.ucond_br29.u$LUT5/A5 693 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +765 guarded +765
+  E    +765  bd_steer bridge_i.udut.ucond_br29 req bridge_i.udut.ucond_br29.u$LUT6/A1 1458 ps (1 x) sel bridge_i.udut.ucond_br29.u$LUT6/A5 693 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +765 guarded +765
+  H    +767  bridge_i.udut.ulink_n_falseResult_21.many.stage[0].u.ctl.u.u  1 links   enable   721  data  1488 (sender)  guard    0  margin    767   0 links -- the sender is slow enough on its own
+  A    +769  bridge_i.udut.umux5     5 links    798 ps   req  1256  peak   487  guard    0  margin    769   tighten to 2
+  I    +774  bridge_i.udut.ulink_n31.many.stage[1].u.ctl.u.u  1 links   close  2487  data  1713  guard    0  margin    774   tighten to 0  [from bridge_i.udut.ulink_n31.many.stage[0].u.ctl.u.u]
+  I    +782  bridge_i.udut.ulink_n54__2.many.stage[1].u.ctl.u.u  1 links   close  1594  data   812  guard    0  margin    782   tighten to 0  [from bridge_i.udut.ulink_n54__2.many.stage[0].u.ctl.u.u]
+  H    +787  bridge_i.udut.ulink_n74__1.many.stage[1].u.ctl.u.u  1 links   enable   365  data  1152 (sender)  guard    0  margin    787   0 links -- the sender is slow enough on its own
+  H    +789  bridge_i.udut.ulink_n88__2.many.stage[1].u.ctl.u.u  1 links   enable   365  data  1154 (sender)  guard    0  margin    789   0 links -- the sender is slow enough on its own
+  H    +790  bridge_i.udut.ulink_n84.ctl.u.u           1 links   enable   628  data  1418 (sender)  guard    0  margin    790   0 links -- the sender is slow enough on its own
+  E    +791  bd_steer bridge_i.udut.ucond_br27 req bridge_i.udut.ucond_br27.u$LUT5/A4 1249 ps (1 x) sel bridge_i.udut.ucond_br27.u$LUT5/A5 458 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +791 guarded +791
+  E    +791  bd_steer bridge_i.udut.ucond_br27 req bridge_i.udut.ucond_br27.u$LUT6/A4 1249 ps (1 x) sel bridge_i.udut.ucond_br27.u$LUT6/A5 458 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +791 guarded +791
+  H    +795  bridge_i.udut.ulink_n9__1.many.stage[0].u.ctl.u.u  1 links   enable   726  data  1521 (outside)  guard    0  margin    795   0 links -- the sender is slow enough on its own
+  I    +798  bridge_i.udut.ulink_n44.many.stage[1].u.ctl.u.u  1 links   close  1811  data  1013  guard    0  margin    798   tighten to 0  [from bridge_i.udut.ulink_n44.many.stage[0].u.ctl.u.u]
+  H    +805  bridge_i.udut.ulink_n65__0_folink.ctl.u.u  1 links   enable   722  data  1527 (sender)  guard    0  margin    805   0 links -- the sender is slow enough on its own
+  A    +806  bridge_i.udut.umux4     6 links    947 ps   req  1318  peak   512  guard    0  margin    806   tighten to 3
+  H    +807  bridge_i.udut.ulink_n44.many.stage[1].u.ctl.u.u  1 links   enable   195  data  1002 (sender)  guard    0  margin    807   0 links -- the sender is slow enough on its own
+  E    +808  bd_steer bridge_i.udut.ucond_br28 req bridge_i.udut.ucond_br28.u$LUT5/A1 1470 ps (1 x) sel bridge_i.udut.ucond_br28.u$LUT5/A3 662 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +808 guarded +808
+  E    +808  bd_steer bridge_i.udut.ucond_br28 req bridge_i.udut.ucond_br28.u$LUT6/A1 1470 ps (1 x) sel bridge_i.udut.ucond_br28.u$LUT6/A3 662 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +808 guarded +808
+  I    +811  bridge_i.udut.ulink_n74__0.many.stage[1].u.ctl.u.u  1 links   close  1826  data  1015  guard    0  margin    811   tighten to 0  [from bridge_i.udut.ulink_n74__0.many.stage[0].u.ctl.u.u]
+  H    +816  bridge_i.udut.ulink_n_trueResult_50.many.stage[0].u.ctl.u.u  1 links   enable   702  data  1518 (sender)  guard    0  margin    816   0 links -- the sender is slow enough on its own
+  H    +820  bridge_i.udut.ulink_n53__1.ctl.u.u        1 links   enable   898  data  1718 (sender)  guard    0  margin    820   0 links -- the sender is slow enough on its own
+  E    +824  bd_steer bridge_i.udut.ucond_br25 req bridge_i.udut.ucond_br25.u$LUT5/A1 1497 ps (1 x) sel bridge_i.udut.ucond_br25.u$LUT5/A5 673 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +824 guarded +824
+  E    +824  bd_steer bridge_i.udut.ucond_br25 req bridge_i.udut.ucond_br25.u$LUT6/A1 1497 ps (1 x) sel bridge_i.udut.ucond_br25.u$LUT6/A5 673 ps (1 x) launch bridge_i.udut.ulink_n94_folink.ctl.u.u/O6 tc 0 raw +824 guarded +824
+  H    +836  bridge_i.udut.ulink_n50.ctl.u.u           1 links   enable   830  data  1666 (sender)  guard    0  margin    836   0 links -- the sender is slow enough on its own
+  H    +838  bridge_i.udut.ulink_n88__1.many.stage[1].u.ctl.u.u  1 links   enable   363  data  1201 (sender)  guard    0  margin    838   0 links -- the sender is slow enough on its own
+  H    +838  bridge_i.udut.ulink_n_falseResult_23.many.stage[1].u.ctl.u.u  1 links   enable   195  data  1033 (sender)  guard    0  margin    838   0 links -- the sender is slow enough on its own
+  I    +847  bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u  1 links   close  2279  data  1432  guard    0  margin    847   tighten to 0  [from bridge_i.udut.ulink_n73__1.many.stage[0].u.ctl.u.u]
+  F    +853  bridge_i.udut.ucontrol_merge4.udly 2 links flushed 618 reusable 1471 guard 0 margin 853
+  H    +859  bridge_i.udut.ulink_n74__3.many.stage[1].u.ctl.u.u  1 links   enable   350  data  1209 (sender)  guard    0  margin    859   0 links -- the sender is slow enough on its own
+  A    +868  bridge_i.udut.umux9     4 links    788 ps   req  1346  peak   488  guard    0  margin    858   tighten to 2
+  H    +871  bridge_i.udut.ulink_n_falseResult_19.many.stage[0].u.ctl.u.u  1 links   enable   634  data  1505 (sender)  guard    0  margin    871   0 links -- the sender is slow enough on its own
+  H    +900  bridge_i.udut.ulink_n_falseResult_23.many.stage[0].u.ctl.u.u  1 links   enable   461  data  1361 (sender)  guard    0  margin    900   0 links -- the sender is slow enough on its own
+  I    +902  bridge_i.udut.ulink_n88__2.many.stage[1].u.ctl.u.u  1 links   close  1840  data   938  guard    0  margin    902   tighten to 0  [from bridge_i.udut.ulink_n88__2.many.stage[0].u.ctl.u.u]
+  I    +904  bridge_i.udut.ulink_n_trueResult_48.many.stage[1].u.ctl.u.u  1 links   close  2546  data  1642  guard    0  margin    904   tighten to 0  [from bridge_i.udut.ulink_n_trueResult_48.many.stage[0].u.ctl.u.u]
+  A    +912  bridge_i.udut.umux2     6 links    906 ps   req  1399  peak   507  guard    0  margin    892   tighten to 2
+  H    +922  bridge_i.udut.ulink_n9__0.many.stage[0].u.ctl.u.u  1 links   enable   794  data  1716 (outside)  guard    0  margin    922   0 links -- the sender is slow enough on its own
+  H    +927  bridge_i.udut.ulink_n31.many.stage[0].u.ctl.u.u  1 links   enable   683  data  1610 (sender)  guard    0  margin    927   0 links -- the sender is slow enough on its own
+  H    +934  bridge_i.udut.ulink_n_trueResult_52.many.stage[1].u.ctl.u.u  1 links   enable   183  data  1117 (sender)  guard    0  margin    934   0 links -- the sender is slow enough on its own
+  A    +937  bridge_i.udut.umux7     5 links    862 ps   req  1286  peak   349  guard    0  margin    937   tighten to 2
+  I    +952  bridge_i.udut.ulink_n45.many.stage[1].u.ctl.u.u  1 links   close  2591  data  1639  guard    0  margin    952   tighten to 0  [from bridge_i.udut.ulink_n45.many.stage[0].u.ctl.u.u]
+  H    +958  bridge_i.udut.ulink_n53__0_folink.ctl.u.u  1 links   enable   890  data  1848 (sender)  guard    0  margin    958   0 links -- the sender is slow enough on its own
+  H    +959  bridge_i.udut.ulink_n_falseResult_27.many.stage[0].u.ctl.u.u  1 links   enable   823  data  1782 (sender)  guard    0  margin    959   0 links -- the sender is slow enough on its own
+  H    +961  bridge_i.udut.ulink_n54__1.many.stage[1].u.ctl.u.u  1 links   enable   362  data  1323 (sender)  guard    0  margin    961   0 links -- the sender is slow enough on its own
+  H    +966  bridge_i.udut.ulink_n_trueResult_52.many.stage[0].u.ctl.u.u  1 links   enable   250  data  1216 (sender)  guard    0  margin    966   0 links -- the sender is slow enough on its own
+  H    +971  bridge_i.udut.ulink_n_trueResult_34.many.stage[0].u.ctl.u.u  2 links   enable   927  data  1898 (sender)  guard    0  margin    971   0 links -- the sender is slow enough on its own
+  H   +1000  bridge_i.udut.ulink_n47.ctl.u.u           1 links   enable   671  data  1671 (sender)  guard    0  margin   1000   0 links -- the sender is slow enough on its own
+  E   +1002  bd_steer bridge_i.udut.ucond_br13 req bridge_i.udut.ucond_br13.u$LUT5/A5 2173 ps (1 x) sel bridge_i.udut.ucond_br13.u$LUT5/A2 1171 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +1002 guarded +1002
+  E   +1002  bd_steer bridge_i.udut.ucond_br13 req bridge_i.udut.ucond_br13.u$LUT6/A5 2173 ps (1 x) sel bridge_i.udut.ucond_br13.u$LUT6/A2 1171 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +1002 guarded +1002
+  H   +1005  bridge_i.udut.ulink_n_index_57.many.stage[1].u.ctl.u.u  1 links   enable   197  data  1202 (sender)  guard    0  margin   1005   0 links -- the sender is slow enough on its own
+  H   +1016  bridge_i.udut.ulink_n_trueResult_20.many.stage[0].u.ctl.u.u  1 links   enable   958  data  1974 (sender)  guard    0  margin   1016   0 links -- the sender is slow enough on its own
+  H   +1039  bridge_i.udut.ulink_n81.ctl.u.u           1 links   enable   721  data  1760 (sender)  guard    0  margin   1039   0 links -- the sender is slow enough on its own
+  H   +1046  bridge_i.udut.ulink_n74__3.many.stage[0].u.ctl.u.u  1 links   enable   248  data  1294 (sender)  guard    0  margin   1046   0 links -- the sender is slow enough on its own
+  E   +1051  bd_steer bridge_i.udut.ucond_br15 req bridge_i.udut.ucond_br15.u$LUT5/A3 1778 ps (1 x) sel bridge_i.udut.ucond_br15.u$LUT5/A5 727 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +1051 guarded +1051
+  E   +1051  bd_steer bridge_i.udut.ucond_br15 req bridge_i.udut.ucond_br15.u$LUT6/A3 1778 ps (1 x) sel bridge_i.udut.ucond_br15.u$LUT6/A5 727 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +1051 guarded +1051
+  E   +1069  bd_steer bridge_i.udut.ucond_br16 req bridge_i.udut.ucond_br16.u$LUT5/A4 1819 ps (1 x) sel bridge_i.udut.ucond_br16.u$LUT5/A5 750 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +1069 guarded +1069
+  E   +1069  bd_steer bridge_i.udut.ucond_br16 req bridge_i.udut.ucond_br16.u$LUT6/A4 1819 ps (1 x) sel bridge_i.udut.ucond_br16.u$LUT6/A5 750 ps (1 x) launch bridge_i.udut.ulink_n66_folink.ctl.u.u/O6 tc 0 raw +1069 guarded +1069
+  A   +1091  bridge_i.udut.umux10    7 links   1018 ps   req  1583  peak   492  guard    0  margin   1091   tighten to 2
+  I   +1106  bridge_i.udut.ulink_n54__0.many.stage[1].u.ctl.u.u  1 links   close  1836  data   730  guard    0  margin   1106   tighten to 0  [from bridge_i.udut.ulink_n54__0.many.stage[0].u.ctl.u.u]
+  I   +1111  bridge_i.udut.ulink_n74__2.many.stage[1].u.ctl.u.u  1 links   close  1966  data   855  guard    0  margin   1111   tighten to 0  [from bridge_i.udut.ulink_n74__2.many.stage[0].u.ctl.u.u]
+  F   +1113  bridge_i.udut.usubi0.udly 7 links flushed 556 reusable 1669 guard 0 margin 1113
+  H   +1116  bridge_i.udut.ulink_n45.many.stage[0].u.ctl.u.u  1 links   enable   563  data  1679 (sender)  guard    0  margin   1116   0 links -- the sender is slow enough on its own
+  H   +1156  bridge_i.udut.ulink_n19__1_folink.ctl.u.u  1 links   enable   824  data  1980 (sender)  guard    0  margin   1156   0 links -- the sender is slow enough on its own
+  I   +1164  bridge_i.udut.ulink_n74__1.many.stage[1].u.ctl.u.u  1 links   close  2027  data   863  guard    0  margin   1164   tighten to 0  [from bridge_i.udut.ulink_n74__1.many.stage[0].u.ctl.u.u]
+  F   +1168  bridge_i.udut.uandi0.udly 7 links flushed 498 reusable 1666 guard 0 margin 1168
+  I   +1175  bridge_i.udut.ulink_n74__3.many.stage[1].u.ctl.u.u  1 links   close  2120  data   945  guard    0  margin   1175   tighten to 0  [from bridge_i.udut.ulink_n74__3.many.stage[0].u.ctl.u.u]
+  H   +1193  bridge_i.udut.ulink_n68__0.many.stage[0].u.ctl.u.u  1 links   enable  1044  data  2237 (sender)  guard    0  margin   1193   0 links -- the sender is slow enough on its own
+  H   +1194  bridge_i.udut.ulink_n93__0_folink.ctl.u.u  1 links   enable   739  data  1933 (sender)  guard    0  margin   1194   0 links -- the sender is slow enough on its own
+  H   +1231  bridge_i.udut.ulink_n73__1.many.stage[1].u.ctl.u.u  1 links   enable   198  data  1429 (sender)  guard    0  margin   1231   0 links -- the sender is slow enough on its own
+  H   +1234  bridge_i.udut.ulink_n68__1.many.stage[0].u.ctl.u.u  2 links   enable   890  data  2124 (sender)  guard    0  margin   1234   0 links -- the sender is slow enough on its own
+  H   +1239  bridge_i.udut.ulink_n_falseResult_43.many.stage[0].u.ctl.u.u  1 links   enable  1088  data  2327 (sender)  guard    0  margin   1239   0 links -- the sender is slow enough on its own
+  H   +1258  bridge_i.udut.ulink_n74__0.many.stage[0].u.ctl.u.u  1 links   enable   250  data  1508 (sender)  guard    0  margin   1258   0 links -- the sender is slow enough on its own
+  H   +1260  bridge_i.udut.ulink_n73__1.many.stage[0].u.ctl.u.u  1 links   enable   426  data  1686 (sender)  guard    0  margin   1260   0 links -- the sender is slow enough on its own
+  F   +1261  bridge_i.udut.ucontrol_merge3.udly 2 links flushed 690 reusable 1951 guard 0 margin 1261
+  I   +1292  bridge_i.udut.ulink_n54__1.many.stage[1].u.ctl.u.u  1 links   close  2292  data  1000  guard    0  margin   1292   tighten to 0  [from bridge_i.udut.ulink_n54__1.many.stage[0].u.ctl.u.u]
+  H   +1316  bridge_i.udut.ulink_n88__1.many.stage[0].u.ctl.u.u  1 links   enable   254  data  1570 (sender)  guard    0  margin   1316   0 links -- the sender is slow enough on its own
+  H   +1334  bridge_i.udut.ulink_n_trueResult_8.many.stage[0].u.ctl.u.u  1 links   enable   196  data  1530 (sender)  guard    0  margin   1334   0 links -- the sender is slow enough on its own
+  H   +1336  bridge_i.udut.ulink_n86__0_folink.ctl.u.u  1 links   enable   256  data  1592 (sender)  guard    0  margin   1336   0 links -- the sender is slow enough on its own
+  H   +1342  bridge_i.udut.ulink_n44.many.stage[0].u.ctl.u.u  1 links   enable   195  data  1537 (sender)  guard    0  margin   1342   0 links -- the sender is slow enough on its own
+  H   +1344  bridge_i.udut.ulink_n88__2.many.stage[0].u.ctl.u.u  1 links   enable   248  data  1592 (sender)  guard    0  margin   1344   0 links -- the sender is slow enough on its own
+  H   +1348  bridge_i.udut.ulink_n88__0.ctl.u.u        1 links   enable   352  data  1700 (sender)  guard    0  margin   1348   0 links -- the sender is slow enough on its own
+  F   +1369  bridge_i.udut.ucmpi4.udly 12 links flushed 795 reusable 2164 guard 0 margin 1369
+  H   +1381  bridge_i.udut.ulink_n74__1.many.stage[0].u.ctl.u.u  1 links   enable   249  data  1630 (sender)  guard    0  margin   1381   0 links -- the sender is slow enough on its own
+  H   +1389  bridge_i.udut.ulink_n49__0.ctl.u.u        1 links   enable   610  data  1999 (sender)  guard    0  margin   1389   0 links -- the sender is slow enough on its own
+  I   +1394  bridge_i.udut.ulink_n88__1.many.stage[1].u.ctl.u.u  1 links   close  2205  data   811  guard    0  margin   1394   tighten to 0  [from bridge_i.udut.ulink_n88__1.many.stage[0].u.ctl.u.u]
+  H   +1396  bridge_i.udut.ulink_n74__2.many.stage[0].u.ctl.u.u  1 links   enable   188  data  1584 (sender)  guard    0  margin   1396   0 links -- the sender is slow enough on its own
+  F   +1397  bridge_i.udut.ucmpi0.udly 13 links flushed 689 reusable 2086 guard 0 margin 1397
+  H   +1400  bridge_i.udut.ulink_n86__1.ctl.u.u        1 links   enable   245  data  1645 (sender)  guard    0  margin   1400   0 links -- the sender is slow enough on its own
+  H   +1403  bridge_i.udut.ulink_n_trueResult_46.many.stage[0].u.ctl.u.u  1 links   enable   872  data  2275 (sender)  guard    0  margin   1403   0 links -- the sender is slow enough on its own
+  I   +1411  bridge_i.udut.ulink_n9__0.many.stage[1].u.ctl.u.u  1 links   close  3083  data  1672  guard    0  margin   1411   tighten to 0  [from bridge_i.udut.ulink_n9__0.many.stage[0].u.ctl.u.u]
+  H   +1418  bridge_i.udut.ulink_n88__3.ctl.u.u        1 links   enable   389  data  1807 (sender)  guard    0  margin   1418   0 links -- the sender is slow enough on its own
+  H   +1420  bridge_i.udut.ulink_n33__1.many.stage[0].u.ctl.u.u  1 links   enable   420  data  1840 (sender)  guard    0  margin   1420   0 links -- the sender is slow enough on its own
+  H   +1488  bridge_i.udut.ulink_n49__1.ctl.u.u        1 links   enable   813  data  2301 (sender)  guard    0  margin   1488   0 links -- the sender is slow enough on its own
+  H   +1491  bridge_i.udut.ulink_n_trueResult_22.many.stage[0].u.ctl.u.u  1 links   enable   195  data  1686 (sender)  guard    0  margin   1491   0 links -- the sender is slow enough on its own
+  H   +1515  bridge_i.udut.ulink_n54__4.ctl.u.u        1 links   enable   376  data  1891 (sender)  guard    0  margin   1515   0 links -- the sender is slow enough on its own
+  F   +1554  bridge_i.udut.ulink_n88__3.rdly 5 links flushed 463 reusable 2017 guard 0 margin 1554
+  H   +1606  bridge_i.udut.ulink_n54__0.many.stage[0].u.ctl.u.u  1 links   enable   251  data  1857 (sender)  guard    0  margin   1606   0 links -- the sender is slow enough on its own
+  H   +1638  bridge_i.udut.ulink_n_falseResult_49.many.stage[0].u.ctl.u.u  1 links   enable   749  data  2387 (sender)  guard    0  margin   1638   0 links -- the sender is slow enough on its own
+  F   +1662  bridge_i.udut.umux11.udly 4 links flushed 355 reusable 2017 guard 0 margin 1662
+  H   +1679  bridge_i.udut.ulink_n62__0_folink.ctl.u.u  1 links   enable   811  data  2490 (sender)  guard    0  margin   1679   0 links -- the sender is slow enough on its own
+  F   +1684  bridge_i.udut.ucmpi2.udly 12 links flushed 626 reusable 2310 guard 0 margin 1684
+  F   +1690  bridge_i.udut.umux10.udly 7 links flushed 575 reusable 2265 guard 0 margin 1690
+  H   +1713  bridge_i.udut.ulink_n_trueResult_48.many.stage[0].u.ctl.u.u  1 links   enable   656  data  2369 (sender)  guard    0  margin   1713   0 links -- the sender is slow enough on its own
+  H   +1725  bridge_i.udut.ulink_n66_folink.ctl.u.u    1 links   enable   250  data  1975 (sender)  guard    0  margin   1725   0 links -- the sender is slow enough on its own
+  F   +1738  bridge_i.udut.umux4.udly 6 links flushed 386 reusable 2124 guard 0 margin 1738
+  F   +1744  bridge_i.udut.uaddi5.udly 18 links flushed 818 reusable 2562 guard 0 margin 1744
+  F   +1750  bridge_i.udut.umux0.udly 5 links flushed 366 reusable 2116 guard 0 margin 1750
+  H   +1766  bridge_i.udut.ulink_n_trueResult_38.many.stage[0].u.ctl.u.u  1 links   enable   422  data  2188 (sender)  guard    0  margin   1766   0 links -- the sender is slow enough on its own
+  F   +1789  bridge_i.udut.ulink_n54__4.rdly 3 links flushed 335 reusable 2124 guard 0 margin 1789
+  F   +1801  bridge_i.udut.ulink_n88__0.rdly 3 links flushed 438 reusable 2239 guard 0 margin 1801
+  F   +1819  bridge_i.udut.umux2.udly 6 links flushed 472 reusable 2291 guard 0 margin 1819
+  F   +1820  bridge_i.udut.umux12.udly 2 links flushed 326 reusable 2146 guard 0 margin 1820
+  F   +1893  bridge_i.udut.umux9.udly 4 links flushed 467 reusable 2360 guard 0 margin 1893
+  F   +1914  bridge_i.udut.umux7.udly 5 links flushed 405 reusable 2319 guard 0 margin 1914
+  F   +1921  bridge_i.udut.umux8.udly 2 links flushed 299 reusable 2220 guard 0 margin 1921
+  F   +1959  bridge_i.udut.ucmpi1.udly 16 links flushed 628 reusable 2587 guard 0 margin 1959
+  H   +1987  bridge_i.udut.ulink_n23_folink.ctl.u.u    1 links   enable   195  data  2182 (sender)  guard    0  margin   1987   0 links -- the sender is slow enough on its own
+  F   +2015  bridge_i.udut.umux6.udly 5 links flushed 422 reusable 2437 guard 0 margin 2015
+  F   +2019  bridge_i.udut.ulink_n54__3.rdly 3 links flushed 573 reusable 2592 guard 0 margin 2019
+  H   +2036  bridge_i.udut.ulink_n94_folink.ctl.u.u    1 links   enable   255  data  2291 (sender)  guard    0  margin   2036   0 links -- the sender is slow enough on its own
+  H   +2129  bridge_i.udut.ulink_n63_folink.ctl.u.u    1 links   enable   713  data  2842 (sender)  guard    0  margin   2129   0 links -- the sender is slow enough on its own
+  F   +2189  bridge_i.udut.umux5.udly 5 links flushed 379 reusable 2568 guard 0 margin 2189
+  F   +2226  bridge_i.udut.ucmpi3.udly 2 links flushed 532 reusable 2758 guard 0 margin 2226
+  F   +2228  bridge_i.udut.umux1.udly 4 links flushed 433 reusable 2661 guard 0 margin 2228
+  H   +2258  bridge_i.udut.ulink_n54__3.ctl.u.u        1 links   enable   326  data  2584 (sender)  guard    0  margin   2258   0 links -- the sender is slow enough on its own
+  F   +2281  bridge_i.udut.umux3.udly 3 links flushed 383 reusable 2664 guard 0 margin 2281
+  H   +2333  bridge_i.udut.ulink_n54__1.many.stage[0].u.ctl.u.u  1 links   enable   252  data  2585 (sender)  guard    0  margin   2333   0 links -- the sender is slow enough on its own
+  F   +2402  bridge_i.udut.uaddi7.udly 5 links flushed 407 reusable 2809 guard 0 margin 2402
+  W   +2463  bridge_i.udut.umux8.ack1.vs0          (bd_mux)  z_ack falls at ack1    474 + loop  177  rises again    3114  guard    0  margin    2463   ok
+  W   +2653  bridge_i.udut.umux11.ack1.vs0          (bd_mux)  z_ack falls at ack1    355 + loop  238  rises again    3246  guard    0  margin    2653   ok
+  W   +2719  bridge_i.udut.umux3.ack0.vs1          (bd_mux)  z_ack falls at ack0    476 + loop  222  rises again    3417  guard    0  margin    2719   ok
+  W   +2719  bridge_i.udut.umux3.ack1.vs0          (bd_mux)  z_ack falls at ack1    550 + loop  166  rises again    3435  guard    0  margin    2719   ok
+  W   +2719  bridge_i.udut.umux8.ack0.vs1          (bd_mux)  z_ack falls at ack0    390 + loop  225  rises again    3334  guard    0  margin    2719   ok
+  W   +2732  bridge_i.udut.umux0.ack1.vs0          (bd_mux)  z_ack falls at ack1    343 + loop  233  rises again    3308  guard    0  margin    2732   ok
+  H   +2759  bridge_i.udut.ulink_n54__2.many.stage[0].u.ctl.u.u  1 links   enable   252  data  3011 (sender)  guard    0  margin   2759   0 links -- the sender is slow enough on its own
+  W   +2779  bridge_i.udut.umux0.ack0.vs1          (bd_mux)  z_ack falls at ack0    172 + loop  222  rises again    3173  guard    0  margin    2779   ok
+  W   +2811  bridge_i.udut.umux12.ack1.vs0          (bd_mux)  z_ack falls at ack1    336 + loop  181  rises again    3328  guard    0  margin    2811   ok
+  W   +2873  bridge_i.udut.umux12.ack0.vs1          (bd_mux)  z_ack falls at ack0    359 + loop  168  rises again    3400  guard    0  margin    2873   ok
+  W   +2957  bridge_i.udut.umux11.ack0.vs1          (bd_mux)  z_ack falls at ack0    357 + loop  237  rises again    3551  guard    0  margin    2957   ok
+  W   +3148  bridge_i.udut.umux1.ack1.vs0          (bd_mux)  z_ack falls at ack1    121 + loop  233  rises again    3502  guard    0  margin    3148   ok
+  W   +3158  bridge_i.udut.umux4.ack1.vs0          (bd_mux)  z_ack falls at ack1    252 + loop  233  rises again    3643  guard    0  margin    3158   ok
+  W   +3211  bridge_i.udut.umux6.ack1.vs0          (bd_mux)  z_ack falls at ack1    556 + loop  156  rises again    3923  guard    0  margin    3211   ok
+  W   +3220  bridge_i.udut.umux4.ack0.vs1          (bd_mux)  z_ack falls at ack0    346 + loop  180  rises again    3746  guard    0  margin    3220   ok
+  W   +3228  bridge_i.udut.umux13.ack1.vs0          (bdc_muxn)  z_ack falls at ack1   1081 + loop  233  rises again    4542  guard    0  margin    3228   ok
+  W   +3257  bridge_i.udut.umux7.ack1.vs0          (bd_mux)  z_ack falls at ack1    423 + loop  170  rises again    3850  guard    0  margin    3257   ok
+  W   +3302  bridge_i.udut.umux13.ack2.vs0          (bdc_muxn)  z_ack falls at ack2    895 + loop  166  rises again    4363  guard    0  margin    3302   ok
+  W   +3318  bridge_i.udut.umux1.ack0.vs1          (bd_mux)  z_ack falls at ack0    293 + loop  328  rises again    3939  guard    0  margin    3318   ok
+  W   +3334  bridge_i.udut.umux9.ack1.vs0          (bd_mux)  z_ack falls at ack1    337 + loop  177  rises again    3848  guard    0  margin    3334   ok
+  W   +3348  bridge_i.udut.umux5.ack1.vs0          (bd_mux)  z_ack falls at ack1    353 + loop  230  rises again    3931  guard    0  margin    3348   ok
+  W   +3359  bridge_i.udut.umux13.ack1.vs2          (bdc_muxn)  z_ack falls at ack1   1081 + loop  233  rises again    4673  guard    0  margin    3359   ok
+  W   +3374  bridge_i.udut.umux6.ack0.vs1          (bd_mux)  z_ack falls at ack0    440 + loop  156  rises again    3970  guard    0  margin    3374   ok
+  W   +3374  bridge_i.udut.umux7.ack0.vs1          (bd_mux)  z_ack falls at ack0    250 + loop  235  rises again    3859  guard    0  margin    3374   ok
+  W   +3418  bridge_i.udut.umux13.ack0.vs2          (bdc_muxn)  z_ack falls at ack0    621 + loop  177  rises again    4216  guard    0  margin    3418   ok
+  W   +3420  bridge_i.udut.umux9.ack0.vs1          (bd_mux)  z_ack falls at ack0    429 + loop  180  rises again    4029  guard    0  margin    3420   ok
+  W   +3476  bridge_i.udut.umux10.ack1.vs0          (bd_mux)  z_ack falls at ack1    433 + loop  168  rises again    4077  guard    0  margin    3476   ok
+  W   +3483  bridge_i.udut.umux5.ack0.vs1          (bd_mux)  z_ack falls at ack0    379 + loop  180  rises again    4042  guard    0  margin    3483   ok
+  W   +3486  bridge_i.udut.umux2.ack0.vs1          (bd_mux)  z_ack falls at ack0    449 + loop  156  rises again    4091  guard    0  margin    3486   ok
+  W   +3497  bridge_i.udut.umux13.ack0.vs1          (bdc_muxn)  z_ack falls at ack0    621 + loop  177  rises again    4295  guard    0  margin    3497   ok
+  W   +3512  bridge_i.udut.umux13.ack2.vs1          (bdc_muxn)  z_ack falls at ack2    895 + loop  166  rises again    4573  guard    0  margin    3512   ok
+  W   +3542  bridge_i.udut.umux2.ack1.vs0          (bd_mux)  z_ack falls at ack1    303 + loop  180  rises again    4025  guard    0  margin    3542   ok
+  W   +3584  bridge_i.udut.umux10.ack0.vs1          (bd_mux)  z_ack falls at ack0    281 + loop  155  rises again    4020  guard    0  margin    3584   ok
+  A  +18679  bridge_i.udut.umux13 1 links joined: 64 capture(s); worst clocked $auto$ff.cc:337:slice$8544  launch ulink_n7.many.stage[1].u.ctl.u.u: data 1936 (1x: ulink_n7.many.stage[1].u.ctl.u.u > ulink_n7.many.stage[1].u.lat.pair[20].u$LUT5) at $auto$ff.cc:337:slice$8544/D  capture 20615 (1x: ulink_n7.many.stage[1].u.ctl.u.u > umux13.uj0.u) at $auto$ff.cc:337:slice$10317/D  guard 0  margin 18679  (own-request bound 18679)  [bench: 64 clocked capture(s), event = request's entry into the clock domain + 19000 ps; 3 own-join input(s), not data]
+
+gaps the audits report, triaged (78: 0 gate, 78 covered by a measured row; verdict.tsv):
+  COVERED  H-nodata     bridge_i.udut.ulink_n28__0.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  H-nodata     bridge_i.udut.ulink_n28__1.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  H-nodata     bridge_i.udut.ulink_n30.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  H-nodata     bridge_i.udut.ulink_n40__0.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  H-nodata     bridge_i.udut.ulink_n40__1.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  H-nodata     bridge_i.udut.ulink_n43.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  H-nodata     bridge_i.udut.ulink_n7.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  H-nodata     bridge_i.udut.ulink_n80.many.stage[0].u.ctl.u.u 32 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  I-noup       bridge_i.udut.ucontrol_merge2_olink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A bridge_i.udut.ucontrol_merge2 (rule A, sized): every kernel node reaching its data (bridge_i.udut.ucontrol_merge2.uarb1.ua2.u/O6, bridge_i.udut.ucontrol_merge2.uarb1.ustate$LUT6/O6, bridge_i.udut.ulink_n_falseResult_25.ctl.u.u/O6) is inside that cell or on its boundary, so the data is the cell's output, measured against its request tail; NOT measured: the wire from the cell's output to this latch's D against tail -> this controller -> its enable
+  COVERED  I-noup       bridge_i.udut.ucontrol_merge4_olink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A bridge_i.udut.ucontrol_merge4 (rule A, sized): every kernel node reaching its data (bridge_i.udut.ucontrol_merge4.uarb1.ua2.u/O6, bridge_i.udut.ucontrol_merge4.uarb1.ustate$LUT6/O6, bridge_i.udut.ulink_n_trueResult_54.ctl.u.u/O6) is inside that cell or on its boundary, so the data is the cell's output, measured against its request tail; NOT measured: the wire from the cell's output to this latch's D against tail -> this controller -> its enable
+  COVERED  I-noup       bridge_i.udut.ulink_n19__1_folink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-noup       bridge_i.udut.ulink_n1__1.ctl.u.u        data enters from outside the design, or from no link stage that also requests -- not audited
+            only outside/own reach its data: the clocked bench registers a call's operands >= 1 bench cycle before S_ISSUE raises the request (gen_bench.py)
+  COVERED  I-noup       bridge_i.udut.ulink_n23_folink.ctl.u.u   data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-noup       bridge_i.udut.ulink_n28__0.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  I-noup       bridge_i.udut.ulink_n28__1.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  I-noup       bridge_i.udut.ulink_n30.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  MEASURED I-noup       bridge_i.udut.ulink_n31.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n19__1_folink.ctl.u.u/O6, close >= 4697 ps, data <= 1992 ps, guard 0, margin 2705; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n33__1.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n23_folink.ctl.u.u/O6, close >= 4999 ps, data <= 1285 ps, guard 0, margin 3714; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  COVERED  I-noup       bridge_i.udut.ulink_n40__0.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  I-noup       bridge_i.udut.ulink_n40__1.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  I-noup       bridge_i.udut.ulink_n43.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  MEASURED I-noup       bridge_i.udut.ulink_n44.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n23_folink.ctl.u.u/O6, close >= 4408 ps, data <= 1080 ps, guard 0, margin 3328; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  COVERED  I-noup       bridge_i.udut.ulink_n45.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  MEASURED I-noup       bridge_i.udut.ulink_n47.ctl.u.u          data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n40__0.many.stage[1].u.ctl.u.u/O6, close >= 3555 ps, data <= 2080 ps, guard 0, margin 1475; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux0.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux0.udly.chain.g[4].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n49__0.ctl.u.u       data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n43.many.stage[1].u.ctl.u.u/O6, close >= 4558 ps, data <= 2266 ps, guard 0, margin 2292; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux1.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux1.udly.chain.g[3].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n49__1.ctl.u.u       data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n54__2.many.stage[1].u.ctl.u.u/O6, close >= 4921 ps, data <= 2113 ps, guard 0, margin 2808; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux1.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 7 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ulink_n54__2.many.stage[1].u.rdly.chain.g[0].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n50.ctl.u.u          data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n40__1.many.stage[1].u.ctl.u.u/O6, close >= 3706 ps, data <= 2449 ps, guard 0, margin 1257; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux2.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux2.udly.chain.g[5].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n53__0_folink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n45.many.stage[1].u.ctl.u.u/O6, close >= 3707 ps, data <= 2554 ps, guard 0, margin 1153; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux4.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux4.udly.chain.g[5].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n53__1.ctl.u.u       data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n45.many.stage[1].u.ctl.u.u/O6, close >= 3485 ps, data <= 2408 ps, guard 0, margin 1077; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux4.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux4.udly.chain.g[5].u/O6)
+  MEASURED I-notime     bridge_i.udut.ulink_n54__0.many.stage[0].u.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6, close >= 3327 ps, data <= 804 ps, guard 0, margin 2523; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n54__1.many.stage[0].u.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6, close >= 4336 ps, data <= 1390 ps, guard 0, margin 2946; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n54__2.many.stage[0].u.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6, close >= 4777 ps, data <= 1478 ps, guard 0, margin 3299; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n54__3.ctl.u.u       no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6, close >= 4256 ps, data <= 1766 ps, guard 0, margin 2490; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n54__4.ctl.u.u       no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge2_olink.ctl.u.u/O6, close >= 3488 ps, data <= 1043 ps, guard 0, margin 2445; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  COVERED  I-noup       bridge_i.udut.ulink_n62__0_folink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-noup       bridge_i.udut.ulink_n63_folink.ctl.u.u   data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  MEASURED I-noup       bridge_i.udut.ulink_n65__0_folink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n50.ctl.u.u/O6, close >= 6447 ps, data <= 2952 ps, guard 0, margin 3495; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  COVERED  I-noup       bridge_i.udut.ulink_n66_folink.ctl.u.u   data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  MEASURED I-noup       bridge_i.udut.ulink_n68__0.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n63_folink.ctl.u.u/O6, close >= 5322 ps, data <= 2032 ps, guard 0, margin 3290; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n68__1.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n63_folink.ctl.u.u/O6, close >= 4742 ps, data <= 1850 ps, guard 0, margin 2892; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  COVERED  I-noup       bridge_i.udut.ulink_n7.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  MEASURED I-noup       bridge_i.udut.ulink_n73__1.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult_22.many.stage[1].u.ctl.u.u/O6, close >= 3827 ps, data <= 1769 ps, guard 0, margin 2058; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux8.uor/A1: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux8.udly.chain.g[1].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n74__0.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n66_folink.ctl.u.u/O6, close >= 6550 ps, data <= 2367 ps, guard 0, margin 4183; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can rise while this pin has not (INIT 10101100101011001010110010101100); fall leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can fall while this pin has not (INIT 10101100101011001010110010101100)
+  MEASURED I-noup       bridge_i.udut.ulink_n74__1.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n66_folink.ctl.u.u/O6, close >= 6460 ps, data <= 2368 ps, guard 0, margin 4092; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can rise while this pin has not (INIT 10101100101011001010110010101100); fall leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can fall while this pin has not (INIT 10101100101011001010110010101100)
+  MEASURED I-noup       bridge_i.udut.ulink_n74__2.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n66_folink.ctl.u.u/O6, close >= 6094 ps, data <= 2527 ps, guard 0, margin 3567; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can rise while this pin has not (INIT 10101100101011001010110010101100); fall leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can fall while this pin has not (INIT 10101100101011001010110010101100)
+  MEASURED I-noup       bridge_i.udut.ulink_n74__3.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n66_folink.ctl.u.u/O6, close >= 6177 ps, data <= 2454 ps, guard 0, margin 3723; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can rise while this pin has not (INIT 10101100101011001010110010101100); fall leg enters bridge_i.udut.ucontrol_merge3.uarb1.ustate$LUT5/A4: the output can fall while this pin has not (INIT 10101100101011001010110010101100)
+  COVERED  I-noup       bridge_i.udut.ulink_n80.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  MEASURED I-noup       bridge_i.udut.ulink_n81.ctl.u.u          data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult_46.many.stage[1].u.ctl.u.u/O6, close >= 4059 ps, data <= 2506 ps, guard 0, margin 1553; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux9.uor/A5: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux9.udly.chain.g[3].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n83__1.ctl.u.u       data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult_34.many.stage[1].u.ctl.u.u/O6, close >= 3637 ps, data <= 2793 ps, guard 0, margin 844; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux10.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux10.udly.chain.g[6].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n84.ctl.u.u          data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n80.many.stage[1].u.ctl.u.u/O6, close >= 3457 ps, data <= 2254 ps, guard 0, margin 1203; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux11.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux11.udly.chain.g[3].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n86__0_folink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult_52.many.stage[2].u.ctl.u.u/O6, close >= 3501 ps, data <= 1622 ps, guard 0, margin 1879; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux12.uor/A2: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux12.udly.chain.g[1].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n86__1.ctl.u.u       data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult_52.many.stage[2].u.ctl.u.u/O6, close >= 3689 ps, data <= 1690 ps, guard 0, margin 1999; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux12.uor/A2: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux12.udly.chain.g[1].u/O6)
+  MEASURED I-notime     bridge_i.udut.ulink_n88__0.ctl.u.u       no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6, close >= 3321 ps, data <= 759 ps, guard 0, margin 2562; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n88__1.many.stage[0].u.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6, close >= 3057 ps, data <= 1037 ps, guard 0, margin 2020; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n88__2.many.stage[0].u.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6, close >= 3018 ps, data <= 781 ps, guard 0, margin 2237; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n88__3.ctl.u.u       no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge4_olink.ctl.u.u/O6, close >= 3261 ps, data <= 830 ps, guard 0, margin 2431; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  COVERED  I-noup       bridge_i.udut.ulink_n93__0_folink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-noup       bridge_i.udut.ulink_n94_folink.ctl.u.u   data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-noup       bridge_i.udut.ulink_n9__0.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only outside/own reach its data: the clocked bench registers a call's operands >= 1 bench cycle before S_ISSUE raises the request (gen_bench.py)
+  COVERED  I-noup       bridge_i.udut.ulink_n9__1.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            only outside/own reach its data: the clocked bench registers a call's operands >= 1 bench cycle before S_ISSUE raises the request (gen_bench.py)
+  MEASURED I-noup       bridge_i.udut.ulink_n_falseResult_19.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n63_folink.ctl.u.u/O6, close >= 5032 ps, data <= 1745 ps, guard 0, margin 3287; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_falseResult_21.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n62__0_folink.ctl.u.u/O6, close >= 4580 ps, data <= 1736 ps, guard 0, margin 2844; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_falseResult_23.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_falseResult_23.many.stage[2].u.ctl.u.u/O6, close >= 3443 ps, data <= 1638 ps, guard 0, margin 1805; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux3.uor/A5: the output can rise while this pin has not (INIT 1110); fall leg: 6 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ucond_br15.u$LUT5/O5)
+  MEASURED I-noup       bridge_i.udut.ulink_n_falseResult_27.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n65__0_folink.ctl.u.u/O6, close >= 4667 ps, data <= 1691 ps, guard 0, margin 2976; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_falseResult_29.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n53__0_folink.ctl.u.u/O6, close >= 4737 ps, data <= 1803 ps, guard 0, margin 2934; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_falseResult_43.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n28__0.many.stage[1].u.ctl.u.u/O6, close >= 5897 ps, data <= 2496 ps, guard 0, margin 3401; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux5.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 5 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ucond_br24.u$LUT5/O5)
+  COVERED  I-noup       bridge_i.udut.ulink_n_falseResult_49.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  MEASURED I-noup       bridge_i.udut.ulink_n_index_57.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n94_folink.ctl.u.u/O6, close >= 6095 ps, data <= 2700 ps, guard 0, margin 3395; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.ucontrol_merge5.uarb2.ustate$LUT5/A4: the output can rise while this pin has not (INIT 10101100101011001010110010101100); fall leg enters bridge_i.udut.ucontrol_merge5.uarb2.ustate$LUT5/A4: the output can fall while this pin has not (INIT 10101100101011001010110010101100)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_20.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n62__0_folink.ctl.u.u/O6, close >= 5146 ps, data <= 1761 ps, guard 0, margin 3385; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_22.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n44.many.stage[1].u.ctl.u.u/O6, close >= 4704 ps, data <= 1493 ps, guard 0, margin 3211; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux3.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 6 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ucond_br15.u$LUT6/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_32.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n28__1.many.stage[1].u.ctl.u.u/O6, close >= 4769 ps, data <= 2184 ps, guard 0, margin 2585; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux6.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 5 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ucond_br19.u$LUT6/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_34.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n30.many.stage[1].u.ctl.u.u/O6, close >= 5050 ps, data <= 2640 ps, guard 0, margin 2410; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux7.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 5 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ucond_br20.u$LUT6/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_38.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult_8.many.stage[1].u.ctl.u.u/O6, close >= 6051 ps, data <= 1754 ps, guard 0, margin 4297; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux8.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 5 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ucond_br22.u$LUT6/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_46.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult_34.many.stage[1].u.ctl.u.u/O6, close >= 5666 ps, data <= 2884 ps, guard 0, margin 2782; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux10.uor/A6: the output can rise while this pin has not (INIT 1110); fall leg: 5 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.ucond_br25.u$LUT6/O6)
+  COVERED  I-noup       bridge_i.udut.ulink_n_trueResult_48.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_50.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n93__0_folink.ctl.u.u/O6, close >= 4026 ps, data <= 1774 ps, guard 0, margin 2252; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_52.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n86__0_folink.ctl.u.u/O6, close >= 3728 ps, data <= 1150 ps, guard 0, margin 2578; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult_8.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n23_folink.ctl.u.u/O6, close >= 4069 ps, data <= 1190 ps, guard 0, margin 2879; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
