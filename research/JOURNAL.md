@@ -27028,3 +27028,7 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   queued behind v34c; selab1a_l 26 / 28 (tasks 25, 28 long). benchfall running.
 - 18:20Z: v34c 214 / 266 rows, no regression; selab1a_l 27 / 28; Dynamatic requests still queued (0 new results); benchfall
   running.
+- 19:04Z: v34c 241 / 266 rows, no CLEAN -> not-clean regression. dynbuf_milp_next1fx done (2 / 2 OK, fixture_guard MATCH);
+  stage2 rc 0: +2 ns_search front_val placements (fpga20_12: 9028 cycles / 70 buffers; fpga20_24: 4597 / 37),
+  binary_search CP 12 only extends front__fpga20_16's arms. next1a done, next1b 5 / 29, pick2a 8 / 24, selab1a_l 27 / 28.
+  Route wave next1fx (2 rows) next, after a start-test.
