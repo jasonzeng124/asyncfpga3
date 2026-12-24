@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:51 UTC 12-24: m12 DONE = m11 + divack4** (npnr-m12 71652b66: merge 76ee153f, no conflicts; parallel-arc refusal 1cf94b1c, hook P; test-only strings behind NPNR_TEST_HOOKS; patches/m12 8b97cce9211443fa; tc/m12 83ce74457901ae76, m12c d21822a7a986a380, m12t e3773eec0c071f73; npnr/data/m12/README.md).
+  - m11's checks unchanged: SDF 10 / 10, rows 12 / 12, tm and horner lanes' routes, hold fix, no env = a21, faults
+    fall back.
+  - dack's: divui / divmodu / prime in-process = the fixtures (walk cut off: 632 vs 151).
+  - Parallel arc refuses and falls back. Test suite fixed (review ackcut rc 0 is right under dack).
+  - 12 farm fingerprints (m12's own: "parallel arc(s) into the joined pin %s from %s").
+  - Next: desktop gate + copy to the farm as tc/m12 (for c2d4f478bc3); m13 = m12 + rw for v34.1c.
+  - runs/ 18 GB.
 - **08:51 UTC 12-24: rw DONE: rule W in C++** (npnr-rw b2fde375 on m11; patches/rw d84f326a2d5d3437; tc/rw 8095eab4fdc124d1, rwc 62dbfc3383c7f981; npnr/data/rw/README.md).
   - = research's patched step (203da2033c2 + part1, rule cc78d91194c6) on 12 / 12 rounds, the band path, lfsr it-1,
     test_rule_w (A / B PASS, 3 NEG FAIL), neg1 / neg1s / untimeable; reverted W differs.

@@ -1,0 +1,51 @@
+m12 predictions, written 2026-12-24 ~06:55 UTC after the merge commit (76ee153f) and the m12 commit (1cf94b1c: the
+parallel-arc refusal, ack_cut's H / A tests under the residue tolerance), while the builds run, before any check
+result.  p = my probability that the statement holds.
+
+P0 builds and binaries
+  P0a drivers, build/m12, m12c, m12t compile with no further source fix ...................................... 90 %
+  P0b 0 warnings in any file the patches touch (the upstream deprecations as in build/m11c) ....................... 85 %
+  P0c TC=<dir> cells/verify/toolchain.sh: 10 / 10 ok on all three ............................................... 90 %
+  P0d strings: m11's literals in all three; the new m12 literal (the parallel-arc refusal) in tc/m12*, absent in
+      tc/m11* and tc/dack* ................................................................................... 95 %
+  P0e no hook name read in the flow / compat builds (only m10's dead strings; RULEC_NEG_ACKCUT only in tc/m12t) ... 85 %
+  P0f farm source path: upstream + the repo's patches + the m12 patch = git archive npnr-m12, 0 lines .............. 85 %
+
+P1 m11's checks on m12, at research c2d4f478bc3
+  P1a check 1: xray_rc_cli SDF / arcs.tsv byte-equal to xray_delay.py, 10 / 10 (m12 changes no xray code) .......... 95 %
+  P1b check 2: cmp (rulec_size --signoff compat) 12 / 12 rounds, every line = m11's but timings (no uhold$LUT5 cell in
+      tm / prime pr2 / countloop: ack_cut has no candidate, so nothing of dack acts) ............................. 90 %
+  P1c the in-process compat round 12 / 12: = m11's round files but timings; statuses as m11 ....................... 90 %
+  P1d the flow round on the other 10 (and tm_r1 / cl_r1): status, verdict, negative_sized = compat; rule-own residue
+      decisions as m11 (pr_r1 1, tm_r1 1, others 0) .......................................................... 75 %
+  P1e tm s2 lane, tc/m12c: 4 in-process, 0 fell back, final sdf dbe85ae6, fasm 5c5ebe43 (= m11) ..................... 90 %
+  P1f horner x8 s2, tc/m12: 5 / 5 in-process, 0 fell back, final sdf 2b433cc1 / fasm d8fe3629 (= m11) ............ 85 %
+  P1g horner round totals 45-70 s each ....................................................................... 70 %
+  P1h hold fix on, mul_example task 152, tc/m12: PASS 0.0 ps, 13 -> 0, fasm 4c9d7a44fa27 (= m11; hold_fix untouched) 85 %
+  P1i no env: fasm e71f3953af2f, npsdf cae4c5558502 (= tc/a21) .................................................. 90 %
+  P1j test build faults (tc/m12t, XRAY_RC_NEGCTL=unresolved + NEXTPNR_SIZER_INPROC_FAIL=3:nojson): rounds 1, 3 fall
+      back, route = tm_m12c's ................................................................................ 85 %
+
+P2 dack's checks on m12
+  P2a test_divui s1: 3 rounds in-process (no refusal), 0 fell back; rounds and route = the fixture's with tc/m12c
+      (sdf 950e98e5, fasm 8c25f20d) ........................................................................... 85 %
+  P2b the same with the flow build tc/m12 (flow roundings could move an element) ................................... 65 %
+  P2c divmodu r1-r3 (du_py, KEEP), rulec_size --signoff compat vs the step: verdict / sizes / negative_sized /
+      signoff.txt / ACKCUT lines SAME at both corners on 3 / 3 ............................................... 85 %
+  P2d prime s1 4 rounds (inputs remade by an in-process tc/m12c lane = pr_py's route by outputs.md5): byte-equal to
+      the step's recorded files on 4 / 4; RULEC_NEG_ACKCUT=C (no walk cut) changes uori0 (632 vs 151) on r1 ......... 80 %
+  P2e research's ackcut_checks_test 15 / 16 byte-equal (+ H-DUP x2) and ix_d12 4 / 4 on m12's ackcut_cli .......... 90 %
+  P2f divmodu in-process lane, tc/m12c: 3 / 3 in-process, final sdf de17aa27 / fasm 26f23c3b (= du_py / du_c) ....... 85 %
+
+P3 the parallel-arc negative control
+  P3a rulec_size on du_r2 with the joined pin's INTERCONNECT line duplicated in the xray SDF: the C++ graph keeps the
+      parallel arc and the run stops with the m12 refusal (rc != 0) ............................................ 70 %
+  P3b RULEC_NEG_ACKCUT=P on the same unedited round: the refusal ................................................ 90 %
+  P3c the lane with tc/m12t + RULEC_NEG_ACKCUT=P on divmodu: every round "IN-PROCESS ROUND FAILED (not supported:
+      ack-cut site ... parallel arc(s) ...)", falls back, the route = du_py's (de17aa27 / 26f23c3b) ................ 80 %
+
+P4 m11's test suite on m12 (tests_m12.sh)
+  P4a stepcmd 35 PASS; jstate 21 PASS with rv_t0-2's inputs remade (or pointed at an equivalent), all 21 running
+      their arb_fork leg on a netlist ......................................................................... 70 %
+  P4b review: the ackcut case gets rc 0 under m12 (no uhold$LUT5 refusal; M5d's expectation holds again) ............. 70 %
+  P4c negctl = m11's ........................................................................................ 80 %
