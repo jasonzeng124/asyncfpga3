@@ -26787,3 +26787,24 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   P1-P8 / W1-W3 against its PREDICTION, restart parts, pick table vs the old columns, drafts for the rows with no result
   (1omc2 2, 2f20a 2, 2f22a 5, 3f20b1 2, 3f22c2 2, 3f22c3 1, 3f22d1 2) and for the pick wave; final by 16:00Z. Usage
   (report 08:58Z): research 2.3 points since the reset (~10 h), account pace ~18 / day.
+- 09:42Z: **dyncol done** (27 min; research/data/dynbuf/dyncol/README.md, P_CHECK.md, pick/TABLE.md). Every routed row on
+  npnr_a21 with dynsta 902edb1d502b. wave_check PASS (1961 rows each in one of 30 parts, one patches= value, no non-port-B
+  fasm moved); 16 rows without result (14 Slurm launch failures, 2 farm TIMEOUTs that finish locally in 6:29 / 3:32 with
+  the old fasm). **Found: dynwave README sec. 6's pass-2 glob `dynrj341b_1om?` matches only 1oma** (the om parts were
+  split at filing): it drops 350 of 385 on-merges rows; fixed (`1om*`) in the README and mkreq's header_common.txt.
+  Pass 2: 1600 OK, 133 refused; port B 84 OK. P2 / P3 / P4 / P6 / W1 / W3 hold; P1 misses on 3f20c (4 / 208) and 3f22d
+  (2 / 153), 0.65 % overall; P8 / W2 "never lowers" miss on 16 / 15 port-B rows (READ_FIRST's DIB setup, -496 ps); P5 low
+  (3 vs 10-45); DI rises far above the drafts' "40-300 ps" (median +447, usqrt +5-8 ns). Picks: 53 kernels with a seed-1
+  figure (expint none: every route REBUILD-FAILED); 10 picks moved vs the old column (fir -12.9 % an old tool-error row now
+  OK, usqrt +17.0 % DI on the sign-off path, video_filter -7.5 % READ_FIRST, matrix -6.8 % port-B twin); factor vs
+  on-merges median 0.62, geomean 0.49. Open: fill / fold64 / ipow / iterative_sqrt / horner until the rolled MILP placements
+  route (f20r / f22r, 346 reps, not drafted); single_loop until pball row 256.
+  **Main's decisions:** (1) P1's explanation ACCEPTED: all 9 rows are ctl_neg=BAD(passed_at_P/2) with P UP 50-810 ps (DI
+  arcs), so they become refusals, not wrong figures; none fails at a lower P (no counterexample to the clock band); none
+  can touch a pick (29-386 % above). (2) **The alt wave JOINS the pick** (config C), against the README's earlier choice:
+  PROGRAM 4.2 says each side takes its best per kernel by its own static time, the alt rows were re-judged at v34.1b
+  (dynrj341b_5alt*), and B already holds an alt placement through its port-B twin (loop_path). Decided after seeing the
+  sensitivity (7 picks move, collatz64 -8.8 % ... collatz -0.5 %); the direction is against us, and seeds 2-5 of each pick
+  remove the seed-1 selection bias. The pick wave is redrafted for C before filing. FILED the 6 rerun parts as drafted
+  (22 rows, ~6 core-h, each start-tested on one row): dynrj341b_1om_r1, _2f20_r1, _2f20t_r1 (TIMEOUT row, split),
+  _2f22_r1, _2f22t_r1, dynbuf_pball_r1 (rows 255 / 256 have a result: collect with --rerun dynbuf_pball_r1).

@@ -202,7 +202,11 @@ part until it is explained.
 ## 6. Collect / pick (README_all pass 2): old rows never mix with new ones
 - **At v34.1b, pass 2 collects ONLY the new requests:**
 
-      collect_cols.py results/dynrj341b_1om? results/dynrj341b_2f2?? results/dynrj341b_3* --refused refused_p1.tsv > cols_p1.tsv
+      collect_cols.py results/dynrj341b_1om* results/dynrj341b_2f2?? results/dynrj341b_3* --refused refused_p1.tsv > cols_p1.tsv
+
+  (helper dyncol, 2026-12-24: this line read `results/dynrj341b_1om?`, which matches only dynrj341b_1oma: the om parts were
+  split to <= 80 tasks at filing (1omb1-3, 1omc1-2), so it dropped 350 of the 385 om rows. `1om*` matches every om part
+  and dynrj341b_1om_r1; the other reruns (dynrj341b_2f20_r1, _2f22_r1, _2f20t_r1, _2f22t_r1) are named beside them.)
       collect_cols.py results/dynrj341b_4ompb --refused refused_pb.tsv > cols_pb.tsv
 
   No results/dynbuf_* directory goes into these commands.
