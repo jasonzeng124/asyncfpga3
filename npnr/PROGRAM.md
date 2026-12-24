@@ -116,10 +116,12 @@ race_find / race_kappa / race_mc.
 
 **For you:** this is your lead now, ahead of np_sel / np_self follow-ups (let those finish; never withdraw in-flight work).
 Start with the algorithm and the parts of the rule research has already written down; ask research in FOR-NPNR /
-FOR-RESEARCH for what you need. Build on the farm (np_ requests), keep the desktop at ~4 cores. The above-pace window ended at the
-23:00 UTC 12-23 reset: back to your usual pace, about 3 points a day (07:20 UTC 12-24: you were 2.3 points in the
-week's first 8 hours, about 7 a day; the account is on course to hit the limit Mon 12/28). One or two helpers, bulk
-steps, end your turn while the farm works. First: divack4 into the farm build, and rule W ported in the same landing
+FOR-RESEARCH for what you need. Build on the farm (np_ requests), keep the desktop at ~4 cores. Usage this week (to the
+23:00 UTC 12-30 reset): owner 12-24 morning, to all agents, "feel free to use as much usage as is productive". No
+points-a-day target this week (this replaces the 07:20 UTC "about 3 a day"); productive is the measure, never work made
+up to fill the limit. Helpers: as many as each has a separate result to bring back (about 2-3); bulk steps; end your
+turn while the farm works. The desktop's cores keep their rule (about 4 for you). After 12-30: about 3 points a day
+unless the owner says otherwise [afpga 19:58 UTC 12-24]. First: divack4 into the farm build, and rule W ported in the same landing
 as research's v34.1c (research PROGRAM open work 8: the C++ never trails again).
 
 ## Owner, 2026-12-03 22:15 UTC: the usage target STANDS (correcting 22:05)
