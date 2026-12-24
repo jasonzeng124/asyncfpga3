@@ -27263,3 +27263,14 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   v34c's last x8 rows). Start test of v34c3_s task 1 (research/data/v34c/start_test_v34c3_s1.txt): PASS CLEAN, 16:42 on one
   CPU, rule f21ecea3e632 / flow c8694ee0c33b / nextpnr 9bddef0ae9102339; SHARED pointed at scratch (v34state empty after).
   v34c3_x8 not start-tested (same body; lfsrfind u8 s1 ran at v34.1c in v34c1_x8 task 5). No pinned file changes.
+- 22:13Z: **dynbuf_hold3 collected (hold3a + hold3b, 180 rows; research/data/dynhold/RESULT_hold3.md, cols_hold3.tsv
+  cac5eb5cbd20)**: FAIL->PASS 95, PASS->PASS 75, FAIL->FAIL 2 (if_loop_3 s4 -26 ps given up; varshift s5 -3 ps), fold64's 3
+  CONTROL-FAILED as on a21, row 47 timeout (rerun filed); **sta_so_slow and sta_so_crpr_u = a21's exactly on 172 / 172**;
+  repair max 2.8 s. PREDICTION: 5 of 8 items hold; FAIL->PASS 97.9 % just above its 80-97 %; fasm = a21's on 74 / 75 PASS
+  rows (single_loop s4: nextpnr's own hold view saw 4 endpoints dynsta passed at +2 ps); status OK 172 / 173 (row 47).
+  **kernel_table.py --dyn-best-repaired landed** (dynpack's patch ported: 2 hunks re-placed beside the benchfall columns;
+  mk_kernel_table.sh passes cols_hold3.tsv when present; A/B without it byte-identical, 7 tests PASS, NEG drops its kernel).
+  **The line: ours / Dynamatic hold-repaired 4.2 = 1.757 over 31 kernels = the same kernels at the a21 setup figure
+  (1.757)**: under one hold rule Dynamatic's figure does not move; the hold question (weekly review 1c) is closed for 31 of
+  34 geomean kernels, edn_fir / varshift / if_loop_3 pending. Collect needs --src-requests over requests + dynbuf/withdrawn
+  and the dynrj341b results (else fill / horner / quadrec / twoloops read 'pending'); ipow's a21 rows wait for pick2b.

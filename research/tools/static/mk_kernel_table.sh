@@ -137,7 +137,11 @@ DB=(); for d in "$R"/research/data/dynbuf*/; do [ -s "$d/routes.tsv" ] && [ -s "
 # Dynamatic per PROGRAM 4.2 (pick.py table mode: seed-1 pick, held-out seeds 2-5): the headline figure once the table exists
 D42=$R/research/data/dynbuf/table_all.tsv
 [ -s "$D42" ] && { DB+=(--dyn-best "$D42"); echo "dyn-best	research/data/dynbuf/table_all.tsv md5 $(md5sum < "$D42" | cut -c1-12)" >> "$O/inputs.txt"
-  for c in cols_p2 cols_p2_pb; do [ -s "$R/research/data/dynbuf/$c.tsv" ] && DB+=(--dyn-best-cols "$R/research/data/dynbuf/$c.tsv"); done; }
+  for c in cols_p2 cols_p2_pb; do [ -s "$R/research/data/dynbuf/$c.tsv" ] && DB+=(--dyn-best-cols "$R/research/data/dynbuf/$c.tsv"); done
+  # the 4.2 picks' held-out routes re-routed with npnr's hold repair (dynbuf_hold3*, collect_hold.py): one summary line
+  # and the dynbest_rep_* columns (kernel_table.py --dyn-best-repaired); the headline stays the a21 setup figure
+  H3=$R/research/data/dynhold/cols_hold3.tsv
+  [ -s "$H3" ] && DB+=(--dyn-best-repaired "$H3") && echo "dyn-best-repaired	research/data/dynhold/cols_hold3.tsv md5 $(md5sum < "$H3" | cut -c1-12)" >> "$O/inputs.txt"; }
 # BENCHFALL_TSV (optional): a benchfall.py table of routes measured outside the flow (helper benchfall's local sample)
 [ -n "${BENCHFALL_TSV:-}" ] && [ -s "$BENCHFALL_TSV" ] && OURS+=(--benchfall "$BENCHFALL_TSV") && echo "benchfall	$BENCHFALL_TSV md5 $(md5sum < "$BENCHFALL_TSV" | cut -c1-12)" >> "$O/inputs.txt"
 python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" "${RJ[@]}" \
