@@ -27039,3 +27039,12 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   Dynamatic rows (weekly review 3a: 8-16 rows per task, cores=1; unpacked output byte-identical) and, as its first use, a
   draft hold3 wave over the 4.2 picks' held-out routes (weekly review 1c: npnr's hold3 READY 12-23, a21 + post-route
   repair; control: hold3 with the fix off must reproduce the a21 row). Drafts only; main files.
+- 19:24Z: **weekly review 1k (research/data/dynbuf/review1k):** (iii) every route (not only the sample) checks each call's
+  RTL cycle count against est.txt (judge38 in build38.sh step 3; a fail -> NO-CHECK REBUILD-FAILED), and the 53 picks'
+  pick_cycles = est.txt's sum (cyc_check.py; NEG +1 cycle -> exit 1). (ii) dyn_sta leaves out **0 pins** as combinational
+  loops on all 165 held-out routes of 42 picks and on all 4970 Dynamatic routes on record (loops.py; NEG: a planted loop
+  -> 5 pins, test_dynsta_loop.sh PASS). (i) seed 2 of fir / edn_fir / sumi3_mem, local rebuilds fasm-equal to the farm's:
+  the sign-off critical path is the kernel's (fir, sumi3_mem kernel to kernel; edn_fir ends at its array's RAMB18 pin
+  through kernel logic only); seeds 3-5 rebuilding. **1f started (research/data/dynbuf/fibu8):** Dynamatic's fibcall from
+  the same u8 fixture, on-merges 122 cycles (u4 132), MILP sweep running locally (next1fx's body, 2 lines changed).
+  v34c 245 / 266, no regression.
