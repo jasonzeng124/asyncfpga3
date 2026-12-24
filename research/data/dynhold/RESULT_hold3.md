@@ -106,3 +106,26 @@ columns are repo-relative.
     mul_example, test_memory_10;
   - varshift and if_loop_3 still FAIL after the repair;
   - edn_fir's rerun is pending.
+
+## Update ~23:42Z: edn_fir s4's rerun (dynbuf_hold3c done)
+
+dynbuf_hold3c (row 47 alone, PACK=1, 125-min task limit) COMPLETED in 10:59 on the farm. Re-collected in the same
+checkout:
+
+    python3 research/tools/dynbuf/collect_hold.py --results results --src-requests RQ --rerun dynbuf_hold3c \
+        results/dynbuf_hold3a results/dynbuf_hold3b results/dynbuf_hold3c > cols_hold3.tsv
+
+- **stderr:** `supersede.py: 180 routes rows, 1 replaced, 0 filled, 0 reruns pending (declared reruns: dynbuf_hold3c)`;
+  `collect_hold.py: 180 rows; FAIL->FAIL 2, FAIL->PASS 100, PASS->PASS 75, status CONTROL-FAILED 3, status OK 177;
+  sta_so_slow hold3/a21 min 1.0000 max 1.0000, 177 of 177 exactly 1.0000`.
+- **cols_hold3.tsv** md5 2fa0d29fff53. Only row 47's line changed: FLOW-FAILED -> OK, hold PASS +4.0 ps, 15 detours,
+  sign-off = a21's. fasm adfc84ad493a / npsdf b33ba5bb3222 are the local start test's and the timed-out row's partial
+  result's.
+- **Against the PREDICTION, final:**
+  - FAIL -> PASS: 100 / 102 = 98.0 % (MISSED, just above 80-97 %).
+  - Status OK: 177 / 177 after the rerun. The first run missed it by one row: a budget that did not cover the vvp shadow,
+    not the route.
+  - Sign-off: exactly a21's on 177 / 177.
+  - The other items stand as above.
+- **edn_fir** joins the hold-repaired line at the next mk_kernel_table.sh. That leaves varshift and if_loop_3 (still
+  FAIL) and the picks dynbuf_hold3d re-routes.

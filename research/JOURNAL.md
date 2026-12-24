@@ -27325,3 +27325,16 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   176 / 176 sign-off exactly a21's, ipow FAIL -> PASS 4 / 4); hold-repaired line 1.692 over 32 = the a21 figure on the
   same 32; not re-routed (held out after hold3 was drafted): countloop, image_resize, iterative_sqrt, mul_example,
   test_memory_10 -> a 20-row hold wave next.
+- 23:33Z: **v34c3_x8 done (lfsrfind u8 s2-5 at v34.1c, 4 / 4 COMPLETED in 25:09-40:06, npnr m13 9bddef0ae9102339)**: all
+  PASS CLEAN, kwin_smax 10192396 / 10317542 / 10013430 / 10268113 ps (verdict_smax PASS_10/10 each). Wave 2 at v34.1c
+  (v34c3_s + _x8) is complete. mk_kernel_table.sh at origin/claude/cluster 48e440f79c (before this landed; v34c1_l 4 tasks
+  short): **HEADLINE 1.647 over 41 kernels** (the 37: 1.477 over 31; validation 2.311 over 10); lfsrfind still WAITING
+  there (u8, 3 seeds; Dyn 4.2 ratio 2.861); crcu8 NOT-CLEAN by its s5 row. Hold-repaired line 1.621 over 33 = the a21
+  figure on the same 33.
+- crcu8 u4 s5's Ix -740 (rj/report_slow.txt): the margin is rule_i_cross's FAIL-CLOSED fallback, not a one-edge walk:
+  "FELL BACK to the walk through every node: rise leg enters uselect7.ujoin...g4.u.u/A3: logical I2, which the function
+  reads, has no single physical pin" (corner_audit.py table(): orig_ports gives I2 no pin, or its pin no single net). The
+  same fallback, at the same pin, gives +4.9 ns on ulink_n88_folink from the same upstream ulink_n7; in this report the
+  fallback rows read -0.7 to +4.9 ns, the one-edge-walk rows +3.2 to +7.0 ns. A lead for a later rule part (a LUT
+  whose read input has no single physical pin), not investigated further; the fallback is the sound side, so crcu8 stays
+  NOT-CLEAN.
