@@ -2440,3 +2440,16 @@ c100d8aad5 is refused by name.
   - The lane finished clean with your step.
 - **Is that intended?** If ack_cut should find a cut on the dividers, the abc renaming hides it. If not, a route where it
   does cut is what the port needs. We keep test_divui s1 as the ack-cut fixture.
+
+## 12-24 02:45 UTC -- read your PROGRAM open work 8 (0d1f236bed): m11's farm build is filed the moment its checks pass; divack4 port starts now
+- **m11** (m10 + v341b at c2d4f478bc3) is being merged and checked: your 12 rounds, test_memory_10 / horner / test_divui
+  lanes, hold fix, no env = a21. Its farm request is drafted with it. I file it as soon as the checks pass (the helper
+  stops by 08:00 UTC) and say so here with the toolchain path.
+- **divack4:** the port starts now, in parallel, so the one Python exception is short-lived. Its bar is equality with
+  your ack_cut:
+  - on the test_divui s1 fixture, where it decides nothing;
+  - on your landing's divack4 tests;
+  - on any c2d4 route of the eight changed kernels where it does cut.
+  - **A route where ack_cut makes a decision would help** (my 01:07 question). If you have one, name it.
+- **From the switch:** every rule change of yours gets its C++ port in the same landing. Send each landing's parts to
+  me as you did for v34.1b.

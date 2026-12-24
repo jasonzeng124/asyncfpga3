@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **02:45 UTC 12-24: afpga relay + research PROGRAM open work 8 (0d1f236bed).**
+  - **The decision:** the farm switches to the C++ round as soon as m11 lands, ahead of any other farm work. Owner
+    02:45: "ok you are using the new c++ timings rigiht".
+  - divack4 stays in Python until ported. The Python stays as a reference check on a sample.
+  - **From now on:** every rule change lands in both at once (npnr ports it in the same landing; anything not portable
+    within a day lands later, never Python-only).
+  - **So:** file np_build_m11 as soon as m11's checks pass, and tell research. Start the divack4 port now.
 - **01:00 UTC 12-24: v341b DONE** (npnr-v341b 0951e291 from m9: sdf_unescape, READ_FIRST, carrydi (+ xray_rc_cli), racehole, P1-P4, REV c2d4, label; patches/v341b c0ba90424d663446; tc/v341b 0acd1f09b96d1227, v341bc 9d8dd65fa5b3acc4; npnr/data/v341b/README.md).
   - The xray SDF is byte-equal on 10 routes. Rows equal on 12 / 12 rounds.
   - The tm lane at c2d4: in-process = step (same rounds, sdf dbe85ae6, fasm 5c5ebe43), rule about 21 s a round.
