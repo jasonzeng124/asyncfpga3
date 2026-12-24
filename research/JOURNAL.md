@@ -27198,3 +27198,7 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   pathology, polf's fix not landed, Q-POLF open). Other kernels 0.96-1.02 (geomean 1.000). Next, after Q-POLF: arm + polf
   on digitdiv s3 and if_loop_3 s1-4.
 - 21:03Z: v34c2_s done; dynbuf_next1fxa done (ns_search's 2 placements; pick to re-run).
+- 21:07Z: **next1fxa collected** (pass2 as pick round 3, origin/claude/cluster 0e009c17279): cols_p1 2267 -> 2269 (ns_search
+  front_val fpga20_12 / fpga20_24 seed 1, sta_so_crpr_u 21653.6 / 29811.3 ps); pick re-run: **ns_search's pick stays
+  front_val__fpga20_16, now missing 0 (final)**; picks.txt and table_all.tsv byte-identical to round 3's (8faacdcbecc2).
+  ns_search's held-out seeds were already routed (n_pick 4). Remaining pick-pending: fibcall (fibu8 waves).
