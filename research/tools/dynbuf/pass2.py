@@ -20,6 +20,9 @@ current tool set is a candidate -- the alt wave included; main's decision of 202
             supersede.py with --rerun; reruns apply in the order of their _r<N> suffix (N ascending, no suffix = 0,
             then name).  Two reruns with the same N that both have a result.txt for one (routes file, row) exit 1
             (no stated order).
+  packed    a request with a line PACK=N (mkreq.py --pack) holds routes row R of task T in DIR/T/r<R>/: its rows are
+            read from there (the tool-set and rerun checks count routes rows, not tasks); supersede.py maps and checks
+            them (docstring "packed" there) and collect_cols.py reads each r<R>/ as one route.
 Then per stage: supersede.py (one task dir per routes row; log OUTDIR/supersede_<stage>.log) and collect_cols.py on
 the chosen dirs -> OUTDIR/cols_<stage>.tsv and OUTDIR/refused_<stage>.tsv.
   wrapper   stage p2 holds the held-out seeds of every pick, and a port-B pick (picks.txt line ending 'portb') is
@@ -126,12 +129,16 @@ for name in sorted(os.listdir(a.results)):
     head = txt.split("\nNAME=", 1)[0]
     rerun = re.search(r"^#\s*%s:\s*RERUN\b" % re.escape(name), head, re.M) is not None
     rows, pm = {}, {}
+    pk = re.search(r"^PACK=(\d+)\s*$", txt, re.M)   # packed (docstring: packed): row R of task T in T/r<R>/
     for t in os.listdir(d):
-        rp = os.path.join(d, t, "result.txt")
-        if t.isdigit() and os.path.exists(rp):
-            kv = last_kv(rp)
-            rows[int(t)] = kv
-            pm[kv.get("patches", "-")] = pm.get(kv.get("patches", "-"), 0) + 1
+        rds = [(int(t), os.path.join(d, t, "result.txt"))] if t.isdigit() and not pk else \
+            [(int(x[1:]), os.path.join(d, t, x, "result.txt")) for x in os.listdir(os.path.join(d, t))
+             if re.match(r"^r\d+$", x)] if t.isdigit() and os.path.isdir(os.path.join(d, t)) else []
+        for n, rp in rds:
+            if os.path.exists(rp):
+                kv = last_kv(rp)
+                rows[n] = kv
+                pm[kv.get("patches", "-")] = pm.get(kv.get("patches", "-"), 0) + 1
     sets = sorted(x for x in pm if x != "-")
     if PMD5 in sets and len(sets) > 1:
         die("%s: results of this and another tool set (patches= %s): split the wave, do not collect it" % (name, pm))
@@ -181,6 +188,8 @@ def p2_by_wrapper(tds, rt_of):
     out, pbk, rows = {"p2": [], "p2_pb": []}, set(), {}
     for td in tds:
         name, t = os.path.basename(os.path.dirname(os.path.normpath(td))), os.path.basename(os.path.normpath(td))
+        if re.match(r"^r\d+$", t):   # a packed task's row dir REQDIR/T/r<R> (supersede.py: packed)
+            name, t = os.path.basename(os.path.dirname(os.path.dirname(os.path.normpath(td)))), t[1:]
         rt = rt_of[name]
         if rt not in rows:
             rows[rt] = routes_rows(rt)

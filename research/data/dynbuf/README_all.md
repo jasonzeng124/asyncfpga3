@@ -171,6 +171,15 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer 
    kernel/front is staged and routed as a pick wave.
 
 
+   PACKED REQUESTS (helper dynpack, 2026-12-24; weekly review 12-24 part 3a): `mkreq.py ... --pack N` (2-16) runs N
+   routes rows per farm task, one after the other (req/pack_wrap.sh: the single-row body unchanged in a quoted heredoc, the
+   checkout restored before every row, a per-row limit = the row's budget, $OUT/r<row>/ per row, $OUT/pack.txt), cores=1
+   (the body is single-threaded: one row alone 1:37.5 at 1 core / 1:35.2 at 2), time = the largest task's sum of its rows'
+   budgets (OUTDIR/row_times_<wave>.tsv, else REQ_TIME) + 2. The request carries PACK=N; pass2.py / supersede.py map
+   REQDIR/T/r<row>/ to routes row <row> and check it (test_pack.sh, test_pass2.sh's packed p2 wave). Without --pack the
+   output is byte-identical to before. First use: the hold3 re-route of the 4.2 picks' held-out routes,
+   research/data/dynhold/README.md (WAVE rows, --body hold3).
+
 ## Checks (each can fail; files here)
 - cbc_check.txt: the CBC dynamatic-opt's on-merges output = the cluster binary's on 174 / 174 fixtures;
   cbc_check_neg.txt: the same comparison on on-merges vs CBC fpga20 (memsum) says DIFF.

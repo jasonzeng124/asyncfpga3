@@ -18,6 +18,9 @@
 # there once; the old set's P 1000 is not; the port-B row is in cols_pb only; pass2.txt says why dynbuf_oma is out;
 # README_all's table command: kC's pick row is '+portb' with n_pick 3, held-out 4860.0 ns, refused seed pick:s5 (its
 # rows in cols_p2_pb / refused_p2_pb, none in cols_p2), kD's and kA's picks have n_pick 4 (default wrapper).
+# PACKED P2 WAVE (mkreq.py --pack; helper dynpack): kE on-merges (1000, P 12000), rep front__fpga20_6 (400, P 10000);
+#   dynbuf_pickpk (routes_pickpk.tsv, PACK=4): kE's seeds 2-5 in ONE task, rows in dynbuf_pickpk/1/r1 .. r4 (P 9000 .. 9300)
+#   -> table: kE n_pick 4, held-out 3660.0 ns; NEG: r2 / r3 swapped -> pass2.py exit 1 (supersede.py's identity check).
 # NEGs (pass2.py exit 1): a results dir with this tool set AND another; two _r1 reruns with a result for one row; an
 # undeclared rerun (no RERUN header) of a row that has a result; a tree whose dynsta set no result carries; a pick-wave
 # row whose env is neither its placement's p1 env nor that with WRAP38_PORTB=1; a pick-wave row with no p1 row.
@@ -25,6 +28,7 @@
 #                4ompb, pick?) and c512a2063bf's pick.py (unrouted alts not missing) -> FAILS
 #      before  : 117a00ff655's pass2.py (+ its supersede.py) and its README_all table command (cols_p2 / refused_p2 only:
 #                the port-B pick's held-out rows land on its default candidate) -> FAILS
+#      head    : HEAD's pass2.py + supersede.py (git show HEAD:...) -> FAILS the packed-swap NEG until the packed mapping lands
 #      patched : this checkout's pass2.py and pick.py, README_all's table command -> must PASS
 set -uo pipefail
 MODE=${1:-patched}
@@ -33,6 +37,9 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/test_p2.XXXXXX"); trap 'rm -rf "$T"' EXIT
 CC=$R/research/tools/static/collect_cols.py P2=$R/research/tools/dynbuf/pass2.py PK=$R/research/tools/dynbuf/pick.py
 if [ "$MODE" = old ]; then
   git -C "$R" show c512a2063bf:research/tools/dynbuf/pick.py > "$T/pick_old.py" || exit 1; PK=$T/pick_old.py
+elif [ "$MODE" = head ]; then   # HEAD's pass2.py + supersede.py (before the packed mapping lands, it FAILS the packed NEG)
+  mkdir -p "$T/head"; for f in pass2.py supersede.py; do
+    git -C "$R" show HEAD:research/tools/dynbuf/$f > "$T/head/$f" || exit 1; done; P2=$T/head/pass2.py
 elif [ "$MODE" = before ]; then
   mkdir -p "$T/before"; for f in pass2.py supersede.py; do
     git -C "$R" show 117a00ff655:research/tools/dynbuf/$f > "$T/before/$f" || exit 1; done; P2=$T/before/pass2.py
@@ -43,8 +50,9 @@ mkdir -p $D $Q $PS results out
 echo "--- a/x"$'\n'"+++ b/x" > $PS/a.patch
 PM=$(cat $PS/*.patch | md5sum | cut -c1-12)
 H=$'# n\tkernel\tseed\tform\tfront\tmanifest\tenv'
-printf '%s\n1\tkA\t1\tx2\tfront\t-\t-\n2\tkB\t1\tx2\tfront\t-\t-\n3\tkC\t1\tx2\tfront\t-\t-\n4\tkD\t1\tx2\tfront\t-\t-\n' "$H" > $D/routes_om.tsv
-printf '%s\n1\tkA\t1\tx2\tfront_milp/front__fpga20_8\t-\t-\n2\tkC\t1\tx2\tfront_milp/front__fpga20_4\t-\t-\n' "$H" > $D/routes_f20.tsv
+printf '%s\n1\tkA\t1\tx2\tfront\t-\t-\n2\tkB\t1\tx2\tfront\t-\t-\n3\tkC\t1\tx2\tfront\t-\t-\n4\tkD\t1\tx2\tfront\t-\t-\n5\tkE\t1\tx2\tfront\t-\t-\n' "$H" > $D/routes_om.tsv
+printf '%s\n1\tkA\t1\tx2\tfront_milp/front__fpga20_8\t-\t-\n2\tkC\t1\tx2\tfront_milp/front__fpga20_4\t-\t-\n3\tkE\t1\tx2\tfront_milp/front__fpga20_6\t-\t-\n' "$H" > $D/routes_f20.tsv
+{ echo "$H"; for s in 2 3 4 5; do printf '%s\tkE\t%s\tx2\tfront_milp/front__fpga20_6\t-\t-\n' $((s - 1)) $s; done; } > $D/routes_pickpk.tsv
 printf '%s\n1\tkB\t1\tx2\tfront_milp/front__fpl22_8\t-\t-\n2\tkD\t1\tx2\tfront_milp/front__fpl22_8\t-\tWRAP38_PORTB=1\n' "$H" > $D/routes_f22.tsv
 printf '%s\n1\tkC\t1\tx2\tfront_milp/front__fpga20_4\t-\tWRAP38_PORTB=1\n' "$H" > $D/routes_pball.tsv
 { echo "$H"; n=0; for kfe in "kA front_milp/front__fpga20_32 -" "kC front_milp/front__fpga20_4 WRAP38_PORTB=1" \
@@ -56,6 +64,7 @@ req() {  # req NAME ROUTES [RERUN]
   { echo '#!/bin/bash'; [ -n "${3:-}" ] && echo "# $1: RERUN of rows of $2"; echo "NAME=$1"; echo "RT=$D/routes_$2.tsv; export DYNSTA_ROUTES=\$PWD/\$RT"; } > $Q/$1.sh; }
 req dynrj341b_1oma om; req dynrj341b_2f20a f20; req dynrj341b_2f20_r1 f20 rerun; req dynrj341b_3f22b1 f22
 req dynrj341b_5alta alt; req dynrj341b_4ompb ompb; req dynbuf_oma om; req dynbuf_pballa1 pball; req dynbuf_pickb pick
+req dynbuf_pickpk pickpk; echo "PACK=4" >> $Q/dynbuf_pickpk.sh
 echo 'echo no routes' > $Q/dynbuf_milp.sh; mkdir -p results/dynbuf_milp/1
 ok() {  # ok DIR KERNEL FRONT P [PATCHES [SEED]]
   mkdir -p "$1"
@@ -70,6 +79,8 @@ ok results/dynbuf_oma/1 kA front 1000 0123456789ab; ok results/dynbuf_oma/2 kB f
 ok results/dynrj341b_1oma/3 kC front 12000; ok results/dynrj341b_1oma/4 kD front 10000
 ok results/dynrj341b_2f20a/2 kC front_milp/front__fpga20_4 10000; ok results/dynrj341b_3f22b1/2 kD front_milp/front__fpl22_8 10000
 ok results/dynbuf_pballa1/1 kC front_milp/front__fpga20_4 8000
+ok results/dynrj341b_1oma/5 kE front 12000; ok results/dynrj341b_2f20a/3 kE front_milp/front__fpga20_6 10000
+for s in 2 3 4 5; do ok results/dynbuf_pickpk/1/r$((s - 1)) kE front_milp/front__fpga20_6 $((8800 + 100 * s)) "" $s; done
 for s in 2 3 4 5; do ok results/dynbuf_pickb/$((s - 1)) kA front_milp/front__fpga20_32 10000 "" $s
   ok results/dynbuf_pickb/$((s + 7)) kD front_milp/front__fpl22_8 10000 "" $s; done
 ok results/dynbuf_pickb/5 kC front_milp/front__fpga20_4 8100 "" 2; ok results/dynbuf_pickb/6 kC front_milp/front__fpga20_4 8200 "" 3
@@ -84,11 +95,13 @@ kB\tfront\tx2\t-\t-\tfront__fpl22_16\tfpl22_16\tfpl22\t16\tfpl22_16\t650\t1\t-\t
 kC\tfront\tx2\t-\t-\tfront\tom\ton-merges\t-\tom\t1000\t1\t-\t-\tom\th7
 kC\tfront\tx2\t-\t-\tfront__fpga20_4\tfpga20_4\tfpga20\t4\tfpga20_4\t600\t1\t-\tg\trep\th8
 kD\tfront\tx2\t-\t-\tfront\tom\ton-merges\t-\tom\t1000\t1\t-\t-\tom\th9
-kD\tfront\tx2\t-\t-\tfront__fpl22_8\tfpl22_8\tfpl22\t8\tfpl22_8\t500\t1\t-\tg\trep\th10'
+kD\tfront\tx2\t-\t-\tfront__fpl22_8\tfpl22_8\tfpl22\t8\tfpl22_8\t500\t1\t-\tg\trep\th10
+kE\tfront\tx2\t-\t-\tfront\tom\ton-merges\t-\tom\t1000\t1\t-\t-\tom\th11
+kE\tfront\tx2\t-\t-\tfront__fpga20_6\tfpga20_6\tfpga20\t6\tfpga20_6\t400\t1\t-\tg\trep\th12'
 { echo "# placements (fixture)"; echo "$P"; } > placements.tsv
 { echo "# arms (fixture)"; for a in kA$'\t'front$'\t'x2$'\t'a$'\t'fpga20$'\t'8 kA$'\t'front$'\t'x2$'\t'a$'\t'fpga20$'\t'32 \
     kB$'\t'front$'\t'x2$'\t'a$'\t'fpl22$'\t'8 kB$'\t'front$'\t'x2$'\t'a$'\t'fpl22$'\t'16 kC$'\t'front$'\t'x2$'\t'a$'\t'fpga20$'\t'4 \
-    kD$'\t'front$'\t'x2$'\t'a$'\t'fpl22$'\t'8; do echo "$a"$'\tok'; done; } > arms.tsv
+    kD$'\t'front$'\t'x2$'\t'a$'\t'fpl22$'\t'8 kE$'\t'front$'\t'x2$'\t'a$'\t'fpga20$'\t'6; do echo "$a"$'\tok'; done; } > arms.tsv
 if [ "$MODE" = old ]; then
   python3 "$CC" results/dynrj341b_1om* results/dynrj341b_2f2?? results/dynrj341b_3* results/dynrj341b_2f20_r1 \
       --refused out/refused_p1.tsv > out/cols_p1.tsv 2> out/cc.err
@@ -100,7 +113,7 @@ fi
 python3 "$PK" pick placements.tsv out/cols_p1.tsv --refused out/refused_p1.tsv --arms arms.tsv \
     --portb-cols out/cols_pb.tsv --portb-refused out/refused_pb.tsv > out/picks.txt 2> out/decision.txt || echo "pick.py exited $?"
 # README_all's table command (patched: + cols_p2_pb / refused_p2_pb; old / before: their README's, cols_p2 / refused_p2 only)
-TPB=(); [ "$MODE" = patched ] && TPB=(--portb-cols out/cols_p2_pb.tsv --portb-refused out/refused_p2_pb.tsv)
+TPB=(); { [ "$MODE" = patched ] || [ "$MODE" = head ]; } && TPB=(--portb-cols out/cols_p2_pb.tsv --portb-refused out/refused_p2_pb.tsv)
 python3 "$PK" table placements.tsv out/cols_p1.tsv out/cols_p2.tsv --refused out/refused_p1.tsv --refused out/refused_p2.tsv \
     --arms arms.tsv --portb-cols out/cols_pb.tsv --portb-refused out/refused_pb.tsv "${TPB[@]}" > out/table.tsv 2> out/table.err \
     || echo "pick.py table exited $?"
@@ -122,6 +135,8 @@ chk "kC's held-out rows are port-B rows: none in cols_p2, 3 in cols_p2_pb, seed 
     '! grep -q "^kC	" out/cols_p2.tsv && [ "$(grep -c "^kC	" out/cols_p2_pb.tsv 2> /dev/null)" = 3 ] && grep -q "^kC	5	.*CONTROL-FAILED" out/refused_p2_pb.tsv'
 chk "table: kD (port B forced on its own wave: the default candidate) n_pick 4, 5000.0 ns" '[ "$(tbl kD)" = "front_milp/front__fpl22_8 4 5000.0 -" ]'
 chk "table: kA's alt pick n_pick 4, 5000.0 ns" '[ "$(tbl kA)" = "front_milp/front__fpga20_32 4 5000.0 -" ]'
+chk "table: kE's held-out seeds from a PACKED p2 request (dynbuf_pickpk/1/r1 .. r4): n_pick 4, 3660.0 ns" \
+    '[ "$(tbl kE)" = "front_milp/front__fpga20_6 4 3660.0 -" ] && [ "$(grep -c "^kE	" out/cols_p2.tsv 2> /dev/null)" = 4 ]'
 if [ "$MODE" != old ]; then
   chk "pass2.txt: dynbuf_oma left out by its tool set; dynbuf_milp (no RT=) not looked at" \
       'grep -q "^dynbuf_oma	p1	original	0123456789ab:2	left out: tool set" out/pass2.txt && ! grep -q "^dynbuf_milp" out/pass2.txt'
@@ -137,7 +152,9 @@ if [ "$MODE" != old ]; then
   neg "a pick-wave row whose env is neither its p1 env nor that with WRAP38_PORTB=1"; cp rp.keep $D/routes_pick.tsv
   printf '13\tkA\t2\tx2\tfront_milp/front__fpga20_64\t-\t-\n' >> $D/routes_pick.tsv; ok results/dynbuf_pickb/13 kA front_milp/front__fpga20_64 9000 "" 2
   neg "a pick-wave row of a placement with no p1 row"; cp rp.keep $D/routes_pick.tsv; rm -rf results/dynbuf_pickb/13
-  python3 "$P2" --collect "$CC" out_again > /dev/null 2>&1; chk "fixture restored (same cols_p1)" 'cmp -s out/cols_p1.tsv out_again/cols_p1.tsv'
+  PK1=results/dynbuf_pickpk/1; mv $PK1/r2 $PK1/rx; mv $PK1/r3 $PK1/r2; mv $PK1/rx $PK1/r3
+  neg "a packed task's rows r2 / r3 swapped (the mapping is checked, not assumed)"; mv $PK1/r2 $PK1/rx; mv $PK1/r3 $PK1/r2; mv $PK1/rx $PK1/r3
+  python3 "$P2" --collect "$CC" out_again > /dev/null 2>&1; chk "fixture restored (same cols_p1, cols_p2)" 'cmp -s out/cols_p1.tsv out_again/cols_p1.tsv && cmp -s out/cols_p2.tsv out_again/cols_p2.tsv'
 fi
 [ $bad = 0 ] && echo "PASS test_pass2.sh ($MODE)" || echo "FAIL test_pass2.sh ($MODE)"
 exit $bad

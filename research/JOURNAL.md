@@ -27061,3 +27061,15 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   collides, RTL check FAILED collision=2-3). mkreq.py pick ran with OUTDIR=research/data/dynbuf and read only that
   folder's rtl_scan.tsv. Verified here (routes_pick2.tsv vs rolled/routes_f22r / altr rows and rolled/rtl_scan.tsv).
   Rows 9-24 (ipow's 4 unchanged, the 12 with WRAP38_PORTB=1) refile next, as a separate commit.
+- 19:55Z: **landed helper dynpack's patch** (md5 670835f8cf85; research/data/dynhold/helper/README_dynpack.md): (1) packing
+  for dynbuf route waves (weekly review 3a): mkreq.py --pack N (2-16) / --body / WAVE rows, req/pack_wrap.sh (the
+  unchanged one-row body per row, checkout restored before each, per-row timeout), pass2.py / supersede.py map a packed
+  task's r<row>/ dirs with identity checks; unpacked output byte-identical (pick2a's request + routes regenerated equal;
+  pass2 on 81 result dirs: 12 / 12 outputs equal); measured cores=1 at 98-101 % CPU on single rows, so packed tasks ask 1
+  core. Tests re-run here on the patched tree: test_pack / test_pass2 / test_collect_hold / test_supersede /
+  test_mkreq_new / test_stage2_names / test_fixture_guard / test_pick_* / test_rolled_scope all PASS. (2) weekly review
+  1c: a draft hold3 wave (research/data/dynbuf/requests_NOT_FILED/dynbuf_hold3{a,b}.sh, routes
+  research/data/dynhold/routes_hold3.tsv: 180 held-out rows of 45 picks, 23 packed tasks of 8, cores 1) on npnr's hold3
+  (079adeacdd19dff4, NEXTPNR_HOLD_FIX=1). Start-test (12 rows, local): 8 / 8 a21 hold FAILs -> PASS (edn_fir's RAMB18
+  -237..-299 ps -> 0..+4), 4 PASS rows keep a21's exact route, every sign-off column equal (ratio 1.0000 on 12 / 12), GLS
+  rows still PASS at P / FAIL at P/2; control: hold3 with the fix off reproduces the a21 rows' fasm / npsdf on 8 / 8.

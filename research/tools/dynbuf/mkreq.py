@@ -49,7 +49,30 @@ OUTDIR/routes_NAME.tsv and request dynbuf_NAME (dynbuf_NAMEa, b, ... if it needs
 file and requests are never written; the rows keep the wave's tables tag (dynbuf_f22:<algo>:<CP>[,gls]).
 fronts_manifest.sha256 is rewritten as for every wave (stage2's lines only gain). Header: req/header_supp.txt +
 header_common.txt; OUTDIR/header_vars_NAME.txt is read after header_vars.txt; part_times.tsv names dynbuf_NAME.
-WAVE new --wave-name NAME reads OUTDIR/header_vars_NAME.txt after header_vars.txt too (its own start-test, times)."""
+WAVE new --wave-name NAME reads OUTDIR/header_vars_NAME.txt after header_vars.txt too (its own start-test, times).
+WAVE rows (--wave-name NAME required; helper dynpack 2026-12-24): ROWS (6th argument) is a routes-format file (n kernel
+seed form front manifest env ref_sta_ps ref_edge_ps tables, e.g. hold_rows.py's rows_hold3.tsv): its rows are taken
+verbatim (seed, form, front, env, tables; renumbered and ordered as every wave's), no rtl_scan.tsv decision applied, no
+manifest line added (every row's front must have lines in OUTDIR/fronts_manifest.sha256, as WAVE pick). Header
+req/header_NAME.txt, else req/header_rows.txt. SCOPE / PLACEMENTS are read but give no row.
+--body NAME (any wave): the body template req/route_body_NAME.sh and its common header req/header_common_NAME.txt in
+place of route_body.sh / header_common.txt (e.g. --body hold3: npnr's hold3 nextpnr with NEXTPNR_HOLD_FIX=1).
+PACKING (--pack N, 2 <= N <= 16, any wave; helper dynpack 2026-12-24, weekly review 12-24 part 3a: 6,188 one-row tasks,
+median 2.2 min of run against 6.5 min of wait, 2-core asks at 50 % CPU; the body is single-threaded: one row alone on
+the bot node 1:37.5 at cores=1 (99 % CPU) against 1:35.2 at cores=2 (101 %), a GLS-sample row 1:38.1 / 1:34.5): task T
+runs routes rows (T-1)*N+1 .. T*N, one after the other, through req/pack_wrap.sh (the single-row body embedded byte for
+byte in a quoted heredoc, run per row with TASK=<row> OUT=$OUT/r<row>; the checkout restored before every row; a per-row
+limit; $OUT/pack.txt). #CLUSTER cores=1; mem as the rows' class (a task with an x8 row: 32G, else 16G); time = the
+largest task's sum of its rows' budgets + 2 min (<= 720, else nothing is written). A row's budget: OUTDIR/
+row_times_NAME.tsv (kernel seed form front minutes why: 3 x its history; every row must have one) if it exists, else
+REQ_TIME (REQ_TIME_X8 for x8 rows); part_times.tsv is not read. Parts are consecutive tasks of one class (x8 if any of
+the task's rows is x8), at most 240 tasks each. GLS-sample rows stay packed (cores=2 bought them 4 % on fill s2,
+0.5 % on dot2 s2: 1:32.3 / 1:31.8; packed rows after the first ran no slower than the same route as a one-row task).
+The farm returns at most 4 MB per task: a row publishes what its one-row task did (0.1-0.5 MB in the a21 pick / om
+waves), so 8 rows stay under it (hold3: 0.5-1.8 MB estimated) and 16 heavy rows may not -- keep N at 8 for GLS-heavy waves.
+The request carries PACK=N, which pass2.py / supersede.py read to map REQDIR/T/r<row>/ to routes row <row>
+(test_pack.sh). Without --pack the output is byte-identical to before (dynbuf_pick2a.sh / routes_pick2.tsv regenerated
+and cmp'd, helper dynpack 2026-12-24)."""
 import collections, os, sys
 
 ARGV = sys.argv[1:]
@@ -58,6 +81,20 @@ if "--wave-name" in ARGV:
     i = ARGV.index("--wave-name")
     WNARG = ARGV[i + 1]
     del ARGV[i:i + 2]
+PACK = BODYN = None   # --pack N / --body NAME (docstring: PACKING, WAVE rows); absent: the output is as before, byte for byte
+if "--pack" in ARGV:
+    i = ARGV.index("--pack")
+    PACK = ARGV[i + 1]
+    del ARGV[i:i + 2]
+    if not PACK.isdigit() or not 2 <= int(PACK) <= 16:
+        sys.exit("mkreq: --pack N needs 2 <= N <= 16 rows per task (not %s)" % PACK)
+    PACK = int(PACK)
+if "--body" in ARGV:
+    i = ARGV.index("--body")
+    BODYN = ARGV[i + 1]
+    del ARGV[i:i + 2]
+    if not BODYN.replace("_", "").isalnum():
+        sys.exit("mkreq: --body NAME: req/route_body_NAME.sh (NAME alphanumeric / _), not %s" % BODYN)
 PASS, SCOPE, PLC, OUTD, REQD = ARGV[0:5]
 SUPP = None
 if "+" in PASS:   # a supplement of a filed wave (docstring: SUPPLEMENT)
@@ -217,6 +254,23 @@ elif PASS == "new":
     if not rows:
         sys.exit("mkreq: WAVE new: every placement has a seed-1 row in %s: nothing written" % ", ".join(seen_rf))
     sys.stderr.write("mkreq: WAVE new: placements already routed at seed 1 by routes_{%s}.tsv: %d\n" % (",".join(seen_rf), len(routed)))
+elif PASS == "rows":
+    if not WNARG or not PICKS:
+        sys.exit("mkreq: WAVE rows needs ROWS (a routes-format file: n kernel seed form front manifest env ref ref tables) "
+                 "and --wave-name NAME")
+    seen = set()
+    for l in open(PICKS):
+        x = l.rstrip("\n").split("\t")
+        if l.startswith("#") or not l.strip():
+            continue
+        if len(x) != 10 or not x[0].isdigit() or not x[2].isdigit():
+            sys.exit("mkreq: WAVE rows: %s: not a routes row: %s" % (PICKS, l.strip()[:80]))
+        if (x[1], x[2], x[3], x[4]) in seen:
+            sys.exit("mkreq: WAVE rows: %s has (%s) twice" % (PICKS, " ".join(x[1:5])))
+        seen.add((x[1], x[2], x[3], x[4]))
+        rows.append((x[3] == "u8", x[1], int(x[2]), x[3], x[4], x[5], x[6], x[9]))
+    if not rows:
+        sys.exit("mkreq: WAVE rows: no row in %s" % PICKS)
 else:
     sys.exit("unknown wave " + PASS)
 rows.sort(key=lambda r: (not r[0], r[1], r[4] != r[4].split("/")[0], r[4], r[2]))
@@ -246,7 +300,7 @@ if SUPP:
 # depend on those campaign folders staying unarchived; the body re-roots a row's lines at its front dir
 import subprocess
 FM = os.path.join(OUTD, "fronts_manifest.sha256")
-if PASS in ("pick", "pb"):
+if PASS in ("pick", "pb", "rows"):
     # pass 2 (and the port-B wave: no new front, a wrapper choice) reads the committed manifest of pass 1 (the
     # on-merges campaign manifests may be archived by then); every row's front must have lines in it
     have = open(FM).read()
@@ -296,7 +350,7 @@ HD = os.path.dirname(os.path.abspath(__file__))
 RQ = os.path.join(HD, "req")   # the request headers and the route body (research/tools/dynbuf/req/)
 hf = os.path.join(RQ, "header_%s.txt" % WNAME)   # a named wave's own header, else its WAVE's (a supplement: supp)
 hdr = open(hf if os.path.exists(hf) else os.path.join(RQ, "header_%s.txt" % ("supp" if SUPP else {"f20": "milp", "f22": "milp"}.get(PASS, PASS)))).read() \
-    + open(os.path.join(RQ, "header_common.txt")).read()
+    + open(os.path.join(RQ, "header_common.txt" if BODYN is None else "header_common_%s.txt" % BODYN)).read()
 # placeholders: the wave's own numbers, then OUTDIR/header_vars.txt (KEY<TAB>value: the start-test's result, the date of
 # the manifest check); a placeholder left unfilled stops here (no request goes out with one)
 import re, time
@@ -328,11 +382,15 @@ PARTS = [base] if SUPP and len(chunks) == 1 else [base + "abcdefghijklmnopqrstuv
 PT = {l.split("\t")[0]: int(l.split("\t")[1]) for l in open(ptf) if l.strip() and not l.startswith("#")
       and l.startswith(base)} if os.path.exists(ptf) else {}
 PT = {k: v for k, v in PT.items() if (k[len(base):].isalpha() and len(k) == len(base) + 1) or (SUPP and k == base)}
+if PACK:
+    PT = {}   # part_times.tsv times unpacked parts; a packed wave's times are its rows' budgets (docstring: PACKING)
 hv = dict(DATE=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), NKF=str(len(okf)), NK=str(len({x[1] for x in okf})),
           PORTB=portb_summary(), NROWS=str(len(rows)), NPORTB=str(sum(1 for r in rows if (r[1], r[4]) in SCAN and SCAN[(r[1], r[4])][0] == "portb")), NREFUSED=str(len(REFUSED_ROWS)), NGLS=str(sum(1 for r in rows if r[7].endswith(",gls"))), WAVE=WNARG or PASS, TIME="@PART_TIME@" if PT else str(TIME) if TIME8 == TIME else "%d (x8 parts %d)" % (TIME, TIME8),
           ALG={"f20": "fpga20", "f22": "fpl22"}.get(PASS, "-"), PREDDATE="2026-12-23T07:17:18Z")
 if SUPP:
     hv.update(SUPV)
+if PACK:
+    hv["TIME"] = "@PART_TIME@ per packed task (this part's largest: the sum of its %d rows' budgets + 2)" % PACK
 hv["NEWKNOWN"] = "none recorded (WAVE new: key NEWKNOWN of OUTDIR/header_vars_<wave>.txt)"
 PSD = os.path.join(os.environ.get("R") or os.getcwd(), "research/data/static/patches/dynsta")
 PSF = sorted(f for f in (os.listdir(PSD) if os.path.isdir(PSD) else []) if f.endswith(".patch"))
@@ -351,9 +409,62 @@ if left:
 miss = [nm for nm in PARTS if PT and nm not in PT]
 if miss:
     sys.exit("mkreq: part_times.tsv names parts of %s but not %s: nothing written" % (base, " ".join(miss)))
-body = open(os.path.join(RQ, "route_body.sh")).read()
+BODYF = "route_body.sh" if BODYN is None else "route_body_%s.sh" % BODYN
+body = open(os.path.join(RQ, BODYF)).read()
 names = []
-for j, (x8, ids) in enumerate(chunks):
+if PACK:   # docstring: PACKING -- the parts are sets of packed tasks, task T = rows (T-1)*PACK+1 .. T*PACK
+    import math
+    rtf = os.path.join(OUTD, "row_times_%s.tsv" % WNAME)
+    RB = {}
+    if os.path.exists(rtf):
+        rbk = {tuple(x[:4]): int(x[4]) for x in (l.rstrip("\n").split("\t") for l in open(rtf)) if len(x) >= 5 and not x[0].startswith("#")}
+        miss = [i for i, r in enumerate(rows, 1) if (r[1], str(r[2]), r[3], r[4]) not in rbk]
+        if miss:
+            sys.exit("mkreq: --pack: %s has no minutes for %d row(s), e.g. %s: nothing written" % (rtf, len(miss), " ".join(map(str, rows[miss[0] - 1][1:5]))))
+        RB = {i: rbk[(r[1], str(r[2]), r[3], r[4])] for i, r in enumerate(rows, 1)}
+    else:
+        RB = {i: TIME8 if r[0] else TIME for i, r in enumerate(rows, 1)}
+    NT = int(math.ceil(len(rows) / float(PACK)))
+    trows = {t: list(range((t - 1) * PACK + 1, min(t * PACK, len(rows)) + 1)) for t in range(1, NT + 1)}
+    tx8 = {t: any(rows[i - 1][0] for i in v) for t, v in trows.items()}
+    ttime = {t: sum(RB[i] for i in v) + 2 for t, v in trows.items()}   # + 2 min: the per-row restore
+    big = [t for t in trows if ttime[t] > 720]
+    if big:
+        sys.exit("mkreq: --pack %d: task %d needs %d min (> 720: the sum of its rows' budgets): use a smaller --pack" % (
+            PACK, big[0], ttime[big[0]]))
+    chunks, cur, cls = [], [], None   # parts: consecutive tasks of one class (x8 if any of its rows is), <= 240 tasks
+    for t in range(1, NT + 1):
+        if cur and (tx8[t] != cls or len(cur) == 240):
+            chunks.append((cls, cur))
+            cur = []
+        cls = tx8[t]
+        cur.append(t)
+    if cur:
+        chunks.append((cls, cur))
+    PARTS = [base] if SUPP and len(chunks) == 1 else [base + "abcdefghijklmnopqrstuvwxyz"[j] for j in range(len(chunks))]
+    wrap = open(os.path.join(RQ, "pack_wrap.sh")).read()
+    rbody = body.replace("@NAME@", "@PNAME@").replace("@ROUTES@", "%s/routes_%s.tsv" % (RREL, WNAME)).replace(
+        "@FMS@", "%s/fronts_manifest.sha256" % RREL)
+    if "ROUTE_ROW_BODY_EOF" in rbody or not rbody.endswith("\n"):
+        sys.exit("mkreq: --pack: the body contains the heredoc end word or does not end in a newline")
+    for j, (x8, ts) in enumerate(chunks):
+        nm = PARTS[j]
+        names.append(nm)
+        rws = [i for t in ts for i in trows[t]]
+        arr = "%d-%d" % (ts[0], ts[-1])
+        tmax = max(ttime[t] for t in ts)
+        txt = "#!/bin/bash\n#CLUSTER array=%s cores=1 mem=%s time=%d\n" % (arr, "32G" if x8 else "16G", tmax)
+        txt += "# %s: tasks %s = rows %d-%d of %s (%d rows, PACKED %d rows per task, cores 1, %s); the other parts of this wave: @PARTS@\n" % (
+            nm, arr, rws[0], rws[-1], "%s/routes_%s.tsv" % (RREL, WNAME), len(rws), PACK,
+            "a task with an x8 row: mem 32G" if x8 else "x2 / x4 / p8 forms, mem 16G")
+        txt += "# PACKED TIME %d = the largest task's sum of its rows' budgets + 2 min (%s); each row's own limit is its budget\n" % (
+            tmax, "row_times_%s.tsv: 3 x each row's history" % WNAME if os.path.exists(rtf) else "%d min a row, x8 rows %d" % (TIME, TIME8))
+        rm = " ".join("[%d]=%d" % (i, RB[i]) for i in rws)
+        txt += hdr.replace("@PART_TIME@", "%d" % tmax) + wrap.replace("@NAME@", nm).replace("@ROUTES@", "%s/routes_%s.tsv" % (RREL, WNAME)).replace(
+            "@PACK@", str(PACK)).replace("@ROWMIN@", rm).replace("@DEFMIN@", str(max(RB[i] for i in rws))).replace(
+            "@BODYFILE@", BODYF).replace("@BODY@", rbody.replace("@PNAME@", nm))
+        open(os.path.join(REQD, nm + ".sh"), "w").write(txt)
+for j, (x8, ids) in enumerate(chunks if not PACK else []):
     nm = PARTS[j]
     names.append(nm)
     arr = "%d-%d" % (ids[0], ids[-1])
@@ -374,4 +485,4 @@ for nm in names:
     open(p, "w").write(s)
 print("wave %s: %d rows (%d x8; %d with WRAP38_PORTB=1 from rtl_scan.tsv, %d refused), requests %s" % (WAVEN, len(rows), sum(1 for r in rows if r[0]),
       sum(1 for r in rows if (r[1], r[4]) in SCAN and SCAN[(r[1], r[4])][0] == "portb"), len(REFUSED_ROWS),
-      ", ".join("%s=%d" % (n, len(c[1])) for n, c in zip(names, chunks))))
+      ", ".join("%s=%d" % (n, len(c[1])) for n, c in zip(names, chunks))) + (" (packed: the counts are tasks of %d rows)" % PACK if PACK else ""))

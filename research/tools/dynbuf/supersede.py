@@ -22,6 +22,11 @@ This step keeps exactly one task directory per (routes file, row), by one stated
   identity    every result's kernel / seed / form / front must equal routes row N's (columns 2-5); any mismatch -- on a
               replaced row or on the winner -- stops the step (exit 1): a rerun mapped to the wrong row must never replace
               a route's verdict (audit T272 A2-4's lesson for the re-judge collector).
+  packed      a request with a line PACK=N (mkreq.py --pack; helper dynpack 2026-12-24) runs routes rows (T-1)*N+1 .. T*N
+              in task T, row R's files in REQDIR/T/r<R>/ (an unpacked task's files one level down): each r<R>/ is routes
+              row R (identity checked as above) and stands for it everywhere a task dir stands for a row (printed,
+              replaced, replacing).  An r<R> outside its task's rows, or a result.txt in a packed task's own dir, stops
+              the step (exit 1).  A packed task dir with no r<R>/ (died before its first row) adds nothing.
 stdout: the chosen task directories, one per line, in (routes file, row) order -- collect_cols.py's DIR arguments:
     python3 research/tools/static/collect_cols.py $(python3 research/tools/dynbuf/supersede.py results/dynbuf_f20? \\
         results/dynbuf_f20cr results/dynbuf_f20arc --rerun dynbuf_f20cr --rerun dynbuf_f20arc) --refused refused_p1.tsv > cols_p1.tsv
@@ -75,16 +80,21 @@ def tasks(d):
     rq = os.path.join(a.requests, name + ".sh")
     if not os.path.exists(rq):
         die("no request file %s for results dir %s" % (rq, d))
-    m = re.search(r"^RT=([^\s;]+)", open(rq).read(), re.M)
+    rqt = open(rq).read()
+    m = re.search(r"^RT=([^\s;]+)", rqt, re.M)
     if not m:
         die("request %s has no RT= line (no routes file): its rows cannot be matched" % rq)
     rt = m.group(1)
     rows = routes_of(rt)
     if not os.path.isdir(d):
         die("results dir %s not found" % d)
+    pk = re.search(r"^PACK=(\d+)\s*$", rqt, re.M)   # a packed request (mkreq.py --pack): task T = rows (T-1)*N+1 .. T*N
     out = []
     for t in sorted((x for x in os.listdir(d) if x.isdigit()), key=int):
         td = os.path.join(d, t)
+        if pk:
+            out += packed(d, rt, rows, int(t), int(pk.group(1)))
+            continue
         if int(t) not in rows:
             die("%s: task %s is no row of %s" % (d, t, rt))
         r = None
@@ -96,6 +106,35 @@ def tasks(d):
             if got != rows[int(t)]:
                 die("%s: result names %s, routes row %s of %s is %s" % (td, "/".join(got), t, rt, "/".join(rows[int(t)])))
         out.append(((rt, int(t)), td, r))
+    return out
+
+
+def ident(td, row, rt, rows):
+    """the result dict of row dir td, its identity checked against routes row `row` (None: no result.txt)"""
+    if not os.path.exists(os.path.join(td, "result.txt")):
+        return None
+    r = kv(os.path.join(td, "result.txt"))
+    got = (r.get("kernel", "-"), r.get("seed", "-"), r.get("form", "-"), r.get("front", "-"))
+    if r.get("status", "").startswith("FLOW-FAILED") and got == ("-", "-", "-", "-"):
+        got = rows[row]        # a body that stopped before naming its route: identity from the routes row
+    if got != rows[row]:
+        die("%s: result names %s, routes row %s of %s is %s" % (td, "/".join(got), row, rt, "/".join(rows[row])))
+    return r
+
+
+def packed(d, rt, rows, t, n):
+    """[(key, row dir, result)] of packed task t (PACK=n): its row dirs r<row>/ are routes rows (t-1)*n+1 .. t*n"""
+    td = os.path.join(d, str(t))
+    if os.path.exists(os.path.join(td, "result.txt")):
+        die("%s: a task of a packed request (PACK=%d) holds a result.txt of its own: its rows cannot be told" % (td, n))
+    out = []
+    for x in sorted((x for x in os.listdir(td) if re.match(r"^r\d+$", x) and os.path.isdir(os.path.join(td, x))), key=lambda x: int(x[1:])):
+        row = int(x[1:])
+        if not (t - 1) * n < row <= t * n:
+            die("%s: row dir %s is not one of packed task %d's rows %d-%d (PACK=%d)" % (td, x, t, (t - 1) * n + 1, t * n, n))
+        if row not in rows:
+            die("%s: row dir %s is no row of %s" % (td, x, rt))
+        out.append(((rt, row), os.path.join(td, x), ident(os.path.join(td, x), row, rt, rows)))
     return out
 
 
