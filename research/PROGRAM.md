@@ -77,26 +77,20 @@ Goals, in strict priority order [Goals, undated, original file]:
 
 ## 3. Current limits (one value each)
 
-- **Helpers (your subagents): about 9, at most 10, until 23:00 UTC 12-23** [12-22 21:40, steers 12-23 01:46, 03:10,
-  09:10, 14:10, 18:32 and 19:10: the target is just under 100 % at the reset (owner 18:30-18:35 UTC 12-23); the bar
-  read 80 % at 19:07 and rose about 6.7 points an hour since the 18:32 raise, which would reach 100 % near 22:05 UTC, an
-  hour early; about 4.8 an hour lands near 98 %, the pace of about 10 helpers and audit 4 this afternoon; let finished
-  helpers go rather than stopping running ones; 12-22 23:16 item 8]. Spare helpers: open work 3 and 5, yours to judge
-  [steer 12-23 18:32]. The afpga session may read usage once more near 21:10 UTC.
-  - **Until 23:00 UTC 12-23** the usual rules below are suspended [12-22 21:40]. **Then they return:** one or two
-    helpers at most; about 30 tool calls an hour; the main session waits while a helper runs [the list in 12-22 01:20,
-    from 12-03 18:15 and 12-03 23:00].
+- **Helpers (your subagents): about 4 this week, more when each has a separate result to bring back** [owner 12-24
+  morning, to all agents: "feel free to use as much usage as is productive"; afpga 19:57 UTC 12-24]. Candidates: open
+  work 3's fixes, 13 (first of 10-13 now), 14, and 13's logic floor. Let finished helpers go rather than stopping
+  running ones. Keep the habits that make a point go further: bulk steps, end your turn while the farm works.
 - **Helper work:** a separate head with a clear result to bring back; mechanical fan-outs go to the farm [12-03 23:00;
   12-22 01:20]. 2 of the helpers on tool speed-ups [12-22 22:10].
-- **Audit, when called: at most 3 subagents until 23:00 UTC 12-23, then 2** [12-22 21:40, steers 12-23 01:46, 14:10,
-  18:32 and 19:10]. Formal: no number set.
-- **Usage, until the reset at 23:00 UTC Wed 12-23:** just under 100 % of the account's weekly limit at the reset, never
-  at the limit before it ("you can just go for 100% at 6pm", then "well try to like get 100-eps ig", owner 18:30-18:35
-  UTC 12-23; before that 90 %). What is left needs about 5.6 points an
-  hour for the whole account [12-22 21:40, steers 12-23 01:46, 03:10, 09:10, 14:10 and 18:32]. Do not stop early; the afpga session steers.
-  **After the reset:** "the usual targets" [12-22 01:20; 12-21 21:20]: about 6 points a day for you [12-03 18:15;
-  "stands" 12-03 22:15], one or two helpers. When spare usage remains late in a week the afpga session raises this
-  here, as on 12-22 [afpga 12-23].
+- **Audit, when called: about 3 subagents this week** [12-22 21:40; 12-24]. Formal: no number set.
+- **Usage, this week (to 23:00 UTC Wed 12-30):** "feel free to use as much usage as is productive" [owner 12-24
+  morning, to all agents, relayed by infra]. No points-a-day target this week. Productive is the measure: results
+  (section 2), never work made up to fill the limit. At 19:55 UTC 12-24 the account read 14 % with 6.1 days left, about
+  15 points a day (you 5.5 of them), which reaches the limit about half a day before the reset; going past that for
+  productive work is the owner's call and he made it. Use counts at half until 19:00 EST 01-03 (Anthropic's
+  promotion), already inside Claude's figure. The afpga session reads the pace daily and steers here if needed. After
+  12-30: the usual targets (about 6 points a day for you, one or two helpers) unless the owner says otherwise.
 - **Usage report:** `$SHARED/../usage.txt` (every 15 minutes): look before anything long or wide. It informs, it does
   not cap; going over for a good reason is allowed, said in the journal. Never commit it [11-30].
 - **Farm: 300 cores** at most ("you can expand to 300 if you want ... although ofc do try to keep things efficient")
@@ -327,12 +321,36 @@ The order follows the sections' own words ("NOW", "before the table ships", "tod
     the Python rewrites become real LLVM / MLIR passes and translate-llvm-to-std learns `freeze` and `llvm.abs`, when
     one of them is next touched. Fairness (section 4.2): a frontend change that also helps a synchronous circuit goes to
     Dynamatic's side as well; only async-specific choices, as (a), stay ours.
-13. **Pipelining across calls,** both sides, and which loops could hold more than one iteration against Dynamatic's II
-    (see PROGRAM-HISTORY.md, section 2026-12-22 22:47, point 3). Owner 18:50 UTC 12-23: "it looks like we lose on
-    anything pipelined, eg dividers". The table so far says: where a divide or multiply feeds the next iteration,
-    Dynamatic's pipelined unit pays its full latency and we win (digitdiv 0.42, iterative_sqrt 0.33, horner 0.23, ipow
-    0.21); where iterations are independent, its buffers overlap them and ours run one at a time. So: long units split
-    into latched stages where iterations are independent, and loops that hold more than one iteration.
+13. **Iterations in flight, a pipelining unit for ours, and pipelining across calls; FIRST of 10-13** [big gains first:
+    your gap breakdown, 16:55Z 12-24, research/data/gapbreak: ours / Dynamatic 4.2 = 1.868 = 0.952 (ours / unbuffered)
+    x 1.882 (its cycles) x 1.043 (its period), so the whole gap is Dynamatic overlapping iterations; afpga 19:57 UTC
+    12-24]. Owner ~19:20 UTC 12-24: **"can we build a pipelining unit that helps us too"**; 18:50 UTC 12-23: "it looks
+    like we lose on anything pipelined, eg dividers"; 12-22 22:47 point 3 (PROGRAM-HISTORY.md). The table so far says:
+    where a divide or multiply feeds the next iteration, Dynamatic's pipelined unit pays its full latency and we win
+    (digitdiv 0.42, iterative_sqrt 0.33, horner 0.23, ipow 0.21); where iterations are independent, its buffers overlap
+    them and ours run one at a time. In order:
+    (a) **Where the 1.88 goes.** Pipe phase 1 said only the memory kernels have work off their recurrences, yet MILP
+        Dynamatic takes 1.88x fewer cycles. Per kernel and loop: which cycles its buffers remove (fewer stalls behind
+        short paths, overlapped iterations, or fewer registers on a ring), from the gap breakdown's per-kernel cycle
+        ratio and its placements. That says what ours must hold.
+    (b) **What a stage split can buy.** Pipe phase 2 found a stage's cycle is its matched delay rising (12-14 ns per
+        32-bit add) plus "its return to zero and its input links re-arming: about 12-13 ns", and splitting divides only
+        the first part (bound ~1.5). Break those 12-13 ns into arcs and cells (GLS probe of the pipe4 s1 route,
+        research/data/pipe/phase2/keep/data/probe). It decides between 14 (the decoupled controller), fast fall in
+        kernels with memory (BDC_AUTO sets BDC_LINK_FASTFALL only where a function has no memory port, as rule F is not
+        audited there; bd_pipe's SDELAY and bd_mem stay slow by design, bd_link.v) and something else.
+    (c) **The logic floor, both sides** [owner ~19:45 UTC 12-24: **"how far are we from the logic limit (and how far is
+        dynamatic)?"**]. Per kernel: each side's own routed loop-carried path at the slow corner, logic and its wires
+        only (no handshake, no delay-line margin, no clock rounding, no flop overhead), times the call set's
+        iterations; each side's time / its floor beside the gap breakdown, with our critical cycle split as the event
+        graph splits it (countloop s4 x4: delay elements 7.1, inter-wire 7.7, other 2.7 of 17.5 ns). Where the floor is
+        far below both sides, (d) is the lever; where we sit far above our own floor, 2 / 11 / 14 are.
+    (d) **Then build, prediction and sample first:** long units split into latched stages where iterations are
+        independent; slack on the work that hangs off a loop's recurrence so the recurrence does not wait for it
+        (Dynamatic's MILP does this: try its throughput model with our routed delays in place of the clock
+        before writing our own); loops that hold more than one iteration (enough storage per cycle: ring-needs-three); and calls
+        overlapped, which needs a deterministic loop header or a call token (phase 1: loops deadlock on overlapped
+        calls on both sides). Judged on the static kernel-only table, area beside it.
 14. **The decoupled latch controller trial** on varshift's body stage, after reading September's rejection and
     November's event graph (see PROGRAM-HISTORY.md, section 2026-12-22 21:55).
 15. **Audit's assumption sweep** of the measurement and safety chain: act on its REPORT (see PROGRAM-HISTORY.md,

@@ -8,6 +8,32 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## afpga session, 2026-12-24 19:57 UTC: usage this week; the owner's pipelining unit and logic limit
+
+**Usage.** Owner, 12-24 morning, to all agents (relayed by infra at 19:55 UTC): "feel free to use as much usage as is
+productive". infra: "'Productive' is the measure: no work made up to fill the limit." Money, GPUs, the desktop's cores
+and storage keep their rules. Section 3 drops the points-a-day target for this week and sets about 4 helpers, more when
+each has a separate result. Reading at 19:55 UTC: 14 % used, 6.1 days left, about 15 points a day (research 5.5, npnr
+2.8, the rest the owner's other sessions), which already reaches the limit about half a day before the reset.
+
+**Pipelining.** After the gap breakdown (16:55Z: the whole gap to Dynamatic's best clock is its cycles, 1.882, not its
+period, 1.043), the owner asked: "can we build a pipelining unit that helps us too". afpga's reading, from the journal:
+- Pipe phase 2 (16:56Z) is the evidence on our side: a straight-line split bought 1.22x / 1.27x at about 3x latency and
+  area, because the 12-13 ns of return to zero and re-arming per stage does not divide. So the first question is what
+  those 12-13 ns are made of, not where to put more stages.
+- Fast fall already exists (bd_link RFAST, bd_mux FASTFALL, compute delays by default; rule F audits the drain) and
+  BDC_AUTO turns it on where a function has no memory port. bd_pipe's SDELAY and bd_mem stay slow by design (bd_link.v);
+  memory kernels are without it only because rule F is not audited there.
+- Pipe phase 1 (15:09Z) found only the memory kernels have work off their recurrences, which does not fit MILP
+  Dynamatic's 1.88x fewer cycles. Resolving that per kernel says what ours must hold.
+- Dynamatic's MILP is a throughput model of the same handshake graph; with our routed delays in place of its clock it
+  may place our slack too. Try it before writing our own.
+
+**Logic limit.** Owner: "how far are we from the logic limit (and how far is dynamatic)?" Nobody has measured it on
+either side. The one split on file is the event graph's countloop s4 x4 cycle (10:30Z 12-24): 17.5 ns = delay elements
+7.1 + inter-wire 7.7 + other 2.7, so logic is at most about 40 % of that cycle. Dynamatic's distance (whole cycles of a
+period set by its slowest path anywhere, flop overhead, U) is unmeasured. Open work 13 (c) measures both.
+
 ## afpga session, 2026-12-24 16:20 UTC: weekly review round 2, areas 1 (farm) and 2 (figures); every finding checked by afpga
 
 Two independent reviewers (the week ran slightly ahead of pace, so two, not three). Your 14:53Z reading stands: against
