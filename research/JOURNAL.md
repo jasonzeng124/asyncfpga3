@@ -27274,3 +27274,26 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (1.757)**: under one hold rule Dynamatic's figure does not move; the hold question (weekly review 1c) is closed for 31 of
   34 geomean kernels, edn_fir / varshift / if_loop_3 pending. Collect needs --src-requests over requests + dynbuf/withdrawn
   and the dynrj341b results (else fill / horner / quadrec / twoloops read 'pending'); ipow's a21 rows wait for pick2b.
+
+### progress 22:15 (h13b FINAL, 13 b decided: item 14 buys 0, fast fall in memory kernels <= 2 %; the re-arm time is wire between one channel's scattered control cells, capped by a mostly-rising cycle at 12-15 %)
+- **Helper h13b FINAL (~22:00Z; landed as research/data/h13b + research/tools/h13b, README.md there)**: on 20 routes (pipe4
+  routed GLS on npnr a21 e5015ac1c00ecc25, 4 seeds + FAST_MIN; countloop u8 / varshift u4 / dot2 x2 / memsum x2 = the farm's
+  v34c routes rebuilt byte-exact on m13 9bddef0ae9102339, timed event graphs at the flow column and SLOW_MAX, 4 seeds each):
+  the binding cycle is ONE channel's own four-phase loop on 17 / 20; its non-rise part (forward handshake + return to zero
+  + re-arm) is 40-60 % of P and 86-92 % of that is WIRE between the channel's control cells (pipe4: 10-41 slices apart),
+  control LUTs 5 %, delay elements 3 %. Whole-graph bounds (SLOW_MAX, 4-seed mean): **A item 14 (decoupled controller) 0 on
+  every route**; **B fast fall in memory kernels dot2 -0.9 % (flow), memsum -1.2 %**; C (free handshake wire to the median
+  chain hop, ESTIMATE) countloop -14.6 %, varshift -11.8 %, memsum -4.4 %, dot2 -4.1 % (boxing the binding channel only:
+  ~80 % of it); **ceiling: every return-to-zero-side option stops at a mostly-rising cycle just below (= where two-phase
+  would bind: 2P countloop -14.7 %, varshift -12.3 %)**. The rising request path (matched delay + its wires, ~65 % of
+  countloop's cycle) is the bigger lever: 13 c / d. PREDICTION wrong on the wire share (60-75 % predicted, ~90 % measured).
+- **Verified here before landing**: eg_split.py (8 split files), eg_bounds.py (8 bounds files), pipe4 hs_an.py /
+  hs_hops.py (4 files) and the NEGs (pipe4 drop / offset 5 / 5 FAIL; loops 32 / 32 FAIL each, unplanted 28 PASS + the 4
+  graphs whose own check fails) reproduce byte for byte from the kept graphs and traces; graph flow P = the farm task's
+  auto/result.txt P on 3 routes checked (countloop s1 25214 on sdf a4ab2155, varshift s2 26716, memsum s1 23918). Not
+  re-done: the rebuilds, graph dumps, pipe4 GLS traces (h13d independently reproduced dot2's graphs' search 4 / 4).
+- **13 b decided (on the arcs, simulation not silicon)**: do not build item 14 or memory-kernel fast fall for speed. The
+  return-to-zero side's only lever is placement (keep one channel's control cells together: a per-channel box), worth at
+  most the 2P column; test only if 13 c / d leave it on the table: a one-channel and an every-channel box on countloop and
+  varshift, 4 seeds with NEXTPNR_SEED pinned, rule-A gates, sized first with eg_bounds.py's Cw1 edit. Also noted:
+  whatif.py's fastfall:INST zeroes DACK falls too (overstates B); eg_bounds.py's B leaves DACK / SDELAY alone.
