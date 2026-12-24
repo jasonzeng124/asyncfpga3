@@ -26625,3 +26625,25 @@ Toolchain: $TC openxc7 .patches.sha 0d42657914fc25d3 (nextpnr 6e5d224472232d5d),
   kept A' at every non-shortest leg (conservative). collatz arm v4 CLEAN, kwin_smax 21139317 vs control 21041415 (1.0047),
   legs 5|3 3|3 1|1, k_lut +12, GLS PASS both corners; on the control route v4's rows = HEAD's. Formal asked Q5 (the cut's
   premise) beside Q1-Q4.
+
+### progress 02:10 (first refresh rows: v34w1p_s 12 / 12 and v34w1p_l 22 / 22 back; 30 of 34 PASS + CLEAN; crcu8's must-FAIL control cannot fail on a near-minimal route)
+Toolchain (farm): npnr_a21 e5015ac1c00ecc25 on every row; rule 9e84d69e6af3, flow 4d7c9b50b038. Seeds: 1 (PICK part).
+- v34w1p_s (12 tasks, 545-5865 s) and v34w1p_l (22 tasks) done; v34w1p_m / _x8 and the SINGLE part running. Read from
+  each result.txt (status, clean, so_slow / so_fast, kwin_smax_ps), not yet through collect_v34.py:
+  PASS + CLEAN: branchloop p8, collatz p8, fibcall x2 / u4, usqrt x2 / u4, bit_count x2 / p8, test_memory_12 x2 / u4,
+  collatz64 x2, countloop x2 / u4, fold64 u4, horner x2, ipow x2 / p8, iterative_division x2, iterative_sqrt x2, quadrec x2 /
+  u4, sqrtsub p8, twoloops x2 / u4, varshift x2 / u4, while_loop_3 x2, xbingcd x2, edn_fir x2 / u4 (30).
+  NOT: crcu8 x2 and u4 CONTROL-FAILED (rule clean, both corners CLEAN, EQUIVALENT); fold64 x2 NOT-CLEAN (one Ix row,
+  ulink_n53__4 stage[0] ctl, -1470 SLOW / -820 FAST, unfixable by a line); xbingcd p8 BUILD-FAILED (seed 1 missed the bench
+  clock, 67.65 MHz, with 1 attempt allowed: no route).
+- crcu8 (results/v34w1p_s/9 / 10 ctl.txt): ctl_fail "10 line(s) to 1 element (22 elements removed), 6 symmetric kept, 19
+  already at 1" -> verdict at all1 PASS 12 / 12, so ctl_fail=BAD; ctl_flip ok. The corner sizer left this route's lines
+  nearly minimal, so the all1 point is almost the shipped route, and the all1 GLS runs at one corner with every arc at its
+  max: no line is at MIN against data at MAX, which is what the static sign-off decides on. The control as built cannot
+  fail where the sizer is already near 1 element. Status per PROGRAM 4.3: NOT CLEAN (a judge that did not prove it can
+  fail). LEAD (v34.1c, flow code, not touched while the refresh runs): run the must-FAIL point at the sign-off vertex
+  (chains MIN / rest MAX), and require the static check at all1 to show gating rows, so the deciding judge proves it can
+  fail; then re-judge crcu8's rows as a declared rerun.
+- xbingcd p8: whether collect_v34.py treats BUILD-FAILED as a verdict (pick x2) or holds the pick: read at collection.
+- Prediction G check (partial, not scored until wave 1 is back): CLEAN 30 / 34 = 88 % of judged rows so far, above B's
+  55-80 % band; the long x8 / m rows are still out.
