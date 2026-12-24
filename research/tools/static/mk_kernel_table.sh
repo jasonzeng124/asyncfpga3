@@ -59,7 +59,8 @@ if [ ${#V34Q[@]} -gt 0 ]; then
   for q in "${V34Q[@]}"; do
     # only the files that exist: a request whose every task died without result.txt / task.txt (v34rr1_x8, 12-24: one
     # silent FAILED) made the glob pathspec match nothing and git archive fail; its tasks then read as having no result
-    VF=$(git ls-tree -r --name-only origin/claude/cluster "results/$q/" | grep -E "^results/$q/[^/]+/(result|task)\.txt$")
+    # (+ kwin_<corner>.tsv and bfall_<corner>.log: research/tools/static/benchfall.py table, weekly review 1b)
+    VF=$(git ls-tree -r --name-only origin/claude/cluster "results/$q/" | grep -E "^results/$q/[^/]+/((result|task)\.txt|kwin_(smax|meas)\.tsv|bfall_(smax|meas)\.log)$")
     mkdir -p "$O/v34_results/results/$q"
     if [ -n "$VF" ]; then
       # shellcheck disable=SC2086
@@ -76,6 +77,10 @@ if [ ${#V34Q[@]} -gt 0 ]; then
   python3 "$R/research/data/v34/collect_v34.py" --code "${RJC:-none}" --routes "$O/v34_routes.tsv" --picks "$O/v34_picks.tsv" "${VA[@]}" "${V34R[@]}" "${VD[@]}" \
     || { echo "mk_kernel_table.sh: collect_v34.py failed" >&2; exit 1; }
   OURS=(--v34 "$O/v34_routes.tsv"); PLAN=(); RJ=(--rejudge-code "${RJC:-none}")
+  # the bench's request fall out (weekly review 1b): every task that ran the ideal bench (v34_build.sh step c', its
+  # bfall_<corner>.log); a task without one gives a no-ideal-run row, which kernel_table.py does not read
+  python3 "$TS/benchfall.py" table "$O"/v34_results/results/*/*/ > "$O/benchfall.tsv" 2> "$O/benchfall.err" || true
+  grep -qP '\tok\t' "$O/benchfall.tsv" && OURS+=(--benchfall "$O/benchfall.tsv")
 else
   OURS=(); PLAN=()
   # kwin_hr (filed 12-23 12:28Z after the gsplit half-period read fix ed1103290f): SLOW_MAX re-measures of routes whose
@@ -133,6 +138,8 @@ DB=(); for d in "$R"/research/data/dynbuf*/; do [ -s "$d/routes.tsv" ] && [ -s "
 D42=$R/research/data/dynbuf/table_all.tsv
 [ -s "$D42" ] && { DB+=(--dyn-best "$D42"); echo "dyn-best	research/data/dynbuf/table_all.tsv md5 $(md5sum < "$D42" | cut -c1-12)" >> "$O/inputs.txt"
   for c in cols_p2 cols_p2_pb; do [ -s "$R/research/data/dynbuf/$c.tsv" ] && DB+=(--dyn-best-cols "$R/research/data/dynbuf/$c.tsv"); done; }
+# BENCHFALL_TSV (optional): a benchfall.py table of routes measured outside the flow (helper benchfall's local sample)
+[ -n "${BENCHFALL_TSV:-}" ] && [ -s "$BENCHFALL_TSV" ] && OURS+=(--benchfall "$BENCHFALL_TSV") && echo "benchfall	$BENCHFALL_TSV md5 $(md5sum < "$BENCHFALL_TSV" | cut -c1-12)" >> "$O/inputs.txt"
 python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" "${RJ[@]}" \
   --dyn-info "$O/dyn_route_info.tsv" --ours-area "$O/ours_area.tsv" "${DB[@]}" --rolled "$R/research/data/headline38/dyn.tsv" \
   --extra-refusal "modul64=Dynamatic refuses it (its i128 constant); bdc builds it (research/data/validation/table)" \

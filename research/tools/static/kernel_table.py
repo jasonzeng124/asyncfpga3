@@ -120,6 +120,9 @@ ap.add_argument("--rejudge-code", default=None, help="the rule code (rule_code.s
                 "unset: no row counts (every kernel is 'not re-judged')")
 ap.add_argument("--v34", default=None, help="collect_v34.py --routes table (flow v34's refresh): ours from it ONLY; refused "
                 "together with --ours (kwin rows from before and after the v34 landing are never mixed)")
+ap.add_argument("--benchfall", action="append", default=[], help="research/tools/static/benchfall.py table TSV (weekly "
+                "review 2026-12-24 item 1b): per route our kernel window with the bench's request fall out (an ideal bench "
+                "dropping the request at the bridge's acknowledge); a SENSITIVITY column beside ours SLOW_MAX, never the headline")
 ap.add_argument("--dyn-repaired", action="append", default=[], help="collect_cols.py table of hold-repaired Dynamatic "
                 "re-routes (same kernel / seed / form / front): the repaired-period sensitivity column (A4-5)")
 ap.add_argument("--min-seeds", type=int, default=4, help="reported seeds needed on each side for the geomean")
@@ -270,6 +273,14 @@ if a.v34:
                                v34_why=r.get("why", "-"), rule_code=r.get("rule_code", "-"), flow_code=r.get("flow_code", "-"))
         if r.get("clean") == "WAITING":
             waiting[(k, s, f)].append("v34")
+# benchfall (weekly review 1b): (kernel, seed, form) -> {corner: (kwin_ps, kwin_bf_ps)}, rows with bf_status ok only (a
+# refused row, or a route with no ideal-bench run, has no corrected figure: its kernel then shows "not measured").  The
+# row's own kwin_ps must equal the route's kwin_smax_ps below (the same route, the same bench), else it is not used.
+BFALL = collections.defaultdict(dict)
+for p_ in a.benchfall:
+    for r_ in csv.DictReader(open(p_), delimiter="\t"):
+        if r_.get("bf_status") == "ok" and num(r_.get("kwin_bf_ps")) is not None and num(r_.get("kwin_ps")) is not None:
+            BFALL[(r_["kernel"], str(r_["seed"]), r_["form"])][r_["corner"]] = (num(r_["kwin_ps"]), num(r_["kwin_bf_ps"]))
 nottasked = {}   # (kernel, seed, form) -> why, from a routes file's '-' lines ("not-tasked:<why>"; a later file replaces)
 for spec in a.planned:
     lab, p = spec.split("=", 1)
@@ -606,6 +617,18 @@ for K in H37 + [k for k in VAL if k not in H37]:
                    ours_npnr=",".join(sorted(set(r["nextpnr"] for r in rs))), ours_npnr_list=["%s / flow %s" % (r["nextpnr"], r.get("flow_code", "-")) for r in rs],
                    ours_flow=",".join(sorted(set(r.get("flow_code", "-") for r in rs))), ours_sim=",".join(sorted(set(r["sim"] for r in rs))),
                    ours_src=",".join(sorted(set(r["src"] for r in rs))))
+        if a.benchfall:   # every reported seed of the pick measured with the ideal bench, or no corrected figure
+            bfs = []
+            for r in rs:
+                x = BFALL.get((r["kernel"], r["seed"], f), {}).get("smax")
+                if x is not None and num(r["kwin_smax_ns"]) is not None and x[0] != round(num(r["kwin_smax_ns"]) * 1000):
+                    row["notes"].append("benchfall row of seed %s not used: its kwin %d ps is not this route's %s ns"
+                                        % (r["seed"], x[0], r["kwin_smax_ns"]))
+                    x = None
+                bfs.append(x[1] if x is not None else None)
+            row["ours_bf_n"] = sum(1 for x in bfs if x is not None)
+            if rs and None not in bfs:
+                row["ours_smax_bf"] = stt.mean(x / 1000 for x in bfs)
         rzs, rzm = [num(r["rtz_smax_ns"]) for r in rs], [num(r["rtz_meas_ns"]) for r in rs]
         if None not in rzs:
             row["ours_rtz_smax"] = stt.mean(rzs)
@@ -725,6 +748,8 @@ for K in H37 + [k for k in VAL if k not in H37]:
                                           "no OK row with a slow sign-off figure on npnr_a21")))
     if ok_o and ok_d:
         row["ratio_so"] = row["ours_smax"] / row["dyn_so"]          # the a21 menu ratio (THE HEADLINE without --dyn-best)
+        if row.get("ours_smax_bf"):
+            row["ratio_so_bf"] = row["ours_smax_bf"] / row["dyn_so"]
         row["ratio_smax"] = row["ours_smax"] / row["dyn_smax"] if row.get("dyn_smax") else None
         row["ratio_meas"] = row["ours_meas"] / row["dyn_meas"] if row.get("ours_meas") and row.get("dyn_meas") else None
         if row.get("dyn_rep"):
@@ -755,6 +780,8 @@ for K in H37 + [k for k in VAL if k not in H37]:
         row["dyn_best"] = db4
         if db4["status"] == "OK" and db4["ns"] and row.get("ours_smax"):
             row["ratio_best"] = row["ours_smax"] / db4["ns"]
+            if row.get("ours_smax_bf"):
+                row["ratio_best_bf"] = row["ours_smax_bf"] / db4["ns"]
     row["in_best"] = bool(row.get("status") in ("CLEAN", "PROVISIONAL") and row.get("ratio_best")
                           and row.get("ours_n", 0) >= a.min_seeds and (db4 or {}).get("n", 0) >= a.min_seeds)
     if a.dyn_best and row.get("status") in ("CLEAN", "PROVISIONAL") and not row["in_best"]:
@@ -914,9 +941,16 @@ if a.dyn_best:
              "setup figure is kept here. Before publishing: the same rule on both sides, or Dynamatic's hold-repaired period."
              % (hd.count("FAIL"), len(hd), len(hk), len(c4)) if a.dyn_best_cols else
              "- Hold of the 4.2 picks: not read (no --dyn-best-cols).")
-    L.append("- **Bench time inside our window (weekly review 1b, research/data/kwin/README.md M11):** the bench's request "
-             "fall, +20.4 to +28.5 ns per looping call, is inside our kernel window and not subtracted; Dynamatic is charged "
-             "no bench I/O. Against ours, up to 15-17 % on the short-call kernels; not yet subtracted in this table.")
+    bfk = [r for r in c4 if r.get("ratio_best_bf")]
+    L.append("- **Bench time inside our window (weekly review 1b; helper benchfall):** the bench (cells/hw/gen_bench.py) "
+             "drops its request ASYNCHRONOUSLY on the bridge's acknowledge (req_clr): what is bench time in the request's "
+             "fall is the clear path only (1.8-4.3 ns at SLOW_MAX, 1.0-2.0 ns at meas, on helper benchfall's sample, research/data/benchfall); the rest of trace38's \"+20-28 ns\" is "
+             "the kernel acknowledging its inputs. With an ideal bench (request dropped at the acknowledge, GLS) " +
+             ("ours SLOW_MAX / Dynamatic 4.2 over the %d kernels of this geomean measured on every reported seed: %s, "
+              "against %s uncorrected on the same kernels (sensitivity; the headline above is uncorrected)." % (
+                  len(bfk), gs(geo(bfk, "ratio_best_bf")), gs(geo(bfk, "ratio_best"))) if a.benchfall else
+              "not measured here (no --benchfall): the headline above is uncorrected.") +
+             " Not subtracted: the kernel's own acknowledge, the bridge's C-tree, the request's route, the end sink.")
     rk = [r["kernel"] for r in c4 if r["dyn_best"]["form"] == "rolled"]
     L.append("- Dynamatic 4.2 picks on the rolled C (weekly review 1e; f20ra / f22ra / altra collected, pick round 2): %s."
              % (", ".join(rk) or "none in the geomean"))
@@ -1067,6 +1101,20 @@ for r in both:
     L.append("| %s | %s | %s | %s | %s | %s | %s | %s | not measured |" % (
         r["kernel"], aw, ak, oas, fmt(to, "%.3g"), fmt(td, "%.3g"), fmt(tm, "%.3g"), fmt(tdm, "%.3g")))
 L.append("")
+if a.benchfall:
+    L += ["", "## Sensitivity: ours SLOW_MAX with the bench's request fall out (weekly review 1b; research/tools/static/benchfall.py)", "",
+          "Per kernel, the picked form's reported seeds: the mean kernel window with this bench, and with an IDEAL bench that drops "
+          "its request at the bridge's acknowledge (a GLS force on the request flop, nothing else changed); per call "
+          "min(base, max(ideal, base - the bench's clear path)). Shown only where every reported seed was measured. "
+          "Not the headline.", "",
+          "| kernel | form (seeds measured) | ours SLOW_MAX ns | bench fall out ns | change |", "|---|---|---|---|---|"]
+    for r in out:
+        if r.get("ours_form") and r.get("ours_bf_n"):
+            L.append("| %s | %s (%d of %d) | %s | %s | %s |" % (
+                r["kernel"], r["ours_form"], r["ours_bf_n"], r.get("ours_n", 0), fmt(r.get("ours_smax")),
+                fmt(r.get("ours_smax_bf")), ("%+.3f %%" % (100 * (r["ours_smax_bf"] / r["ours_smax"] - 1)))
+                if r.get("ours_smax_bf") else "seeds missing"))
+    L.append("")
 HDR_LABEL = ("**Corner, CLEAN fraction, model error** (audit T274 C1-14). Corners: ours = the kernel window with every arc at "
              "SLOW_MAX (prjxray slow corner, max delays); Dynamatic headline = setup sign-off at the slow corner (launch / data "
              "SLOW_MAX, capture SLOW_MIN, CRPR, U 3 %%), conservative = SLOW_MAX ideal clock, typical = the measured band; "
@@ -1084,7 +1132,7 @@ H = ["kernel", "set", "status", "memory", "rejudge", "ours_form", "ours_n", "our
      "dyn_signoff_max_ns", "dyn_hold_pins", "dyn_repaired_signoff_ns", "ratio_repaired", "dyn_repaired_note", "thr_dyn_signoff",
      "me_ours_smax", "me_ours_meas", "me_dyn_smax",
      "dynbest_signoff_ns", "dynbest_n", "dynbest_pick", "dynbest_form", "dynbest_status", "dynbest_edge", "ratio_best", "in_best",
-     "ours_flow_code"]
+     "ours_flow_code", "ours_smax_bf_ns", "ours_bf_n", "ratio_signoff_bf", "ratio_best_bf"]
 
 
 def g(r, k):
@@ -1094,7 +1142,7 @@ def g(r, k):
          "rolled_smax_est_ns": "rolled_smax_est", "ours_smax_min_ns": "ours_smax_min", "ours_smax_max_ns": "ours_smax_max",
          "dyn_signoff_min_ns": "dyn_so_min", "dyn_signoff_max_ns": "dyn_so_max", "dyn_repaired_signoff_ns": "dyn_rep",
          "ratio_repaired": "ratio_rep", "dyn_repaired_note": "dyn_rep_txt", "ours_nextpnr": "ours_npnr",
-         "ours_flow_code": "ours_flow"}
+         "ours_flow_code": "ours_flow", "ours_smax_bf_ns": "ours_smax_bf", "ratio_signoff_bf": "ratio_so_bf"}
     if k.startswith("dyn_") and k[4:] in ("lut", "ff", "carry4", "dsp", "ramb18", "slices", "k_lut", "k_ff", "k_slices"):
         v = (r.get("dyn_area") or {}).get(k[4:])
     elif k.startswith("dynbest_"):

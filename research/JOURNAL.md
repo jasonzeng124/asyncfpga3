@@ -27119,3 +27119,12 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (pass2 + joined pick over scope_all + rolled + fibu8, row env vs seed-1 env check; v34c table + PREDICTION P1-P7;
   compare_sel.py), held-out wave for moved picks, dynpack's --dyn-best-repaired once hold3 lands, open work 13 (d) after
   the helpers report.
+- 20:09Z: **landed benchfall's table tool** (research/data/benchfall/patch/benchfall_tool_table_landed.patch, md5
+  dc3b6bb0ab55 = the helper's 5134fe452d5b with one text fix: the table note said the clear path was "0.9-3.4 ns at
+  SLOW_MAX"; benchfall_table.tsv's 40 SLOW_MAX rows give 1.8-4.3 ns (24 meas rows 1.0-2.0), as its README says).
+  Checks here: mk_kernel_table.sh at fa0ea550805 with and without the patch on the same origin/claude/cluster
+  (1a94894873): all 82 rows equal on every old column, the 4 new columns (ours_smax_bf_ns, ours_bf_n, ratio_signoff_bf,
+  ratio_best_bf) NA, the md differs only in the bench note; with BENCHFALL_TSV=research/data/benchfall/benchfall_table.tsv
+  varshift / while_loop_3 / test_memory_12 get bf columns (varshift 5609.6 -> 5604.9 ns), test_memory_10 is refused by
+  the same-route check (its table route is now v34c's t2p netlist, not the a21 route benchfall measured), quadrec's
+  short-vector rows refused. test_benchfall, test_kernel_table_benchfall and the 5 other kernel_table tests PASS.
