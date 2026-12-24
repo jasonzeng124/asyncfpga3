@@ -1,0 +1,151 @@
+corner_audit /tmp/task/runs/ca/rj_test_memory_18_1_0/seed1
+  corner: 
+  nextpnr: UNSTAMPED
+  guards: rule E/J 1.000*req vs 1.000*sel; rule A/F/H/I/K/L guard max(0.000*t_data, 0 ps); slack 0
+  rule A data launches from constant drivers: DROPPED (a constant never transitions)
+  audits exit: tighten 1, skew 1, arb_fork 0
+  verdict: CLEAN -- 0 sized row(s) below slack, 0 other gating row(s); 4 superseded / 15 covered (verdict.tsv)
+  per-link cost at this corner: c_lo 273 ps (cheapest link-to-link step on the route), lut_lo 124 ps; chain mean steps 419-779 ps
+  sizing rule: CA_SIZERULE=1 (sizerule1): chains and LUT/wire at one band 1, CARRY4/F7F8/FF at --cell; shortened lines priced at own mean step; selects sized by E/M; floor file none
+  rule E: BD_SKEW_STEER_SELF=1: a latch launch at a select gate whose request C-element carries the select's own channel request is bounded by that request (research/data/sizerule/steerE.md)
+  rule E: BD_SKEW_MUXN=1: every bdc_muxnN's select decode sel[k] = ctl_req & (s == k) is a select gate too (its ctl_req pin against each index pin; tighten.py muxn_decode_sites(); research/data/muxsel/)
+  join-aware: CA_JOINAWARE=1: 2 operator(s) sized at their data's captures (A'j: latch data vs its enable, select vs its gate's request; C-elements wait for their last input; join credit), their A' rows reported as 'a'; 0 kept on A' (rows 'j' say why)
+  bench capture: CA_BENCHCAP=1: in A'j, a D / CE pin of a flip-flop on a BUFG clock is captured by that clock >= 19000 ps after the operator's request first reaches a flop on it (gen_bench.py's 2-flop synchronisers at <= 100 MHz, less 1 ns); an input of the operator's own join is not data
+
+NEGATIVE at this corner (4; rule D is a screen, listed but not gated):
+  a       -618  bridge_i.udut.ucmpi0    6 links   2057 ps   req  2860  peak  3478  guard    0  margin   -618   PAD to 8 -- VIOLATION
+  a       -618  bridge_i.udut.ucmpi0 6 links  from bridge_i.udut.ulink_n6__3.ctl.u.u/O6: req 2860 (0x)  data 3478 (1x, bridge_i.udut.ucmpi0.uz_n27)  guard 0  margin -618
+  D       -151  bridge_i.udut.ucond_br2 (bd_steer) req   558  sel   709  guard    0  margin   -151   PAD by 1 bd_delay element(s) (568 ps ea) -- VIOLATION
+  D       -149  bridge_i.udut.ucond_br1 (bd_steer) req   521  sel   670  guard    0  margin   -149   PAD by 1 bd_delay element(s) (568 ps ea) -- VIOLATION
+
+every constraint, worst first (margin = guarded margin each audit gates on), and the lines it depends on
+  a    -618  bridge_i.udut.ucmpi0    6 links   2057 ps   req  2860  peak  3478  guard    0  margin   -618   PAD to 8 -- VIOLATION
+  a    -618  bridge_i.udut.ucmpi0 6 links  from bridge_i.udut.ulink_n6__3.ctl.u.u/O6: req 2860 (0x)  data 3478 (1x, bridge_i.udut.ucmpi0.uz_n27)  guard 0  margin -618
+  D    -151  bridge_i.udut.ucond_br2 (bd_steer) req   558  sel   709  guard    0  margin   -151   PAD by 1 bd_delay element(s) (568 ps ea) -- VIOLATION
+  D    -149  bridge_i.udut.ucond_br1 (bd_steer) req   521  sel   670  guard    0  margin   -149   PAD by 1 bd_delay element(s) (568 ps ea) -- VIOLATION
+  A     +36  bridge_i.udut.ucmpi0 6 links joined: 4 capture(s); worst latch ulink_n20_folink.lat.odd.u  launch ulink_n6__3.ctl.u.u: data 4226 (1x: ulink_n6__3.ctl.u.u > ulink_n6__3.lat.pair[0].u$LUT5) at ulink_n20_folink.lat.odd.u/A5  capture 4262 (1x: ulink_n6__3.ctl.u.u > ulink_n20_folink.ctl.u.u) at ulink_n20_folink.lat.odd.u/A4  guard 0  margin 36  (own-request bound 36)
+  E    +160  bd_mux bridge_i.udut.uslt_mux_mem_controller3 req bridge_i.udut.uslt_mux_mem_controller3.uj0/A5 5521 ps (1 x) sel bridge_i.udut.uslt_mux_mem_controller3.uj0/A3 6076 ps (2 x) launch bridge_i.ucomplete.u.genblk1.genblk1.g3.u.u/O6 tc 3692 raw -555 guarded -555
+  A    +213  bridge_i.udut.umux0 [peers no common source reaches: 2] 1 links  from bridge_i.udut.ulink_n3.ctl.u.u/O6: req 2104 (1x)  data 1891 (1x, bridge_i.udut.umux0.udat.pair[0].u$LUT5)  guard 0  margin 213
+  E    +277  bd_mux bridge_i.udut.umux0 req bridge_i.udut.umux0.uj0/A5 3221 ps (1 x) sel bridge_i.udut.umux0.uj0/A2 3196 ps (2 x) launch bridge_i.udut.ucontrol_merge0_olink.ctl.u.u/O6 tc 1242 raw +25 guarded +25
+  D    +294  bridge_i.udut.uslt_steer_mem_controller3 (bd_steer) req   592  sel   298  guard    0  margin    294   no slack, but not a violation
+  H    +309  bridge_i.udut.ulink_n15.many.stage[1].u.ctl.u.u  1 links   enable  1756  data  2065 (sender)  guard    0  margin    309   already exact
+  A    +379  bridge_i.udut.uslt_mux_mem_controller3  1 links    100 ps   req  1170  peak   791  guard    0  margin    379   already exact
+  A    +382  bridge_i.udut.umux0     1 links    100 ps   req  1333  peak   951  guard    0  margin    382   already exact
+  E    +498  bd_mux bridge_i.udut.uslt_mux_mem_controller3 req bridge_i.udut.uslt_mux_mem_controller3.uj1/A1 5834 ps (1 x) sel bridge_i.udut.uslt_mux_mem_controller3.uj1/A2 6051 ps (2 x) launch bridge_i.ucomplete.u.genblk1.genblk1.g3.u.u/O6 tc 3692 raw -217 guarded -217
+  E    +501  bd_steer bridge_i.udut.uslt_steer_mem_controller3 req bridge_i.udut.uslt_steer_mem_controller3.u$LUT5/A3 1797 ps (1 x) sel bridge_i.udut.uslt_steer_mem_controller3.u$LUT5/A5 1296 ps (1 x) launch bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[2].u.ctl.u.u/O6 tc 0 raw +501 guarded +501
+  E    +501  bd_steer bridge_i.udut.uslt_steer_mem_controller3 req bridge_i.udut.uslt_steer_mem_controller3.u$LUT6/A3 1797 ps (1 x) sel bridge_i.udut.uslt_steer_mem_controller3.u$LUT6/A5 1296 ps (1 x) launch bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[2].u.ctl.u.u/O6 tc 0 raw +501 guarded +501
+  E    +511  bd_mux bridge_i.udut.umux0 req bridge_i.udut.umux0.uj1/A5 3276 ps (1 x) sel bridge_i.udut.umux0.uj1/A1 3017 ps (2 x) launch bridge_i.udut.ucontrol_merge0_olink.ctl.u.u/O6 tc 1242 raw +259 guarded +259
+  I    +547  bridge_i.udut.ulink_n6__0.many.stage[1].u.ctl.u.u  2 links   close  4045  data  3498  guard    0  margin    547   already exact  [from bridge_i.udut.ulink_n6__0.many.stage[0].u.ctl.u.u]
+  A    +629  bridge_i.udut.ucontrol_merge0  3 links   1125 ps   req  2865  peak  2290  guard    0  margin    575   already exact
+  C    +676  bridge_i.udut.umem_controller2_uport.umem0.uco: 10 links, ack trails the clock edge by 1703 ps, t_co 2454 -> margin -751 ps  VIOLATION
+  H    +875  bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[2].u.ctl.u.u  1 links   enable   998  data  1873 (sender)  guard    0  margin    875   0 links -- the sender is slow enough on its own
+  H    +876  bridge_i.udut.ucontrol_merge0_olink.ctl.u.u  1 links   enable  1000  data  1876 (sender)  guard    0  margin    876   0 links -- the sender is slow enough on its own
+  C    +884  bridge_i.udut.umem_controller3_uport.umem0.uco: 13 links, ack trails the clock edge by 2568 ps, t_co 2454 -> margin 114 ps  ok
+  H    +968  bridge_i.udut.ulink_n_slt_back_mem_controller3.many.stage[1].u.ctl.u.u  0 links   enable   599  data  1567 (sender)  guard    0  margin    968   ok
+  H    +982  bridge_i.udut.ulink_n_addressResult_6_stdone.many.stage[1].u.ctl.u.u  0 links   enable   592  data  1574 (sender)  guard    0  margin    982   ok
+  D    +982  bridge_i.udut.uslt_mux_mem_controller3 (bd_mux) req  1829  sel   847  guard    0  margin    982   1 bd_delay element(s) (568 ps ea) of slack
+  H   +1002  bridge_i.udut.ulink_uload2_toklink.many.stage[1].u.ctl.u.u  0 links   enable   427  data  1429 (sender)  guard    0  margin   1002   ok
+  E   +1011  bd_steer bridge_i.udut.ucond_br2 req bridge_i.udut.ucond_br2.u$LUT5/A1 2318 ps (1 x) sel bridge_i.udut.ucond_br2.u$LUT5/A4 1307 ps (1 x) launch bridge_i.udut.ulink_n20_folink.ctl.u.u/O6 tc 0 raw +1011 guarded +1011
+  E   +1011  bd_steer bridge_i.udut.ucond_br2 req bridge_i.udut.ucond_br2.u$LUT6/A1 2318 ps (1 x) sel bridge_i.udut.ucond_br2.u$LUT6/A4 1307 ps (1 x) launch bridge_i.udut.ulink_n20_folink.ctl.u.u/O6 tc 0 raw +1011 guarded +1011
+  I   +1064  bridge_i.udut.ulink_n_slt_back_mem_controller3.many.stage[2].u.ctl.u.u  1 links   close  3060  data  1996  guard    0  margin   1064   already exact  [from bridge_i.udut.ulink_n_slt_back_mem_controller3.many.stage[1].u.ctl.u.u]
+  D   +1098  bridge_i.udut.umux0 (bd_mux)     req  1979  sel   881  guard    0  margin   1098   1 bd_delay element(s) (568 ps ea) of slack
+  I   +1110  bridge_i.udut.ulink_n_dataResult_3.many.stage[1].u.ctl.u.u  1 links   close  5156  data  4046  guard    0  margin   1110   already exact  [from bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u]
+  B   +1131  bridge_i.udut.umem_controller3_uport.umem1.uram port B: clk 5622 ps, latest payload DIBDI10 3937 ps, t_su 737 -> margin 948 ps  ok
+  E   +1152  bd_steer bridge_i.udut.ucond_br1 req bridge_i.udut.ucond_br1.u$LUT5/A5 2420 ps (1 x) sel bridge_i.udut.ucond_br1.u$LUT5/A1 1268 ps (1 x) launch bridge_i.udut.ulink_n20_folink.ctl.u.u/O6 tc 0 raw +1152 guarded +1152
+  E   +1152  bd_steer bridge_i.udut.ucond_br1 req bridge_i.udut.ucond_br1.u$LUT6/A5 2420 ps (1 x) sel bridge_i.udut.ucond_br1.u$LUT6/A1 1268 ps (1 x) launch bridge_i.udut.ulink_n20_folink.ctl.u.u/O6 tc 0 raw +1152 guarded +1152
+  H   +1191  bridge_i.udut.ulink_n_dataResult_3.many.stage[1].u.ctl.u.u  1 links   enable  1314  data  2505 (sender)  guard    0  margin   1191   0 links -- the sender is slow enough on its own
+  S   +1232  bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u from bridge_i.udut.uload1 (bridge_i.udut.umem_controller2_uport.umem0.uco): L's latch opens (EN -> Q) >= 4955 ps after the RAM clock, data <= 5150 ps (T_CO 2454; ack trails clock 1703 + tail->done 1955), guard 0, margin -195 [L-close +6392, L-open -195]
+  B   +1262  bridge_i.udut.umem_controller3_uport.umem0.uram port B: clk 6135 ps, latest payload DIBDI6 4319 ps, t_su 737 -> margin 1079 ps  ok
+  J   +1292  ok       bridge_i.udut.ucontrol_merge0.uarb1 client 1: A0 late 816 ps, grant early 2512 ps, shared 213 ps, raw +1696, guarded +1696
+  H   +1334  bridge_i.udut.ulink_n_slt_back_mem_controller3.many.stage[2].u.ctl.u.u  0 links   enable   430  data  1764 (sender)  guard    0  margin   1334   ok
+  B   +1337  bridge_i.udut.umem_controller3_uport.umem1.uram: clk 7868 ps, latest payload DIADI15 5887 ps, t_su 737 -> margin 1244 ps  ok
+  I   +1366  bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[2].u.ctl.u.u  1 links   close  3053  data  1687  guard    0  margin   1366   tighten to 0  [from bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[1].u.ctl.u.u]
+  I   +1420  bridge_i.udut.ulink_n15.many.stage[1].u.ctl.u.u  1 links   close  5220  data  3800  guard    0  margin   1420   tighten to 0  [from bridge_i.udut.ulink_n15.many.stage[0].u.ctl.u.u]
+  H   +1423  bridge_i.udut.ulink_n_addressResult_6_stdone.many.stage[2].u.ctl.u.u  0 links   enable   596  data  2019 (sender)  guard    0  margin   1423   ok
+  H   +1505  bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[1].u.ctl.u.u  1 links   enable   599  data  2104 (sender)  guard    0  margin   1505   0 links -- the sender is slow enough on its own
+  I   +1505  bridge_i.udut.ulink_n_addressResult_6_stdone.many.stage[1].u.ctl.u.u  1 links   close  3387  data  1882  guard    0  margin   1505   tighten to 0  [from bridge_i.udut.ulink_n_addressResult_6_stdone.many.stage[0].u.ctl.u.u]
+  I   +1506  bridge_i.udut.ulink_n_slt_back_mem_controller3.many.stage[1].u.ctl.u.u  1 links   close  3028  data  1522  guard    0  margin   1506   tighten to 0  [from bridge_i.udut.ulink_n_slt_back_mem_controller3.many.stage[0].u.ctl.u.u]
+  H   +1517  bridge_i.udut.ulink_n_dataResult_5.ctl.u.u  1 links   enable  1755  data  3272 (sender)  guard    0  margin   1517   0 links -- the sender is slow enough on its own
+  B   +1611  bridge_i.udut.umem_controller2_uport.umem1.uram: clk 7662 ps, latest payload DIADI15 5407 ps, t_su 737 -> margin 1518 ps  ok
+  B   +1677  bridge_i.udut.umem_controller3_uport.umem0.uram: clk 8316 ps, latest payload DIADI13 5995 ps, t_su 737 -> margin 1584 ps  ok
+  C   +1698  bridge_i.udut.umem_controller3_uport.umem1.uco: 11 links, ack trails the clock edge by 2635 ps, t_co 2454 -> margin 181 ps  ok
+  J   +1705  ok       bridge_i.udut.ucontrol_merge0.uarb1 client 2: A0 late 410 ps, grant early 2538 ps, shared 114 ps, raw +2128, guarded +2128
+  I   +1726  bridge_i.udut.ulink_n_addressResult_6_stdone.many.stage[2].u.ctl.u.u  1 links   close  4271  data  2545  guard    0  margin   1726   tighten to 0  [from bridge_i.udut.ulink_n_addressResult_6_stdone.many.stage[1].u.ctl.u.u]
+  H   +1799  bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[2].u.ctl.u.u  1 links   enable   822  data  2621 (sender)  guard    0  margin   1799   0 links -- the sender is slow enough on its own
+  C   +1871  bridge_i.udut.umem_controller2_uport.umem1.uco: 11 links, ack trails the clock edge by 2877 ps, t_co 2454 -> margin 423 ps  ok
+  I   +1919  bridge_i.udut.ulink_n_trueResult.many.stage[1].u.ctl.u.u  1 links   close  4429  data  2510  guard    0  margin   1919   tighten to 0  [from bridge_i.udut.ulink_n_trueResult.many.stage[0].u.ctl.u.u]
+  J   +1931  ok       bridge_i.udut.umem_controller3_uport.uarb client 2: A0 late 968 ps, grant early 3441 ps, shared 211 ps, raw +2473, guarded +2473
+  H   +1939  bridge_i.udut.ulink_n6__0.many.stage[1].u.ctl.u.u  1 links   enable   606  data  2545 (sender)  guard    0  margin   1939   0 links -- the sender is slow enough on its own
+  H   +1945  bridge_i.udut.ulink_n_dataResult.ctl.u.u  1 links   enable  1769  data  3714 (sender)  guard    0  margin   1945   0 links -- the sender is slow enough on its own
+  I   +2018  bridge_i.udut.ulink_uload2_toklink.many.stage[1].u.ctl.u.u  1 links   close  3838  data  1820  guard    0  margin   2018   tighten to 0  [from bridge_i.udut.ulink_uload2_toklink.many.stage[0].u.ctl.u.u]
+  H   +2055  bridge_i.udut.ulink_n15.many.stage[0].u.ctl.u.u  1 links   enable  1553  data  3608 (sender)  guard    0  margin   2055   0 links -- the sender is slow enough on its own
+  I   +2067  bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[1].u.ctl.u.u  1 links   close  3891  data  1824  guard    0  margin   2067   tighten to 0  [from bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[0].u.ctl.u.u]
+  H   +2095  bridge_i.udut.ulink_n_trueResult.many.stage[1].u.ctl.u.u  1 links   enable   424  data  2519 (sender)  guard    0  margin   2095   0 links -- the sender is slow enough on its own
+  H   +2127  bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[1].u.ctl.u.u  1 links   enable   590  data  2717 (sender)  guard    0  margin   2127   0 links -- the sender is slow enough on its own
+  F   +2162  bridge_i.udut.ucontrol_merge0.udly 3 links flushed 1207 reusable 3369 guard 0 margin 2162
+  S   +2215  bridge_i.udut.ulink_n_dataResult_5.ctl.u.u from bridge_i.udut.uload2 (bridge_i.udut.umem_controller3_uport.umem1.uco): L's latch opens (EN -> Q) >= 6860 ps after the RAM clock, data <= 6162 ps (T_CO 2454; ack trails clock 2635 + tail->done 2979), guard 0, margin 698 [L-close +6994, L-open +698, cap +1026]
+  F   +2260  bridge_i.udut.ucmpi0.udly 6 links flushed 1142 reusable 3402 guard 0 margin 2260
+  B   +2288  bridge_i.udut.umem_controller2_uport.umem0.uram: clk 8511 ps, latest payload DIADI10 5579 ps, t_su 737 -> margin 2195 ps  ok
+  F   +2327  bridge_i.udut.uaddi0.udly 42 links flushed 1973 reusable 4300 guard 0 margin 2327
+  J   +2332  ok       bridge_i.udut.umem_controller3_uport.uarb client 1: A0 late 825 ps, grant early 3709 ps, shared 400 ps, raw +2884, guarded +2884
+  I   +2482  bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[2].u.ctl.u.u  1 links   close  4420  data  1938  guard    0  margin   2482   tighten to 0  [from bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[1].u.ctl.u.u]
+  F   +2548  bridge_i.udut.umem_controller3_uport.umem1.usetup_b 6 links flushed 1793 reusable 4341 guard 0 margin 2548
+  S   +2693  bridge_i.udut.ulink_n_dataResult.ctl.u.u from bridge_i.udut.uload0 (bridge_i.udut.umem_controller3_uport.umem1.uco): L's latch opens (EN -> Q) >= 7332 ps after the RAM clock, data <= 5958 ps (T_CO 2454; ack trails clock 2635 + tail->done 3199), guard 0, margin 1374 [L-close +7886, L-open +1374, cap +1640]
+  I   +2732  bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[1].u.ctl.u.u  1 links   close  4561  data  1829  guard    0  margin   2732   tighten to 0  [from bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[0].u.ctl.u.u]
+  F   +2846  bridge_i.udut.umem_controller3_uport.umem0.usetup_b 8 links flushed 1743 reusable 4589 guard 0 margin 2846
+  H   +2978  bridge_i.udut.ulink_n6__0.many.stage[0].u.ctl.u.u  1 links   enable   867  data  3845 (sender)  guard    0  margin   2978   0 links -- the sender is slow enough on its own
+  H   +2979  bridge_i.udut.ulink_n_trueResult.many.stage[0].u.ctl.u.u  1 links   enable   435  data  3414 (sender)  guard    0  margin   2979   0 links -- the sender is slow enough on its own
+  H   +3087  bridge_i.udut.ulink_n6__3.ctl.u.u         1 links   enable   638  data  3725 (sender)  guard    0  margin   3087   0 links -- the sender is slow enough on its own
+  H   +3219  bridge_i.udut.ulink_n17__0_folink.ctl.u.u  1 links   enable  1008  data  4227 (sender)  guard    0  margin   3219   0 links -- the sender is slow enough on its own
+  H   +3667  bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[0].u.ctl.u.u  1 links   enable   590  data  4257 (sender)  guard    0  margin   3667   0 links -- the sender is slow enough on its own
+  F   +3730  bridge_i.udut.umem_controller2_uport.umem1.uco 11 links flushed 1218 reusable 4948 guard 0 margin 3730
+  H   +3764  bridge_i.udut.ulink_n_slt_idx_mem_controller3__0.ctl.u.u  1 links   enable   821  data  4585 (sender)  guard    0  margin   3764   0 links -- the sender is slow enough on its own
+  F   +3779  bridge_i.udut.umem_controller2_uport.umem1.usetup 7 links flushed 1169 reusable 4948 guard 0 margin 3779
+  H   +4044  bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[0].u.ctl.u.u  1 links   enable   427  data  4471 (sender)  guard    0  margin   4044   0 links -- the sender is slow enough on its own
+  a   +4352  bridge_i.udut.uaddi0   42 links  19067 ps   req 19874  peak 15522  guard    0  margin   4352   tighten to 35
+  F   +4565  bridge_i.udut.umem_controller3_uport.umem0.usetup 6 links flushed 1617 reusable 6182 guard 0 margin 4565
+  F   +4574  bridge_i.udut.umem_controller2_uport.umem0.uco 10 links flushed 1407 reusable 5981 guard 0 margin 4574
+  F   +4577  bridge_i.udut.umem_controller3_uport.umem1.usetup 6 links flushed 1794 reusable 6371 guard 0 margin 4577
+  H   +4655  bridge_i.udut.ulink_n20_folink.ctl.u.u    1 links   enable   598  data  5253 (sender)  guard    0  margin   4655   0 links -- the sender is slow enough on its own
+  F   +4830  bridge_i.udut.umem_controller2_uport.umem0.usetup 8 links flushed 1151 reusable 5981 guard 0 margin 4830
+  F   +4839  bridge_i.udut.umem_controller3_uport.umem1.uco 11 links flushed 1532 reusable 6371 guard 0 margin 4839
+  F   +4879  bridge_i.udut.umem_controller3_uport.umem0.uco 13 links flushed 1303 reusable 6182 guard 0 margin 4879
+  a   +5735  bridge_i.udut.uaddi0 42 links  from bridge_i.udut.ulink_n_dataResult_3.many.stage[1].u.ctl.u.u/O6: req 20632 (1x)  data 14897 (1x, bridge_i.udut.uaddi0.$auto$alumacc.cc:512:replace_alu$5180.genblk1.slice[7].genblk1.carry4)  guard 0  margin 5735
+  Ch  +6172  bridge_i.udut.umem_controller2_uport.umem0.uco RAM hold: bound 5412 ps vs 667 ps needed (best + delta 3709 ps: the clock-to-out line + the ack -> payload path on raw arcs, formal A116; tighten.py rule C)
+  A   +6277  bridge_i.udut.uaddi0 42 links joined: 32 capture(s); worst latch ulink_n15.many.stage[0].u.lat.pair[20].u$LUT6  launch ulink_n_dataResult_3.many.stage[1].u.ctl.u.u: data 16093 (1x: ulink_n_dataResult_3.many.stage[1].u.ctl.u.u > ulink_n_dataResult_3.many.stage[1].u.lat.pair[16].u$LUT5) at ulink_n15.many.stage[0].u.lat.pair[20].u$LUT6/A1  capture 22370 (2x: ulink_n_dataResult_3.many.stage[1].u.ctl.u.u > uaddi0.ujoin.u.genblk1.genblk1.g3.u.u > ulink_n15.many.stage[0].u.ctl.u.u) at ulink_n15.many.stage[0].u.lat.pair[20].u$LUT6/A5  guard 0  margin 6277  (own-request bound 6277)
+  Ch  +6492  bridge_i.udut.umem_controller2_uport.umem1.uco RAM hold: bound 5711 ps vs 667 ps needed (best + delta 2834 ps: the clock-to-out line + the ack -> payload path on raw arcs, formal A116; tighten.py rule C)
+  Ch  +7288  bridge_i.udut.umem_controller3_uport.umem0.uco RAM hold: bound 7185 ps vs 667 ps needed (best + delta 4617 ps: the clock-to-out line + the ack -> payload path on raw arcs, formal A116; tighten.py rule C)
+  Ch  +8100  bridge_i.udut.umem_controller3_uport.umem1.uco RAM hold: bound 7250 ps vs 667 ps needed (best + delta 4615 ps: the clock-to-out line + the ack -> payload path on raw arcs, formal A116; tighten.py rule C)
+  H   +9430  bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u  1 links   enable  1648  data 11078 (outside)  guard    0  margin   9430   0 links -- the sender is slow enough on its own
+
+gaps the audits report, triaged (15: 0 gate, 15 covered by a measured row; verdict.tsv):
+  COVERED  H-nodata     bridge_i.udut.ulink_n3.ctl.u.u            2 latch LUT(s)   no path from this node back to its own data -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  COVERED  I-noup       bridge_i.udut.ucontrol_merge0_olink.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A bridge_i.udut.ucontrol_merge0 (rule A, sized): every kernel node reaching its data (bridge_i.udut.ucontrol_merge0.uarb1.ua2.u/O6, bridge_i.udut.ucontrol_merge0.uarb1.ustate$LUT6/O6, bridge_i.udut.ulink_n_trueResult_8.ctl.u.u/O6) is inside that cell or on its boundary, so the data is the cell's output, measured against its request tail; NOT measured: the wire from the cell's output to this latch's D against tail -> this controller -> its enable
+  COVERED  I-noup       bridge_i.udut.ulink_n15.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-notime     bridge_i.udut.ulink_n17__0_folink.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-notime     bridge_i.udut.ulink_n20_folink.ctl.u.u   no upstream node both requests and feeds this latch -- not audited
+            by A'j (rule A, sized): every latch it enables is a measured capture of a sized A'j row (setup of the operator's data at this latch's enable)
+  COVERED  I-noup       bridge_i.udut.ulink_n3.ctl.u.u           data enters from outside the design, or from no link stage that also requests -- not audited
+            only own reach its data: nothing but its own latch LUTs drives the data: nothing on the kernel side can move it
+  MEASURED I-noup       bridge_i.udut.ulink_n6__0.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult.many.stage[1].u.ctl.u.u/O6, close >= 8896 ps, data <= 4043 ps, guard 0, margin 4853; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux0.uor/A2: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux0.udly.chain.g[0].u/O6)
+  MEASURED I-noup       bridge_i.udut.ulink_n6__3.ctl.u.u        data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n_trueResult.many.stage[1].u.ctl.u.u/O6, close >= 8512 ps, data <= 4233 ps, guard 0, margin 4279; FELL BACK to the walk through every node (fail closed): rise leg enters bridge_i.udut.umux0.uor/A2: the output can rise while this pin has not (INIT 1110); fall leg: 3 chain node(s) not on an accepted rise chain (e.g. bridge_i.udut.umux0.udly.chain.g[0].u/O6)
+  COVERED  I-noup       bridge_i.udut.ulink_n_dataResult.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by S bridge_i.udut.ulink_n_dataResult.ctl.u.u (rule S, sized): the station's data from its RAM clock edge against this latch's close (research/tools/station_row.py)
+  COVERED  I-noup       bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by S bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u (rule S, sized): the station's data from its RAM clock edge against this latch's close (research/tools/station_row.py)
+  COVERED  I-noup       bridge_i.udut.ulink_n_dataResult_5.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            by S bridge_i.udut.ulink_n_dataResult_5.ctl.u.u (rule S, sized): the station's data from its RAM clock edge against this latch's close (research/tools/station_row.py)
+  MEASURED I-notime     bridge_i.udut.ulink_n_slt_cond_mem_controller3__1.many.stage[0].u.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n20_folink.ctl.u.u/O6, close >= 6842 ps, data <= 2421 ps, guard 0, margin 4421; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n_slt_idx_mem_controller3__0.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge0_olink.ctl.u.u/O6, close >= 6177 ps, data <= 2322 ps, guard 0, margin 3855; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-notime     bridge_i.udut.ulink_n_slt_idx_mem_controller3__1.many.stage[0].u.ctl.u.u no upstream node both requests and feeds this latch -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ucontrol_merge0_olink.ctl.u.u/O6, close >= 5398 ps, data <= 2392 ps, guard 0, margin 3006; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
+  MEASURED I-noup       bridge_i.udut.ulink_n_trueResult.many.stage[0].u.ctl.u.u data enters from outside the design, or from no link stage that also requests -- not audited
+            rule I across the request's storage crossings (rule_i_cross): from bridge_i.udut.ulink_n17__0_folink.ctl.u.u/O6, close >= 10318 ps, data <= 3380 ps, guard 0, margin 6938; rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)
