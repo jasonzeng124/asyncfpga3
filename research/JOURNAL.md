@@ -26781,3 +26781,9 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   anyway at 5961020). FILED v34w2b_x8 (8: horner / quadrec u8 s2-5, 32G) and v34w2b_l (4: varshift u4 s2-5), both on m11;
   cost centre 144 core-h. Request headers and README sec. 1 said "npnr_a21" after the m11 switch: corrected in
   mk_requests_v34.py / README (not flow paths; v34_check still passes); v34w2_* were filed with the stale sentence.
+- 09:13Z: v34w1s_l done (105 / 108 with a result; 45 / 53 / 79 in v34w1s_l_r1). Helper **dyncol** spawned (second helper,
+  beside polf; CPUs 28-31; brief $SHARED/helpers/dyncol/BRIEF.md): every dynrj341b_* part and dynfair's restart parts are
+  done on the farm, so the Dynamatic seed-1 columns at v34.1b (open work 3) can be collected: wave_check, dynwave pass 2,
+  P1-P8 / W1-W3 against its PREDICTION, restart parts, pick table vs the old columns, drafts for the rows with no result
+  (1omc2 2, 2f20a 2, 2f22a 5, 3f20b1 2, 3f22c2 2, 3f22c3 1, 3f22d1 2) and for the pick wave; final by 16:00Z. Usage
+  (report 08:58Z): research 2.3 points since the reset (~10 h), account pace ~18 / day.
