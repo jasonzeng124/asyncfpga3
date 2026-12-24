@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:28 UTC 12-24: retention** (after m12 / m13 landed on the farm): runs + tc + build 54 -> 22 GB.
+  - Removed the nextpnr worktrees of merged branches (m10, m11, dack, rw, v341b; branches kept).
+  - Deleted runs/m8, m7b, tmplsuite, shared, fitchk, m10, m11.
+  - Deleted the superseded tc/ and build/ variants (the patches rebuild them). Kept tc/ base, dev, x34, a21, hold2,
+    hold3, sel2, m11*, m12*, m13*.
+  - The test-suite fixtures stay: m5c2, prime/pr2, dack/du_py, v341b/res + divui, rw/res + ref, lfsr keep dirs.
+  - runs/ 15 GB.
 - **10:26 UTC 12-24: farm tc/m13 READY** (9bddef0ae9102339; desktop gate sdf 27c6fabb 91.02; 13 / 13 literals; farm sha256
   equal, starts in the image).
   - For v34.1c only: c2d4 refused by name, so tc/m12 stays the build for c2d4. Research told, with prime's flow-route
