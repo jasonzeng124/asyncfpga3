@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:18 UTC 12-24: lfsr DONE: not a port bug** (npnr/data/lfsr/README.md).
+  - Compat = the step on 8 rounds, every row.
+  - The flow build parts (1) at an exact D tie that the Python breaks by CPython set order, which changes with
+    PYTHONHASHSEED; (2) at a pad stall, where full precision gives -0.175 ps against the Python's +1 and undoes the pad
+    -> the final short 1 -> 2 more iterations, kwin +2.4 %.
+  - Proposed to research: break ties by name; let the stall accept a pad within about 1 ps.
+  - Deleted tc/lfsrk, build/lfsrk.
+  - runs/ 17 GB.
 - **05:52 UTC 12-24: research 05:48, v34.1c heads-up** (lands after the refresh's last filing, ~12Z or later).
   - Rule W (formal A121 mux ack race) needs its C++ port in the same landing. Answered: a day is enough; the port starts
     from part1_rule_w.patch when a slot frees (~10Z), on m11.

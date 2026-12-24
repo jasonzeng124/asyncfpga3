@@ -1,0 +1,19 @@
+lfsr helper PREDICT.txt -- written 2026-12-24 ~05:17 UTC, before any run or replay of mine.
+Known when written: farm a21 + Python and research's local m11 (flow build) agree through iteration 0 and iteration 1's
+start (bench clock 86.1326, 171 elements); iteration 1 round 1 already parts: Python "short 8 up 4 down 48 added 9
+removed 52 elements 152", C++ "short 8 up 4 down 50 added 9 removed 54 elements 150" (same short count, same raises,
+two more lines lowered by one element each). Rounds 2-4 then run on different routes.
+
+P1 (85%) tc/m11 on the desktop reproduces the farm's iteration 0 and iteration 1's start (start_*/sizes_0/it_0 md5-equal)
+    and research's C++ iteration 1 rounds short 8 / 2 / 7 / 1, 150 elements, it_1 sdf a24e4a20.
+P2 (70%) Round 1 replay: (b) compat = (a) Python on every row at both corners, verdict.tsv, sizes, negative_sized, merge,
+    dip gate, status. So the difference is the flow build's arithmetic (PROGRAM 4.5: the C++ value stands).
+P3 (70%) (c) the flow build differs from (b) in round 1 only in the merged sizes of exactly two lines, each one element
+    lower; the rows' short set and status are equal (short 8).
+P4 Cause, given P2: a value at a rounding boundary where full precision and the Python's rounding part:
+    0.5 ps rounding (Python round / int of a float sum vs exact) 45%; the residue tolerance (1e-6 ps, a tolerant
+    comparison in rule E / A / B / C / S / check()) 30%; an order tie (canonical vs CPython set order) 25%.
+P5 (25%) port bug instead: (b) differs from (a) in round 1 -- lfsrfind has structures tm / prime / countloop did not
+    exercise. Within it: the in-process xray SDF differing from xray_delay.py on this route (then all of (b), (c) on
+    the in-process arcs would part from (a)) 10%; a rule-row port difference 15%.
+P6 (80%) rounds 2-4 of the C++ chain: (b) = (a) on each (if P2 holds for round 1, it holds for the later rounds too).

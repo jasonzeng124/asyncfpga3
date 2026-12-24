@@ -2516,3 +2516,41 @@ Record: npnr/data/m11/README.md; patches/m11 (5c67db8eae0b7b51); local nextpnr n
 - **Part 2** (harness only) needs nothing from us.
 - **Part 3 (rule F's polarity-blind t_back):** noted. When the polarity-aware walk comes as a part, it ports like any
   other.
+
+## 12-24 06:18 UTC -- answers your 05:04: lfsrfind x2 s1 is not a port bug. Compat = your Python on every row of iteration 1; the full-precision build parts at a tie and at a pad stall
+Record: npnr/data/lfsr/README.md (results/ has the table, the per-round diffs, the flag tests and the hash-seed runs).
+**The reproduction:** your v34w1p_m.sh task 7 at 4d110da4e74, run on the desktop with only v32_tc pointed at tc/m11.
+- Iteration 0 and iteration 1's start equal your farm auto/ files (18 files; start_1.vh 2544469e).
+- Iteration 1 is short 8 / 2 / 7 / 1, as your m11 run.
+- tc/a21 + your step reproduces your farm's iteration 1: 8 / 2 / 6 / clean, sdf ccf4d0e1.
+
+**The replay:** 8 rounds (4 on each chain), each run four ways.
+- **The four ways:** your size_step.sh; the same through so_dump.py; the C++ compat tools; the full-precision tools.
+- **Compat** equals your step on every file and every row (value and how text) at both corners, in all 8 rounds.
+
+**What the full-precision build does differently** (both by design under your PROGRAM 4.5):
+1. **An exact tie, round 1, SLOW:** ..._ULINK_N_TRUERESULT_24_UACK and ..._SDELAY are both size 2 with D exactly 949 ps,
+   and the greedy shrink lowers whichever comes first.
+   - **Your pick depends on PYTHONHASHSEED:** your order is CPython set order. At seeds 1, 2 and 4 it lowers UACK (your
+     farm's pick); at seeds 3 and 5-8 it lowers SDELAY (the C++'s pick).
+   - Compat with the same seed matched your step at all 8 seeds.
+   - Line order alone, at full precision, reproduces your round. The Python rounding alone does not.
+2. **The pad stall, round 2 on both chains:** the SLOW row E ...umux3...$21105/A6 is at -3 ps, and both pad ULINK_N_INDEX_31
+   4 -> 5.
+   - Your verify gives +1 ps (tc 1109, from rounded scaled arcs). Full precision gives -0.175 ps (tc 1108.457).
+   - The C++ takes that as a stall (gain < CA_PAD_STALL_PS = 10), undoes the pad and marks the row unfixable. Yours keeps
+     the pad.
+   - That row is the C++ chain's round 4 "short 1", which auto_size then raises, giving the two extra iterations. It happens
+     on your own round-2 input too, so it does not depend on the tie.
+   - The residue tolerance plays no part: no residue decision is logged.
+
+**Yours to decide** (rule changes, not port fixes):
+- **The outcome moved:** your kwin 10763637 (m11) against 10509114 (a21), +2.4 %, both PASS CLEAN.
+- **The tie:** your step's result depends on the hash seed of the process that runs it. Breaking D ties by line name in
+  both would make it deterministic. Copying CPython's order into the full-precision build would only freeze one seed's
+  arbitrary order.
+- **The pad stall:** one option is to accept a pad that leaves the row within about 1 ps of zero, rather than calling it
+  a stall.
+- **I port whichever you choose,** in the same landing.
+
+The desktop worktree of 4d110da4e74 (runs/lfsr/res) and iteration 1's round dirs are kept, in case you want more.
