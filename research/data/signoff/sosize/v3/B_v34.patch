@@ -1,0 +1,1120 @@
+diff --git a/research/tools/signoff_audit.py b/research/tools/signoff_audit.py
+index 733fc2b901ded50ec1b07311824b135fa59b4ef2..370cc5a7cf3db6f75910dc107a738cd5704acaa6 100644
+--- a/research/tools/signoff_audit.py
++++ b/research/tools/signoff_audit.py
+@@ -41,9 +41,16 @@ MIN (Q3). (c) is reported, not a sign-off (A113 Q-S2).
+ 
+ Needs the prjxray SDF with all four values: cells/gls/fid/xray_delay.py writes FAST_MIN:SLOW_MIN:SLOW_MAX and, with
+ the FAST_MAX patch, "/* FAST_MAX n */" after each arc (--xray names it if it is not ROUTE_DIR/pnr/soak_xray.sdf).
+-Writes DIR/<corner>.tsv (one row per constraint: a, b, credit, c, the four vertices, today's margins if --today) and
+-DIR/summary.txt. The environment is the caller's (the shipped flow's BD_* / CA_* knobs, as corner_audit reads them);
+-CA_FAST is not used here (every run is a fresh process)."""
++Writes DIR/<corner>.tsv (one row per constraint: a, b, credit, c, the four vertices, today's margins if --today),
++DIR/<corner>_gate.tsv and DIR/summary.txt. The environment is the caller's (the shipped flow's BD_* / CA_* knobs, as
++corner_audit reads them); CA_FAST is not used here (every run is a fresh process).
++THE GATE ROWS (B, research/tools/verdict/signoff_verdict.sh; LANDING items 3 and 4): DIR/<corner>_gate.tsv is corner_audit's
++negative_sized.tsv computed on the twin run with every row at its (b) -- the sized kernel rows below 0, then
++corner_audit.verdict_rows' gating rows: rule J / Ch below 0, a gating row not measured (rule J unresolved at the
++corner's MIN and MAX: -1), U (a rule letter no set places), G (a gap the gap triage does not cover, e.g. A115's "hold not
++checked"), Ix (a measured gap below 0), X (an audit exit not 0 / 1). The twin run is corner_audit's base run here (its
++gap triage runs), as it is the sizer's (research/tools/signoff_size.py), so the two lists are one computation; the
++summary line says "B gate rows N"."""
+ import argparse, collections, json, os, pathlib, re, subprocess, sys
+ 
+ HERE = pathlib.Path(__file__).resolve().parent
+@@ -476,11 +483,14 @@ def child(spec):
+     wspec = {"a_frac": spec["a_frac"], "a_min": spec["a_min"], "glo": spec["glo"], "ghi": spec["ghi"],
+              "drop_const": True, "rule_a_link": True, "osc": spec.get("osc", []), "cut": [], "drop": [],
+              "prefix": spec["prefix"], "keep_logs": True}
++    if spec.get("twin"):                # the sign-off's base run: corner_audit's gap triage (out["gaps"]) runs on it
++        wspec["chains"] = True
+     out = CA.worker(pathlib.Path(spec["sdf"]), wspec)
+     r = {"cons": out["constraints"], "rc": [out.get("tighten_rc"), out.get("skew_rc"), out.get("arb_rc")],
+          "arb_log": out.get("arb_log", ""),
+          "crpr_E": [[k[0], k[1], k[2]] + list(v) for k, v in CR["E"].items()],
+          "crpr_check": CR["check"], "crpr_C": CR["C"], "miss": CR["miss"], "twins": CR["twins"], "aj_dip": out.get("aj_dip", {}),
++         "gaps": out.get("gaps") if spec.get("twin") else None,
+          # without keep/gates.patch corner_audit has no SUPERSEDED / GATE_ONLY: the sets that patch defines
+          "superseded": sorted(getattr(CA, "SUPERSEDED", {"D": 0, "a": 0, "j": 0})),
+          "gate_rules": sorted(set(CA.SIZED_RULES) | set(getattr(CA, "GATE_ONLY", {"J", "Ch"})))}
+@@ -569,6 +579,30 @@ RE_ARB = re.compile(r"^  (?:ok      |VIOLATED) (\S+) client (\d+): A0 late (-?\d
+                     r"shared (-?\d+) ps")
+ 
+ 
++def b_gate(tw, rows, prefix, logdir):
++    """B's gating rows of one corner (LANDING items 3 and 4): corner_audit's negative_sized.tsv on the twin run with every
++    row at its (b) (None, i.e. rule J unresolved at the corner's MIN and MAX: -1, "not measured") -- the sized kernel
++    rows below 0, then corner_audit.verdict_rows (J / Ch below 0, U, G, Ix, X), as the sizer's base run writes it.
++    tw: the twin run's result; rows: main's (key, rule, status, va, vb, ...); logdir: the twin run's dir (its audit
++    logs, for an X row's text). -> [(rule, margin, key, why)]"""
++    sys.path.insert(0, str(HERE))
++    import corner_audit as CA
++    cons = {r[0]: {"rule": r[1], "margin": -1 if r[4] is None else int(r[4])} for r in rows if r[0] in tw["cons"]}
++    rd = lambda n: (pathlib.Path(logdir) / (n + ".txt")).read_text() if (pathlib.Path(logdir) / (n + ".txt")).exists() else ""
++    base = {"tighten_rc": tw["rc"][0], "skew_rc": tw["rc"][1], "arb_rc": tw["rc"][2], "gaps": tw.get("gaps") or [],
++            "tighten_log": rd("tighten_log"), "skew_log": rd("skew_log"), "arb_log": rd("arb_log")}
++
++    def kernel_con(k):
++        return len(k.split()) > 1 and k.split()[1].startswith(prefix)
++    out = [(c["rule"], c["margin"], k, "sized rule below 0") for k, c in sorted(cons.items(), key=lambda kv: kv[1]["margin"])
++           if c["rule"] in CA.SIZED_RULES and kernel_con(k) and c["margin"] < 0]
++    gate, _ = CA.verdict_rows(base, cons, kernel_con, 0, prefix)
++    out += [(r_, int(m_), k_, why) for r_, m_, k_, why in gate]
++    if tw.get("gaps") is None:          # a twin run without the gap triage (older code's cached run): fail closed
++        out.append(("G", -1, "G twin-run-without-gap-triage", "the twin run has no gap triage (older code's run)"))
++    return out
++
++
+ def arb_rows(log):
+     return {"J %s c%s" % (m.group(1), m.group(2)): (int(m.group(3)), int(m.group(4)), int(m.group(5)))
+             for m in map(RE_ARB.match, log.splitlines()) if m}
+@@ -796,6 +830,10 @@ def main():
+                                                    *[td[b] for b in today], knob,
+                                                    (tw["cons"].get(k) or {}).get("text", "")[:200])) + "\n")
+         g = [r for r in rows if r[2] == "gate"]
++        bg = b_gate(tw, rows, a.prefix, cdir / "twin")
++        with open(a.out / ("%s_gate.tsv" % corner), "w") as f:
++            f.write("rule\tmargin\tkey\twhy\n")
++            f.writelines("%s\t%d\t%s\t%s\n" % r for r in bg)
+ 
+         def neg(i):
+             xs = [r[i] for r in g if r[i] is not None]
+@@ -807,6 +845,8 @@ def main():
+                                                                               and r[10][b] < 0))) for b in today),
+                    sum(1 for r in rows if r[5] > 0), max((r[5] for r in rows), default=0), tw["miss"],
+                    res["min"]["rc"], res["max"]["rc"], tw["rc"]))
++        line += "; B gate rows %d (%s)" % (len(bg), ", ".join("%s %d" % kv for kv in sorted(collections.Counter(
++            r[0] for r in bg).items())) or "-")
+         summary.append(line)
+         by = collections.Counter((r[1], r[3] is not None and r[3] < 0, r[7] is not None and r[7] < 0) for r in g)
+         summary.append("  by rule (rule, a<0, c<0): " + ", ".join("%s %s %s: %d" % (k[0], int(k[1]), int(k[2]), v)
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index 976f8f4581e95505eb229da726c2e33577f2056e..d88bcc09d45bc05dd661d8230d0529fb4163992b 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -3,11 +3,13 @@
+ # seed (PROGRAM "A benchmark suite for the compiler", owner 2026-11-17).  Nothing here is set for a kernel by name except
+ # where its verification data lives (vectors, oracle), which is per kernel by nature.
+ #   1. research/tools/auto/auto_size.sh: BDC_AUTO=1, sizes from the one rule (corner_audit CA_SIZERULE=1) on the route
+-#      as built, re-route and ratchet until the rule is clean on its own route or MAXIT routes were built.  The static
+-#      rule is a tool here, not a gate (PROGRAM "The board decides"): a NOT CLEAN loop still goes to the draws.
++#      as built, re-route and ratchet until the rule is clean on its own route or MAXIT routes were built.  A route the
++#      rule did not find CLEAN is never a PASS (its runs below are a diagnostic).
+ #   2. the bits: fasm_equiv EQUIVALENT and ffmux_scan clean, else the route is not a board route (reported, not judged).
+-#   3. NDRAWS draws of the delay model (bench_gate.sh draw:K, K = 10000 + 100 * SEED + j: a different model point on
+-#      every route), the kernel's vectors, expected values compiled from the C at run time (never recorded from a run).
++#   3. the verdict (PROGRAM 4.3): the static sign-off at both corners (research/tools/verdict/signoff_verdict.sh:
++#      signoff_audit.py at SLOW and FAST) decides; two simulations at the SLOW corner's sign-off vertices (chains MIN /
++#      rest MAX and the reverse) are a diagnostic that blocks when it FAILs. The kernel's vectors, expected values compiled
++#      from the C at run time (never recorded from a run). NDRAWS is not read (it was the number of random draws).
+ #   3b. on a PASS, the two controls of research/tools/ctl/route_ctl.sh (every line at 1 element must FAIL; one flipped
+ #      expected word must fail exactly its call): either BAD = status CONTROL-FAILED (PROGRAM 4.3, 23:16 item 4).
+ #   4. metrics: P (timed event graph on the period vector), latency per call (BENCHRES, host cycles of 12 ns), kernel
+@@ -202,143 +204,106 @@ if [ -f "$RD/xray.sdf" ]; then
+ fi
+ base="P=${P:-NA}$TR lat_max_cyc=${lat:-NA} luts=$luts sdf=$md5 rule=$RULE it=$IT bits=$eq $ff$RW$CR"
+ if [ "$eq" != EQUIVALENT ] || [ "$ff" != ffmux-clean ]; then fin "status=NOT-A-BOARD-ROUTE $base"; fi
+-# DRAW_JOBS draws at a time (default 1); each draw has its own work directory and draw file
+-# GATE_RUNTS=1 by default (report only: the verdict line gains a "runts" field, a pass stays a pass; subagent steerrunt,
+-# research/data/suite/steerrunt/README.md): every draw counts pulses under 150 / 500 / 1000 ps on the kernel's handshake
+-# outputs, at no measurable cost; GATE_RUNTS=fail makes such a pulse fail the draw, GATE_RUNTS= (empty) turns it off.
+-# AUTO_CKPT=1 (opt-in, 2026-11-22; research/tools/auto/auto_size.sh's AUTO_CKPT; unset, draw() runs what it ran): a draw
+-# that ran (PASS, or FAIL with the monitor's cycles) is kept by content in the loop's own directory ($RUNS/auto/N/
+-# dck_KEY_{draw,bench}.txt, which a farm task's save loop copies to $SHARED), so a resumed task judges the same route on
+-# the same draw points without running them again. KEY: md5 of the route's FASM, routed JSON and SDF, the vectors, the
+-# expected values (and arrays), the draw point, the runt setting, every GATE_ / GLS_ variable, the gate's committed
+-# git ids and the text of draw() (not this whole file's id: a commit elsewhere in it must not make a resume miss). A draw with no cycles or no monitor output (an out-of-memory kill: research/JOURNAL.md 2026-11-21 12:17) is
+-# never kept.
+-dck_key() { { cat "$HW/$D.fasm" "$HW/${D}_routed.json" "$RD/xray.sdf" "$R/$V" "$O/exp.txt" "${GATE_MEMEXP:-/dev/null}" 2>/dev/null
+-  echo "draw:$1 runts=${GATE_RUNTS-1}"; env | grep -E '^(GATE_|GLS_)' | grep -v '^GATE_MEMEXP=' | sort   # its content is above; its path is not
+-  # the compiled simulator's code (gensim.sh is in research/tools/eventgraph): its source files only, not the directory, so
+-  # an evidence commit under research/data/speed/gen does not make a resume miss
++# THE VERDICT (PROGRAM 4.3, owner 2026-12-22 23:16 item 4: "The suite verdict becomes the static check at both corners
++# ... Draws become a diagnostic, run at the two sign-off vertices (chains MIN / rest MAX and the reverse), not random m50
++# draws"; "A failing simulation always blocks"). It was: PASS iff every one of NDRAWS random draws of the delay model
++# (DRAW_MODEL m50 / m36 / m36s / draw:K) passed. Now:
++#   - the static check: research/tools/verdict/signoff_verdict.sh -- research/tools/signoff_audit.py (PROGRAM 4.1, the
++#     corner sign-off) on the judged route at SLOW and at FAST, "so_slow=V so_fast=V" (CLEAN / NOT-CLEAN / NO-CHECK); the
++#     route is a PASS only if both are CLEAN (and auto_size.sh's rule is, as before: it still holds the C-element return
++#     gate the sign-off does not). At FAST it needs FAST_MAX in xray.sdf (research/data/signoff/xray_fastmax.patch): an
++#     xray.sdf without it gives so_fast=NO-CHECK, and NO-CHECK is no CLEAN ("CLEAN must mean every check ran").
++#   - the simulations: two runs of the same gate (bench_gate.sh, COL env) at the SLOW corner's two sign-off vertices on
++#     the route's own prjxray SDF made single-corner by research/tools/verdict/corner_tri.py (LO:LO:HI = SLOW_MIN:SLOW_MIN:
++#     SLOW_MAX; GLS_SDF_FIELD=band, band 0 = MIN, 1 = MAX), the delay chains being research/tools/band_inst_list.py's
++#     (the draws' own list; IOPATHs of the chain cells and the INTERCONNECT into them):
++#       v1  chains at SLOW_MIN, every other arc at SLOW_MAX     v2  chains at SLOW_MAX, every other arc at SLOW_MIN
++#     no scatter, no cell-class band (the sign-off sets an arc by its side, never by its class). A diagnostic: a PASS
++#     there makes nothing a PASS, a FAIL blocks (status FAIL). Latency and the kernel window come from these two runs.
++#     NDRAWS is no longer read (the line says draws=P/2: the two vertices); DRAW_JOBS runs them at once (default 1).
++# Unchanged: GATE_RUNTS=1 by default (report only: the verdict line gains a "runts" field, a pass stays a pass; subagent
++# steerrunt, research/data/suite/steerrunt/README.md): every run counts pulses under 150 / 500 / 1000 ps on the kernel's
++# handshake outputs; GATE_RUNTS=fail makes such a pulse fail the run, GATE_RUNTS= (empty) turns it off.
++# AUTO_CKPT=1 (research/tools/auto/auto_size.sh's AUTO_CKPT): a vertex run that ran (PASS, or FAIL with the monitor's
++# cycles; never one with no cycles or no monitor output, an out-of-memory kill) is kept by content in the loop's own
++# directory ($RUNS/auto/N/vck_KEY_{draw,bench,kwin}.txt, which a farm task's save loop copies to $SHARED), so a resumed
++# task does not run it again. KEY: md5 of the route's FASM and routed JSON, the vertex's SDF and chain list, the vectors,
++# the expected values (and arrays), the vertex, the runt setting, every GATE_ / GLS_ variable, the gate's committed git
++# ids, research/tools/verdict's and the text of vtx().
++vck_key() { { cat "$HW/$D.fasm" "$HW/${D}_routed.json" "$RUNS/g/$RT/$1/xray.sdf" "$RUNS/g/$RT/$1/chains.band" "$R/$V" \
++    "$O/exp.txt" "${GATE_MEMEXP:-/dev/null}" 2>/dev/null
++  echo "vertex:$1 runts=${GATE_RUNTS-1}"; env | grep -E '^(GATE_|GLS_)' | grep -v '^GATE_MEMEXP=' | sort
+   for p in research/tools/eventgraph cells/gls research/tools/band_inst_list.py research/tools/compile_slot.sh \
+-      research/data/speed/gen/{gen_sim.py,netparse.py,ext.py,rt.c,rt_ext.c,bench.c,bench_dyn.c}; do
+-    git -C "$R" rev-parse "HEAD:$p" 2>/dev/null || echo "?"; done; declare -f draw; } \
+-  | md5sum | cut -c1-16; }
+-draw() { local k=$1 g key="" A=$RUNS/auto/$N
++      research/tools/verdict research/data/speed/gen/{gen_sim.py,netparse.py,ext.py,rt.c,rt_ext.c,bench.c,bench_dyn.c}; do
++    git -C "$R" rev-parse "HEAD:$p" 2>/dev/null || echo "?"; done; declare -f vtx; } | md5sum | cut -c1-16; }
++# vtx NAME REST_BAND CHAIN_BAND: one vertex run (work dir $RUNS/g/$RT/NAME, its xray.sdf the corner SDF, chains.band)
++vtx() { local v=$1 b=$2 cb=$3 g key="" A=$RUNS/auto/$N W=$RUNS/g/$RT/$1
++  mkdir -p "$W"; cp "$RUNS/g/$RT/slow.sdf" "$W/xray.sdf"
++  python3 "$R/research/tools/band_inst_list.py" "$HW/${D}_routed.json" '\.chain\.g\[\d+\]\.u$' "$cb" "$W/chains.band" > /dev/null \
++    || { echo "draw $v vertex slow chains $cb rest $b :: NO-CHAIN-LIST || sim=none shadow=-" > "$O/draw_$v.txt"; return 0; }
+   if [ "${AUTO_CKPT:-0}" = 1 ]; then
+-    key=$(dck_key "$k")
+-    if [ -s "$A/dck_${key}_draw.txt" ]; then
+-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
+-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
++    key=$(vck_key "$v")
++    if [ -s "$A/vck_${key}_draw.txt" ]; then
++      cp "$A/vck_${key}_draw.txt" "$O/draw_$v.txt"; cp "$A/vck_${key}_bench.txt" "$O/benchres_$v.txt" 2>/dev/null || : > "$O/benchres_$v.txt"
++      cp "$A/vck_${key}_kwin.txt" "$O/kwinlog_$v.txt" 2>/dev/null || : > "$O/kwinlog_$v.txt"
++      echo "ckpt: vertex $v from memo $key" >> "$A/log.txt"; return 0
+     fi
+   fi
+-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/eventgraph/bench_gate.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "draw:$k" 2>&1 | tail -1)
+-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
+-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/draw_$k/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+-  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/draw_$k/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
+-  rm -rf "$RUNS/g/$RT/d$k/draw_$k" 2>/dev/null
+-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
+-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+-    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
+-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
++  g=$(GATE_RUNTS=${GATE_RUNTS-1} GLS_SDF_FIELD=band GLS_SDF_BAND=$b GLS_SDF_BAND_INST=@$W/chains.band \
++      "$R/research/tools/eventgraph/bench_gate.sh" "$HW" "$D" "$W" "$R/$V" "$O/exp.txt" env 2>&1 | tail -1)
++  echo "draw $v vertex slow chains $cb rest $b :: ${g:-none}$(simline "$W" "$v")" > "$O/draw_$v.txt"
++  grep '^BENCHRES' "$W/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$v.txt"
++  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$W/env/run.log" 2>/dev/null > "$O/kwinlog_$v.txt"   # kernel window (research/data/kwin)
++  rm -rf "$W/env" 2>/dev/null
++  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$v.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$v.txt"; then
++    cp "$O/benchres_$v.txt" "$A/.vck.$v" && mv -f "$A/.vck.$v" "$A/vck_${key}_bench.txt"
++    cp "$O/kwinlog_$v.txt" "$A/.vck.$v" && mv -f "$A/.vck.$v" "$A/vck_${key}_kwin.txt"
++    cp "$O/draw_$v.txt" "$A/.vck.$v" && mv -f "$A/.vck.$v" "$A/vck_${key}_draw.txt"
+   fi; }
+-# DRAW_MODEL=m36 (opt-in, 2026-11-29; unset: the draw() above, whose text -- and so every draw memo key of the flows in
+-# flight -- is unchanged): each draw through research/tools/corner/bench_gate_m36.sh: the same draw point K, with CARRY4
+-# and MUXF7 / F8 from board item 36 (claude/board results/2026-11-29-item36-carry) carried to the draw's operating point
+-# (+- 0.025: CARRY4 0.305-0.482, F7 0.262-0.431 over the draws' range) where draw:K takes them uniform over [0.20, 1.0];
+-# chains, the rest, FF / RAMB and the scatter exactly as draw:K. For a flow whose sizing rule prices CARRY4 / F7 at that
+-# band (CA_CELL_BAND=m36): the judge has to test the band the rule assumed. The memo key adds bench_gate_m36.sh's git id.
+-if [ "${DRAW_MODEL:-}" = m36 ]; then
+-draw() { local k=$1 g key="" A=$RUNS/auto/$N
+-  if [ "${AUTO_CKPT:-0}" = 1 ]; then
+-    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m36.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
+-    if [ -s "$A/dck_${key}_draw.txt" ]; then
+-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
+-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
+-    fi
+-  fi
+-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m36.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
+-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m36 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
+-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+-  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
+-  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
+-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
+-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+-    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
+-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
+-  fi; }
+-# DRAW_MODEL=m36s (opt-in, 2026-11-29; for a flow whose rule sets CA_CHAIN_BAND_REL, and only once BOARD-QUEUE item 48
+-# says chains and logic share one band within a session): research/tools/corner/bench_gate_m36s.sh -- m36's draw K with
+-# the chains at the rest's band +- 0.02. Its own draw() below, so m36's text (and every m36 memo key) is unchanged.
+-elif [ "${DRAW_MODEL:-}" = m36s ]; then
+-draw() { local k=$1 g key="" A=$RUNS/auto/$N
+-  if [ "${AUTO_CKPT:-0}" = 1 ]; then
+-    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m36s.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
+-    if [ -s "$A/dck_${key}_draw.txt" ]; then
+-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
+-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
+-    fi
+-  fi
+-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m36s.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
+-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m36s .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
+-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+-  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
+-  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
+-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
+-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+-    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
+-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
+-  fi; }
+-# DRAW_MODEL=m50 (opt-in, 2026-11-29 evening): research/tools/corner/bench_gate_m50.sh -- every cell class the board has
+-# measured at its measured band (item 36's CARRY4 / F7, item 48's one band for chains and logic, item 50's RAMB18 and
+-# slice FF), and a route's draws spread over each band by strata with a kernel term (claude/audit T206). Its own draw()
+-# below, so m36's / m36s's texts (and their memo keys) are unchanged.
+-elif [ "${DRAW_MODEL:-}" = m50 ]; then
+-draw() { local k=$1 g key="" A=$RUNS/auto/$N
+-  if [ "${AUTO_CKPT:-0}" = 1 ]; then
+-    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m50.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
+-    if [ -s "$A/dck_${key}_draw.txt" ]; then
+-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"; cp "$A/dck_${key}_kwin.txt" "$O/kwinlog_$k.txt" 2>/dev/null || : > "$O/kwinlog_$k.txt"
+-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
+-    fi
+-  fi
+-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m50.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
+-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m50 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}$(simline "$RUNS/g/$RT/d$k" "$k")" > "$O/draw_$k.txt"
+-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+-  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null > "$O/kwinlog_$k.txt"   # kernel window (research/data/kwin)
+-  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
+-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
+-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+-    cp "$O/kwinlog_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_kwin.txt"
+-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
+-  fi; }
+-elif [ -n "${DRAW_MODEL:-}" ]; then fin "status=BAD-ENV (DRAW_MODEL=$DRAW_MODEL: m36, m36s, m50 or unset)"; fi
+-mkdir -p "$RUNS/g/$RT"; [ -f "$RD/xray.sdf" ] && for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); mkdir -p "$RUNS/g/$RT/d$k"; cp "$RD/xray.sdf" "$RUNS/g/$RT/d$k/xray.sdf"; done
+-for j in $(seq 1 "$ND"); do
+-  draw $((10000 + 100 * S + j)) &
+-  while [ "$(jobs -rp | wc -l)" -ge "${DRAW_JOBS:-1}" ]; do sleep 5; done
+-done; wait
++mkdir -p "$RUNS/g/$RT"; rm -rf "$O/signoff"
++XS=$RD/xray.sdf
++if [ ! -s "$XS" ]; then   # the route's prjxray SDF as bench_gate.sh makes it (cells/gls/ps/gls_cache.sh), once
++  XS=$RUNS/g/$RT/xray.sdf; G=$R/cells/gls; PX=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray; . "$G/ps/gls_cache.sh"
++  [ -s "$XS" ] || gls_xray_sdf "$HW" "$D" "$XS" "$O/xray.log" || fin "status=NO-CHECK (no prjxray SDF: $(tail -1 "$O/xray.log" | cut -c1-140)) $base"
++fi
++"$R/research/tools/verdict/signoff_verdict.sh" "$HW/${D}_routed.json" "$XS" "$O/signoff" > "$O/signoff.txt" 2> "$O/signoff.err" < /dev/null &
++SOP=$!
++python3 "$R/research/tools/verdict/corner_tri.py" "$XS" "$RUNS/g/$RT/slow.sdf" slow > "$O/corner_tri.log" 2>&1 \
++  || { wait "$SOP"; fin "status=NO-CHECK (corner_tri.py: $(tail -1 "$O/corner_tri.log" | cut -c1-140)) $base"; }
++for vv in "v1 1 0" "v2 0 1"; do
++  vtx $vv &
++  while [ "$(jobs -rp | wc -l)" -ge "$(( ${DRAW_JOBS:-1} + 1 ))" ]; do sleep 5; done   # + 1: the sign-off in the background
++done
++wait   # the vertex runs and the sign-off
+ pass=0
+-for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); cat "$O/draw_$k.txt" >> "$O/draws.txt"; grep -q ":: PASS " "$O/draw_$k.txt" && pass=$((pass + 1)); done
+-# a draw the compiled simulator fails (bench_gate.sh's "GENSIM-REFUSED ..." / "GENSIM-FAILED ..."; a refusal it names runs
++for v in v1 v2; do cat "$O/draw_$v.txt" >> "$O/draws.txt"; grep -q ":: PASS " "$O/draw_$v.txt" && pass=$((pass + 1)); done
++SO=$(tail -1 "$O/signoff.txt" 2>/dev/null)
++case $SO in "so_slow="*" so_fast="*) ;; *) SO="so_slow=NO-CHECK(signoff_verdict.sh_printed_no_line) so_fast=NO-CHECK(signoff_verdict.sh_printed_no_line)";; esac
++base="$base $SO"
++# a run the compiled simulator fails (bench_gate.sh's "GENSIM-REFUSED ..." / "GENSIM-FAILED ..."; a refusal it names runs
+ # vvp instead, stamped vvp/fallback) is no verdict:
+-# the route is not judged, and the task says why instead of counting it as a failing draw
++# the route is not judged, and the task says why instead of counting it as a failing run
+ gr=$(grep -h ':: GENSIM-' "$O"/draw_*.txt 2>/dev/null | head -1)
+ [ -z "$gr" ] || fin "status=GENSIM-REFUSED ($(echo "$gr" | sed 's/.*:: //' | cut -c1-200); draw $(echo "$gr" | awk '{print $2}'))"
+-st=PASS; [ "$pass" = "$ND" ] || st=FAIL
++st=PASS; [ "$pass" = 2 ] || st=FAIL
+ # PROGRAM 2026-12-22 23:16 item 4: a route the rule did not find CLEAN (auto_size.sh shipped it NOT CLEAN: the least
+-# short route, or one kept with a C-element return below 0) is never a PASS; its draws stay in the line as a diagnostic
++# short route, or one kept with a C-element return below 0) is never a PASS; nor is one whose static sign-off is not
++# CLEAN at both corners. The vertex runs stay in the line as a diagnostic (draws=P/2, draws.txt).
++case $SO in "so_slow=CLEAN("*") so_fast=CLEAN("*")") ;; *) st=NOT-CLEAN;; esac
+ [ "$RULE" = clean ] || st=NOT-CLEAN
+ # PROGRAM 2026-12-22 23:16 item 4 (PROGRAM 4.3, "every judged route proves its judge can fail"; research/data/speed/held/
+ # switch_land/MUSTFAIL.md): a PASS stands only when research/tools/ctl/route_ctl.sh's two controls, run once here after the
+ # verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL, and
+-# the route judged with one expected word (from the C) flipped must fail exactly that call -- both at the FIRST draw's point
+-# (the same gate, model and settings as the draws). Either BAD (a pass at all-1, a failure at another call, a control that
++# the route judged with one expected word (from the C) flipped must fail exactly that call -- both at vertex v1's point
++# (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
+ # did not run) makes the status CONTROL-FAILED: the route is not judged. A route whose status is not PASS gets no control
+ # (ctl_fail=- ctl_flip=-): its verdict is no pass. Fields ctl_fail= ctl_flip= go beside kwin= / sim= (fin); the controls'
+ # runs join the simulator stamp (simsum), their evidence is ctl.txt. route_ctl.sh is a new file, outside draw() (memo keys).
+ CTL="ctl_fail=- ctl_flip=-"
+ if [ "$st" = PASS ]; then
+-  PT=draw:$((10000 + 100 * S + 1)); [ -n "${DRAW_MODEL:-}" ] && PT=$DRAW_MODEL:$((10000 + 100 * S + 1))
+-  CTL=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" "$PT" \
+-        "$RD/xray.sdf" 2> "$O/ctl.err" < /dev/null | tail -1)
++  CTL=$(GATE_RUNTS=${GATE_RUNTS-1} GLS_SDF_FIELD=band GLS_SDF_BAND=1 GLS_SDF_BAND_INST=@$RUNS/g/$RT/v1/chains.band \
++        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" \
++        2> "$O/ctl.err" < /dev/null | tail -1)
+   case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
+   cp "$RUNS/g/$RT/ctl/ctl.txt" "$RUNS/g/$RT/ctl/ctl_stamps.tsv" "$O/" 2>/dev/null
+   [ "$CTL" = "ctl_fail=ok ctl_flip=ok" ] || st=CONTROL-FAILED
+@@ -405,4 +370,4 @@ for c in ${SUITE_CORNERS:-}; do
+ done
+ for p in $cpids; do wait "$p"; done
+ for c in ${SUITE_CORNERS:-}; do p=$(grep -oP '^P=\K\S+' "$O/pc_$c.txt" | head -1); cpp="$cpp P_$c=${p:-NA}"; done
+-fin "status=$st draws=$pass/$ND $base $lat$cpp"
++fin "status=$st draws=$pass/2 $base $lat$cpp"
+diff --git a/research/tools/suite/test_suite_ctl.sh b/research/tools/suite/test_suite_ctl.sh
+index 9aa919bd432361b52c39463f1034aa73f0cd42bc..31deba523d28f97c26be5bdd00170d07017a8800 100755
+--- a/research/tools/suite/test_suite_ctl.sh
++++ b/research/tools/suite/test_suite_ctl.sh
+@@ -1,17 +1,29 @@
+ #!/usr/bin/env bash
+-# test_suite_ctl.sh -- suite_one.sh's use of research/tools/ctl/route_ctl.sh (PROGRAM 4.3, owner 2026-12-22 23:16 item 4) on
+-# stubs: no route is built or simulated. A copy of the tree made of symlinks, with bench_gate.sh / bench_gate_m50.sh and
+-# route_ctl.sh replaced by stubs; suite_one.sh (this tree's) runs with SUITE_SKIP_AUTO=1 on a fake loop result (CLEAN it=1,
+-# EQUIVALENT, ffmux-clean); compile and oracle are the real ones (collatz: bdc, kernel_oracle.sh).
+-#   a  draws PASS, controls ok       -> status=PASS, "ctl_fail=ok ctl_flip=ok" in the line, route_ctl.sh called once, at
+-#                                       the FIRST draw's point (draw:10101 for seed 1), the controls' runs in the sim stamp
+-#   b  draws PASS, ctl_fail BAD      -> status=CONTROL-FAILED, the BAD field in the line
+-#   c  draws PASS, ctl_flip BAD      -> status=CONTROL-FAILED
+-#   d  draws PASS, route_ctl prints nothing -> status=CONTROL-FAILED, ctl_fail=BAD(tool:...)
+-#   e  a draw FAILS                  -> status=FAIL, ctl_fail=- ctl_flip=-, route_ctl.sh NOT called
+-#   f  DRAW_MODEL=m50                -> route_ctl.sh called at m50:10101
+-#   g  loop NOT CLEAN, draws PASS    -> status=NOT-CLEAN, route_ctl.sh not called
+-# Prints PASS / FAIL per case; exit 1 on any FAIL. SUITE_ONE=FILE: test another suite_one.sh (e.g. HEAD's: must FAIL).
++# test_suite_ctl.sh -- suite_one.sh's verdict (PROGRAM 4.3, owner 2026-12-22 23:16 item 4) on stubs: no route is built
++# or simulated. A copy of the tree made of symlinks, with research/tools/eventgraph/bench_gate.sh, research/tools/ctl/
++# route_ctl.sh and research/tools/verdict/signoff_verdict.sh replaced by stubs; suite_one.sh (this tree's) runs with
++# SUITE_SKIP_AUTO=1 on a fake loop result (CLEAN it=1, EQUIVALENT, ffmux-clean; a routed JSON with one delay-chain cell,
++# a prjxray SDF with one LUT arc 45:100:124 and one wire 10:20:30); compile, oracle, corner_tri.py and band_inst_list.py
++# are the real ones (collatz: bdc, kernel_oracle.sh).
++# The static check at both corners decides, the two sign-off vertices are a diagnostic that blocks when it FAILs:
++#   h  sign-off CLEAN at both corners, both vertices PASS -> status=PASS, draws=2/2, so_slow= / so_fast= in the line;
++#      bench_gate.sh called twice, both COL env, GLS_SDF_FIELD=band on the SLOW corner SDF (the LUT arc 100:100:124):
++#      v1 rest band 1 / chains 0, v2 rest 0 / chains 1; never a draw:K
++#   i  so_slow NOT-CLEAN                -> status=NOT-CLEAN, route_ctl.sh not called
++#   j  so_fast NO-CHECK                 -> status=NOT-CLEAN
++#   k  signoff_verdict.sh prints nothing -> status=NOT-CLEAN, so_slow=NO-CHECK(signoff_verdict.sh_printed_no_line)
++#   l  sign-off CLEAN, v2 FAILs         -> status=FAIL, draws=1/2, route_ctl.sh not called
++#   m  latency from the two vertex runs (BENCHRES latmin 10 and 20 host cycles: median 15 x 12 ns = lat_call_sum_ns=180)
++# and the controls (research/tools/ctl/route_ctl.sh), on a PASS only:
++#   a  controls ok                      -> status=PASS, "ctl_fail=ok ctl_flip=ok", route_ctl.sh called once, at v1's point
++#                                          (COL env, GLS_SDF_BAND=1, v1's chain list, the SLOW corner SDF), the controls'
++#                                          runs in the sim stamp
++#   b  ctl_fail BAD                     -> status=CONTROL-FAILED, the BAD field in the line
++#   c  ctl_flip BAD                     -> status=CONTROL-FAILED
++#   d  route_ctl prints nothing         -> status=CONTROL-FAILED, ctl_fail=BAD(tool:...)
++#   g  loop NOT CLEAN, all else PASS    -> status=NOT-CLEAN, route_ctl.sh not called
++# Prints PASS / FAIL per case; exit 1 on any FAIL. SUITE_ONE=FILE: test another suite_one.sh (HEAD's must FAIL).
++# NEG: a copy of this tree's suite_one.sh whose verdict ignores the sign-off line (made here) must FAIL i, j and k.
+ set -uo pipefail
+ R=$(cd "$(dirname "$0")/../../.." && pwd)
+ SO=${SUITE_ONE:-$R/research/tools/suite/suite_one.sh}
+@@ -19,56 +31,91 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/tsc.XXXXXX"); trap 'rm -rf "$T"' EXIT
+ mkdir -p "$T/research/tools"
+ for f in "$R"/* "$R"/.git; do b=$(basename "$f"); [ "$b" = research ] || ln -s "$f" "$T/$b"; done
+ for f in "$R"/research/*; do b=$(basename "$f"); [ "$b" = tools ] || ln -s "$f" "$T/research/$b"; done
+-for f in "$R"/research/tools/*; do b=$(basename "$f"); case $b in eventgraph|corner|ctl|suite) mkdir -p "$T/research/tools/$b"
++for f in "$R"/research/tools/*; do b=$(basename "$f"); case $b in eventgraph|corner|ctl|suite|verdict) mkdir -p "$T/research/tools/$b"
+   for g in "$f"/*; do ln -s "$g" "$T/research/tools/$b/$(basename "$g")"; done;; *) ln -s "$f" "$T/research/tools/$b";; esac; done
+-mkdir -p "$T/research/tools/ctl"
+-rm -f "$T"/research/tools/eventgraph/bench_gate.sh "$T"/research/tools/corner/bench_gate_m50.sh "$T"/research/tools/ctl/route_ctl.sh "$T"/research/tools/suite/suite_one.sh
++mkdir -p "$T/research/tools/ctl" "$T/research/tools/verdict"
++rm -f "$T"/research/tools/eventgraph/bench_gate.sh "$T"/research/tools/ctl/route_ctl.sh "$T"/research/tools/suite/suite_one.sh \
++  "$T"/research/tools/verdict/signoff_verdict.sh
+ cp "$SO" "$T/research/tools/suite/suite_one.sh"
+-# the gate stub: verdict STUB_V for every draw (STUB_V1 for the first one if set); writes draw_K.txt and the stamp
++# the gate stub: PASS unless STUB_FAILV names the vertex (v1: GLS_SDF_BAND=1, v2: 0); logs its call; a BENCHRES line
+ cat > "$T/research/tools/eventgraph/bench_gate.sh" <<'EOF'
+ #!/bin/bash
+-W=$3; K=${6#draw:}; mkdir -p "$W"; echo "draw $K chains 0.25 rest 0.25 carry/f7f8/ff 0.5 region 0.02 wire 0.126 seed $K" > "$W/draw_$K.txt"
+-echo "sim=stub@gate shadow=-" > "$W/draw_$K.simstamp.txt"
+-v=${STUB_V:-PASS 17/17 cycles 100 VERDICT: EQUIVALENT }; [ "$K" = "${STUB_FAILK:-x}" ] && v="FAIL 3/17 cycles 50 VERDICT: EQUIVALENT "
+-echo "$v"
+-EOF
+-cat > "$T/research/tools/corner/bench_gate_m50.sh" <<'EOF'
+-#!/bin/bash
+-W=$3; K=$6; mkdir -p "$W/env"; echo "draw $K chains 0.25 rest 0.25 carry/f7f8/ff 0.5 region 0.02 wire 0.126 seed $K model m50 x" > "$W/draw_$K.txt"
+-echo "sim=stub@m50 shadow=-" > "$W/env.simstamp.txt"; echo "${STUB_V:-PASS 17/17 cycles 100 VERDICT: EQUIVALENT }"
++W=$3; C=$6; mkdir -p "$W"
++v=v?; [ "${GLS_SDF_BAND:-}" = 1 ] && v=v1; [ "${GLS_SDF_BAND:-}" = 0 ] && v=v2
++cb=$(grep -v '^#' "${GLS_SDF_BAND_INST#@}" 2>/dev/null | awk '{print $2}' | sort -u | paste -sd,)
++echo "$C $v field=${GLS_SDF_FIELD:-} band=${GLS_SDF_BAND:-} chains=$cb lut=$(grep -m1 IOPATH "$W/xray.sdf" 2>/dev/null | grep -o '([0-9:]*)' | head -1)" >> "$STUB_GATES"
++mkdir -p "$W/env"; lat=10; [ "$v" = v2 ] && lat=20
++echo "BENCHRES batch=0 n=17 completed=17 latmin=$lat latmax=$lat" > "$W/env/run.log"
++echo "sim=stub@gate shadow=-" > "$W/env.simstamp.txt"
++if [ "$v" = "${STUB_FAILV:-x}" ]; then echo "FAIL 3/17 cycles 50 VERDICT: EQUIVALENT "; else echo "PASS 17/17 cycles 100 VERDICT: EQUIVALENT "; fi
+ EOF
+ cat > "$T/research/tools/ctl/route_ctl.sh" <<'EOF'
+ #!/bin/bash
+-mkdir -p "$3"; echo "$*" >> "$STUB_CALLS"; echo "stub ctl.txt" > "$3/ctl.txt"
++mkdir -p "$3"; echo "$* band=${GLS_SDF_BAND:-} inst=${GLS_SDF_BAND_INST:-}" >> "$STUB_CALLS"; echo "stub ctl.txt" > "$3/ctl.txt"
+ printf 'ctl_fail\tsim=stub@ctl shadow=-\nctl_flip\tsim=stub@ctl shadow=-\n' > "$3/ctl_stamps.tsv"
+ [ "${STUB_CTL-x}" = "" ] || echo "${STUB_CTL:-ctl_fail=ok ctl_flip=ok}"
+ EOF
+-chmod +x "$T"/research/tools/eventgraph/bench_gate.sh "$T"/research/tools/corner/bench_gate_m50.sh "$T"/research/tools/ctl/route_ctl.sh "$T"/research/tools/suite/suite_one.sh
++cat > "$T/research/tools/verdict/signoff_verdict.sh" <<'EOF'
++#!/bin/bash
++echo "$*" >> "$STUB_SOCALLS"; mkdir -p "$3"
++[ "${STUB_SO-x}" = "" ] || echo "${STUB_SO:-so_slow=CLEAN(a0/12,b0,c0) so_fast=CLEAN(a0/7,b0,c0)}"
++EOF
++chmod +x "$T"/research/tools/eventgraph/bench_gate.sh "$T"/research/tools/ctl/route_ctl.sh "$T"/research/tools/suite/suite_one.sh \
++  "$T"/research/tools/verdict/signoff_verdict.sh
+ run() {   # run [ENV=V ...]: one suite_one.sh collatz 1 on a fresh fake loop; prints the result line
+   local RU=$T/runs N=su_collatz_1
+   rm -rf "$RU"; mkdir -p "$RU/auto/$N" "$RU/hw/${N}_1" "$RU/r/${N}_1"
+   echo "${STUB_AR:-CLEAN it=1}" > "$RU/auto/$N/result.txt"
+   echo "${N}_1 abcdef12 P=12345 bits EQUIVALENT ffmux-clean" > "$RU/auto/$N/it_1.txt"
+-  echo '{"modules": {}}' > "$RU/hw/${N}_1/collatz_bench_gen_routed.json"
+-  : > "$T/calls.txt"
+-  env RUNS=$RU SUITE_SKIP_AUTO=1 STUB_CALLS=$T/calls.txt "$@" bash "$T/research/tools/suite/suite_one.sh" collatz 1 2 1 2>/dev/null | tail -1
++  echo '{"modules": {"top": {"cells": {"bridge_i.udut.uadd.chain.g[0].u": {"type": "SLICE_LUTX", "attributes": {"NEXTPNR_BEL": "SLICE_X1Y1/A6LUT"}}}}}}' \
++    > "$RU/hw/${N}_1/collatz_bench_gen_routed.json"
++  printf '(DELAYFILE\n  (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE SLICE_X1Y1/A6LUT)\n    (DELAY (ABSOLUTE\n        (IOPATH A1 O6 (45:100:124) (45:100:124))\n    ))\n  )\n  (CELL (CELLTYPE "top") (INSTANCE )\n    (DELAY (ABSOLUTE\n        (INTERCONNECT a/O b/A1 (10:20:30) (10:20:30))\n    ))\n  )\n)\n' \
++    > "$RU/r/${N}_1/xray.sdf"
++  : > "$T/calls.txt"; : > "$T/gates.txt"; : > "$T/socalls.txt"
++  env RUNS=$RU SUITE_SKIP_AUTO=1 STUB_CALLS=$T/calls.txt STUB_GATES=$T/gates.txt STUB_SOCALLS=$T/socalls.txt "$@" \
++    bash "$T/research/tools/suite/suite_one.sh" collatz 1 2 1 2>/dev/null | tail -1
+ }
+ bad=0
+ chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
+-L=$(run); C=$(cat "$T/calls.txt")
+-chk "a: status=PASS with ctl_fail=ok ctl_flip=ok" '[[ $L == *" status=PASS "* && $L == *" ctl_fail=ok ctl_flip=ok "* ]]' "$L"
+-chk "a: route_ctl.sh called once, at draw:10101" '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" draw:10101 "* ]]' "calls: $C"
+-chk "a: the controls' runs in the stamp" '[[ $L == *"sim=stub@gate:2;stub@ctl:2 "* ]]' "$L"
++cases() {
++L=$(run); C=$(cat "$T/calls.txt"); G=$(cat "$T/gates.txt")
++chk "h: sign-off CLEAN + vertices PASS -> PASS, draws=2/2, so_ fields" \
++  '[[ $L == *" status=PASS draws=2/2 "* && $L == *" so_slow=CLEAN(a0/12,b0,c0) so_fast=CLEAN(a0/7,b0,c0) "* ]]' "$L"
++chk "h: the gate ran twice, at the two SLOW vertices, never at a draw" \
++  '[ "$G" = "$(printf "env v1 field=band band=1 chains=0 lut=(100:100:124)\nenv v2 field=band band=0 chains=1 lut=(100:100:124)")" ] || [ "$G" = "$(printf "env v2 field=band band=0 chains=1 lut=(100:100:124)\nenv v1 field=band band=1 chains=0 lut=(100:100:124)")" ]' "gates: $G"
++chk "h: the sign-off ran once, on the route's JSON and SDF" '[ "$(grep -c . "$T/socalls.txt")" = 1 ] && grep -q "collatz_bench_gen_routed.json .*/xray.sdf " "$T/socalls.txt"' "$(cat "$T/socalls.txt")"
++chk "a: controls ok -> PASS with ctl_fail=ok ctl_flip=ok" '[[ $L == *" status=PASS "* && $L == *" ctl_fail=ok ctl_flip=ok "* ]]' "$L"
++chk "a: route_ctl.sh called once, at v1's point" '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" env "*"/slow.sdf band=1 inst=@"*"/v1/chains.band" ]]' "calls: $C"
++chk "a: the controls' runs in the stamp" '[[ $L == *"sim=stub@ctl:2;stub@gate:2 "* || $L == *"sim=stub@gate:2;stub@ctl:2 "* ]]' "$L"
++L=$(run STUB_SO="so_slow=NOT-CLEAN(a5/-337,b4,c0) so_fast=CLEAN(a0/7,b0,c0)"); C=$(cat "$T/calls.txt")
++chk "i: so_slow NOT-CLEAN -> NOT-CLEAN, no control" '[[ $L == *" status=NOT-CLEAN "* && $L == *"so_slow=NOT-CLEAN(a5/-337,b4,c0)"* ]] && [ -z "$C" ]' "$L / calls: $C"
++L=$(run STUB_SO="so_slow=CLEAN(a0/12,b0,c0) so_fast=NO-CHECK(signoff_audit_exit_1:no_FAST_MAX)")
++chk "j: so_fast NO-CHECK -> NOT-CLEAN" '[[ $L == *" status=NOT-CLEAN "* && $L == *"so_fast=NO-CHECK("* ]]' "$L"
++L=$(run STUB_SO="")
++chk "k: no sign-off line -> NOT-CLEAN, NO-CHECK" '[[ $L == *" status=NOT-CLEAN "* && $L == *"so_slow=NO-CHECK(signoff_verdict.sh_printed_no_line)"* ]]' "$L"
++L=$(run STUB_FAILV=v2); C=$(cat "$T/calls.txt")
++chk "l: v2 FAILs -> FAIL, draws=1/2, no control" '[[ $L == *" status=FAIL draws=1/2 "* ]] && [ -z "$C" ]' "$L / calls: $C"
++L=$(run)
++chk "m: latency from the two vertex runs (lat_call_sum_ns=180)" '[[ $L == *" lat_call_med_ns=180 lat_call_sum_ns=180 nvec=1"* ]]' "$L"
+ L=$(run STUB_CTL="ctl_fail=BAD(PASS_at_all1:PASS_17/17) ctl_flip=ok")
+ chk "b: ctl_fail BAD -> CONTROL-FAILED" '[[ $L == *" status=CONTROL-FAILED "* && $L == *"ctl_fail=BAD(PASS_at_all1:PASS_17/17)"* ]]' "$L"
+ L=$(run STUB_CTL="ctl_fail=ok ctl_flip=BAD(flip_at_call_3_failed_at_batch_1_with_1_passing)")
+ chk "c: ctl_flip BAD -> CONTROL-FAILED" '[[ $L == *" status=CONTROL-FAILED "* && $L == *"ctl_flip=BAD(flip_at_call_3"* ]]' "$L"
+ L=$(run STUB_CTL="")
+ chk "d: no control line -> CONTROL-FAILED, BAD(tool:..)" '[[ $L == *" status=CONTROL-FAILED "* && $L == *"ctl_fail=BAD(tool:"* ]]' "$L"
+-L=$(run STUB_FAILK=10102); C=$(cat "$T/calls.txt")
+-chk "e: a draw FAILs -> FAIL, no control run" '[[ $L == *" status=FAIL "* && $L == *" ctl_fail=- ctl_flip=- "* ]] && [ -z "$C" ]' "$L / calls: $C"
+-L=$(run DRAW_MODEL=m50); C=$(cat "$T/calls.txt")
+-chk "f: DRAW_MODEL=m50 -> controls at m50:10101" '[[ $L == *" status=PASS "* ]] && [[ $C == *" m50:10101 "* ]]' "$L / calls: $C"
+ L=$(STUB_AR="NOT CLEAN after 1 iteration(s)" run); C=$(cat "$T/calls.txt")
+ chk "g: NOT CLEAN -> NOT-CLEAN, no control run" '[[ $L == *" status=NOT-CLEAN "* ]] && [ -z "$C" ]' "$L / calls: $C"
++}
++cases
++if [ -z "${SUITE_ONE:-}" ]; then   # NEG: the sign-off line ignored
++  echo "NEG (suite_one.sh whose verdict ignores so_slow / so_fast):"
++  mb=$bad; bad=0
++  sed 's/^case \$SO in "so_slow=CLEAN("\*") so_fast=CLEAN("\*")") ;; \*) st=NOT-CLEAN;; esac$/: # NEG: the sign-off ignored/' "$SO" \
++    > "$T/research/tools/suite/suite_one.sh"
++  grep -q '^: # NEG: the sign-off ignored' "$T/research/tools/suite/suite_one.sh" || { echo "FAIL NEG: the patch did not apply"; exit 1; }
++  out=$(cases); echo "$out" | sed 's/^/  /'
++  nf=$(echo "$out" | grep -cE '^FAIL (i|j|k):')
++  if [ "$nf" = 3 ]; then echo "NEG PASS: i, j, k fail"; else echo "NEG FAIL: $nf of i, j, k failed"; mb=1; fi
++  bad=$mb
++fi
+ exit $bad
+diff --git a/research/tools/verdict/corner_tri.py b/research/tools/verdict/corner_tri.py
+new file mode 100755
+index 0000000000000000000000000000000000000000..1d34237ffcd4d3f22a327ed53a65a0222c937f24
+--- /dev/null
++++ b/research/tools/verdict/corner_tri.py
+@@ -0,0 +1,66 @@
++#!/usr/bin/env python3
++"""corner_tri.py XRAY_SDF OUT slow|fast -- the route's prjxray SDF with every IOPATH / INTERCONNECT triple rewritten to
++(LO:LO:HI) of ONE corner: slow = (SLOW_MIN:SLOW_MIN:SLOW_MAX), fast = (FAST_MIN:FAST_MIN:FAST_MAX), so cells/gls/gen.py's
++GLS_SDF_FIELD=band reads band 0 as the corner's MIN and band 1 as its MAX and never mixes the two corners in one arc
++(PROGRAM 4.3: "never mix a fast-corner value with a slow-corner one in one analysis").
++
++Why: the suite's two sign-off vertices (PROGRAM 4.3, owner 2026-12-22 23:16 item 4: "draws ... run at the two sign-off
++vertices (chains MIN / rest MAX and the reverse), not random m50 draws") are band runs on this SDF --
++  v1  GLS_SDF_BAND=1 (every arc at the corner's MAX) and the delay chains (research/tools/band_inst_list.py, the draws'
++      own chain list: IOPATHs of the chain cells and every INTERCONNECT into them) at band 0 (the corner's MIN);
++  v2  the reverse: GLS_SDF_BAND=0, chains at 1.
++cells/gls/fid/xray_delay.py writes (FAST_MIN:SLOW_MIN:SLOW_MAX); FAST_MAX only as "/* FAST_MAX n */" after the arc with
++research/data/signoff/xray_fastmax.patch (not landed): without it the fast corner is refused (exit 2), except for an arc
++xray_delay kept at nextpnr's one number (v:v:v), which is v at every corner (signoff_audit.write_corner's rule).
++SETUPHOLD and everything else is copied as written. Prints "corner_tri: CORNER: n IOPATH, m INTERCONNECT, k kept (v:v:v)".
++"""
++import collections
++import re
++import sys
++
++RE_ARC = re.compile(r"\((INTERCONNECT|IOPATH)\s")
++RE_TRI = re.compile(r"\((-?\d+):(-?\d+):(-?\d+)\)")
++RE_FMAX = re.compile(r"[ \t]*/\* FAST_MAX (-?\d+) \*/")
++
++
++def main():
++    if len(sys.argv) != 4 or sys.argv[3] not in ("slow", "fast"):
++        sys.exit("usage: corner_tri.py XRAY_SDF OUT slow|fast")
++    src, out, corner = sys.argv[1:4]
++    n = collections.Counter()
++    with open(out, "w") as f:
++        for ln in open(src):
++            m = RE_ARC.search(ln)
++            if m and RE_TRI.search(ln):
++                tris = RE_TRI.findall(ln)
++                if corner == "slow":
++                    lo, hi = tris[0][1], tris[0][2]
++                else:
++                    mf = RE_FMAX.search(ln)
++                    if mf:
++                        lo, hi = tris[0][0], mf.group(1)
++                    elif len(set(tris[0])) == 1:
++                        lo = hi = tris[0][0]
++                        n["kept"] += 1
++                    else:
++                        sys.stderr.write("corner_tri: no FAST_MAX on: %s (research/data/signoff/xray_fastmax.patch is "
++                                         "not in the xray_delay.py that wrote %s)\n" % (ln.strip()[:120], src))
++                        sys.exit(2)
++                if any(t != tris[0] for t in tris[1:]):     # xray_delay writes the same triple twice (no rise/fall)
++                    sys.stderr.write("corner_tri: two different triples on: %s\n" % ln.strip()[:120])
++                    sys.exit(2)
++                if int(lo) > int(hi):
++                    sys.stderr.write("corner_tri: %s MIN %s > MAX %s on: %s\n" % (corner, lo, hi, ln.strip()[:120]))
++                    sys.exit(2)
++                ln = RE_FMAX.sub("", RE_TRI.sub("(%s:%s:%s)" % (lo, lo, hi), ln))
++                n[m.group(1)] += 1
++            f.write(ln)
++    if not n["IOPATH"] or not n["INTERCONNECT"]:
++        sys.stderr.write("corner_tri: %s has no IOPATH or no INTERCONNECT triple\n" % src)
++        sys.exit(2)
++    print("corner_tri: %s: %d IOPATH, %d INTERCONNECT, %d kept (v:v:v)" % (corner, n["IOPATH"], n["INTERCONNECT"],
++                                                                         n["kept"]))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/research/tools/verdict/signoff_verdict.sh b/research/tools/verdict/signoff_verdict.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..6e6ef7de36d8cd63fb573bf994da58766b5e94a8
+--- /dev/null
++++ b/research/tools/verdict/signoff_verdict.sh
+@@ -0,0 +1,121 @@
++#!/usr/bin/env bash
++# signoff_verdict.sh ROUTED_JSON XRAY_SDF OUT -- the static check of one judged route at both corners: research/tools/
++# signoff_audit.py (PROGRAM 4.1, the corner sign-off: at each prjxray corner the must-be-later leg at the corner's MIN,
++# the must-be-earlier leg at its MAX, guards 0) once at SLOW and once at FAST (two invocations, so a corner that cannot
++# run does not take the other's result with it), then the join dip of the two (research/tools/signoff_joindip.py,
++# formal A114 F2). PROGRAM 4.3 (owner 2026-12-22 23:16 item 4): "The suite verdict becomes the static check at both
++# corners"; research/tools/suite/suite_one.sh calls this on its judged route.
++# Prints ONE line "so_slow=V so_fast=V", V one of
++#   CLEAN(aN/W,bN,cN,gG,dipD)      every audit ran (exits 0 or 1: 1 = violations found, the rows decide) and the corner
++#                                  has no gating row of the gating variant: G = 0
++#   NOT-CLEAN(aN/W,bN,cN,gG,dipD)  some gating row (N rows below 0 per variant (a) / (b) / (c), W the worst (a), ps)
++#   NO-CHECK(why)                  signoff_audit.py failed (a crash; at FAST: an xray.sdf without "/* FAST_MAX n */"),
++#                                  an audit exit of 2 or more / none, no summary line, no "B gate rows" in it (an older
++#                                  signoff_audit), 0 gating rows, or signoff_joindip.py failed. CLEAN means every check
++#                                  ran, so a NO-CHECK is no CLEAN.
++# THE GATING VARIANT is (b) (VARIANT=b; formal A113 Q-S2: CRPR on bridge arcs, the sound form; A114 F1, A115, A117), the
++# same computation as the sizer's target (research/tools/signoff_size.py; research/data/signoff/sosize/LANDING.txt). G,
++# the corner's gating rows, is signoff_audit's "B gate rows" (its DIR/<corner>_gate.tsv: corner_audit's negative_sized.tsv
++# on the twin run at (b) -- the sized rows below 0, rule J / Ch below 0, a rule J row not resolved at the corner's MIN and
++# MAX (-1, not measured), U, the uncovered gaps G (A115's "hold not checked" among them), Ix, X: what the sizer's base run
++# finds short), plus D, the A'j rows whose gate value in signoff_joindip's published column b_dip ((b) at the worse corner
++# minus the join dip) is below 0 or empty (failed closed), each counted at the corner whose (b) is the smaller (both on
++# a tie or failed closed), once per key. The dip needs both corners: with one corner NO-CHECK it is not run (dip-), and
++# a NO-CHECK is no CLEAN anyway. (a) and (c) are reported beside it; VARIANT=a / c (a define, for the NEG) gate on their
++# count of rows below 0 alone.
++# NOT HERE (separate gates, suite_one.sh): the C-element return gate and the latch-fed steer race (auto_size.sh's rule:
++# RULE=clean), and the two vertex simulations.
++# The audits' environment is the one research/tools/auto/auto_size.sh's rule() gives research/tools/signoff_size.py (the
++# same knobs and defaults, a caller's value wins as there; CA_FAST=1 is inert here: signoff_audit drops it); CA_JOBS audit
++# runs at a time (signoff_audit --jobs). Writes OUT/{slow,fast}/ (signoff_audit's corner TSVs, <corner>_gate.tsv and
++# summary.txt), OUT/{slow,fast}.log, OUT/jd/ + OUT/joindip.tsv (the dip), OUT/time.txt (wall and CPU per step).
++set -uo pipefail
++RJ=$(readlink -f "$1"); XS=$(readlink -f "$2"); O=$3
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
++VARIANT=b
++mkdir -p "$O/route/pnr"; O=$(cd "$O" && pwd); ln -sfn "$RJ" "$O/route/pnr/soak_routed.json"; : > "$O/time.txt"
++for c in slow fast; do
++  rm -f "$O/$c/summary.txt" "$O/$c/${c}_gate.tsv"
++  BD_SKEW_MUXN=${BD_SKEW_MUXN-1} BD_SKEW_E_JOIN=${BD_SKEW_E_JOIN:-} BD_SKEW_E_JOIN_DEPTH=${BD_SKEW_E_JOIN_DEPTH:-1} \
++  PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
++  BD_SKEW_STEER_SELF=${BD_SKEW_STEER_SELF:-1} CA_JOINAWARE=${CA_JOINAWARE:-1} BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
++    /usr/bin/time -o "$O/$c.time" -f "%e %U %S" python3 "$R/research/tools/signoff_audit.py" "$O/route" --out "$O/$c" \
++      --corners "$c" --xray "$XS" --jobs "${CA_JOBS:-1}" --prjxray "$TC/openxc7-src/prjxray" > "$O/$c.log" 2>&1
++  echo $? > "$O/$c.rc"
++  read -r w u s < <(tail -1 "$O/$c.time"); echo "$c wall ${w:-?} s cpu $(python3 -c "print(round(${u:-0} + ${s:-0}, 1))") s (user+sys, audit children included)" >> "$O/time.txt"
++done
++# the join dip (A114 F2): both corners' twin runs and TSVs, as signoff_joindip.py reads a two-corner signoff_audit result
++rm -rf "$O/jd" "$O/joindip.tsv" "$O/joindip.rc"
++if [ "$(cat "$O/slow.rc")" = 0 ] && [ "$(cat "$O/fast.rc")" = 0 ]; then
++  mkdir -p "$O/jd"
++  for c in slow fast; do ln -s "$O/$c/$c" "$O/jd/$c"; ln -s "$O/$c/$c.tsv" "$O/jd/$c.tsv"; done
++  /usr/bin/time -o "$O/joindip.time" -f "%e %U %S" python3 "$R/research/tools/signoff_joindip.py" "$O/jd" --out "$O/joindip.tsv" \
++    > "$O/joindip.log" 2>&1
++  echo $? > "$O/joindip.rc"
++  read -r w u s < <(tail -1 "$O/joindip.time"); echo "joindip wall ${w:-?} s cpu $(python3 -c "print(round(${u:-0} + ${s:-0}, 1))") s" >> "$O/time.txt"
++fi
++python3 - "$O" "$VARIANT" <<'PY'
++import csv, os, re, sys
++o, var = sys.argv[1], sys.argv[2]
++RE = re.compile(r"^(slow|fast): (\d+) gating rows; below 0: \(a\) (\d+) \(worst (\S+)\) \(b\) (\d+) \(worst (\S+)\) "
++                r"\(c\) (\d+) \(worst (\S+)\).*audit exits min \[([^]]*)\] max \[([^]]*)\] twin \[([^]]*)\]")
++RE_G = re.compile(r"; B gate rows (\d+) ")
++def tok(s):
++    return re.sub(r"[^A-Za-z0-9_.:/+-]+", "_", s.strip())[:90]
++def iv(x):
++    return None if x in (None, "", "None") else int(x)
++# the dip: A'j rows whose published gate value b_dip is below 0 or empty (failed closed), at the corner(s) binding it
++dip, dipnote = {"slow": set(), "fast": set()}, None
++if os.path.exists("%s/joindip.rc" % o):
++    rc = open("%s/joindip.rc" % o).read().strip()
++    if rc != "0" or not os.path.exists("%s/joindip.tsv" % o):
++        log = [l for l in open("%s/joindip.log" % o).read().splitlines() if l.strip()] if os.path.exists("%s/joindip.log" % o) else []
++        dipnote = "joindip_exit_%s:%s" % (rc, tok(log[-1] if log else "no output"))
++    else:
++        for r in csv.DictReader(open("%s/joindip.tsv" % o), delimiter="\t"):
++            g, bs, bf = iv(r["b_dip"]), iv(r["b_slow"]), iv(r["b_fast"])
++            if g is not None and g >= 0:
++                continue
++            if g is None or bs is None or bf is None or bs == bf:
++                dip["slow"].add(r["key"]); dip["fast"].add(r["key"])
++            else:
++                dip["slow" if bs < bf else "fast"].add(r["key"])
++out = []
++for c in ("slow", "fast"):
++    rc = open("%s/%s.rc" % (o, c)).read().strip()
++    try:
++        summ = open("%s/%s/summary.txt" % (o, c)).read().splitlines()
++    except OSError:
++        summ = []
++    m = next((RE.match(l) for l in summ if RE.match(l)), None)
++    if rc != "0" or m is None:
++        log = [l for l in open("%s/%s.log" % (o, c)).read().splitlines() if l.strip()]
++        why = next((l for l in log if l.startswith("signoff_audit:")), log[-1] if log else "no output")
++        out.append("so_%s=NO-CHECK(signoff_audit_exit_%s:%s)" % (c, rc, tok(why)))
++        continue
++    line = next(l for l in summ if RE.match(l)) + " "
++    n, an, aw, bn, bw, cn, cw = m.group(2), m.group(3), m.group(4), m.group(5), m.group(6), m.group(7), m.group(8)
++    ex = {k: [x.strip() for x in m.group(i).split(",")] for k, i in (("min", 9), ("max", 10), ("twin", 11))}
++    badx = ["%s:%s" % (k, "/".join(v)) for k, v in ex.items() if any(x not in ("0", "1") for x in v)]
++    mg = RE_G.search(line)
++    gkeys = set()
++    if mg and os.path.exists("%s/%s/%s_gate.tsv" % (o, c, c)):
++        gkeys = {r["key"] for r in csv.DictReader(open("%s/%s/%s_gate.tsv" % (o, c, c)), delimiter="\t")}
++    nd = len(dip[c] - gkeys)                         # a key already among the corner's gate rows counts once
++    ran = os.path.exists("%s/joindip.rc" % o) and dipnote is None
++    g = (int(mg.group(1)) + nd) if mg else None
++    d = "a%s/%s,b%s,c%s,g%s,dip%s" % (an, aw, bn, cn, "?" if g is None else g, nd if ran else "-")
++    if badx:
++        out.append("so_%s=NO-CHECK(audit_exit_%s;%s)" % (c, "_".join(badx), d))
++    elif int(n) == 0:
++        out.append("so_%s=NO-CHECK(0_gating_rows)" % c)
++    elif var == "b" and mg is None:
++        out.append("so_%s=NO-CHECK(no_B_gate_rows_in_the_summary:older_signoff_audit;%s)" % (c, d))
++    elif var == "b" and dipnote is not None:
++        out.append("so_%s=NO-CHECK(%s;%s)" % (c, dipnote, d))
++    else:
++        below = {"a": int(an), "b": g, "c": int(cn)}[var]
++        out.append("so_%s=%s(%s)" % (c, "CLEAN" if below == 0 else "NOT-CLEAN", d))
++print(" ".join(out))
++PY
+diff --git a/research/tools/verdict/test_b_env.py b/research/tools/verdict/test_b_env.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..95e972ba439a64dcd6955b93d0b5e50d79a116d3
+--- /dev/null
++++ b/research/tools/verdict/test_b_env.py
+@@ -0,0 +1,63 @@
++#!/usr/bin/env python3
++"""test_b_env.py TREE [--neg] -- LANDING item 2: B's audits run in the sizer's environment. The knob assignments (NAME=VALUE,
++defaults included) that research/tools/verdict/signoff_verdict.sh gives research/tools/signoff_audit.py must be exactly
++the ones research/tools/auto/auto_size.sh's rule() and research/tools/inplace/size_step.sh give research/tools/
++signoff_size.py (test_equal is PASS only with matching knobs; the flow's own CA_* / BD_* pass through all three), and
++signoff_verdict.sh must not set BD_RAM_GUARD_PS (inert for signoff_audit, whose runs set rule B's guard to 0: it would
++read as live). PASS / FAIL; exit 0 / 1. --neg: signoff_verdict.sh with one default changed (CA_JOINAWARE 1 -> 0, made
++here): must FAIL."""
++import pathlib, re, sys, tempfile
++
++KNOB = re.compile(r"(?<![\w$])([A-Z][A-Z0-9_]*)=(\$\{[^}]*\}|[^\s\\]*)")
++
++
++def knobs(path, cmd):
++    """the NAME=VALUE words of the (backslash-continued) command line(s) that run `cmd` in `path` -> [set per command]"""
++    lines, out = path.read_text().splitlines(), []
++    for i, ln in enumerate(lines):
++        if cmd not in ln or ln.lstrip().startswith("#"):
++            continue
++        j, words = i, []
++        while j > 0 and lines[j - 1].rstrip().endswith("\\"):
++            j -= 1
++        block = " ".join(l.rstrip().rstrip("\\") for l in lines[j:i + 1])
++        block = block.split(cmd)[0]
++        words = KNOB.findall(block)
++        out.append(frozenset("%s=%s" % w for w in words))
++    return out
++
++
++def main():
++    tree, neg = pathlib.Path(sys.argv[1]).resolve(), "--neg" in sys.argv
++    sv = tree / "research/tools/verdict/signoff_verdict.sh"
++    if not sv.exists():
++        print("test_b_env (%s): FAIL -- no signoff_verdict.sh" % tree)
++        return 1
++    svt = sv.read_text()
++    if neg:
++        svt = svt.replace("CA_JOINAWARE=${CA_JOINAWARE:-1}", "CA_JOINAWARE=${CA_JOINAWARE:-0}")
++        sv = pathlib.Path(tempfile.mkstemp(suffix=".sh")[1])
++        sv.write_text(svt)
++    rule = knobs(tree / "research/tools/auto/auto_size.sh", "research/tools/signoff_size.py\" \"$CA/seed1\"")
++    step = knobs(tree / "research/tools/inplace/size_step.sh", "research/tools/signoff_size.py\" \"$CA/seed1\"")
++    ver = knobs(sv, "research/tools/signoff_audit.py\"")
++    if neg:
++        sv.unlink()
++    bad = []
++    if len(rule) != 1 or len(step) != 1 or len(ver) != 1:
++        bad.append("expected one call each: rule() %d, size_step %d, signoff_verdict %d" % (len(rule), len(step), len(ver)))
++    else:
++        r, s, v = rule[0], step[0], ver[0]
++        if r != s:
++            bad.append("rule() vs size_step.sh differ: %s" % sorted(r ^ s))
++        if v != r:
++            bad.append("signoff_verdict.sh vs rule(): only in the verdict %s, only in rule() %s" % (sorted(v - r), sorted(r - v)))
++    if re.search(r"(?<![\w$])BD_RAM_GUARD_PS=", svt):
++        bad.append("signoff_verdict.sh sets BD_RAM_GUARD_PS")
++    print("test_b_env%s (%s): %s%s" % (" NEG" if neg else "", tree, "PASS" if not bad else "FAIL",
++                                       " -- " + "; ".join(bad) if bad else " -- %d knobs, identical in all three" % len(rule[0])))
++    return 0 if not bad else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/tools/verdict/test_b_equal.py b/research/tools/verdict/test_b_equal.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b1251716b69a9d7dff6e8890a6ed0d665572ecd
+--- /dev/null
++++ b/research/tools/verdict/test_b_equal.py
+@@ -0,0 +1,48 @@
++#!/usr/bin/env python3
++"""test_b_equal.py B_OUT SIZER_DIR CORNER -- LANDING item 7 at the landing tree: is B's verdict the sizer's stop rule, row
++for row? B_OUT: research/tools/verdict/signoff_verdict.sh's OUT on a route; SIZER_DIR: research/tools/signoff_size.py
++--corner CORNER --no-size --out DIR on the same route (its base run: signoff_rows.tsv, negative_sized.tsv).
++PASS iff (1) every gating row's (b) in B_OUT/CORNER/CORNER.tsv equals the sizer's (signoff_rows.tsv; a row B leaves
++unmeasured, None, must be the sizer's -1) and (2) B's gating rows of the corner, B_OUT/CORNER/CORNER_gate.tsv (what "B gate
++rows N" counts), are exactly the sizer's negative_sized.tsv (rule, key, margin; every kind: sized rows, J, Ch, U, G, Ix,
++X). The join dip is cross-corner and is compared by research/tools/verdict/signoff_verdict.sh's own test (the sizer's
++dip gate adds its rows after the merge, not here). Prints each difference and one verdict line; exit 0 PASS, 1 FAIL."""
++import csv, pathlib, sys
++
++
++def main():
++    bo, sd, c = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
++    tag = "test_b_equal %s %s vs %s" % (c, bo, sd)
++    vt, gt = bo / c / ("%s.tsv" % c), bo / c / ("%s_gate.tsv" % c)
++    bad = []
++    if not vt.exists():
++        print("%s: FAIL -- no %s (B did not run)" % (tag, vt))
++        return 1
++    rows = list(csv.DictReader(open(vt), delimiter="\t"))
++    gate = {r["key"]: (None if r["b_crpr"] in ("None", "") else int(r["b_crpr"])) for r in rows if r["status"] == "gate"}
++    srow = {r["key"]: int(r["b_crpr"]) for r in csv.DictReader(open(sd / "signoff_rows.tsv"), delimiter="\t")}
++    for k, v in sorted(gate.items()):
++        if srow.get(k) != (-1 if v is None else v):
++            bad.append("row (b) DIFFERS %-60s B %s sizer %s" % (k[:60], v, srow.get(k)))
++    sneg = set()
++    for r in csv.DictReader(open(sd / "negative_sized.tsv"), delimiter="\t"):
++        sneg.add((r["rule"], r["key"], int(r["margin"])))
++    if not gt.exists():
++        bad.append("no %s (B has no gate rows of its own: not B_v34)" % gt.name)
++        bneg = set()
++    else:
++        bneg = {(r["rule"], r["key"], int(r["margin"])) for r in csv.DictReader(open(gt), delimiter="\t")}
++        for x in sorted(bneg - sneg):
++            bad.append("gate row only in B:     %s %s %+d" % (x[0], x[1][:70], x[2]))
++        for x in sorted(sneg - bneg):
++            bad.append("gate row only in sizer: %s %s %+d" % (x[0], x[1][:70], x[2]))
++    for b in bad[:40]:
++        print("  " + b)
++    kinds = sorted({x[0] for x in sneg})
++    print("%s: %s -- gating rows compared %d, B gate rows %d, sizer negative rows %d (%s), differ %d" % (
++        tag, "PASS" if not bad else "FAIL", len(gate), len(bneg), len(sneg), ",".join(kinds) or "-", len(bad)))
++    return 0 if not bad else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/tools/verdict/test_b_gate.py b/research/tools/verdict/test_b_gate.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2af2677d3b0b88c933e880673e93eb163050d548
+--- /dev/null
++++ b/research/tools/verdict/test_b_gate.py
+@@ -0,0 +1,58 @@
++#!/usr/bin/env python3
++"""test_b_gate.py TREE [--neg] -- LANDING items 3 and 4: B's gating rows of a corner (TREE's research/tools/signoff_audit.py
++b_gate(), which main writes to DIR/<corner>_gate.tsv and counts as "B gate rows N") on a constructed twin run:
++  rows   A  udut.a1   (b) -5    sized, below 0                 -> A -5
++         E  udut.e1   (b) +10                                  -> (none)
++         J  udut.arb0 (b) None  not resolved at MIN and MAX    -> J -1   (item 3: gates, "not measured")
++         J  udut.arb1 (b) -3                                   -> J -3
++         Ch udut.uco0 (b) +5                                   -> (none)
++         Z  udut.z0   (b) -1    a rule letter no set places    -> U -1
++         a  udut.a2   (b) -100  superseded                     -> (none)
++         A  upipe.h0  (b) -50   harness (not under the prefix) -> (none)
++         A  udut.v0   (b) None  not in the twin run            -> (none)
++  gaps   "udut.uco1: hold not checked" GATE (A115)             -> G -1   (item 4)
++         a covered gap; a harness gap                          -> (none)
++         a measured gap (rule Ix) at -20                       -> Ix -20 (item 4)
++  audit exits [1, 0, 0]                                        -> no X row
++PASS iff b_gate returns exactly the six rows marked (rule, margin, key). TREE without b_gate (judge's B_verdict.patch,
++which counted (b) < 0 among the TSV's gating rows only): FAIL. --neg: corner_audit.verdict_rows replaced by one that
++returns no row (the sized rows only, what that count saw): must FAIL."""
++import pathlib, sys
++
++
++def main():
++    tree, neg = pathlib.Path(sys.argv[1]).resolve(), "--neg" in sys.argv
++    sys.path.insert(0, str(tree / "research" / "tools"))
++    sys.argv = [sys.argv[0]]
++    import signoff_audit as SO
++    tag = "test_b_gate%s (%s)" % (" NEG" if neg else "", tree)
++    if not hasattr(SO, "b_gate"):
++        print("%s: FAIL -- signoff_audit.py has no b_gate (B counts (b) < 0 among the TSV's gating rows only)" % tag)
++        return 1
++    if neg:
++        import corner_audit as CA
++        CA.verdict_rows = lambda *a, **k: ([], [])
++    U = "bridge_i.udut."
++    cons_keys = ["A %sa1" % U, "E %se1 #x" % U, "J %sarb0" % U, "J %sarb1" % U, "Ch %suco0" % U, "Z %sz0" % U,
++                 "a %sa2" % U, "A bridge_i.upipe.h0"]
++    rows = [("A %sa1" % U, "A", "gate", -5, -5), ("E %se1 #x" % U, "E", "gate", 10, 10), ("J %sarb0" % U, "J", "gate", None, None),
++            ("J %sarb1" % U, "J", "gate", -3, -3), ("Ch %suco0" % U, "Ch", "gate", 5, 5), ("Z %sz0" % U, "Z", "other", -1, -1),
++            ("a %sa2" % U, "a", "superseded", -100, -100), ("A bridge_i.upipe.h0", "A", "gate", -50, -50),
++            ("A %sv0" % U, "A", "gate", None, None)]
++    gaps = [{"kind": "?", "rule": "C", "label": U + "uco1", "text": U + "uco1: hold not checked: no path from the acknowledge",
++             "disp": "GATE", "why": "not audited"},
++            {"kind": "D-unmeasured", "rule": "D", "label": U + "mux0", "text": "x", "disp": "COVERED", "why": "by rule E"},
++            {"kind": "?", "rule": "H", "label": "bridge_i.upipe.x", "text": "x", "disp": "GATE", "why": "harness"},
++            {"kind": "I-noup", "rule": "Ix", "label": U + "c0", "text": "x", "margin": -20, "disp": "MEASURED", "why": "ix"}]
++    tw = {"cons": {k: {"rule": k.split()[0], "margin": 0} for k in cons_keys}, "rc": [1, 0, 0], "gaps": gaps}
++    got = {(r[0], r[1], r[2]) for r in SO.b_gate(tw, rows, U, "/nonexistent")}
++    want = {("A", -5, "A %sa1" % U), ("J", -1, "J %sarb0" % U), ("J", -3, "J %sarb1" % U), ("U", -1, "U Z Z %sz0" % U),
++            ("G", -1, "G ? %suco1" % U), ("Ix", -20, "Ix %sc0" % U)}
++    ok = got == want
++    print("%s: %s -- %d row(s)%s" % (tag, "PASS" if ok else "FAIL", len(got), "" if ok else "; missing %s; extra %s" % (
++        sorted(want - got), sorted(got - want))))
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/tools/verdict/test_corner_tri.py b/research/tools/verdict/test_corner_tri.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d555419d2ef97d859adfc0ca36096c9ec5c55052
+--- /dev/null
++++ b/research/tools/verdict/test_corner_tri.py
+@@ -0,0 +1,85 @@
++#!/usr/bin/env python3
++"""test_corner_tri.py -- research/tools/verdict/corner_tri.py on a hand-made prjxray SDF (no route): at slow every arc is
++(SLOW_MIN:SLOW_MIN:SLOW_MAX), at fast (FAST_MIN:FAST_MIN:FAST_MAX) from the "/* FAST_MAX n */" comment (dropped), an
++arc kept at one number (v:v:v) is v at both corners, SETUPHOLD is copied as written, and an SDF without FAST_MAX is
++refused at fast (exit 2) but not at slow. Prints PASS / FAIL per case; exit 1 on any FAIL.
++NEG: a corner_tri.py that takes the slow corner's MIN from the FAST_MIN column (one arc mixing the two corners, the
++thing PROGRAM 4.3 forbids; made here) must FAIL a case."""
++import os
++import subprocess
++import sys
++import tempfile
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++CT = os.path.join(HERE, "corner_tri.py")
++
++SDF = """(DELAYFILE
++  (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE SLICE_X1Y1/A6LUT)
++    (DELAY (ABSOLUTE
++        (IOPATH A1 O6 (45:100:124) (45:100:124)) /* FAST_MAX 56 */
++        (IOPATH A2 O6 (77:77:77) (77:77:77))
++    ))
++  )
++  (CELL (CELLTYPE "SLICE_FFX") (INSTANCE SLICE_X1Y1/AFF)
++    (TIMINGCHECK
++      (SETUPHOLD (posedge D) (posedge CK) (-45:-45:-45) (241:241:241))
++    )
++  )
++  (CELL (CELLTYPE "top") (INSTANCE )
++    (DELAY (ABSOLUTE
++        (INTERCONNECT a/O b/A1 (300:600:720) (300:600:720)) /* FAST_MAX 350 */
++    ))
++  )
++)
++"""
++
++
++def run(sdf, corner, ct=CT):
++    d = tempfile.mkdtemp()
++    i, o = os.path.join(d, "x.sdf"), os.path.join(d, "o.sdf")
++    open(i, "w").write(sdf)
++    p = subprocess.run([sys.executable, ct, i, o, corner], capture_output=True, text=True)
++    return p.returncode, (open(o).read() if os.path.exists(o) else ""), p.stdout + p.stderr
++
++
++def cases(ct=CT):
++    bad = []
++
++    def chk(name, cond, info):
++        print(("PASS " if cond else "FAIL ") + name + ("" if cond else ": " + info))
++        if not cond:
++            bad.append(name)
++    rc, o, msg = run(SDF, "slow", ct)
++    chk("slow: LUT arc 100:100:124", rc == 0 and "(IOPATH A1 O6 (100:100:124) (100:100:124))\n" in o, msg + o[:400])
++    chk("slow: wire 600:600:720", "(INTERCONNECT a/O b/A1 (600:600:720) (600:600:720))\n" in o, o[:600])
++    chk("slow: v:v:v arc kept", "(IOPATH A2 O6 (77:77:77) (77:77:77))" in o, o[:600])
++    chk("slow: SETUPHOLD as written", "(SETUPHOLD (posedge D) (posedge CK) (-45:-45:-45) (241:241:241))" in o, o[:600])
++    chk("slow: no FAST_MAX comment left", "FAST_MAX" not in o, o[:600])
++    rc, o, msg = run(SDF, "fast", ct)
++    chk("fast: LUT arc 45:45:56", rc == 0 and "(IOPATH A1 O6 (45:45:56) (45:45:56))\n" in o, msg + o[:400])
++    chk("fast: wire 300:300:350", "(INTERCONNECT a/O b/A1 (300:300:350) (300:300:350))\n" in o, o[:600])
++    chk("fast: v:v:v arc kept", "(IOPATH A2 O6 (77:77:77) (77:77:77))" in o, o[:600])
++    nofmx = SDF.replace(" /* FAST_MAX 56 */", "").replace(" /* FAST_MAX 350 */", "")
++    rc, o, msg = run(nofmx, "fast", ct)
++    chk("fast without FAST_MAX: refused (exit 2)", rc == 2 and "no FAST_MAX" in msg, "rc %d %s" % (rc, msg))
++    rc, o, msg = run(nofmx, "slow", ct)
++    chk("slow without FAST_MAX: fine", rc == 0 and "(IOPATH A1 O6 (100:100:124) (100:100:124))" in o, "rc %d %s" % (rc, msg))
++    return bad
++
++
++def main():
++    bad = cases()
++    d = tempfile.mkdtemp()
++    neg = os.path.join(d, "corner_tri_neg.py")
++    src = open(CT).read()
++    old = 'lo, hi = tris[0][1], tris[0][2]'
++    assert old in src
++    open(neg, "w").write(src.replace(old, 'lo, hi = tris[0][0], tris[0][2]  # NEG: FAST_MIN with SLOW_MAX'))
++    print("NEG (slow MIN from the FAST_MIN column):")
++    nb = cases(neg)
++    print("NEG %s: %d case(s) failed" % ("PASS" if nb else "FAIL", len(nb)))
++    sys.exit(1 if bad or not nb else 0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/research/tools/verdict/test_signoff_verdict.sh b/research/tools/verdict/test_signoff_verdict.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..b8cf236476c5e84e2b66f66975e6298a1a295c89
+--- /dev/null
++++ b/research/tools/verdict/test_signoff_verdict.sh
+@@ -0,0 +1,129 @@
++#!/usr/bin/env bash
++# test_signoff_verdict.sh -- research/tools/verdict/signoff_verdict.sh's reading of research/tools/signoff_audit.py and
++# research/tools/signoff_joindip.py, on stubs of both (a copy of the tree made of symlinks; the signoff_audit stub writes
++# the summary line STUB_<CORNER> names, in signoff_audit's format, and <corner>_gate.tsv, or fails as STUB_<CORNER>_RC
++# says; the joindip stub writes the rows STUB_JD names, or fails as STUB_JD_RC says):
++#   1  (a) 0, (b) 0, B gate rows 0, exits min [1, 0, 0] twin [1, 0, 0]  -> CLEAN(a0/248,b0,c0,g0,dip0)
++#   2  (a) 5, (b) 4, (c) 0, B gate rows 4                               -> NOT-CLEAN(a5/-337,b4,c0,g4,dip0)  ((c) 0 does
++#                                                                          not make it CLEAN)
++#   3  signoff_audit.py exits 1 ("no FAST_MAX comment")                  -> NO-CHECK(signoff_audit_exit_1:..FAST_MAX..)
++#   4  an audit exit of 2 in the twin run                                -> NO-CHECK(audit_exit_twin:2/0/0;..)
++#   5  an audit exit None (no output)                                    -> NO-CHECK(audit_exit_min:None/0/0;..)
++#   6  0 gating rows                                                     -> NO-CHECK(0_gating_rows)
++#   7  slow and fast read separately: slow CLEAN + fast NO-CHECK in one line (the dip not run: dip-), signoff_audit
++#      called with --corners slow then --corners fast, the caller's SDF and the route's JSON (ROUTE/pnr/soak_routed.json)
++#   8  (a) 3 below 0, (b) 0, B gate rows 0                               -> CLEAN (LANDING 1: the gating variant is (b))
++#   9  (b) 0 below 0, B gate rows 1 (a rule J row not resolved at MIN and MAX, -1)    -> NOT-CLEAN(..g1..) (LANDING 3)
++#  10  (b) 0 below 0, B gate rows 2 (an uncovered gap G, a "hold not checked" G)      -> NOT-CLEAN(..g2..) (LANDING 4)
++#  11  a summary without "B gate rows" (an older signoff_audit)          -> NO-CHECK(no_B_gate_rows..)
++#  12  the dip: an A'j row with (b) +50 SLOW / +80 FAST, dip 120, b_dip -70 -> so_slow NOT-CLEAN(..g1,dip1), so_fast
++#      CLEAN(..dip0) (LANDING 5: B gates on the published column b_dip at the corner whose (b) is the smaller)
++#  13  an A'j row the dip fails closed (b_dip empty)                     -> NOT-CLEAN at both corners (dip1)
++#  14  the dip row already a gate row of its corner (its (b) < 0 there)  -> counted once (g1, dip0)
++#  15  signoff_joindip.py fails                                          -> NO-CHECK(joindip_exit_1..) at both corners
++#  16  an A'j row passing the dip (b_dip +170)                           -> CLEAN, dip0
++# Prints PASS / FAIL per case; exit 1 on any FAIL.
++# NEG: signoff_verdict.sh with its gating variant set to (c) (made here) must FAIL case 2.
++set -uo pipefail
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++T=$(mktemp -d "${TMPDIR:-/tmp}/tsv.XXXXXX"); trap 'rm -rf "$T"' EXIT
++mkdir -p "$T/research/tools"
++for f in "$R"/* "$R"/.git; do b=$(basename "$f"); [ "$b" = research ] || ln -s "$f" "$T/$b"; done
++for f in "$R"/research/*; do b=$(basename "$f"); [ "$b" = tools ] || ln -s "$f" "$T/research/$b"; done
++for f in "$R"/research/tools/*; do b=$(basename "$f"); case $b in verdict|signoff_audit.py|signoff_joindip.py) ;; *) ln -s "$f" "$T/research/tools/$b";; esac; done
++mkdir -p "$T/research/tools/verdict"; cp "$R/research/tools/verdict/signoff_verdict.sh" "$T/research/tools/verdict/"
++cat > "$T/research/tools/signoff_audit.py" <<'EOF'
++#!/usr/bin/env python3
++import os, sys
++a = sys.argv[1:]
++c = a[a.index("--corners") + 1]; out = a[a.index("--out") + 1]
++open(os.environ["STUB_LOG"], "a").write(" ".join(a) + " | json=%s\n" % os.path.realpath(os.path.join(a[0], "pnr", "soak_routed.json")))
++rc = int(os.environ.get("STUB_%s_RC" % c.upper(), "0"))
++if rc:
++    sys.stderr.write("signoff_audit: x.sdf has no FAST_MAX comment on: (IOPATH A1 O6 (45:100:124)) (xray_delay.py's FAST_MAX patch)\n")
++    sys.exit(rc)
++os.makedirs(os.path.join(out, c, "twin"), exist_ok=True)
++n, a_, aw, b_, c_, ex = os.environ.get("STUB_%s" % c.upper(), "119 0 248 0 0 [1, 0, 0]|[1, 0, 0]|0").split(" ", 5)
++ex, g = ex.split("|")[:2], ex.split("|")[2] if ex.count("|") >= 2 else "0"
++gl = "" if g == "none" else "; B gate rows %s (%s)" % (g, "A %s" % g if g != "0" else "-")
++open(os.path.join(out, "summary.txt"), "w").write(
++    "signoff_netsplit: 21 pair(s)\n%s: %s gating rows; below 0: (a) %s (worst %s) (b) %s (worst 12) (c) %s (worst 248); "
++    "today 0.20: 0 below 0; CRPR credit > 0 on 17 row(s) (max 436 ps); twin arcs not in the MIN map: 0; audit exits min "
++    "%s max [0, 0, 0] twin %s%s\n  by rule (rule, a<0, c<0): A 0 0: 11\n" % (c, n, a_, aw, b_, c_, ex[0], ex[-1], gl))
++keys = [k for k in os.environ.get("STUB_%s_GATEKEYS" % c.upper(), "").split(",") if k]
++with open(os.path.join(out, "%s_gate.tsv" % c), "w") as f:
++    f.write("rule\tmargin\tkey\twhy\n")
++    for i in range(0 if g == "none" else int(g)):
++        f.write("A\t-%d\t%s\tstub\n" % (i + 1, keys[i] if i < len(keys) else "A bridge_i.udut.g%d" % i))
++open(os.path.join(out, "%s.tsv" % c), "w").write("key\trule\tstatus\ta_nocrpr\tb_crpr\n")
++EOF
++cat > "$T/research/tools/signoff_joindip.py" <<'EOF'
++#!/usr/bin/env python3
++import os, sys
++a = sys.argv[1:]
++out = a[a.index("--out") + 1]
++for c in ("slow", "fast"):           # what signoff_joindip reads: both corners' twin dirs and TSVs under SO_DIR
++    if not (os.path.isdir(os.path.join(a[0], c, "twin")) and os.path.exists(os.path.join(a[0], c + ".tsv"))):
++        sys.exit("signoff_joindip: stub: %s has no %s twin run / TSV" % (a[0], c))
++rc = int(os.environ.get("STUB_JD_RC", "0"))
++if rc:
++    sys.exit("signoff_joindip: stub failure")
++H = "key\tdip\ta_slow\ta_fast\tb_slow\tb_fast\ta_dip\tb_dip\tverdict_a\tverdict_b\tpair\tmode\td_capture\td_credit\tpairs\tmax_pair_dip\tnote\n"
++with open(out, "w") as f:
++    f.write(H)
++    for r in [r for r in os.environ.get("STUB_JD", "").split(";") if r]:
++        k, dip, bs, bf, bd = r.split("|")
++        f.write("%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\tx > y\tcross\t0\t0\t1\t0\t\n" % (
++            k, dip, bs, bf, bs, bf, bd, bd, "FAIL" if bd == "" or int(bd) < 0 else "pass",
++            "FAIL" if bd == "" or int(bd) < 0 else "pass"))
++print("signoff_joindip stub: %d row(s)" % len([r for r in os.environ.get("STUB_JD", "").split(";") if r]))
++EOF
++chmod +x "$T/research/tools/signoff_audit.py" "$T/research/tools/signoff_joindip.py"
++echo '{"modules": {}}' > "$T/r.json"; echo '(DELAYFILE)' > "$T/x.sdf"
++run() { rm -rf "$T/o"; : > "$T/log"; env STUB_LOG=$T/log "$@" bash "$T/research/tools/verdict/signoff_verdict.sh" "$T/r.json" "$T/x.sdf" "$T/o" 2>/dev/null | tail -1; }
++bad=0
++chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
++J="A'j bridge_i.udut.r1"
++cases() {
++L=$(run STUB_SLOW="119 0 248 0 0 [1, 0, 0]|[1, 0, 0]|0")
++chk "1: (a) 0, (b) 0, g 0 -> CLEAN" '[[ $L == "so_slow=CLEAN(a0/248,b0,c0,g0,dip0) "* ]]' "$L"
++L=$(run STUB_SLOW="119 5 -337 4 0 [1, 0, 0]|[1, 0, 0]|4")
++chk "2: (b) 4 -> NOT-CLEAN, (c) 0 does not clear it" '[[ $L == "so_slow=NOT-CLEAN(a5/-337,b4,c0,g4,dip0) "* ]]' "$L"
++L=$(run STUB_FAST_RC=1)
++chk "3: signoff_audit exit 1 -> NO-CHECK" '[[ $L == *" so_fast=NO-CHECK(signoff_audit_exit_1:"*"FAST_MAX"* ]]' "$L"
++L=$(run STUB_SLOW="119 0 248 0 0 [1, 0, 0]|[2, 0, 0]|0")
++chk "4: audit exit 2 -> NO-CHECK" '[[ $L == "so_slow=NO-CHECK(audit_exit_twin:2/0/0;a0/248,b0,c0,g0,dip0) "* ]]' "$L"
++L=$(run STUB_SLOW="119 0 248 0 0 [None, 0, 0]|[1, 0, 0]|0")
++chk "5: audit exit None -> NO-CHECK" '[[ $L == "so_slow=NO-CHECK(audit_exit_min:None/0/0;a0/248,b0,c0,g0,dip0) "* ]]' "$L"
++L=$(run STUB_SLOW="0 0 None 0 0 [0, 0, 0]|[0, 0, 0]|0")
++chk "6: 0 gating rows -> NO-CHECK" '[[ $L == "so_slow=NO-CHECK(0_gating_rows) "* ]]' "$L"
++L=$(run STUB_FAST_RC=1); G=$(cat "$T/log")
++chk "7: slow CLEAN and fast NO-CHECK in one line (dip not run)" '[[ $L == "so_slow=CLEAN(a0/248,b0,c0,g0,dip-) so_fast=NO-CHECK("* ]]' "$L"
++chk "7: two calls, --corners slow then fast, on the caller's SDF and the route's JSON" \
++  '[ "$(grep -c . <<< "$G")" = 2 ] && [[ $(head -1 <<< "$G") == *"--corners slow "*"--xray $T/x.sdf "*"json=$T/r.json" ]] && [[ $(tail -1 <<< "$G") == *"--corners fast "* ]]' "$G"
++L=$(run STUB_SLOW="119 3 -259 0 0 [1, 0, 0]|[1, 0, 0]|0" STUB_FAST="119 1 -3 0 0 [1, 0, 0]|[1, 0, 0]|0")
++chk "8: (a) 3, (b) 0, g 0 -> CLEAN at both (the gating variant is (b))" '[[ $L == "so_slow=CLEAN(a3/-259,b0,c0,g0,dip0) so_fast=CLEAN(a1/-3,b0,c0,g0,dip0)" ]]' "$L"
++L=$(run STUB_SLOW="119 0 248 0 0 [1, 0, 0]|[1, 0, 0]|1")
++chk "9: (b) 0 but a J row not measured (g 1) -> NOT-CLEAN" '[[ $L == "so_slow=NOT-CLEAN(a0/248,b0,c0,g1,dip0) "* ]]' "$L"
++L=$(run STUB_FAST="119 0 248 0 0 [1, 0, 0]|[1, 0, 0]|2")
++chk "10: (b) 0 but two gap rows (g 2) -> NOT-CLEAN" '[[ $L == *" so_fast=NOT-CLEAN(a0/248,b0,c0,g2,dip0)" ]]' "$L"
++L=$(run STUB_SLOW="119 0 248 0 0 [1, 0, 0]|[1, 0, 0]|none")
++chk "11: no B gate rows in the summary -> NO-CHECK" '[[ $L == "so_slow=NO-CHECK(no_B_gate_rows_in_the_summary:older_signoff_audit;a0/248,b0,c0,g?,dip0) "* ]]' "$L"
++L=$(run STUB_JD="$J|120|50|80|-70")
++chk "12: dip 120 on (b) +50 / +80 -> SLOW NOT-CLEAN, FAST CLEAN" '[[ $L == "so_slow=NOT-CLEAN(a0/248,b0,c0,g1,dip1) so_fast=CLEAN(a0/248,b0,c0,g0,dip0)" ]]' "$L"
++L=$(run STUB_JD="$J||40|60|")
++chk "13: the dip failed closed -> NOT-CLEAN at both" '[[ $L == "so_slow=NOT-CLEAN(a0/248,b0,c0,g1,dip1) so_fast=NOT-CLEAN(a0/248,b0,c0,g1,dip1)" ]]' "$L"
++L=$(run STUB_JD="$J|30|-5|90|-35" STUB_SLOW="119 0 248 1 0 [1, 0, 0]|[1, 0, 0]|1" STUB_SLOW_GATEKEYS="$J")
++chk "14: a dip row already a gate row of its corner counts once" '[[ $L == "so_slow=NOT-CLEAN(a0/248,b1,c0,g1,dip0) so_fast=CLEAN(a0/248,b0,c0,g0,dip0)" ]]' "$L"
++L=$(run STUB_JD_RC=1)
++chk "15: joindip fails -> NO-CHECK at both" '[[ $L == "so_slow=NO-CHECK(joindip_exit_1:"*") so_fast=NO-CHECK(joindip_exit_1:"*")" ]]' "$L"
++L=$(run STUB_JD="$J|30|200|210|170")
++chk "16: a row passing the dip -> CLEAN" '[[ $L == "so_slow=CLEAN(a0/248,b0,c0,g0,dip0) so_fast=CLEAN(a0/248,b0,c0,g0,dip0)" ]]' "$L"
++}
++cases
++echo "NEG (gating variant (c)):"
++sed 's/^VARIANT=b$/VARIANT=c  # NEG/' "$R/research/tools/verdict/signoff_verdict.sh" > "$T/research/tools/verdict/signoff_verdict.sh"
++grep -q '^VARIANT=c  # NEG' "$T/research/tools/verdict/signoff_verdict.sh" || { echo "FAIL NEG: the patch did not apply"; exit 1; }
++mb=$bad; out=$(cases); echo "$out" | sed 's/^/  /'
++if echo "$out" | grep -q '^FAIL 2:'; then echo "NEG PASS: case 2 fails"; else echo "NEG FAIL: case 2 passed"; mb=1; fi
++exit $mb

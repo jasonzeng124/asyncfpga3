@@ -1,0 +1,35 @@
+PREDICTION (helper racehole), written before any census/test run of items 1 and 3. Stamp below from date -u.
+Code read so far: race_find.py, race_pad.py, size_step.sh, auto_size.sh rule()/race_check()/main loop, rejudge_rule.sh,
+rejudge_static.sh, hold_fast.py, dynsta_route.sh, patches/nextpnr-xilinx-ff-timing.patch.
+NOT a prediction: the item-2 spec census (292 rows of routes_rj_{a,ar,x8}.tsv, all AUTO_RACE_Z=4.5) was already run
+(a grep of the specs' ENV) at ~15:25Z before this file was written.
+
+ITEM 1 (latch-fed steer dropped at discovery, race_find.py:50-70)
+- Hole real in HEAD's code (a latch-fed ucond_br steer with no join reading <L>.rdly.chain.g[N] gives no race and no
+  row): p = 0.97 (it is visible in the code; the test will show it).
+- Some other check covers such a steer with a guard (rule E / skew.py: every steer's select vs request at AUTO_GUARD_E
+  0.90/1.10): p = 0.75.  So the hole costs the z >= 4.5 sd statistical check, not every check.
+- Census on table routes (rcache entries, nextpnr SDF INTERCONNECT = arcs.tsv IC rows): routes with >= 1 latch-fed
+  steer pin and no race found: expect 10-40 % of routes (p = 0.5 that it is >= 1 route at all ... revised: p(>=1 route)
+  = 0.65); main cause expected = request line at DELAY 0 (join reads <L>.ctl directly) or a request through a fork-out
+  link / eager fork rather than a join.
+- Verdict change with a fail-closed patch (R! row per dropped steer pin): = the routes above, all CLEAN -> NOT-CLEAN
+  unless the patch traces those requests instead.
+
+ITEM 2 (AUTO_RACE_Z unset)
+- Silent skip real in code (size_step.sh:38, auto_size.sh:950/1041/1109/1259/1291, rejudge_rule.sh:101 -> status=CLEAN
+  with race=not-set): p = 0.95.
+- Shipped table specs with it unset: 0 (already counted, see above).  Flow paths with it unset that give a verdict:
+  ke_rule.sh (edge rungs, by design), possibly the R1/sosize signoff_verdict.sh: p = 0.5 that some verdict path that
+  can call a route CLEAN runs without the race check.
+
+ITEM 3 (hold coverage; hold_fast.py = the Dynamatic hold column; ours has no flop hold check at all, as holdcensus says)
+- LUT-RAM / SRL write pins unchecked in hold_fast.py: real in code p = 0.95; LUT-RAM/SRL cells in table Dynamatic
+  routes: 0 with p = 0.8 (kernel arrays are RAMB18, delay_buffer has a reset so no SRL).  Ours: 0 LUT-RAM (p = 0.9).
+- FF SR default 100 ps: comes from upstream nextpnr-xilinx getPortClockingInfo (ff-timing.patch overrides D, CE only);
+  prjxray-db has RECOVERY 0.288..0.404 / REMOVAL -0.305..-0.248 ns for SR -> the 100 ps hold is PESSIMISTIC
+  (p = 0.9): no silent pass on hold, but the SETUP side (100 vs 358/404 ps) is optimistic for dyn_sta.py: p = 0.3 that
+  an SR endpoint sets the period of >= 1 table Dynamatic route.
+- no-capture-clock endpoints: 0 per Dynamatic route (p = 0.8); unreached endpoints: tens to ~150 per route, mostly
+  constant-driven or PS7-driven (p = 0.6 that every one is constant- or PS7-driven, i.e. no flop-launched path missed).
+written 2026-12-23T15:26:34Z

@@ -1,0 +1,33 @@
+PREDICTION (helper ctlfix, written 2026-12-23T15:41:42Z, before any run of mine: census, stub test or GLS)
+Design (patch against origin/claude/research c29edb7bd8):
+  exp38.py   every (call, array): mem/exp_J_M.hex, or mem/none_J_M.txt with the oracle's reason; in_J_M_K.hex past the
+             array (index >= size) carries a parity-bit canary (bits 17:16 in {1,2,3}, data bits 0): invisible to the
+             kernel (DOPADOP unconnected, DIP written 0), so no circuit behaves differently, but a dead / stale / aliased
+             read-back slice no longer reads back what fill loaded.
+  judge38.py refuses (ERROR, exit 2) any (call, array) with neither exp file nor none marker, a memory-backdoor
+             "Unable to open" / word-count message in the log, an in_ file without the canary; compares the dumped words
+             past the array with what fill loaded (wrong_array).
+  dyn_ctl.sh ctl_neg unchanged (P/2 only). ctl_flip = the main flip (only an element the call changes: an output word or
+             an array element whose expected value differs from the call's in_ contents; skip list as before; NONE -> BAD)
+             plus coverage re-judges of the same passing P run, no re-simulation: the last call's result (non-void),
+             the last call's estimator cycles +1, and per array the last element (one flip per 16-bit slice) on the last
+             call that has an expectation. Each must FAIL exactly its call / class / element.
+Predictions:
+  P1 census: (call, array) pairs with no expectation over the 77 dynbuf kernel/base-fronts: 0 (audit cover77: 0 on 72;
+     oracle_mem.sh dumps every present array on every call). Some scalar kernel/fronts may fail exp38 here (audit: 5).
+  P2 HEAD's code (c29edb7bd8) on the stub with DYN38_STOP=0-equivalent (stub has no stop rule): (a) (b) (c) (d) (e) (f)
+     each give ctl_neg=ok ctl_flip=ok, as audit's negs.txt.
+  P3 patched code, stub: (a) (c) (d) (f) -> ctl_flip=BAD(cover_...); (b) -> BAD(tool:ERROR..) on both controls;
+     (e) -> the P run FAILs (canary) -> ctl_flip=BAD(at_P_FAIL..). Baselines (correct circuit, real judge) on matrix
+     val/val_u4, loop_path, share_test_2, test_memory_12: ok/ok.
+  P4 patched code, real GLS (ompb 37 matrix, ompb 61 test_memory_12 re-run from the request scripts at the patched
+     tree, DYN38_STOP=0 for the NEG runs): (a) (b) (c) (d) (f) caught as in P3; HEAD misses them (audit's realneg).
+  P5 >= 4 real farm rows that were OK on the farm (from ompb / alta / f22b) give status=OK ctl_neg=ok ctl_flip=ok at the
+     patched code, same route (fasm md5) and same verdict as the farm. Risk named in advance: the canary or the
+     plumbing check could make a correct P run FAIL/ERROR if gensim or vvp do not keep parity bits through
+     $readmemh/$writememh -> then the canary design is wrong and I report it.
+  P6 test_ctl_widen.sh 10/10 unmodified at the patched files; its VECDIRS part (optional, not in the 10) WILL report
+     changed choices where HEAD flipped an unchanged element (that is item 2's intent).
+  P7 extra cost per row: < 10 s of re-judging (no GLS run added).
+Decision rule: deliver only if P3, P4's caught cases and P5/P6 hold; any correct farm row that turns BAD is a finding
+  that blocks delivery of that part until explained.

@@ -1,0 +1,40 @@
+FILE ORDER -- flow v34's refresh with dynwave's Dynamatic re-judge wave (helper v34flow, 2026-12-23; NOT FILED)
+
+Farm limits (research/cluster/README.md "Limits"): 300 cores at a time (every task here is 2 cores -> 150 tasks running), and
+250 tasks QUEUED OR RUNNING over every request (ours AND formal's); a request waits, in FILE-NAME order, until there is room for
+it.  Read conservatively: a waiting request holds every request named after it.  dynwave's names (dynrj341b_*) sort BEFORE
+v34*; five of dynwave's 16 drafts have 240 tasks: such a request can start only when <= 10 other tasks are queued or running.
+
+Critical path: wave 1's PICK part (seed 1 of every form of the 23 several-form kernels) decides the picks; wave 2 (the picked
+forms' seeds 2-5) cannot be written before it.  Its 12 x8 rows are the longest tasks (720-min cap, then a resume part).
+dynwave (1961 rows, ~109 task-h, rows of seconds to ~64 min, mean ~3 min) and wave 1's SINGLE part (the 30 one-form kernels' seeds 1-4) gate nothing.
+
+PRECONDITION (once): v34.1b's FINAL stack landed; research/data/v34 committed at that head (keep/README.md "How main lands");
+pin_codes.sh run in a clean checkout and v34_code.sh committed; checks/v34check_neg.sh rc 0 there; mk_tasks_v34.sh --check rc 0;
+the pinned rule code = the final start-test's (keep/starttests/rows.tsv).  Check formal's requests in results/*/status.txt: if
+formal holds more than ~40 tasks queued or running, the 250 below shrinks by that much.
+
+PUSH 1 (right after the pin commit): the PICK part, 58 tasks / 116 cores
+  v34w1p_x8.sh  12 tasks, 32G, 720   (the u8 seed-1 lines; resume part v34w1p_x8_r1.sh drafted)
+  v34w1p_l.sh   v34w1p_m.sh   v34w1p_s.sh   (the other 46 seed-1 lines, 16G; task counts / times in cost.txt)
+  -> wait until all four status.txt say "submitted" or "running" (~5 min; never "rejected").
+PUSH 2: dynwave's wave SPLIT into requests of <= 80 tasks (requests_NOT_FILED/dynwave_split/, 30 files: the 8 drafts of more than
+  96 tasks cut by array range, the other 8 unchanged copies; same bodies, task N = row N, names keep the dynrj341b_ prefix so
+  dynwave's collect over results/dynrj341b_* is unchanged; bin/split_dyn.sh, checked: every task in exactly one part, bodies
+  identical but for NAME=) and the SINGLE part:
+  v34w1s_l.sh  v34w1s_m.sh  v34w1s_s.sh   (120 tasks, 16G)
+  Queue: PICK 58 + dynrj 1oma 35 + 1omb1 80 + 1omb2 80 = 253 -> the farm runs PICK + ~92 dynwave rows at once and takes the next
+  dynwave part as rows finish (rows are minutes long); the SINGLE part (108 + 4 + 8) enters when dynwave's tail is under ~80 tasks.
+  Without the split (dynwave's 16 as drafted): 1omb (240) waits until <= 10 tasks are queued or running, i.e. behind the PICK
+  part's x8 rows (up to 12 h), and holds the rest of dynwave and the SINGLE part behind it.  (If main knows the runner skips a
+  request that does not fit, the 16 originals are fine in the same place.)
+LATER, as results come back (never before a request's tasks are back):
+  - wave 2: research/data/v34/mk_wave2.sh v34w2 (only kernels whose every seed-1 form has a verdict; run again as v34w2b, v34w2c
+    for the rest: it never writes a line a filed request already names); file its x8 request first.  Wave 1 (178) + wave 2 (92)
+    is 270 > 250: file wave 2 by kernel as picks are decided, never all of it while the SINGLE part is queued.
+  - resume parts: for a request that is done, its tasks with task.txt and no result.txt -> <name>_r1.sh (drafted beside each
+    720-min request; set array= to those task numbers; same ROWS); the body goes on from $SHARED/v34state/<rule code>/<row>.
+  - a declared rerun of lines that HAVE a result (FLOW-FAILED for a tool reason): mk_requests_v34.py --declare-rerun --rows N,...
+    --name v34rr1 (collect_v34.py refuses an undeclared second result: exit 1).
+Alternative if main prefers ONE push: rename the PICK part to sort before dynrj (mk_requests_v34.py --name c34w1 -> c34w1p_*);
+mk_kernel_table.sh and collect_v34.py find v34 requests by body, not by name; keep the dynwave split.

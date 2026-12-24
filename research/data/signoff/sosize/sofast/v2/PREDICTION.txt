@@ -1,0 +1,110 @@
+sofast v2 PREDICTION -- written 2026-12-23T15:13:38Z, before any v2 route was rebuilt, signed off or simulated.
+
+Question (coordinator, 15:05Z): is rule S's (and rule C's) static row a LOWER bound on the capture margin the GLS shows at
+the same sign-off vertex? Routes: p_mul_example_1, p_gather_4 (after arm, e755f19a1d + sosize.patch bffc68cf), h_mul_example_1
+(before, e755f19a1d), rebuilt in place exactly as v1 (npnr_a18 8eb763d9512916cd, one placer seed per route: no scatter).
+Vertex GLS = suite_one's v1 vertex (sosize v3's vtx(): corner_tri.py LO:LO:HI, bench_gate COL=env, GLS_SDF_FIELD=band,
+every arc at band 1 = the corner's MAX, the delay chains (band_inst_list '\.chain\.g\[\d+\]\.u$') at band 0 = its MIN),
+at SLOW (SLOW_MIN / SLOW_MAX) and at FAST (FAST_MIN / FAST_MAX), with capmon.sh (stages + load capture latches).
+Static rows = research/tools/signoff_audit.py (after tree) at SLOW and FAST, the flow's knobs as size_step.sh / signoff_verdict.sh.
+
+MATCHING (monitor quantity <-> static term):
+  rule S cap      <-> CAP CLMIN at <load>.ucap (word stable at the latch pins when ucapen closes it)
+  rule S L-open   <-> ENMIN at the link L that takes the word (stable when L's enable rose; -openmax if OPEN > 0)
+  rule S L-close  <-> CLMIN at L
+  rule C (uco)    <-> CAP MIN (word stable at the latch pins when the ack reaches udone): rule C's condition at the station
+WHY THE STATIC ROW SHOULD BE BELOW THE GLS (structure, before numbers): the vertex GLS puts only the delay CHAINS at MIN;
+the request path's other arcs (the gang's ack C-element, slot logic, udone, ucapen, their wires) stay at MAX, so the GLS's
+close is LATER than the sign-off's (which takes the whole must-be-later leg at MIN). Column (a) also takes the shared
+segment (common request -> usetup line -> ubuf; ubuf feeds both the RAM clock and the uco line) at MAX on the data leg and
+MIN on the request leg; the GLS gives it one value (it cancels). So (a) <= (b) <= GLS is expected, with
+  GLS - (a) ~ (MAX - MIN) x (request leg's non-chain arcs + the shared segment): about +1..+4 ns at SLOW, +0.5..+3 ns at FAST;
+  GLS - (b) ~ (MAX - MIN) x (request leg's non-chain arcs only): about +0.2..+1.5 ns.
+GLS CAP CLMIN at the vertex, from v1's corner runs (same routes, same sdf md5s expected): SLOW v1 = SLOW_MAX run minus the
+uco chain's MAX-MIN (~20 % of ~5 ns): p_mul ~4.2 ns (3.0..5.0), h_mul ~5.4 ns (4.5..6.5); FAST v1 = FAST_MIN run plus the
+data leg's FAST_MAX - FAST_MIN (T_CO 585 -> 1098 and the DO / clock wires) minus the request leg's: p_mul ~1.4 ns (0.6..2.0),
+h_mul ~2.1 ns (1.3..2.8).
+
+PREDICTIONS (decision rules in brackets)
+Q1 every vertex GLS PASSes (6 runs: 3 routes x SLOW / FAST), ANNOTATE DONE 0 SDF warnings, no hold_fallback, no RAMB18.
+   P 0.9. [a FAIL at a vertex the sign-off calls CLEAN at (b) = the sign-off is optimistic there: traced]
+Q2 every rule S row's (a) <= its GLS counterpart (above) at the matching corner, all routes. P 0.85. (b) <= GLS too: P 0.75.
+   [any static row above its GLS margin: the rule is optimistic there; path, terms and numbers given]
+Q3 rule C rows' (a) <= CAP MIN at the matching vertex: P 0.8 (C's data endpoint is the ack pin's, the monitor's the latch
+   pins: if C measures DO at the RAM pin the comparison is off by the DO wire, which favours C being BELOW the GLS).
+Q4 gap GLS - S(a) as above (SLOW +1..+4 ns, FAST +0.5..+3 ns); outside that range on any row: my structural model is wrong.
+NEG (decided now, sized after the sign-off numbers in an addendum): p_mul's port-A uco chains scaled down (all four values
+of every IOPATH of the chain cells and every INTERCONNECT into them) in the route's four-value xray.sdf, until rule S's row
+(the sign-off re-run on the scaled SDF) is <= -300 ps at the corner it binds; then the vertex GLS of that corner on the same
+scaled SDF. Prior: with GLS - S(a) of +1..+4 ns, S(a) = -300 leaves the GLS CAP CLMIN at +0.7..+3.7 ns: PASS likely (P 0.7)
+-- i.e. the bound is loose by about the gap; the NEG needs S(b) negative too to say anything about the gating column.
+
+ADDENDUM 1 -- written 2026-12-23T15:43:59Z: after h_mul's sign-off and its two vertex GLS runs, BEFORE any p_mul / p_gather sign-off or GLS
+and before any NEG GLS run (h_mul's f=0.5 FAST sign-off has run: the pipeline pilot).
+Seen on h_mul (before arm): both vertices PASS; every S term (a) below its GLS counterpart: SLOW gaps +3.1..+4.5 ns (above my
++1..+4 band: Q4 missed on 1 of 4 binding terms), FAST +1.3..+1.8 ns; (b) gaps SLOW +1.5..+2.9, FAST +0.65..+1.13 ns.
+A static model of the vertex (tools/cap_static3.py: explicit chain walks, the gang's LAST ack into the C-element, shortest
+path to the ucap enables) reproduces the GLS CAP CLMIN exactly (5582 / 6153 SLOW, 2401 / 2434 FAST). It shows why the
+monitor's CLMIN is not S's cap term: S requires the new D back at the latch LUT's feedback pin (D->O + loop wire, 914-1360 ps
+at SLOW_MAX, 512-561 at FAST_MAX) -- the latch's real condition; CLMIN compares the pins. So the GLS-side counterpart of S cap
+is "latch-true" = CLMIN + EN->O - D->O - loop (static, at the vertex's arcs): h_mul 4359 / 5204 SLOW, 1891 / 2045 FAST.
+Decomposition of S(a) cap's distance below the vertex (h_mul SLOW, umem2): the gang join (S fires it on this RAM's ack;
+the C-element waits for the last: 1033 ps), the shared start->ubuf segment that (a) takes MIN on one leg and MAX on the other
+(= the (b) credit, 1609 ps), the request leg's non-chain arcs at MIN vs MAX (~900 ps by difference), the loop (~1 ns).
+
+Predictions for the after routes (before any of their numbers):
+Q5 p_mul and p_gather: both vertices PASS (P 0.9); every S term (a) and (b) below its GLS counterpart, using latch-true for
+   cap on mul (P 0.85); p_mul's gaps smaller than h_mul's by the uco shrink's effect on the join term only (the gang's last
+   ack: shrunk lines make the gang more even): (a) gap SLOW +2..+4 ns, FAST +0.8..+1.8 ns.
+NEG sizing rule (fixed now): on p_mul, at FAST (the corner where the after arm's S is lowest on h_mul's evidence), factors
+   f chosen from the sign-off re-run on the scaled SDF: f_a = the largest of {0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0} with
+   S(a) <= -300; f_b the same with S(b) <= -300; vertex GLS at FAST at f_a and f_b, then halving toward the GLS's failure.
+   Prediction: GLS PASS at f_a (P 0.9) and at f_b (P 0.7); the GLS fails only where latch-true crosses 0, i.e. at
+   S(a) ~ -(latch-true0 - S(a)0) ~ -1.2..-1.8 ns: the bound is conservative there by about that much.
+
+ADDENDUM 2 -- written 2026-12-23T15:46:36Z, before h_mul's f=0.2 FAST NEG result (seen: h_mul f=0.5 FAST: S(a) -1008 / -651, S(b) -235 / +21,
+GLS PASS 3/3, CAP CLMIN 1156 / 1199 = cap_static3 exactly, latch-true 646 / 810; GLS - S(a) unchanged from f=1 (1656 / 1850 cap)).
+h_mul f=0.2 FAST: latch-true extrapolates to ~ -100 ps at uload0 (1891 -> 646 for f 1 -> 0.5, linear) while the monitor's pin
+CLMIN stays ~ +400 ps. PREDICTED: FAIL (P 0.6) -- if it FAILS with CLMIN > 0, the latch's loop condition (S's, not the pin
+CLMIN) is what the GLS enforces; if it PASSES, the simulated LUT latch tolerates a close before the loop settles.
+
+ADDENDUM 3 -- written 2026-12-23T16:02:00Z, before any p_mul NEG GLS result (seen: h_mul f=0.2 FAST PASSED with latch-true -94: Addendum 2 wrong;
+p_mul vertices PASS: SLOW S(a) -703 / -269 vs GLS CAP 4485 / 4380 (latch-true 3262 / 3313); FAST S(a) -422 / -208, (b) +479 / +638
+vs GLS CAP 1965 / 1734 (latch-true 1455 / 1243): p_mul's shipped route already has S(a) < -300 at FAST and passes the vertex.
+NEG sign-offs so far: f=0.8 FAST S(a) -791 / -572, S(b) +110 / +247 (S falls ~1840 ps per unit f).)
+So by Addendum 1's rule f_a = 0.8 and f_b = 0.5 (S(b) predicted ~ -440). Vertex GLS at FAST, predictions:
+  f=0.8  PASS (latch-true ~ +870)                     P 0.95
+  f=0.5  PASS (latch-true ~ +320; S(b) ~ -440)        P 0.8
+  f=0.25 latch-true ~ -140: FAIL P 0.5 (h_mul passed at -94)
+  f=0.1 / 0: FAIL (latch-true ~ -400 / -600)          P 0.75
+The bound's conservatism at the GLS failure point (S(b) there minus 0) predicted ~ -0.8..-1.3 ns, (a) ~ -1.7..-2.2 ns.
+
+ADDENDUM 4 -- written 2026-12-23T16:12:32Z, before the f=0.375 / 0.3 FAST NEG runs (seen: f=0.8 PASS, f=0.5 PASS (S(b) -450 / -342,
+latch-true 455 / 329), f=0.25 FAIL 0/3 MEMORY wrong with the monitor's CAP CLMIN still +368 ps and latch-true -5 / -123:
+Addendum 3's f=0.25 50/50 came out FAIL; the GLS enforces the latch's loop condition, not the pin CLMIN.)
+Halving toward the failure (Addendum 1's rule): f=0.375 (latch-true ~ +225 / +100): PASS P 0.75; f=0.3 (latch-true ~ +90 / -30):
+FAIL P 0.5. The failure threshold on latch-true is ~ -100..0 ps (h_mul f=0.2 passed at -94; p_mul f=0.25 failed at -123).
+
+ADDENDUM 5 -- written 2026-12-23T16:20:13Z, before any SLOW NEG GLS result (seen: FAST f=0.375 PASS (latch-true 229 / 105, S(b) -676 / -583),
+f=0.3 FAIL (latch-true 94 / -24, S(b) -811 / -725): the FAST GLS fails where cap_static3's latch-true at the station crosses ~0,
+with S(b) ~ -0.6..-0.7 ns and S(a) ~ -1.4..-1.5 ns there. p_gather: both vertices PASS, S(a)/(b) below GLS. Addendum 4 right.)
+SLOW NEG on p_mul (sign-off on the scaled SDFs: f=0.6 S(b) -465 / -43, f=0.4 -1300 / -927, f=0.2 -2138 / -1812; S falls ~4.2 ns per
+unit f; latch-true at f=1 3262 / 3313 falls about as fast): f_b = 0.6 by Addendum 1's rule (0.7 would give S(b) ~ -45).
+  f=0.6 PASS (latch-true ~ +1600)   P 0.95
+  f=0.4 PASS (latch-true ~ +750)    P 0.85
+  f=0.2 latch-true ~ -100: FAIL     P 0.55
+At SLOW the bound's (b) conservatism at the failure point predicted ~ -1.5..-2.2 ns (the (b) gap at f=1 was +1.7 / +2.3 ns on
+latch-true terms: 3262 - 1212 - ... see RESULTS), (a) ~ -3.5..-4 ns.
+
+ADDENDUM 6 -- written 2026-12-23T16:25:26Z, before the SLOW f=0.3 / 0.25 / 0.225 NEG GLS runs (seen: SLOW f=0.6 PASS, f=0.4 PASS, f=0.2 FAIL 0/3
+MEMORY wrong: Addendum 5 right on all three). CORRECTION to the latch-true numbers quoted above: cap_static3.py took the data
+arrival as the max over every DO pin into the pair cell (both halves' bits); it now takes the bit's own latch pin only (pair rule
+$LUT5 I0 / $LUT6 I3, as tools/datacheck.py, which equals S's own data leg). The pin CLMIN column is unchanged (still = the GLS).
+Recomputed latch-true (min per station, uload0 / uload2): h_mul f=0.2 FAST 86 / 88 (PASS; was -94 / 81); p_mul FAST f=0.375
+409 / 120 (PASS), f=0.3 274 / -9 (FAIL), f=0.25 175 / -108 (FAIL); SLOW f=0.4 978 / 780 (PASS), f=0.2 140 / -64 (FAIL).
+So far the GLS passes at every min latch-true >= +86 and fails at every one <= -9.
+SLOW sign-off on the scaled SDFs: f=0.3 S(a) -3635 / -3264, S(b) -1720 / -1370; f=0.25 S(a) -3846 / -3486, S(b) -1931 / -1592.
+latch-true (linear in f, checked 0.6/0.4/0.2): f=0.3 ~559 / 358; f=0.25 ~350 / 147; f=0.225 ~245 / 41.
+  f=0.3   PASS   P 0.9
+  f=0.25  PASS   P 0.75
+  f=0.225 PASS   P 0.5 (latch-true ~ +41, between the +86 pass and the -9 fail)

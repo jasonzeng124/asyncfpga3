@@ -1,0 +1,291 @@
+# a115 tests. Trees: head = git archive 0647ce6577 (research/tools cells/verify cells/gls research/data/signoff/tests);
+# patched = head + a115.patch (md5 in MANIFEST.txt). Cores 25,32. '[tag] HH:MM:SS' = date -u at start; 'exit' = the test's exit code.
+# RESULTS1: constructed-case tests, run on the FINAL patched tree (identical PASS/FAIL/exit lines to the first run on the
+#   pre-final snapshot, whose only difference was the wording of the never-taken 'hold not checked' line).
+# RESULTS2: tests reading the sign-off runs (runs made with the pre-final snapshot; see above).
+#   NOTE its 'stage-B ch_test.sh, head's inject_ca' entry used the worktree's (patched) inject_ca by mistake -> re-run in RESULTS2b.
+# RESULTS2b: stage-B ch_test.sh with head's inject_ca.py (head tree: PASS; patched tree: the regex no longer matches, FAIL).
+# RESULTS3: Q3 gather + no-path on the FINAL patched tree.
+
+########## RESULTS1
+## A115 Q2: the credit's path conditions on every path (constructed walk, interior leader through a latch)
+[q2 head] 11:13:08
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+corner predecessor paths: FAST L0/O > A1/I > A1/O > K/I0 > K/O > J/I1; SLOW L0/O > A2/I > A2/O > K/I1 > K/O > J/I1 (both clean: True); interior die through the latch: t = 0.251
+FAIL A115 Q2: no all-paths test in this tree; the per-corner test GRANTS the credit
+exit 1
+[q2 patched] 11:13:09
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+corner predecessor paths: FAST L0/O > A1/I > A1/O > K/I0 > K/O > J/I1; SLOW L0/O > A2/I > A2/O > K/I1 > K/O > J/I1 (both clean: True); interior die through the latch: t = 0.251
+PASS A115 Q2: credit_paths_ok at FAST REFUSES (a path crosses a latch, S or another storage node), at SLOW REFUSES (a path crosses a latch, S or another storage node); control (M a C-tree join) accepted
+exit 0
+[q2 patched NEG] 11:13:09
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+corner predecessor paths: FAST L0/O > A1/I > A1/O > K/I0 > K/O > J/I1; SLOW L0/O > A2/I > A2/O > K/I1 > K/O > J/I1 (both clean: True); interior die through the latch: t = 0.251
+FAIL A115 Q2: credit_paths_ok at FAST grants (-), at SLOW grants (-); control (M a C-tree join) accepted
+exit 1
+## A115 Q1: the tight credit (constructed walk)
+[q1 floorlow head] 11:13:09
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+FAIL A115 Q1 floorlow: corners +10 / +10 (floor 1200 / 2600), true minimum over t +10.000; mode cred, D capture 0.0, D credit 100.0, dip 100 (tight: 0), gate -90, verdict FAIL
+exit 1
+[q1 floorlow patched] 11:13:09
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS A115 Q1 floorlow: corners +10 / +10 (floor 1200 / 2600), true minimum over t +10.000; mode cred, D capture 0.0, D credit 100.0, dip 0 (tight: 0), gate 10, verdict pass
+exit 0
+[q1 floorlow patched NEG] 11:13:09
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+FAIL A115 Q1 floorlow: corners +10 / +10 (floor 1200 / 2600), true minimum over t +10.000; mode cred, D capture 0.0, D credit 100.0, dip 100 (tight: 0), gate -90, verdict FAIL
+exit 1
+[q1 floorleads head] 11:13:10
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS A115 Q1 floorleads: corners +10 / +10 (floor 1200 / 2600), true minimum over t -90.000; mode cred, D capture 0.0, D credit 100.0, dip 100 (tight: 100), gate -90, verdict FAIL
+exit 0
+[q1 floorleads patched] 11:13:10
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS A115 Q1 floorleads: corners +10 / +10 (floor 1200 / 2600), true minimum over t -90.000; mode cred, D capture 100.0, D credit 100.0, dip 100 (tight: 100), gate -90, verdict FAIL
+exit 0
+[q1 floorleads patched NEG] 11:13:10
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS A115 Q1 floorleads: corners +10 / +10 (floor 1200 / 2600), true minimum over t -90.000; mode cred, D capture 0.0, D credit 100.0, dip 100 (tight: 100), gate -90, verdict FAIL
+exit 0
+## A115 Q3: delta on a constructed graph
+[q3 delta head] 11:13:10
+FAIL A115 Q3 delta: no hold_delta in this tree (want 1376 ps to DIADI12)
+exit 1
+[q3 delta patched] 11:13:10
+PASS A115 Q3 delta: hold_delta 1376 ps to DIADI12, want 1376 ps to DIADI12 (traps: the clock path 970 ps, the other RAM 15 ps, the udone-free ADDR path 2324 ps)
+exit 0
+[q3 delta patched NEG stops] 11:13:11
+FAIL A115 Q3 delta: hold_delta 2324 ps to ADDRARDADDR5, want 1376 ps to DIADI12 (traps: the clock path 970 ps, the other RAM 15 ps, the udone-free ADDR path 2324 ps)
+exit 1
+[q3 delta patched NEG clk] 11:13:11
+FAIL A115 Q3 delta: hold_delta 970 ps to WEA0, want 1376 ps to DIADI12 (traps: the clock path 970 ps, the other RAM 15 ps, the udone-free ADDR path 2324 ps)
+exit 1
+## a114 regressions at patched (constructed)
+[a114 offpath patched] 11:13:11
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS A114 offpath: corners +10 / +10, true minimum over t -80; recursion dip 90 (A114: 90), gate -80, verdict FAIL
+exit 0
+[a114 offpath patched NEG] 11:13:11
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+FAIL A114 offpath: corners +10 / +10, true minimum over t -80; recursion dip 0 (A114: 90), gate 10, verdict pass
+exit 1
+[a114 onpath patched] 11:13:11
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS A114 onpath: corners +10 / +10, true minimum over t -90; recursion dip 100 (A114: 100), gate -90, verdict FAIL
+exit 0
+[a114 onpath patched NEG] 11:13:11
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+FAIL A114 onpath: corners +10 / +10, true minimum over t -90; recursion dip 0 (A114: 100), gate 10, verdict pass
+exit 1
+[a114 credit patched] 11:13:12
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS A114 credit: corners +10 / +10 (floor 1200 / 2600), true minimum over t -90; mode cred, D capture 100.0 + D credit 100.0, dip 100 (A114: 100), gate -90, verdict FAIL
+exit 0
+[a114 credit patched NEG] 11:13:12
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+FAIL A114 credit: corners +10 / +10 (floor 1200 / 2600), true minimum over t -90; mode cred, D capture 0.0 + D credit 0.0, dip 0 (A114: 100), gate 10, verdict pass
+exit 1
+## a113 regressions at patched (constructed)
+[qs2 patched] 11:13:12
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS Q-S2 critical-pair credit: twin margin -50 vs true worst over the box -40 (no-CRPR -50); must not exceed it
+exit 0
+[qs2 --bridge patched] 11:13:12
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+PASS Q-S2 bridge kept (s->x on every path): twin margin +50 vs true worst over the box +50 (no-CRPR -50); must equal it
+exit 0
+[qs2 patched NEG] 11:13:12
+skew: walk() compiled (_walkc-b249491f193f5350.cpython-312-x86_64-linux-gnu.so)
+FAIL Q-S2 critical-pair credit: twin margin +50 vs true worst over the box -40 (no-CRPR -50); must not exceed it
+exit 1
+[qs4 patched] 11:13:13
+PASS Q-S4 return at MIN / loop at MAX (loop 310, return 240, margin -70; today's guarded one-column reading: +12)
+exit 0
+[qs4 patched NEG] 11:13:13
+FAIL Q-S4 return at MIN / loop at MAX: fast corner: loop 150 return 240 margin 90 (want 310 / 240 / -70)
+exit 1
+done 11:13:13
+
+########## RESULTS2
+## A115 Q3: gather_s4's 4 uco lines against formal's table (band SDFs of the patched run; head run = HEAD_SO)
+[q3 gather head] 10:24:10
+FAIL A115 Q3 gather_s4: no hold_delta in this tree (formal FAST_MIN [1376, 1667, 1695, 1462])
+exit 1
+[q3 gather patched] 10:24:11
+ok  FAST_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta 1376, ref 1376, formal 1376; (2) main (false arcs pruned) 1534, ref 1534; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+ok  FAST_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta 1667, ref 1667, formal 1667; (2) main (false arcs pruned) 1825, ref 1825; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+ok  FAST_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta 1695, ref 1695, formal 1695; (2) main (false arcs pruned) 1849, ref 1849; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+ok  FAST_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta 1462, ref 1462, formal 1462; (2) main (false arcs pruned) 1616, ref 1616; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+ok  SLOW_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta 2851, ref 2851, formal 2851; (2) main (false arcs pruned) 3166, ref 3166; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+ok  SLOW_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta 3523, ref 3523, formal 3523; (2) main (false arcs pruned) 3838, ref 3838; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+ok  SLOW_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta 3461, ref 3461, formal 3461; (2) main (false arcs pruned) 3776, ref 3776; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+ok  SLOW_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta 3091, ref 3091, formal 3091; (2) main (false arcs pruned) 3406, ref 3406; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+ok  (3) umem_controller2_uport.umem0.uco: Ch (a) fast 1947 = head 413 + delta 1534; formal's column +1789 = head + formal delta 1376: 1789
+ok  (3) umem_controller2_uport.umem1.uco: Ch (a) fast 2360 = head 535 + delta 1825; formal's column +2202 = head + formal delta 1667: 2202
+ok  (3) umem_controller3_uport.umem0.uco: Ch (a) fast 1786 = head -63 + delta 1849; formal's column +1632 = head + formal delta 1695: 1632
+ok  (3) umem_controller3_uport.umem1.uco: Ch (a) fast 1503 = head -113 + delta 1616; formal's column +1349 = head + formal delta 1462: 1349
+PASS A115 Q3 gather_s4: 0 check(s) off (4 lines x (1) and (2) at 2 corners + (3))
+exit 0
+[q3 gather patched NEG] 10:24:38
+BAD FAST_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta None, ref 1376, formal 1376; (2) main (false arcs pruned) 1534, ref 1534; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+BAD FAST_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta None, ref 1667, formal 1667; (2) main (false arcs pruned) 1825, ref 1825; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+BAD FAST_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta None, ref 1695, formal 1695; (2) main (false arcs pruned) 1849, ref 1849; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+BAD FAST_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta None, ref 1462, formal 1462; (2) main (false arcs pruned) 1616, ref 1616; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+BAD SLOW_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta None, ref 2851, formal 2851; (2) main (false arcs pruned) 3166, ref 3166; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+BAD SLOW_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta None, ref 3523, formal 3523; (2) main (false arcs pruned) 3838, ref 3838; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+BAD SLOW_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta None, ref 3461, formal 3461; (2) main (false arcs pruned) 3776, ref 3776; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+BAD SLOW_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta None, ref 3091, formal 3091; (2) main (false arcs pruned) 3406, ref 3406; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+ok  (3) umem_controller2_uport.umem0.uco: Ch (a) fast 1947 = head 413 + delta 1534; formal's column +1789 = head + formal delta 1376: 1789
+ok  (3) umem_controller2_uport.umem1.uco: Ch (a) fast 2360 = head 535 + delta 1825; formal's column +2202 = head + formal delta 1667: 2202
+ok  (3) umem_controller3_uport.umem0.uco: Ch (a) fast 1786 = head -63 + delta 1849; formal's column +1632 = head + formal delta 1695: 1632
+ok  (3) umem_controller3_uport.umem1.uco: Ch (a) fast 1503 = head -113 + delta 1616; formal's column +1349 = head + formal delta 1462: 1349
+FAIL A115 Q3 gather_s4: 8 check(s) off (4 lines x (1) and (2) at 2 corners + (3))
+exit 1
+## icap rule S: every S row takes its line's rule C credit (s_credit_check.py), head and patched
+[s_credit gather_s4 head] 10:25:14
+PASS slow S bridge_i.udut.ulink_n_dataResult_7.many.stage[0].u.ctl.u.u: S credit 2464, C umem_controller3_uport credit 2464; S b - a = 2464
+PASS fast S bridge_i.udut.ulink_n_dataResult_7.many.stage[0].u.ctl.u.u: S credit 1190, C umem_controller3_uport credit 1190; S b - a = 1190
+RESULT PASS (2 S rows)
+exit 0
+[s_credit gather_s4 patched] 10:25:14
+PASS slow S bridge_i.udut.ulink_n_dataResult_7.many.stage[0].u.ctl.u.u: S credit 2464, C umem_controller3_uport credit 2464; S b - a = 2464
+PASS fast S bridge_i.udut.ulink_n_dataResult_7.many.stage[0].u.ctl.u.u: S credit 1190, C umem_controller3_uport credit 1190; S b - a = 1190
+RESULT PASS (2 S rows)
+exit 0
+[s_credit mul_s1 head] 10:25:14
+PASS slow S bridge_i.udut.ulink_n_dataResult.many.stage[0].u.ctl.u.u: S credit 1334, C umem_controller1_uport credit 1334; S b - a = 1334
+PASS slow S bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u: S credit 1490, C umem_controller1_uport credit 1490; S b - a = 1490
+PASS fast S bridge_i.udut.ulink_n_dataResult.many.stage[0].u.ctl.u.u: S credit 654, C umem_controller1_uport credit 654; S b - a = 654
+PASS fast S bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u: S credit 622, C umem_controller1_uport credit 622; S b - a = 622
+RESULT PASS (4 S rows)
+exit 0
+[s_credit mul_s1 patched] 10:25:14
+PASS slow S bridge_i.udut.ulink_n_dataResult.many.stage[0].u.ctl.u.u: S credit 1334, C umem_controller1_uport credit 1334; S b - a = 1334
+PASS slow S bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u: S credit 1490, C umem_controller1_uport credit 1490; S b - a = 1490
+PASS fast S bridge_i.udut.ulink_n_dataResult.many.stage[0].u.ctl.u.u: S credit 654, C umem_controller1_uport credit 654; S b - a = 654
+PASS fast S bridge_i.udut.ulink_n_dataResult_3.many.stage[0].u.ctl.u.u: S credit 622, C umem_controller1_uport credit 622; S b - a = 622
+RESULT PASS (4 S rows)
+exit 0
+[s_credit gather_s4 patched NEG] 10:25:14
+FAIL slow S bridge_i.udut.ulink_n_dataResult_7.many.stage[0].u.ctl.u.u: S credit 2465, C umem_controller3_uport credit 2464; S b - a = 2464
+FAIL fast S bridge_i.udut.ulink_n_dataResult_7.many.stage[0].u.ctl.u.u: S credit 1191, C umem_controller3_uport credit 1190; S b - a = 1190
+RESULT FAIL (2 S rows)
+exit 1
+## a114 fail-closed on the patched records
+[a114 failclosed gather_s4 patched] 10:25:14
+ok  broken (the SLOW record removed): ref FAIL dip 0 -> FAIL dip '' note 'no dip record at SLOW'
+ok  untouched A'j uandi0: identical
+ok  broken (a node dropped from ulink_n1__1.ctl.u.u/O6's own walk): ref pass dip 0 -> FAIL dip '' note 'walks differ in size between the corners'
+ok  broken (every pair margin +1 ps): ref pass dip 0 -> FAIL dip '' note "pair margins (17998 / 16804) are not the row's (17998 / 16803)"
+PASS A114 fail-closed: 4 row(s), 3 broken, 0 wrong
+exit 0
+[a114 failclosed gather_s4 patched NEG] 10:25:14
+BAD broken (the SLOW record removed): ref FAIL dip 0 -> FAIL dip '0' note ''
+ok  untouched A'j uandi0: identical
+BAD broken (a node dropped from ulink_n1__1.ctl.u.u/O6's own walk): ref pass dip 0 -> pass dip '0' note ''
+BAD broken (every pair margin +1 ps): ref pass dip 0 -> pass dip '0' note ''
+FAIL A114 fail-closed: 4 row(s), 3 broken, 3 wrong
+exit 1
+[a114 failclosed lfsr_s1 patched] 10:25:15
+ok  broken (a node dropped from ulink_n30__1.many.stage[1].u.ctl.u.u/O6's own walk): ref pass dip 0 -> FAIL dip '' note 'walks differ in size between the corners'
+ok  broken (every pair margin +1 ps): ref pass dip 0 -> FAIL dip '' note "pair margins (494 / 1183) are not the row's (494 / 1182)"
+ok  untouched A'j ucmpi2: identical
+ok  broken (the SLOW record removed): ref pass dip 0 -> FAIL dip '' note 'no dip record at SLOW'
+ok  untouched A'j umux3: identical
+ok  untouched A'j uxori1: identical
+PASS A114 fail-closed: 6 row(s), 3 broken, 0 wrong
+exit 0
+[a114 failclosed lfsr_s1 patched NEG] 10:25:15
+BAD broken (a node dropped from ulink_n30__1.many.stage[1].u.ctl.u.u/O6's own walk): ref pass dip 0 -> pass dip '0' note ''
+BAD broken (every pair margin +1 ps): ref pass dip 0 -> pass dip '0' note ''
+ok  untouched A'j ucmpi2: identical
+BAD broken (the SLOW record removed): ref pass dip 0 -> pass dip '0' note ''
+ok  untouched A'j umux3: identical
+ok  untouched A'j uxori1: identical
+FAIL A114 fail-closed: 6 row(s), 3 broken, 3 wrong
+exit 1
+## stage-B Ch gate (inject_ca ch_short) at patched; and head's inject_ca on the patched tree (must not apply)
+[stage-B ch_test.sh patched] 10:25:15
+PASS ch_short: Ch	-567	Ch bridge_i.udut.umem_controller3_uport.umem0.uco	unfixable
+exit 0
+[stage-B ch_test.sh, head's inject_ca, patched tree (the regex must be updated: FAIL)] 10:25:35
+PASS ch_short: Ch	-567	Ch bridge_i.udut.umem_controller3_uport.umem0.uco	unfixable
+exit 0
+## a114 Ch test (A114's 1x / 2x choice): superseded by A115 Q3, expected FAIL at patched
+[a114 ch patched (superseded)] 10:25:56
+FAIL A114 Ch: 0 uco line(s), 4 fast-fall, 0 wrong
+exit 1
+## a113 Q-S1 at patched (gather_s4)
+[qs1 gather patched] 10:26:11
+PASS I: 13 row(s), 0 wrong
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+PASS C: 4 row(s), 0 wrong
+PASS A'j: 3 row(s), 0 wrong
+exit 0
+[qs1 gather patched NEG] 10:26:56
+FAIL I: 13 row(s), 13 wrong: I bridge_i.udut.ulink_n11__2.many.stage[1].u.ctl.u.u = 278; I bridge_i.udut.ulink_n19__1.many.stage[1].u.ctl.u.u = 361; I bridge_i.udut.ulink_n7.many.stage[1].u.ctl.u.u = 321
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+PASS C: 4 row(s), 0 wrong
+FAIL A'j: 3 row(s), 2 wrong: A'j bridge_i.udut.uaddi1 = 56; A'j bridge_i.udut.uandi0 = 56
+exit 1
+## icap rule S on a real route at patched (s_route_test.sh, gather_s4)
+[s_route gather_s4 patched] 10:27:51
+  # verdict CLEAN: 0 sized row(s) below slack, 0 other gating row(s) (-); 10 superseded, 26 covered
+  S rows 1, G I-capture gates 0, gaps covered by S 1
+  S    +384  bridge_i.udut.ulink_n_dataResult_7.many.stage[0].u.ctl.u.u ... margin 384 [L-close +3114, L-open +384]
+PASS
+exit 0
+done 10:28:12
+
+########## RESULTS2b
+[stage-B ch_test.sh with head's inject_ca, head tree] 10:28:24
+PASS ch_short: Ch	-567	Ch bridge_i.udut.umem_controller3_uport.umem0.uco	unfixable
+exit 0
+[stage-B ch_test.sh with head's inject_ca, patched tree] 10:28:37
+FAIL ch_short: injection did not apply (no hold bound line)
+exit 1
+
+########## RESULTS3
+[q3 gather final ] 11:13:13
+ok  FAST_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta 1376, ref 1376, formal 1376; (2) main (false arcs pruned) 1534, ref 1534; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+ok  FAST_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta 1667, ref 1667, formal 1667; (2) main (false arcs pruned) 1825, ref 1825; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+ok  FAST_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta 1695, ref 1695, formal 1695; (2) main (false arcs pruned) 1849, ref 1849; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+ok  FAST_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta 1462, ref 1462, formal 1462; (2) main (false arcs pruned) 1616, ref 1616; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+ok  SLOW_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta 2851, ref 2851, formal 2851; (2) main (false arcs pruned) 3166, ref 3166; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+ok  SLOW_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta 3523, ref 3523, formal 3523; (2) main (false arcs pruned) 3838, ref 3838; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+ok  SLOW_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta 3461, ref 3461, formal 3461; (2) main (false arcs pruned) 3776, ref 3776; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+ok  SLOW_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta 3091, ref 3091, formal 3091; (2) main (false arcs pruned) 3406, ref 3406; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+ok  (3) umem_controller2_uport.umem0.uco: Ch (a) fast 1947 = head 413 + delta 1534; formal's column +1789 = head + formal delta 1376: 1789
+ok  (3) umem_controller2_uport.umem1.uco: Ch (a) fast 2360 = head 535 + delta 1825; formal's column +2202 = head + formal delta 1667: 2202
+ok  (3) umem_controller3_uport.umem0.uco: Ch (a) fast 1786 = head -63 + delta 1849; formal's column +1632 = head + formal delta 1695: 1632
+ok  (3) umem_controller3_uport.umem1.uco: Ch (a) fast 1503 = head -113 + delta 1616; formal's column +1349 = head + formal delta 1462: 1349
+PASS A115 Q3 gather_s4: 0 check(s) off (4 lines x (1) and (2) at 2 corners + (3))
+exit 0
+[q3 nopath final ] 11:13:29
+PASS A115 Q3 no-path: 4 uco line(s); hold bounds printed 0; 'hold not checked' 4; C gap rows GATE 4 (umem_controller2_uport.umem0.uco, umem_controller2_uport.umem1.uco, umem_controller3_uport.umem0.uco, umem_controller3_uport.umem1.uco)
+exit 0
+[q3 gather final --neg] 11:13:38
+BAD FAST_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta None, ref 1376, formal 1376; (2) main (false arcs pruned) 1534, ref 1534; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+BAD FAST_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta None, ref 1667, formal 1667; (2) main (false arcs pruned) 1825, ref 1825; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+158 ps)
+BAD FAST_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta None, ref 1695, formal 1695; (2) main (false arcs pruned) 1849, ref 1849; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+BAD FAST_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta None, ref 1462, formal 1462; (2) main (false arcs pruned) 1616, ref 1616; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+154 ps)
+BAD SLOW_MIN umem_controller2_uport.umem0.uco: (1) raw graph: hold_delta None, ref 2851, formal 2851; (2) main (false arcs pruned) 3166, ref 3166; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+BAD SLOW_MIN umem_controller2_uport.umem1.uco: (1) raw graph: hold_delta None, ref 3523, formal 3523; (2) main (false arcs pruned) 3838, ref 3838; raw path crosses false arc(s) uload0.udone$LUT5/A3>O5 (+315 ps)
+BAD SLOW_MIN umem_controller3_uport.umem0.uco: (1) raw graph: hold_delta None, ref 3461, formal 3461; (2) main (false arcs pruned) 3776, ref 3776; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+BAD SLOW_MIN umem_controller3_uport.umem1.uco: (1) raw graph: hold_delta None, ref 3091, formal 3091; (2) main (false arcs pruned) 3406, ref 3406; raw path crosses false arc(s) uload1.udone$LUT5/A4>O5 (+315 ps)
+ok  (3) umem_controller2_uport.umem0.uco: Ch (a) fast 1947 = head 413 + delta 1534; formal's column +1789 = head + formal delta 1376: 1789
+ok  (3) umem_controller2_uport.umem1.uco: Ch (a) fast 2360 = head 535 + delta 1825; formal's column +2202 = head + formal delta 1667: 2202
+ok  (3) umem_controller3_uport.umem0.uco: Ch (a) fast 1786 = head -63 + delta 1849; formal's column +1632 = head + formal delta 1695: 1632
+ok  (3) umem_controller3_uport.umem1.uco: Ch (a) fast 1503 = head -113 + delta 1616; formal's column +1349 = head + formal delta 1462: 1349
+FAIL A115 Q3 gather_s4: 8 check(s) off (4 lines x (1) and (2) at 2 corners + (3))
+exit 1
+[q3 nopath final --neg] 11:13:54
+FAIL A115 Q3 no-path: 4 uco line(s); hold bounds printed 4; 'hold not checked' 0; C gap rows GATE 0 (-)
+exit 1
+[q3 nopath head] 11:14:02
+FAIL A115 Q3 no-path: no hold_delta in this tree
+exit 1

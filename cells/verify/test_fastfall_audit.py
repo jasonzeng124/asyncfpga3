@@ -132,3 +132,22 @@ def test_bd_link_dc_uack_is_fastfall():
     e = uack_line(dc=True)
     assert len(tighten.fastfall_side_arcs(e)) == 2
     assert tighten.fastrise_side_arcs(e) == set()
+
+
+def test_rule_f_tap_candidate_is_late_under_the_twin():
+    # The corner sign-off reads a must-be-LATER arc at the corner's MIN (tighten.arc_later, replaced by
+    # signoff_audit.install_twin).  Rule F subtracts the fastest tap (MIN is right there), but the same tap is also a
+    # fall candidate, and fall = min(candidates) must be an upper bound: read at MIN it made t_flush EARLY (2020 -> 2005
+    # here with the tap at half its arc).  The candidate takes the tap's LATE arc, so a smaller MIN can only make
+    # t_flush later (npnr 12-23 17:15).
+    orig = tighten.arc_later
+    try:
+        for case in (dict(side1=10, ret=400, ripple=100), dict(side1=10, ret=400, ripple=1000),
+                     dict(side1=295, ret=0, ripple=600, tap=295, arc=124), dict(side1=2000, ret=400)):
+            tighten.arc_later = orig
+            ident = drained_line(**case)[0][2]
+            tighten.arc_later = lambda s, d, w: w // 2
+            twin = drained_line(**case)[0][2]
+            assert twin >= ident, (case, ident, twin)
+    finally:
+        tighten.arc_later = orig

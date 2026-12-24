@@ -1,0 +1,35 @@
+diff --git a/bdc/frontend.sh b/bdc/frontend.sh
+index 71b6d738aa..06e742d9c0 100755
+--- a/bdc/frontend.sh
++++ b/bdc/frontend.sh
+@@ -227,6 +227,30 @@ if [ "${BDC_FE_UNROLL:-0}" -ge 2 ] 2>/dev/null; then
+   mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
+ fi
+ 
++# ---------------------------------------------------------------------------
++# Step 4e (opt-in, BDC_FE_EXITMERGE=1; research unrw 2026-12-03, research/data/unrw/README.md): after 4d's unroll, a
++# data-dependent loop keeps an exit test in every copy (no trip count), so its ring carries N tests and N branch stages
++# in series. research/tools/unrw/exit_merge.py runs the copies after the first speculatively (only when they are pure:
++# arithmetic, compares, selects, casts) in ONE block with ONE exit test (the copies' tests or-ed; the exit values chosen
++# by selects on the first copy that exits). Unset: this step does not run and every file is what it was.
++# ---------------------------------------------------------------------------
++if [ "${BDC_FE_EXITMERGE:-0}" = 1 ]; then
++  echo "== $KERNEL: 4e/8 exit merge (BDC_FE_EXITMERGE) =="
++  python3 research/tools/unrw/exit_merge.py "$COMP/clang.opt.ll" "$COMP/clang.opt.em.ll" "$KERNEL" || fail "exit merge"
++  require_nonempty "$COMP/clang.opt.em.ll" "exit merge"
++  mv "$COMP/clang.opt.em.ll" "$COMP/clang.opt.ll"
++fi
++# Step 4f (opt-in, BDC_FE_PREINC=1; research unrw 2026-12-03): the loop test LFTR leaves, `icmp ne (i + C), m` with m
++# loop-invariant, becomes `icmp ne i, m - C` (m - C computed once in the preheader): exact in iW arithmetic for every
++# value (x -> x + C is a bijection), so the test no longer waits for the counter's step. research/tools/unrw/
++# pre_inc_test.py. Unset: this step does not run and every file is what it was.
++if [ "${BDC_FE_PREINC:-0}" = 1 ]; then
++  echo "== $KERNEL: 4f/8 pre-increment exit test (BDC_FE_PREINC) =="
++  python3 research/tools/unrw/pre_inc_test.py "$COMP/clang.opt.ll" "$COMP/clang.opt.pi.ll" "$KERNEL" || fail "pre-increment exit test"
++  require_nonempty "$COMP/clang.opt.pi.ll" "pre-increment exit test"
++  mv "$COMP/clang.opt.pi.ll" "$COMP/clang.opt.ll"
++fi
++
+ # ---------------------------------------------------------------------------
+ # Step 4c (ON by default since 2026-11-18 21:50 UTC; BDC_FE_UREM=0 turns it off; PROGRAM lead 4, subagent divmod):
+ # unsigned remainder as x - (x / y) * y. Dynamatic's handshake dialect has

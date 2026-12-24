@@ -1,0 +1,591 @@
+diff --git a/cells/gls/fid/fasm2net.py b/cells/gls/fid/fasm2net.py
+index 6f377b85ad..c341b3bf9a 100644
+--- a/cells/gls/fid/fasm2net.py
++++ b/cells/gls/fid/fasm2net.py
+@@ -804,6 +804,26 @@ class Design:
+             return ("drv", src[1])
+         return ("const", src[1], "site")
+ 
++    def lut_const_drv(self, d):
++        """('const', v, 'lut') when the driver d is a decoded LUT whose INIT is all 0 / all 1 -- its output is that
++        constant whatever its inputs -- else d unchanged. nextpnr can route a GND / VCC tie out of a LUT in a
++        CONFIGURED slice (the unused-slice case is folded in sink_root already). Added 2026-11-30: share_test_2's
++        v14st2 routes s2-s4 tie a DSP48E1's CARRYINSEL to GND through SLICE_X2Y43/A6LUT (INIT 0), check_dsp refused
++        the DSP as "not a constant", and the full stack built no netlist (P=NA, NOT-A-BOARD-ROUTE). fasm_equiv.py's
++        lut_const() folds the same LUTs on the json / bits comparison."""
++        try:
++            c = self.cells.get(d[1][0])
++        except (IndexError, TypeError):
++            return d
++        if c is None or c.type != "SLICE_LUTX":
++            return d
++        init = str(c.params.get("INIT", ""))
++        if init and set(init) <= {"0"}:
++            return ("const", 0, "lut")
++        if init and set(init) <= {"1"}:
++            return ("const", 1, "lut")
++        return d
++
+     # ------------------------------------------------------------- checks
+     # ------------------------------------------------------------- DSP48E1
+     DSP_IN = [("A", 30), ("ACIN", 30), ("B", 18), ("C", 48), ("PCIN", 48)]
+@@ -1015,6 +1035,8 @@ class Design:
+                                          "%s/%s" % (c.name, pin))
+                         c.params.pop("IS_%s_INVERTED" % pin, None)
+                     else:
++                        if d[0] == "drv":
++                            d = self.lut_const_drv(d)
+                         if d[0] != "const":
+                             why.append("control pin %s is not a constant (%s)" % (pin, d))
+                             continue
+@@ -1133,12 +1155,17 @@ class Design:
+     # the pins prims.v reads; every other input may float (port B, the output
+     # register's pins) -- check_bram() proves port B is off
+     BRAM_READ = re.compile(r"^(ADDRARDADDR\d+|DIADI\d+|DIPADIP\d|WEA\d|CLKARDCLK|ENARDEN|RSTRAMARSTRAM)$")
++    # port B's pins prims.v reads when port B is a write port (2026-11-30, rtl/optin/bd_mem2p.v: READ/WRITE_WIDTH_B_18;
++    # check_bram() proves the rest of that configuration): the address, data, the four write enables of an x18 port,
++    # its clock and enable.  For a RAM with port B off they may float, as before.
++    BRAM_READ_B = re.compile(r"^(ADDRBWRADDR\d+|DIBDI\d+|DIPBDIP\d|WEBWE[0-3]|CLKBWRCLK|ENBWREN)$")
+     BRAM_INV = ("CLKARDCLK", "CLKBWRCLK", "ENARDEN", "ENBWREN", "RSTRAMARSTRAM", "RSTRAMB",
+                 "RSTREGARSTREG", "RSTREGB")
+     # configuration features of a USED half that this model accepts (value
+     # checked in check_bram), and the all-zero encodings bit2fasm prints for
+     # an UNUSED half and for the tile (the defaults: nothing configured)
+     BRAM_USED_OK = {"IN_USE", "READ_WIDTH_A_18", "WRITE_WIDTH_A_18", "READ_WIDTH_B_1", "WRITE_WIDTH_B_1",
++                    "READ_WIDTH_B_18", "WRITE_WIDTH_B_18",
+                     "RDADDR_COLLISION_HWCONFIG_DELAYED_WRITE", "RSTREG_PRIORITY_A_RSTREG",
+                     "RSTREG_PRIORITY_B_RSTREG", "ZINIT_A", "ZINIT_B", "ZSRVAL_A", "ZSRVAL_B"} | \
+         {"ZINV_" + p for p in BRAM_INV}
+@@ -1176,7 +1203,9 @@ class Design:
+             for p in c.outs:
+                 self.sout(tile, pins, sname, p, (c.name, p))
+             c._bram = (tile, h, pfx)
+-            c._float_ok = {p for p in c.ins if not self.BRAM_READ.match(p)}
++            portb = self.has(tile, pfx + "READ_WIDTH_B_18") or self.has(tile, pfx + "WRITE_WIDTH_B_18")
++            c._portb = portb
++            c._float_ok = {p for p in c.ins if not (self.BRAM_READ.match(p) or (portb and self.BRAM_READ_B.match(p)))}
+         # every configuration feature of the tile (pips were consumed by collect_pips)
+         for f, v in fs.items():
+             if not v or (tile, f) in self.used:
+@@ -1219,13 +1248,29 @@ class Design:
+                 return (d[1] ^ int(inv.get(p, False))) if d[0] == "const" else d[0]
+             if not (has("READ_WIDTH_A_18") and has("WRITE_WIDTH_A_18")):
+                 why.append("port A is not x18 (READ/WRITE_WIDTH_A_18)")
+-            if not (has("READ_WIDTH_B_1") and has("WRITE_WIDTH_B_1")):
+-                why.append("port B width is not the unused-port encoding (_1)")
+-            # port B must be OFF: its enable a constant 0 after the site inverter.
+-            # Only then are READ/WRITE_WIDTH_B_1 the unused encoding (nextpnr's
+-            # netlist says 0), and nothing on port B can touch the array.
+-            if eff("ENBWREN") != 0:
+-                why.append("port B is not provably off (ENBWREN %s)" % (eff("ENBWREN"),))
++            portb = getattr(c, "_portb", False)
++            if not portb:
++                if not (has("READ_WIDTH_B_1") and has("WRITE_WIDTH_B_1")):
++                    why.append("port B width is not the unused-port encoding (_1)")
++                # port B must be OFF: its enable a constant 0 after the site inverter.
++                # Only then are READ/WRITE_WIDTH_B_1 the unused encoding (nextpnr's
++                # netlist says 0), and nothing on port B can touch the array.
++                if eff("ENBWREN") != 0:
++                    why.append("port B is not provably off (ENBWREN %s)" % (eff("ENBWREN"),))
++            else:
++                # port B a WRITE port (2026-11-30, bd_mem2p): x18, always enabled, its clock a net, its address
++                # tie-highs as port A's; what it reads is prims.v's PORTB block (BRAM_READ_B above)
++                if not (has("READ_WIDTH_B_18") and has("WRITE_WIDTH_B_18")):
++                    why.append("port B is on but not x18 (READ/WRITE_WIDTH_B_18)")
++                if eff("ENBWREN") != 1:
++                    why.append("port B is on but its enable is %s, not a constant 1" % (eff("ENBWREN"),))
++                if self.driver_of(c, "CLKBWRCLK")[0] != "drv":
++                    why.append("CLKBWRCLK is %s, not a net" % (self.driver_of(c, "CLKBWRCLK"),))
++                if eff("RSTRAMB") != 0:
++                    why.append("port B's RSTRAMB is %s, not a constant 0" % (eff("RSTRAMB"),))
++                for p in ("ADDRBTIEHIGH0", "ADDRBTIEHIGH1"):
++                    if eff(p) != 1:
++                        why.append("%s is %s (nextpnr ties it high; anything else is not modelled)" % (p, eff(p)))
+             for o in [o for o in c.outs if re.match(r"^DOP?BDOP?\d+$", o)]:
+                 if readers.get((c.name, o)):
+                     why.append("port B output %s is read (%s)" % (o, readers[(c.name, o)][0]))
+@@ -1238,7 +1283,7 @@ class Design:
+             self.val(tile, pfx + "ZINIT_B"), self.val(tile, pfx + "ZSRVAL_B")
+             c.params.update({
+                 "RAM_MODE": "TDP", "READ_WIDTH_A": format(18, "032b"), "WRITE_WIDTH_A": format(18, "032b"),
+-                "READ_WIDTH_B": format(0, "032b"), "WRITE_WIDTH_B": format(0, "032b"),
++                "READ_WIDTH_B": format(18 if portb else 0, "032b"), "WRITE_WIDTH_B": format(18 if portb else 0, "032b"),
+                 "DOA_REG": format(0, "032b"), "DOB_REG": format(0, "032b"),
+                 "WRITE_MODE_A": "WRITE_FIRST", "WRITE_MODE_B": "WRITE_FIRST",
+                 "INIT_A": format(~zi & 0x3FFFF, "018b"), "SRVAL_A": format(~zs & 0x3FFFF, "018b")})
+@@ -1249,6 +1294,8 @@ class Design:
+                 c.ins.pop(p)            # an unread pin with no driver: left unconnected
+             c.attrs["FASM2NET_RAM"] = "x18 TDP WRITE_FIRST DOA_REG=0 EN=%s RST=%s ENB=%s CLK%s" % (
+                 eff("ENARDEN"), eff("RSTRAMARSTRAM"), eff("ENBWREN"), " inverted" if inv["CLKARDCLK"] else "")
++            if portb:
++                c.attrs["FASM2NET_RAM"] += " PORTB=write x18 CLKB%s" % (" inverted" if inv["CLKBWRCLK"] else "")
+             if why:
+                 self.problem("REFUSED: RAMB18E1 outside bd_mem's configuration", "%s: %s" % (c.name, "; ".join(why)))
+                 c.attrs["FASM2NET_REFUSED"] = "; ".join(why)
+diff --git a/cells/gls/fid/fasm_equiv.py b/cells/gls/fid/fasm_equiv.py
+index df62d1903f..a4ed4d3e5f 100644
+--- a/cells/gls/fid/fasm_equiv.py
++++ b/cells/gls/fid/fasm_equiv.py
+@@ -441,6 +441,15 @@ def main():
+                 bl = conns.get(pin)
+                 if bl:
+                     v = netv.get(bl[0], "live")
++                    if v == "live":
++                        # a control pin tied through a LUT whose INIT is all 0 / all 1 is that constant (2026-11-30:
++                        # nextpnr ties CARRYINSEL to GND through a LUT in a configured slice; fasm2net.check_dsp folds it
++                        # the same way) -- the fold the data pins below already get
++                        x = drv.get(bl[0])
++                        lc = lut_const(cells[x[0]]) if x is not None and x[0] in cells else None
++                        if lc is not None:
++                            FOLDED.append("%s <- %s (control)" % (pin, x[0]))
++                            v = lc
+                 elif pin in vcc:
+                     v = 1
+                 elif pin in gnd:
+@@ -547,6 +556,15 @@ def main():
+         for p in ["ADDRARDADDR%d" % i for i in range(14)] + ["DIADI%d" % i for i in range(16)] + \
+                  ["DIPADIP0", "DIPADIP1"] + ["WEA%d" % i for i in range(4)]:
+             out[p] = src(p)
++        if pv("WRITE_WIDTH_B") == 18:
++            # PORT B a write port (2026-11-30, bd_mem2p): its clock, reset, write mode and every pin prims.v's PORTB
++            # block reads, compared as port A's
++            out["WRITE_MODE_B"] = pv("WRITE_MODE_B", "default")
++            for p in ("CLKBWRCLK", "RSTRAMB"):
++                out[p] = eff(p)
++            for p in ["ADDRBWRADDR%d" % i for i in range(14)] + ["DIBDI%d" % i for i in range(16)] + \
++                     ["DIPBDIP0", "DIPBDIP1"] + ["WEBWE%d" % i for i in range(4)]:
++                out[p] = src(p)
+         return out
+     n_ram = 0
+     bj_ = {cn: bel(c, cn) for cn, c in jc.items()}
+diff --git a/cells/gls/fid/xray_delay.py b/cells/gls/fid/xray_delay.py
+index 6b0389f231..7c125f65e1 100644
+--- a/cells/gls/fid/xray_delay.py
++++ b/cells/gls/fid/xray_delay.py
+@@ -445,6 +445,42 @@ class CellArcs(object):
+         self._ramchk[tile_type] = out
+         return out
+ 
++    def ram_checks_b(self, tile_type):
++        """-> {pin class: (setup ps, hold ps)} for PORT B as a write port (2026-11-30, rtl/optin/bd_mem2p.v: TDP x18,
++        WRITE_FIRST), the largest end of each window as ram_checks() does, from the same upper-half entries (the
++        database has port B's TDP windows only for the upper half too). Only a RAM with port B on asks; a database
++        without them stops that build, never a port-A-only one."""
++        if not hasattr(self, "_ramchkb"):
++            self._ramchkb = {}
++        if tile_type in self._ramchkb:
++            return self._ramchkb[tile_type]
++        p = os.path.join(self.xdb.timing_dir, tile_type + ".sdf")
++        chk = {}
++        cur = None
++        rx = re.compile(r"\((SETUP|HOLD)\s+(\w+)\s+\(posedge\s+(\w+)\)\s+\(([-\d.]*):[-\d.]*:([-\d.]*)\)\)")
++        for line in open(p):
++            m = re.search(r'\(CELLTYPE "([^"]*)"\)', line)
++            if m:
++                cur = m.group(1)
++                continue
++            m = rx.search(line)
++            if m and cur:
++                chk[(cur, m.group(1), m.group(2), m.group(3))] = max(float(m.group(4) or 0), float(m.group(5) or 0))
++        want = {"ADDRB": ("RAMBFIFO36E1", "ADDRBU", "CLKBWRCLKU"),
++                "WEB": ("RAMBFIFO36E1", "WEBU", "CLKBWRCLKU"),
++                "ENB": ("RAMBFIFO36E1_ISFIFO_FALSE", "ENBWRENU", "CLKBWRCLKU"),
++                "DIB": ("RAMBFIFO36E1RAM_MODE_RAMB18TDP_U_WRITE_MODE_U_WF_EN_ECC_READ_FALSE_EN_ECC_WRITE_FALSE",
++                        "DIBDIU", "CLKBWRCLKU")}
++        out = {}
++        for k, (ct, pin, clk) in want.items():
++            su, hd = chk.get((ct, "SETUP", pin, clk)), chk.get((ct, "HOLD", pin, clk))
++            if su is None or hd is None:
++                sys.exit("xray_delay: %s has no SETUP/HOLD %s (posedge %s) in %s -- port B's checks cannot be "
++                         "written" % (p, pin, clk, ct))
++            out[k] = (ps(su), ps(hd))
++        self._ramchkb[tile_type] = out
++        return out
++
+     def dsp(self, S, params, a, z):
+         """Combinational DSP48E1 (all *REG=0, USE_MULT=MULTIPLY): pick the
+         timings/DSP_*.sdf cell whose name encodes that configuration and take
+@@ -919,6 +955,9 @@ def main():
+     ram_pins = {"ADDR": ["ADDRARDADDR%d" % i for i in range(14)],
+                 "DI": ["DIADI%d" % i for i in range(16)] + ["DIPADIP0", "DIPADIP1"],
+                 "WE": ["WEA%d" % i for i in range(4)], "EN": ["ENARDEN"], "RST": ["RSTRAMARSTRAM"]}
++    ram_pins_b = {"ADDRB": ["ADDRBWRADDR%d" % i for i in range(14)],
++                  "DIB": ["DIBDI%d" % i for i in range(16)] + ["DIPBDIP0", "DIPBDIP1"],
++                  "WEB": ["WEBWE%d" % i for i in range(4)], "ENB": ["ENBWREN"]}
+     n_ram = 0
+ 
+     def ram_block(iname, c):
+@@ -945,6 +984,16 @@ def main():
+                 # an SH row: the setup window in fast_min_ps, the hold window in fast_max_ps
+                 arcs_rows.append(("SH", iname + "/" + p, iname + "/CLKARDCLK", -1, su, hd, 0, 0,
+                                   0, 0, "ram-" + k, "", 0, 0, 0, 0, -1))
++        wb = c.get("parameters", {}).get("WRITE_WIDTH_B")
++        if wb is not None and int(str(wb), 2 if set(str(wb)) <= set("01") else 10) == 18:
++            # PORT B a write port (bd_mem2p, 2026-11-30): its windows against its own clock
++            for k, (su, hd) in sorted(CELLARCS.ram_checks_b(tt).items()):
++                for p in ram_pins_b[k]:
++                    for e in ("posedge", "negedge"):
++                        L.append("      (SETUPHOLD (%s %s) (posedge CLKBWRCLK) (%d:%d:%d) (%d:%d:%d))"
++                                 % (e, p, su, su, su, hd, hd, hd))
++                    arcs_rows.append(("SH", iname + "/" + p, iname + "/CLKBWRCLK", -1, su, hd, 0, 0,
++                                      0, 0, "ram-" + k, "", 0, 0, 0, 0, -1))
+         L.append("    )")
+         return "".join(x + "\n" for x in L)
+ 
+diff --git a/cells/gls/gen.py b/cells/gls/gen.py
+index 0600920055..7e9cb05eb1 100644
+--- a/cells/gls/gen.py
++++ b/cells/gls/gen.py
+@@ -190,7 +190,7 @@ def dsp_regs(c):
+                                  for k in dsp_model.REGS + dsp_model.REGS_REFUSED})
+ 
+ 
+-def dsp_config(cname, c, netname):
++def dsp_config(cname, c, netname, lut_const_bits=None):
+     """-> (ZMUX, ACASC, extra parameter text) for the routed DSP48E1 `c`, or
+     exit naming what is not modelled (dsp_model.config() decides).  A control pin's value is its connected constant net, or
+     the tile constant nextpnr recorded in DSP_VCC_PINS / DSP_GND_PINS (pins
+@@ -242,6 +242,10 @@ def dsp_config(cname, c, netname):
+                 v = 1
+             elif name == "$PACKER_GND_NET":
+                 v = 0
++            elif lut_const_bits and bl[0] in lut_const_bits:
++                # a LUT whose INIT is all 0 / all 1 (nextpnr ties the pin through a LUT in a configured slice;
++                # fasm2net.lut_const_drv and fasm_equiv.lut_const fold the same LUTs; 2026-11-30)
++                v = lut_const_bits[bl[0]]
+             else:
+                 refuse("control pin %s is driven by %r, not a constant" % (pin, name))
+         elif pin in vcc:
+@@ -341,8 +345,8 @@ PORT_ORDER[RAM_T] = (["CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "WEA0", "WEA1", "
+ # mode would otherwise simulate as this one.  READ/WRITE_WIDTH_B 0 is "port B
+ # unused" in nextpnr's netlist; fasm2net.py decodes the bits' unused-port width
+ # (1) to the same 0 once it has proved ENBWREN is a constant 0.
+-RAM_PARAMS = {"RAM_MODE": "TDP", "READ_WIDTH_A": 18, "WRITE_WIDTH_A": 18, "READ_WIDTH_B": 0,
+-              "WRITE_WIDTH_B": 0, "DOA_REG": 0, "DOB_REG": 0, "WRITE_MODE_A": "WRITE_FIRST",
++RAM_PARAMS = {"RAM_MODE": "TDP", "READ_WIDTH_A": 18, "WRITE_WIDTH_A": 18, "READ_WIDTH_B": None,
++              "WRITE_WIDTH_B": None, "DOA_REG": 0, "DOB_REG": 0, "WRITE_MODE_A": "WRITE_FIRST",
+               "WRITE_MODE_B": "WRITE_FIRST", "SIM_DEVICE": None, "INIT_A": None, "SRVAL_A": None,
+               "INIT_B": None, "SRVAL_B": None, "RDADDR_COLLISION_HWCONFIG": "DELAYED_WRITE",
+               "RSTREG_PRIORITY_A": None, "RSTREG_PRIORITY_B": None}
+@@ -352,6 +356,20 @@ RAM_INV = ("CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "CLKBWRCLK", "ENBWREN", "RST
+ RAM_SH_CLASS = (("ADDR", re.compile(r"^ADDRARDADDR\d+$")), ("DI", re.compile(r"^DIP?ADIP?\d+$")),
+                 ("WE", re.compile(r"^WEA\d$")), ("EN", re.compile(r"^ENARDEN$")),
+                 ("RST", re.compile(r"^RSTRAMARSTRAM$")))
++# PORT B as a write port (2026-11-30, rtl/optin/bd_mem2p.v; fasm2net.py decodes READ/WRITE_WIDTH_B 18 only then):
++# the model's PORTB block reads these pins and checks these classes.  READ/WRITE_WIDTH_B are 0 (port B off, proved
++# below as before) or both 18 (port B a write port); any other value is refused.
++PORT_ORDER_2P = PORT_ORDER[RAM_T] + (["CLKBWRCLK", "ENBWREN", "WEBWE0", "WEBWE1", "WEBWE2", "WEBWE3"]
++                                     + ["ADDRBWRADDR%d" % i for i in range(14)] + ["DIBDI%d" % i for i in range(16)]
++                                     + ["DIPBDIP0", "DIPBDIP1"])
++RAM_SH_CLASS_B = (("ADDRB", re.compile(r"^ADDRBWRADDR\d+$")), ("DIB", re.compile(r"^DIP?BDIP?\d+$")),
++                  ("WEB", re.compile(r"^WEBWE[0-3]$")), ("ENB", re.compile(r"^ENBWREN$")))
++
++
++def ram_portb(c):
++    """True for a RAMB18E1 whose port B is a write port (READ/WRITE_WIDTH_B 18); ram_config() checks the rest."""
++    v = c.get("parameters", {}).get("WRITE_WIDTH_B")
++    return v is not None and (int(v, 2) if isinstance(v, str) and v and set(v) <= set("01") else v) == 18
+ 
+ 
+ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
+@@ -377,6 +395,10 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
+             refuse("parameter %s=%s is not one this model knows" % (k, v))
+         elif RAM_PARAMS[k] is not None and val(v) != RAM_PARAMS[k]:
+             refuse("%s=%s (modelled: %s)" % (k, v, RAM_PARAMS[k]))
++    portb = ram_portb(c)
++    wb = (val(params.get("READ_WIDTH_B", 0)), val(params.get("WRITE_WIDTH_B", 0)))
++    if wb not in ((0, 0), (18, 18)):
++        refuse("READ/WRITE_WIDTH_B=%s/%s (modelled: 0/0, port B off, or 18/18, port B a write port)" % wb)
+ 
+     def const_of(pin):
+         # by the net's DRIVER (PSEUDO_VCC/GND) or its packer name: fasm2net's
+@@ -389,9 +411,13 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
+         n = netname.get(bl[0], "")
+         return 1 if n == "$PACKER_VCC_NET" else 0 if n == "$PACKER_GND_NET" else None
+     enb = const_of("ENBWREN")
+-    if enb is None or enb ^ inv.get("ENBWREN", 0):
++    if not portb and (enb is None or enb ^ inv.get("ENBWREN", 0)):
+         refuse("port B is not provably off (ENBWREN %s, IS_ENBWREN_INVERTED %d)"
+                % ("live" if enb is None else enb, inv.get("ENBWREN", 0)))
++    if portb and (enb is None or not (enb ^ inv.get("ENBWREN", 0))):
++        refuse("port B is a write port but its enable is not a constant 1 (ENBWREN %s)" % ("live" if enb is None else enb))
++    if portb and not conns.get("CLKBWRCLK"):
++        refuse("port B is a write port but CLKBWRCLK is not connected")
+     # an output is a problem only if something READS it (fasm2net's netlist gives
+     # every output pin of a decoded bel its own net, read or not)
+     for p, bl in conns.items():
+@@ -415,7 +441,12 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
+             if rx.match(sig):
+                 s0, h0 = cls.get(name, (0, 0))
+                 cls[name] = (max(s0, su), max(h0, hd))
+-    missing = [n for n, _ in RAM_SH_CLASS if n not in cls]
++    for _e, sig, su, hd in (shs if portb else []):
++        for name, rx in RAM_SH_CLASS_B:
++            if rx.match(sig):
++                s0, h0 = cls.get(name, (0, 0))
++                cls[name] = (max(s0, su), max(h0, hd))
++    missing = [n for n, _ in RAM_SH_CLASS + (RAM_SH_CLASS_B if portb else ()) if n not in cls]
+     if missing and os.environ.get("GLS_RAM_NOMINAL") != "1":
+         refuse("the SDF has no SETUPHOLD for %s (the RAM boundary is a bundling boundary; "
+                "use the SDF from cells/gls/fid/xray_delay.py)" % ", ".join(missing))
+@@ -428,12 +459,15 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
+                         for p in ("CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM")]
+                        + [".INIT_A(18'h%05x)" % (p18("INIT_A") & 0x3FFFF),
+                           ".SRVAL_A(18'h%05x)" % (p18("SRVAL_A") & 0x3FFFF)])
++    if portb:
++        shared += ", .PORTB(1), " + ", ".join("%s(1'b%d)" % (".IS_%s_INVERTED" % p, inv.get(p, 0))
++                                              for p in ("CLKBWRCLK", "ENBWREN"))
+     timing = ""
+     if tdo:
+         timing += ", .TCLK_DO(%d)" % max(tdo)
+     if tdp:
+         timing += ", .TCLK_DOP(%d)" % max(tdp)
+-    for name, _ in RAM_SH_CLASS:
++    for name, _ in RAM_SH_CLASS + (RAM_SH_CLASS_B if portb else ()):
+         if name in cls:
+             timing += ", .TSU_%s(%d), .THD_%s(%d)" % (name, cls[name][0], name, cls[name][1])
+     return shared, timing
+@@ -979,6 +1013,7 @@ def main():
+ 
+     unexpected = []
+     read_bits = const_bits = None   # bits some input reads, constant bits (built on the first RAMB18E1)
++    lut_const_bits = None           # output bits of LUTs whose INIT is all 0 / all 1 (built on the first DSP48E1)
+     for cname in order:
+         c = cells[cname]
+         t = c["type"]
+@@ -1024,7 +1059,7 @@ def main():
+             return "1'b%d" % d
+ 
+         conn = []
+-        for p in PORT_ORDER[t]:
++        for p in (PORT_ORDER_2P if t == RAM_T and ram_portb(c) else PORT_ORDER[t]):
+             if t == "SLICE_LUTX" and p in ("O5", "O6") and not conns.get(p):
+                 continue
+             v = arg(p)
+@@ -1108,7 +1143,19 @@ def main():
+             L.append("  %s #(%s) %s (%s);" % (t, shared, nn, ", ".join(conn)))
+             B.append("  %s #(%s%s) %s (%s);" % (t, shared, timing, nn, ", ".join(conn)))
+         elif t == DSP_T:
+-            zmux, acasc, extra = dsp_config(cname, c, netname)
++            if lut_const_bits is None:
++                lut_const_bits = {}
++                for c2 in cells.values():
++                    if c2.get("type") != "SLICE_LUTX":
++                        continue
++                    init = str(c2.get("parameters", {}).get("INIT", ""))
++                    lv = 0 if init and set(init) <= {"0"} else 1 if init and set(init) <= {"1"} else None
++                    if lv is None:
++                        continue
++                    for p2, bl2 in c2.get("connections", {}).items():
++                        if bl2 and c2.get("port_directions", {}).get(p2) == "output":
++                            lut_const_bits[bl2[0]] = lv
++            zmux, acasc, extra = dsp_config(cname, c, netname, lut_const_bits)
+             cfg = ".ZMUX(%d), .ACASC(%d)%s" % (zmux, acasc, extra)
+             gp = "".join(", .T%s_%s(%d)" % (ga, gz, ps)
+                          for (ga, gz), ps in sorted(dsp_group_ps.get(cname, {}).items()))
+diff --git a/cells/gls/prims.v b/cells/gls/prims.v
+index bcfc2c01aa..81be955f83 100644
+--- a/cells/gls/prims.v
++++ b/cells/gls/prims.v
+@@ -1138,7 +1138,15 @@ module RAMB18E1_RAMB18E1 (
+     input  wire DIADI0, DIADI1, DIADI2, DIADI3, DIADI4, DIADI5, DIADI6, DIADI7, DIADI8, DIADI9, DIADI10, DIADI11, DIADI12, DIADI13, DIADI14, DIADI15,
+     input  wire DIPADIP0, DIPADIP1,
+     output wire DOADO0, DOADO1, DOADO2, DOADO3, DOADO4, DOADO5, DOADO6, DOADO7, DOADO8, DOADO9, DOADO10, DOADO11, DOADO12, DOADO13, DOADO14, DOADO15,
+-    output wire DOPADOP0, DOPADOP1
++    output wire DOPADOP0, DOPADOP1,
++    // PORT B (2026-11-30): read only when PORTB = 1 -- a WRITE-ONLY port B (rtl/optin/bd_mem2p.v, bdc/emit.py
++    // BDC_MEM_2PORT).  gen.py connects these only for a RAM fasm2net.py decoded with port B on (x18 write); a bd_mem
++    // netlist leaves them unconnected and PORTB 0, and simulates exactly as before.
++    input  wire CLKBWRCLK, ENBWREN,
++    input  wire WEBWE0, WEBWE1, WEBWE2, WEBWE3,
++    input  wire ADDRBWRADDR0, ADDRBWRADDR1, ADDRBWRADDR2, ADDRBWRADDR3, ADDRBWRADDR4, ADDRBWRADDR5, ADDRBWRADDR6, ADDRBWRADDR7, ADDRBWRADDR8, ADDRBWRADDR9, ADDRBWRADDR10, ADDRBWRADDR11, ADDRBWRADDR12, ADDRBWRADDR13,
++    input  wire DIBDI0, DIBDI1, DIBDI2, DIBDI3, DIBDI4, DIBDI5, DIBDI6, DIBDI7, DIBDI8, DIBDI9, DIBDI10, DIBDI11, DIBDI12, DIBDI13, DIBDI14, DIBDI15,
++    input  wire DIPBDIP0, DIPBDIP1
+ );
+     parameter [0:0] IS_CLKARDCLK_INVERTED = 1'b0, IS_ENARDEN_INVERTED = 1'b0,
+                     IS_RSTRAMARSTRAM_INVERTED = 1'b0;
+@@ -1146,6 +1154,10 @@ module RAMB18E1_RAMB18E1 (
+     parameter TCLK_DO = 1000, TCLK_DOP = 1000;   // gen.py refuses to leave these at the default
+     parameter TSU_ADDR = 0, THD_ADDR = 0, TSU_DI = 0, THD_DI = 0, TSU_WE = 0, THD_WE = 0,
+               TSU_EN = 0, THD_EN = 0, TSU_RST = 0, THD_RST = 0;
++    parameter PORTB = 0;                                  // 1: port B is a write port (bd_mem2p)
++    parameter [0:0] IS_CLKBWRCLK_INVERTED = 1'b0, IS_ENBWREN_INVERTED = 1'b0;
++    parameter TSU_ADDRB = 0, THD_ADDRB = 0, TSU_DIB = 0, THD_DIB = 0, TSU_WEB = 0, THD_WEB = 0,
++              TSU_ENB = 0, THD_ENB = 0;
+ 
+     wire        clk  = CLKARDCLK ^ IS_CLKARDCLK_INVERTED;
+     wire        en   = ENARDEN ^ IS_ENARDEN_INVERTED;
+@@ -1266,6 +1278,104 @@ module RAMB18E1_RAMB18E1 (
+         if ($time > 0) t_rst = $time;
+     end
+ 
++    // ---- PORT B (PORTB = 1 only): a write port with port A's discipline -- setup / hold windows from the SDF (prjxray
++    // BRAM_L: port B's equal port A's), an edge that is not a clean 0 -> 1 or any window missed poisons the word, and a
++    // SAME-WORD OVERLAP with port A: on a RAMB18 a read of the word the other port is writing returns undefined data
++    // (the write itself succeeds), two writes of one word leave it undefined.  An access of one port within TCLK_DO
++    // (the read's clock-to-out: port A's data is in flight that long) of the other port's write of the same word
++    // prints "RAMB18 COLLISION" (the gate's verdict fails on "RAMB18 " lines) and poisons port A's output, and the word
++    // when both wrote.
++    generate if (PORTB) begin : portb
++        wire        clkb  = CLKBWRCLK ^ IS_CLKBWRCLK_INVERTED;
++        wire        enb   = ENBWREN ^ IS_ENBWREN_INVERTED;
++        wire [13:0] addrb = {ADDRBWRADDR13, ADDRBWRADDR12, ADDRBWRADDR11, ADDRBWRADDR10, ADDRBWRADDR9, ADDRBWRADDR8, ADDRBWRADDR7, ADDRBWRADDR6, ADDRBWRADDR5, ADDRBWRADDR4, ADDRBWRADDR3, ADDRBWRADDR2, ADDRBWRADDR1, ADDRBWRADDR0};
++        wire [17:0] dinb  = {DIPBDIP1, DIPBDIP0, DIBDI15, DIBDI14, DIBDI13, DIBDI12, DIBDI11, DIBDI10, DIBDI9, DIBDI8, DIBDI7, DIBDI6, DIBDI5, DIBDI4, DIBDI3, DIBDI2, DIBDI1, DIBDI0};
++        wire [3:0]  web   = {WEBWE3, WEBWE2, WEBWE1, WEBWE0};
++        time tb_addr = 0, tb_di = 0, tb_we = 0, tb_en = 0, tb_ck = 0, tb_wr = 0;
++        reg  [13:0] b_now = 14'bx, b_old = 14'bx, eb_a = 14'bx, wb_a = 14'bx;
++        reg         eb_valid = 1'b0, eb_wr = 1'b0, eb_en = 1'b0;
++        reg ckpb = 1'bx, ckdefb = 1'bx;
++        reg vab, vdb, vwb, veb, cleanb, mayb;
++        always @(clkb) begin
++            cleanb = (ckpb === 1'b0 && clkb === 1'b1);
++            if (cleanb || (ckpb === 1'b0 && clkb !== 1'b0)
++                       || (ckdefb === 1'b1 && ckpb !== 1'b0 && ckpb !== 1'b1 && clkb === 1'b1)) begin
++                tb_ck = $time;
++                vab = TSU_ADDRB > 0 && tb_addr > 0 && $time - tb_addr < TSU_ADDRB;
++                vdb = TSU_DIB   > 0 && tb_di   > 0 && $time - tb_di   < TSU_DIB && web !== 4'b0000;
++                vwb = TSU_WEB   > 0 && tb_we   > 0 && $time - tb_we   < TSU_WEB;
++                veb = TSU_ENB   > 0 && tb_en   > 0 && $time - tb_en   < TSU_ENB;
++                if (vab) viol("ADDRB", $time - tb_addr, TSU_ADDRB, 0);
++                if (vdb) viol("DIB",   $time - tb_di,   TSU_DIB,   0);
++                if (vwb) viol("WEB",   $time - tb_we,   TSU_WEB,   0);
++                if (veb) viol("ENB",   $time - tb_en,   TSU_ENB,   0);
++                if (!cleanb) $display("RAMB18 CLOCK %m port B went %b -> %b at %0t: treated as a possible edge", ckpb, clkb, $time);
++                mayb     = (web !== 4'b0000) && (enb !== 1'b0);
++                eb_valid = 1'b1; eb_wr = mayb; eb_en = (enb !== 1'b0); eb_a = addrb;
++                if (mayb && t_ck > 0 && $time - t_ck < TCLK_DO && addrb[13:4] === e_a[13:4]) begin
++                    nviol = nviol + 1;
++                    $display("RAMB18 COLLISION %m port B write after a port A access of word %0h, %0d ps apart (< %0d) at %0t",
++                             addrb[13:4], $time - t_ck, TCLK_DO, $time);
++                    q = 18'bx;
++                    if (e_wr) poison(addrb);
++                end
++                if (enb === 1'b0 && !veb && cleanb) begin
++                end else if (!cleanb || vab || vdb || vwb || veb || enb !== 1'b1
++                             || (web !== 4'b0000 && web !== 4'b1111) || ^addrb[13:4] === 1'bx) begin
++                    if (mayb) begin
++                        poison(addrb);
++                        if (vab) poison(b_old);
++                    end
++                end else if (web === 4'b1111) begin
++                    mem[addrb[13:4]] = dinb;
++                    tb_wr = $time; wb_a = addrb;
++                end
++            end
++            ckpb = clkb;
++            if (clkb === 1'b0 || clkb === 1'b1) ckdefb = clkb;
++        end
++        // port A after a port B write of the same word: runs beside port A's own edge block, its verdict in the NBA
++        // region so that it overrides the read that block made in this time step
++        always @(clk)
++            if (ckp === 1'b0 && clk !== 1'b0 && tb_wr > 0 && $time - tb_wr < TCLK_DO && addr[13:4] === wb_a[13:4]
++                && en !== 1'b0) begin
++                nviol = nviol + 1;
++                $display("RAMB18 COLLISION %m port A access after a port B write of word %0h, %0d ps apart (< %0d) at %0t",
++                         addr[13:4], $time - tb_wr, TCLK_DO, $time);
++                q <= 18'bx;
++                if (we !== 4'b0000) mem[addr[13:4]] <= 18'bx;
++            end
++        always @(addrb) begin
++            if (eb_valid && eb_wr && THD_ADDRB > 0 && $time - tb_ck < THD_ADDRB) begin
++                viol("ADDRB", $time - tb_ck, THD_ADDRB, 1);
++                poison(eb_a); poison(addrb);
++            end
++            b_old = b_now; b_now = addrb;
++            if ($time > 0) tb_addr = $time;
++        end
++        always @(dinb) begin
++            if (eb_valid && eb_wr && THD_DIB > 0 && $time - tb_ck < THD_DIB) begin
++                viol("DIB", $time - tb_ck, THD_DIB, 1);
++                poison(eb_a);
++            end
++            if ($time > 0) tb_di = $time;
++        end
++        always @(web) begin
++            if (eb_valid && eb_en && THD_WEB > 0 && $time - tb_ck < THD_WEB) begin
++                viol("WEB", $time - tb_ck, THD_WEB, 1);
++                poison(eb_a);
++            end
++            if ($time > 0) tb_we = $time;
++        end
++        always @(enb) begin
++            if (eb_valid && THD_ENB > 0 && $time - tb_ck < THD_ENB) begin
++                viol("ENB", $time - tb_ck, THD_ENB, 1);
++                if (eb_wr) poison(eb_a);
++            end
++            if ($time > 0) tb_en = $time;
++        end
++    end endgenerate
++
+ `ifdef GLS_TRANSPORT_IC
+     reg [17:0] dq;
+     initial dq = INIT_A;
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index ffe5a79d43..822db53df4 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -173,6 +173,9 @@ AUDITED = []
+ # prjxray BRAM_L.sdf, max corner -- the same constants sim/bd_prims_sim.v
+ # enforces, so the simulation gate and this gate cannot drift apart.
+ T_SU = {"ADDRARDADDR": 566, "DIADI": 737, "WEA": 532}
++# Port B as a WRITE port (2026-11-30, rtl/optin/bd_mem2p.v): prjxray BRAM_L.sdf gives port B the same windows
++# (SETUP ADDRBU / DIBDIU / WEBU (posedge CLKBWRCLKU) 0.566 / 0.737 / 0.532 ns), and its setup line is usetup_b.
++T_SU_B = {"ADDRBWRADDR": 566, "DIBDI": 737, "WEBWE": 532}
+ T_CO = 2454
+ # The HOLD arcs from the same file, e.g.
+ #   (HOLD ADDRAU (posedge CLKARDCLKU) (-0.566::0.360))
+@@ -2406,26 +2409,30 @@ def main():
+     print("-" * 78)
+     if not rams:
+         print("  no RAM in this design")
+-    for ram in rams:
+-        clk = f"{ram}/CLKARDCLK"
++    ram_ports = [(ram, "CLKARDCLK", T_SU, "usetup", "") for ram in rams]
++    # port B (bd_mem2p): only where its clock is driven -- a bd_mem's port B is tied off and prints nothing here
++    ram_ports += [(ram, "CLKBWRCLK", T_SU_B, "usetup_b", " port B") for ram in rams
++                  if any(not is_const(src) for src in back.get(f"{ram}/CLKBWRCLK", ()))]
++    for ram, clkpin, tsu, setup_sfx, tag in ram_ports:
++        clk = f"{ram}/{clkpin}"
+         payload = sorted({p for p in back
+                           if pin_split(p)[0] == ram
+-                          and any(pin_split(p)[1].startswith(k) for k in T_SU)})
++                          and any(pin_split(p)[1].startswith(k) for k in tsu)})
+         if clk not in back:
+             print(f"  {ram}: clock pin not driven?")
+             continue
+         srcs = starts_reaching(back, clk, stops)
+ 
+-        def guard_of(p, t):
++        def guard_of(p, t, tsu=tsu):
+             port = pin_split(p)[1]
+-            for k, v in T_SU.items():
++            for k, v in tsu.items():
+                 if port.startswith(k):
+                     return v + SLACK + RAM_GUARD
+             return 200 + SLACK + RAM_GUARD
+ 
+         res = check(timing, srcs, payload, clk, guard_of)
+         if res is None:
+-            print(f"  {ram}: no common source between the clock and the payload")
++            print(f"  {ram}{tag}: no common source between the clock and the payload")
+             print("        -- in this soak design the payload comes from outside")
+             print("           the cell, so the setup window is the caller's to")
+             print("           meet; tb_mem enforces it in simulation instead.")
+@@ -2434,7 +2441,7 @@ def main():
+             state = "ok" if margin >= 0 else "VIOLATION"
+             if margin < 0:
+                 problems += 1
+-            print(f"  {ram}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
++            print(f"  {ram}{tag}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
+                   f"{t_l} ps, t_su {guard} -> margin {margin} ps  {state}")
+             # Both arrivals are measured from this pin.  Print it: a setup
+             # check is meaningless without saying what it is relative to, and
+@@ -2442,7 +2449,7 @@ def main():
+             print(f"  {'':<{len(ram)}}  both measured from {s}")
+             # size the setup line that drives this clock
+             setup = next((b for b in chains
+-                          if b.endswith("usetup")
++                          if b.endswith(setup_sfx)
+                           and ram.startswith(b.rpartition(".")[0] + ".")), None)
+             if setup:
+                 nn = len(chains[setup])

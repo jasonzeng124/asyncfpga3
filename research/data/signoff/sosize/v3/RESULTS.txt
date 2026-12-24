@@ -1,0 +1,179 @@
+sosize v3 RESULTS -- B re-cut onto sosize (B_v34) and one in-place route end to end
+Written by helper sosize; times from date -u. Prediction: PREDICTION.txt (written 2026-12-23T13:59:53Z, before any run).
+nextpnr: $SHARED/research_tc/npnr_a18, sha256 8eb763d9512916cd; cells/verify/toolchain.sh rc 0 before the builds
+(BD_NPNR_REQUIRE=a18; record in results/toolchain_a18.txt). Every build passes --freq (build_bench.sh, TARGET_MHZ;
+both build logs say "target 83 MHz").
+CPUs 25 and 32 only (taskset); other sessions shared those CPUs, so every wall time below is contended.
+
+== 1. PATCHES ==
+B_v34.patch                   base: b959b62212 + research/data/signoff/sosize/v2/sosize_combined.patch (md5 7c24742b)
+sosize_B_v34_combined.patch   base: b959b62212 (sosize_combined + B_v34 in one patch)
+Both give the same tree, 018c91de62d8d4025f9d1fb374f912bf67122c64 (checked with git apply --cached on scratch indexes).
+The combined patch also applies at origin/claude/research ac3573f94f (no file in it changed since b959b62212) -> tree
+2035c9923c; so do sosize_combined then B_v34.
+B_v34 = judge's B_verdict.patch (356ae128, base 0d67f4aebb) applied at b959b62212 + sosize_combined (it applied cleanly
+there), then LANDING items 1-7:
+  1 VARIANT=b                   signoff_verdict.sh gates on (b). The NEG of test_signoff_verdict.sh seds VARIANT=b -> c.
+  2 rule()'s environment         signoff_verdict.sh gives signoff_audit.py exactly the 9 knob assignments that
+                                 auto_size.sh rule() and size_step.sh give signoff_size.py (CA_FAST=1 added;
+                                 BD_RAM_GUARD_PS 400 dropped). test_b_env.py checks it.
+  3 J unresolved gates           signoff_audit.py b_gate(): corner_audit.verdict_rows on the twin's constraints (J/Ch
+                                 below 0, J not resolved at MIN and MAX = -1, U, X, G, Ix) plus the sized rows below 0
+                                 under the prefix -- the sizer's negative_sized.tsv, row for row. Written to
+                                 <corner>_gate.tsv; the summary gets "B gate rows N (by rule)".
+  4 gap / X / hold-not-checked   the twin run now does gap triage (spec "chains"), so G and Ix rows exist in B; a
+                                 twin without gap triage adds a G -1 row (fails closed).
+  5 gate on (b) - dip            signoff_verdict.sh runs signoff_joindip.py after both corners; a row whose b_dip is
+                                 below 0 or empty (failed closed) gates at the corner with the smaller (b) (both on a
+                                 tie or a missing value), counted once with that corner's own gate rows. joindip
+                                 failing -> NO-CHECK at both. Token: so_c=V(aN/worst,bN,cN,gN,dipN).
+  6 race, ceret_gate             unchanged: separate gates (header says so). Nothing changed, no test.
+  7 B = the sizer's stop rule    test_b_equal.py (below) on two real routes.
+Files: research/tools/signoff_audit.py, research/tools/verdict/{signoff_verdict.sh, test_signoff_verdict.sh,
+test_b_env.py, test_b_gate.py, test_b_equal.py}; judge's suite_one.sh, test_suite_ctl.sh, corner_tri.py,
+test_corner_tri.py unchanged. 10 files, 787+/165- against b959 + sosize_combined.
+Memo-key note: signoff_audit.py is not a memo-key file; the patch touches no file on the memo-key list.
+
+== 2. TESTS (base = b959b62212 + sosize_combined, no B; judge = judge's B_verdict.patch as it is; B_v34 = patched) ==
+Log: results/tests_final.txt (run 2026-12-23T14:14:54Z).
+test                              base           judge                     B_v34           NEG on B_v34
+test_signoff_verdict.sh (17 chk)  FAIL (no       FAIL 14 of 17 (cases 8-16  PASS 17/17      FAIL as required
+                                  signoff_       decide differently: gates  rc 0            (VARIANT c: case 2
+                                  verdict.sh)    on (a), ignores J/gaps/                    and 9-15 fail)
+                                                 dip; 1,2,4,5,7 fail on the
+                                                 new token format only)
+test_b_env.py                     FAIL           FAIL (BD_RAM_GUARD_PS=400  PASS (9 knobs   FAIL (CA_JOINAWARE
+                                                 only in B; CA_FAST=1 only   identical)      default 0)
+                                                 in rule())
+test_b_gate.py                    FAIL (no       FAIL (judge leaves         PASS (6 rows:   FAIL (1 row: the
+                                  b_gate)        signoff_audit.py as base)  A, J -1, J, U,  sized row only)
+                                                                            G, Ix)
+test_b_equal.py lfsr_s1 SLOW      FAIL (no B)    FAIL (no gate file;        PASS            FAIL (VARIANT=a
+test_b_equal.py lfsr_s1 FAST      FAIL (no B)    B gate rows 0 vs 4/5)      PASS            sizer: 21 differ)
+test_equal.py (sosize) lfsr_s1    -              -                          PASS / PASS     -
+test_b_equal.py mul_s1 SLOW      FAIL (no B)    not run                    PASS            FAIL (VARIANT=a
+test_b_equal.py mul_s1 FAST      FAIL (no B)    not run                    PASS            sizer: 35 differ)
+test_equal.py (sosize) mul_s1     -              -                          PASS / PASS     -
+judge's test_corner_tri.py        -              -                          PASS            NEG PASS (3 fail)
+judge's test_suite_ctl.sh         -              -                          PASS (27 lines) NEG PASS (i,j,k)
+The two test_b_equal routes are the board specs' routes (board_rebuild cache hits for board_cutall/lfsrfind_s1.spec
+and mul_example_s1.spec; the "before" routes of v1 and the routes phase 2 tested on). They were sized by older rules,
+so NOT-CLEAN on them is expected; they are not the e2e routes. The sizer side is signoff_size.py --no-size at each
+corner with rule()'s environment, from the same tree (base "no B" = test_b_equal on an empty B output).
+  lfsr_s1 (routed 160e2f57, xray e03a778a): 119 gating rows compared per corner, 0 differ. B gate rows = the sizer's
+    negative rows: SLOW 4 (A 3, I 1), FAST 5 (A 4, I 1). B_v34: so_slow=NOT-CLEAN(a5/-337,b4,c0,g4,dip0)
+    so_fast=NOT-CLEAN(a5/-234,b5,c0,g5,dip0); 175 s wall, 94 s CPU. Judge's B: NOT-CLEAN at both too (but from (a):
+    a5/b4, a5/b5), and it writes no gate file, so its test_b_equal FAILS (B gate rows 0 vs 4 / 5).
+  mul_s1 (RAM; routed d8599c92, xray b2b54b78): 114 gating rows compared per corner, 0 differ. B gate rows = the
+    sizer's: SLOW 2 (A 2), FAST 9 (A 3, B 4 -- the four RAM setup rows, umem0-3 at -419..-223 ps --, I 2).
+    B_v34: so_slow=NOT-CLEAN(a3/-414,b2,c0,g2,dip0) so_fast=NOT-CLEAN(a11/-2210,b9,c2,g9,dip0); 305 s wall, 187 s CPU.
+    Rule B's RAM rows now gate in B with guard 0, the same as the sizer (judge's B passed BD_RAM_GUARD_PS=400, which
+    signoff_audit ignores).
+  Sizer --no-size runs (CA_FAST=1, memo hits possible): lfsr 77 / 31 s wall, 12.7 / 12.4 s CPU; mul 28.8 / 27.7 s
+  wall, 24.2 / 23.2 s CPU (SLOW / FAST).
+
+== 3. END TO END, lfsr_s1 (lfsrfind seed 1, board_cutall/lfsrfind_s1.spec, start sizes from the spec) ==
+Build: lane2.sh, lane worktree at b959b62212, in-place sizer = size_step.sh from b959 + sosize_combined (INPLACE=1,
+v2's dip gate and carry inside nextpnr's loop), CA_JOBS=1. 14:00:09-14:08:18Z.
+  wall 489 s, CPU 654 s (568.7 user + 84.8 sys), max RSS 1.79 GB, rc 0, ffmux clean.
+  rounds: r1 short 16 (103 s), r2 short 1 (74 s), r3 short 11 (93 s), r4 clean 0 final (119 s); 155 elements.
+  shipped: sdf 78037b12, fasm c9159820, bit 9e90e20c, routed 732df694.
+Did it ship? Yes: the loop ended "clean 0" at round 4.
+B_v34 on the shipped route (signoff_verdict.sh, both corners):
+  so_slow=CLEAN(a1/-259,b0,c0,g0,dip0)  so_fast=CLEAN(a1/-3,b0,c0,g0,dip0)
+  121 gating rows per corner, B gate rows 0 at both, join dip 0 rows (6 A'j rows, none failed closed).
+  SLOW 52.9 s wall / 48.5 s CPU, FAST 53.0 s / 46.0 s, joindip 0.05 s.
+  (a) still has 1 row below 0 per corner (worst -259 ps SLOW); (a) does not gate, (b) does: that is the design of B.
+SLOW-corner vertex sims (suite_one's vtx): v1 (chains MIN, rest MAX) PASS 10/10, 1764 cycles; v2 (reverse) PASS 10/10,
+  1786 cycles; gensim faithful; runts 0; narrowest pulse 6471 / 5156 ps.
+route_ctl: ctl_fail=ok (all lines at 1 element: FAIL 0/10, no monitor output) and ctl_flip=ok (call 5's word
+  00000003 -> 5a5a5a59: FAIL at batch 5, its call). 69 s wall.
+suite verdict: status=PASS. Verdict + sims + ctl: 176 s wall, 228 s CPU.
+Sizes vs v1's after-route: identical. 91 kernel lines, 141 kernel elements, no line differs; 155 elements by the
+  sizer's count (v1 155). The shipped sdf differs (78037b12 vs v1 8d6b5610): not the same route. v1 took 3
+  rounds; v3 took 4 (see 5).
+Total for lfsr: build 489 s + verdict 176 s = 665 s wall; 654 + 228 = 882 s CPU.
+
+== 4. END TO END, mul_s1 (mul_example seed 1, RAM) ==
+Build: same flow as lfsr (lane worktree at b959b62212, in-place sizer from b959 + sosize_combined, CA_JOBS=1),
+board_cutall/mul_example_s1.spec, start sizes mul_example_s1_start.vh. 14:12:38-14:49:31Z.
+  wall 2213 s, CPU 3282 s (3125.1 user + 156.8 sys), max RSS 1.48 GB, rc 0, ffmux clean; 88.82 MHz (target 83 MHz).
+  rounds: r1 short 11 (630 s), r2 short 1 (445 s), r3 short 1 (531 s), r4 clean 0 final (489 s); 309 elements.
+  Every round made the same moves as v1's (up/down/added/removed identical); no dip row in any round (3 A'j rows,
+  0 with a dip, 0 failed closed).
+  shipped: sdf 93cf9ff3, fasm 0081ff86, routed b09633b0 -- all three equal to v1's after-route (bit b1cf1cb4 vs
+  3f756661; the .bit differs, the fasm does not).
+Did it ship? Yes: clean 0 at round 4.
+B_v34 on the shipped route: so_slow=CLEAN(a6/-1323,b0,c0,g0,dip0)  so_fast=CLEAN(a7/-735,b0,c0,g0,dip0)
+  115 gating rows per corner (8 rule-B RAM rows among them, all >= 0 under (b)), B gate rows 0 at both, join dip
+  0 rows. SLOW 98.9 s wall / 96.3 s CPU, FAST 89.0 s / 88.5 s, joindip 0.03 s. (a) has 6 / 7 rows below 0 (worst
+  -1323 ps SLOW): (a) does not gate.
+SLOW-corner vertex sims: v1 PASS 3/3, 1074 cycles; v2 PASS 3/3, 1146 cycles; memory oracle from the C
+  (runstable ok: 3 calls, 2 runs each); runts 0; narrowest pulse 3998 / 3874 ps.
+route_ctl: ctl_fail=ok (all lines at 1 element: FAIL 0/3, memory wrong in every batch, 23 nets with runts down to
+  4 ps) and ctl_flip=ok (call 1's memory word 8e27ca00 -> d47d905a: FAIL at batch 1, its call). 63 s wall.
+suite verdict: status=PASS. Verdict + sims + ctl: 252 s wall, 322 s CPU.
+Sizes vs v1's after-route: identical (87 kernel lines, 290 kernel elements, no line differs; 309 by the sizer's
+  count, v1 309), and the route is the same route (sdf, fasm and routed JSON md5s equal).
+Total for mul: build 2213 s + verdict 252 s = 2465 s wall; 3282 + 322 = 3604 s CPU.
+Memory: the job cgroup read 47-49 GB (page cache included) with total_rss 14-20 GB at each check before a run;
+  my largest process was 1.8 GB RSS.
+
+== 5. FINDING: a join-dip fail-closed cost lfsr one round (and moved the race step a round later) ==
+On the round-2 route the sizer's own rows were clean, but signoff_joindip failed closed on A'j bridge_i.udut.ucmpi2
+((b) +293 ps; "walk_derive: bridge_i.udut.ulink_n52__0_folink.ctl.u.u/O6 at level 3 is 7074, its inputs give 7007
+(m)"). The dip gate counted it as 1 short row. size_step.sh runs the race step (race_find / race_kappa / race_pad,
+the R rows) only on a rule-clean round or from round 3 on, so with that row present round 2 made only the rule's
+down moves (4 lines, -7 elements) and no race pads. Round 3 then ran the race step: 11 R rows (ucond_br9/10/12/14/
+15/16 split kappa below 0.13), +3 elements on 2 lines. Round 4 was clean. v1 (no dip gate) had a rule-clean round 2,
+so its race step ran in round 2 and made the same down 4 / up 2 moves in one round. Same final sizes, one more round
+and one more route; the shipped route differs from v1's (sdf 78037b12 vs 8d6b5610; the in-place loop's final route
+depends on the round path -- inferred, not checked).
+B_v34 on the round-2 route (fresh run; results/r2check) says so_slow=NOT-CLEAN(a0/22,b0,c0,g1,dip1)
+so_fast=NOT-CLEAN(a0/10,b0,c0,g1,dip1) for the same row: B and the sizer agree on that route. Why walk_derive
+disagrees by 67 ps at level 3 is not investigated. Failing closed is the safe outcome; here it cost one extra round (93 s)
+and one route. mul_s1 had no dip row in any round (3 A'j rows, 0 failed closed) and followed v1's rounds exactly.
+
+== 6. PREDICTION vs OUTCOME ==
+Tests
+  test_signoff_verdict base FAIL / judge FAIL / B_v34 PASS / NEG FAIL      predicted, P 0.85   RIGHT (judge fails 9
+                                                                          checks on what it decides, 5 on format)
+  test_equal / test_b_equal PASS at 4 corner-routes, NEG FAIL              P 0.8               RIGHT
+  one test per changed item: judge FAIL, B_v34 PASS, NEG FAIL              P 0.85              RIGHT
+lfsr_s1
+  ships clean in 3 rounds (2-4)                     P 0.85   4 rounds: inside the range, point wrong (see 5)
+  B CLEAN / CLEAN on the shipped route              P 0.8    RIGHT
+  join dip 0 on every A'j row                       P 0.85   RIGHT on the shipped route; the round-2 route failed
+                                                              closed on one row (not predicted)
+  vertex sims PASS / PASS                           P 0.85   RIGHT
+  ctl_fail=ok ctl_flip=ok                           P 0.8    RIGHT
+  same sizes and the same sdf                       P 0.6    sizes RIGHT, sdf WRONG (78037b12 vs 8d6b5610)
+  within +-6 elements                               P 0.9    RIGHT (0)
+  build + rounds 900-1400 s wall, 700-1100 s CPU             WRONG: 489 s wall, 654 s CPU (faster)
+  B 80-200 s wall                                            RIGHT: 106 s (both corners)
+  vertex sims 300-900 s; route_ctl 400-900 s                 WRONG: verdict + both sims + ctl 176 s; ctl 69 s
+mul_s1
+  started by ~16:15Z                                         RIGHT: 14:12Z
+  ships clean in 4 rounds (3-5)                     P 0.7    RIGHT (4)
+  B CLEAN / CLEAN                                   P 0.65   RIGHT
+  sizes differ from v1's                            P 0.6    WRONG: identical, and the same route
+  within +-15 elements                              P 0.8    RIGHT (0)
+  build 2500-3800 s wall                                     WRONG: 2213 s (faster)
+I over-estimated most costs (I scaled from v1's contended walls) and expected A115/A117 to move mul's RAM lines;
+on this route they did not.
+
+== 7. WHAT IS NOT SHOWN ==
+- One placer seed per kernel, one route each: a plumbing check, not a claim about margins or speed.
+- No board run. GLS at the SLOW corner only (suite_one's two vertex sims); no FAST-corner sim.
+- The e2e has no trim step. The in-place loop ran its race step (AUTO_RACE_Z from the spec), but the separate race
+  and ceret_gate gates that B leaves out were not run.
+- test_b_equal compares B with the sizer at one route per kernel; B's gate rows equal the sizer's because b_gate
+  calls the same corner_audit.verdict_rows on the same twin -- it shows the plumbing matches, not that the rule is
+  right.
+- The join dip is compared only through the stubbed cases 12-16 and the e2e/r2check routes, not row by row against
+  the sizer's dip gate on a route with a dip > 0 (no route here had one; r2check had one failed-closed row).
+- mul_s1's route is v1's route (same md5s), so its e2e checks the new code's plumbing on an old route, not that the
+  new rule changes anything on a RAM kernel.
+- Walls are contended (other sessions on CPUs 25/32): use CPU seconds for cost.
+- I ran one `git fetch origin claude/research` from my helper worktree (shared object store) to read the current
+  head; it changed no working tree or branch.

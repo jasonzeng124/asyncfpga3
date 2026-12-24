@@ -1,0 +1,112 @@
+Every vvp / iverilog call site left in the flow, with gensim_switch.patch applied (helper gen_switch, 2026-12-22; repo path
+research/data/speed/gen/flow/callsites.txt, replacing gen_flow's). Base: HEAD 2106402e04 + the held gen_s6, gen_dyn_wide,
+gen_dyn_portb, gendyn_campaign. Line numbers are the switched tree's.
+
+How it was found:
+ (a) static: every *.sh / *.py / *.tcl under research/tools, cells/gls, cells/hw, research/data/*/ (request bodies and what
+     they reach), with vvp / iverilog in code (comments dropped); reachability from the bodies of the requests filed since
+     12-19 (vbuild, vedge, vdyn, vdynr, u8_v30 / u8b_v30, dynedge38_u8 / u8b / u4b_body, ffm_ab, mt_ab, if_ab, rv3 / rv8,
+     rf_task, gs_task, dg_task) by script-name mentions (scripts/trace_calls.py; over-approximates: every hit read by hand);
+ (b) dynamic: PATH shims for vvp and iverilog that log every call with its caller chain, on the evidence runs of the
+     switched tree: the validation edge body (vedge.sh task 45), the validation build body (vbuild.sh task 65), the
+     bench_gate draws, the Dynamatic gls38 / sweep38 runs, dg_task.sh (part a 136), the negative control and the
+     refusals -- switch/shim_calls.txt. Every call they logged is in a NOT COV / VCD / REF row below; none in a SWITCH row.
+
+Classes: SWITCH = the patch runs the generator there (no knob, no fallback; a refusal stops the task with a named status);
+         VCD = research/tools/eventgraph/fullstack_dump.sh's dump (helper gen_vcd's);
+         NOT COVERED = still vvp after the patch (what it needs is said).
+
+=== OUR SIDE: flow v30's bodies (vbuild.sh / u8_v30.sh / ffm_ab / mt_ab / if_ab -> suite_x4.sh -> suite_one.sh; vedge.sh /
+=== tfedge / u8edge -> ouredge/edge_task.sh)
+SWITCH  research/tools/eventgraph/bench_gate.sh l.84-119 (gensim.sh build l.90, run l.113): was build_ps.sh's iverilog (run_baked.vvp) + `vvp run_baked.vvp`;
+        now build_ps.sh PS_NO_RUN=1, gsplit.py, gensim.sh build (gen_sim.py code; gcc -O1 once per structure hash + code key
+        in HWDIR/gls_cache/gensim or $GENSIM_CACHE) and gensim.sh run with vvp's plusargs; run.log = the simulator's stdout.
+        Callers, unchanged: suite_one.sh draw() (and corner/bench_gate_m36.sh, m36s, m50 = DRAW_MODEL=m50 of flow v30: all
+        call bench_gate.sh ... env), margin/margin_gate.sh <- ouredge/edge_task.sh judge(), auto/trim_shrink.sh,
+        corner/measband.sh, ouredge/gls.sh, fifteen/eval_task.sh, gsplit/judge.sh, suite/rejudge.sh.
+        Refusal: "GENSIM-REFUSED generate|run: <reason>" / "GENSIM-FAILED rc N: ..." as the ONE verdict line, exit 3;
+        suite_one.sh -> status=GENSIM-REFUSED (reason; draw K); edge_task.sh refused() -> status=GENSIM-REFUSED (rung: reason);
+        trim_shrink.sh -> "k=K GENSIM-REFUSED: ..." exit 3.
+NOT COV research/tools/eventgraph/bench_gate.sh l.100-107, GATE_ANNOTATE=1 (opt-in): iverilog + vvp gate.vvp, the SDF annotation
+        gate (ANNOTATE_DONE, 0 SDF warnings), not a run of the design. No flow body sets it (only single_loop/gls.sh,
+        unroll_collatz/gls.sh, twophase/gls.sh, November experiments), and it is broken at HEAD regardless ("$J" unset under
+        set -u). Kept as is; to retire it: drop the knob, or an arc-placement count from gen.py's baking.
+VCD     research/tools/eventgraph/fullstack_dump.sh l.38 / 43 (iverilog run.vvp with dump.v + keep.v, vvp -> dump.vcd +
+        run.log) and the whole_dump.sh it writes (l.54 / 56: netlist_baked.v, unsplit, run by eventgraph.py when the graph
+        needs a net the split runs at the cycle level). Callers: fifteen/lane2_run.sh <- auto/auto_size.sh l2run (every sizer
+        round of every build; AUTO_CKPT stack memo), fifteen/eval_task.sh. gen_vcd's file. Note for gen_vcd: whole_dump.sh
+        simulates netlist_baked.v WITHOUT gsplit on ps7_bench.v, which the generator does not cover today.
+NOT COV research/tools/corner/fullstack_bands.sh l.44 / 49 (+ its whole_dump.sh, l.60 / 62): a COPY of fullstack_dump.sh with
+        settable bands, run by corner/p_corner.sh <- suite_one.sh for SUITE_CORNERS="slowmax meas" -- set in flow v30's
+        export line (vbuild.sh, u8_v30.sh): every build runs it twice (P_slowmax / P_meas). Not in gen_vcd's brief: needs
+        the same change as fullstack_dump.sh (VCD from the generator), applied to this copy.
+none    cells/gls/ps/build_ps.sh l.76 (iverilog -> run_baked.vvp) runs only without PS_NO_RUN=1; every flow caller sets it
+        after the patch (bench_gate.sh, fullstack_dump.sh, fullstack_bands.sh, gs_task.sh). Callers without it are tools
+        outside the flow: research/data/bandfit/run1.sh, cells/gls/fid/bram/memport_gate.sh, research/data/suite/steerrunt/
+        cost.sh, research/data/validation/trace/if_loop_3/scripts/trace_gls.sh, mkenv.sh (gen_flow's measurement).
+REFUSED (by the generator, i.e. GENSIM-REFUSED after the patch) PS_MON_GEN / PS_BUNDLE monitors through bench_gate.sh:
+        research/tools/preload/preload_gate.sh (preload1), research/tools/regionmon/regionmon.sh / stagemon.sh (sm_v28s1,
+        sm_v29s1), research/tools/suite/gen_settle_mon.py users, research/data/bandfit/run1.sh LATMON=1. None is in a flow
+        v30 body; a re-run of any of them needs the generator to take mon_gen.v / bundle_mon.v (ext.py monitors_beside).
+
+=== DYNAMATIC SIDE: research/tools/dyn38 at the switched tree
+SWITCH  dyn38/gls38.sh l.76-90 (gensim.sh build l.85): was iverilog -> gls/run_baked.vvp; now gensim.sh build (GENSIM_HOST=dyn38, host + dyn38_mem.v),
+        cache BUILD_DIR/gensim_cache, gls/{gensim.bin, delays.bin}; refusal -> "GENSIM-REFUSED generate: ..." exit 1;
+        DYN38_IVL_DEFS refused (not ignored).
+SWITCH  dyn38/sweep38.sh l.22-34: was `vvp -n run_baked.vvp ...`; now gensim.sh run, same plusargs; exit 4 / other -> .judge
+        "VERDICT GENSIM-REFUSED|GENSIM-FAILED ..." and the same word in sweep.tsv's verdict column.
+SWITCH  dyn38/edge38.sh sw(): a GENSIM- row stops the search ("GENSIM-REFUSED period pP_mM: ...", exit 1);
+        dyn38/run38.sh: GLS-FAILED / NO-EDGE become status=GENSIM-REFUSED when the last line names the generator.
+NOT COV dyn38/gls38.sh l.68 / 70: iverilog + vvp gate.vvp = the SDF ANNOTATION GATE (CLAUDE.md: ANNOTATE_DONE, no SDF
+        warning), mandatory, ~10-60 s per route build, not a run of the design. Kept. To retire it the generator (or gen.py)
+        would have to name every SDF arc it cannot place, as iverilog's annotator does.
+NOT COV dyn38/build38.sh l.42 / 45: iverilog + vvp of Dynamatic's RTL (zero-delay, behavioural Verilog: the C check of the
+        export before any route). Outside the generator's scope (it compiles our gate-level netlists); would need a
+        behavioural simulator (e.g. Verilator) -- not a GLS, not a timing verdict.
+NOT COV dyn38/front.sh l.44 -> suite/dyn_vsim.py (iverilog + vvp; dyn_memcosim.py), dynsame/front_same.sh: the staged export's
+        RTL check, once per kernel export (staging, not per task). Same as build38's.
+
+=== DYNAMATIC FARM BODIES: pinned at 8acc13adfc -- THE SWITCH ALONE DOES NOT REACH THEM; repin.patch does (helper dynrepin)
+NOT COV research/data/validation/vdyn.sh (val_dyn_*), vdynr.sh, research/data/unroll8/dynedge38_u8.sh / u8b.sh,
+        research/data/dynsame/dynedge38_u4b_body.sh (dynedge38_u4*), unroll8/local_tools/job_dyn.sh: each runs
+        research/tools/dyn38/run38.sh in a worktree at 8acc13adfc after checking cells/gls = 509229e060 and
+        research/tools/dyn38 = 931a6cd906, so build38 / gls38 / sweep38 there are 8acc13adfc's: iverilog + vvp for every
+        period (PATH shims, held/switch/repin/shim_calls.txt control P0: 36 `vvp run_baked.vvp` from sweep38.sh on a 36-run
+        edge).
+SWITCH  with research/data/speed/held/switch/repin/repin.patch (after this patch): the same bodies run in a worktree at the
+        switch commit (research/tools/dyn38c/pin38.sh: the oldest commit with research/tools/dyn38 2744ccba93, cells/gls
+        57c2c91a99 and the generator c30c6bdca5ebe829), checked there, nextpnr 6e5d224472232d5d checked, and
+        edge38_cache_gensim.patch v2 for DYN38_RESUME=1 (no row of another pin reused). Their only vvp / iverilog calls then:
+        build38.sh's RTL check and gls38.sh's SDF annotation gate (4 per task; 0 from sweep38.sh, 12 runs logged).
+        Inline bodies in done request files (dynedge38_a1-a3 / b1-b4 / v20s* / v22s / u4s / u4b) stay as records: a REFILE of
+        one would still run 8acc13adfc's vvp.
+
+=== THE BAR'S OWN CAMPAIGN BODIES (vvp is their REFERENCE, not a judge of the flow): made switch-aware by the patch
+REF     research/data/speed/gen/suite/dyn/dg_task.sh step 5 (fresh vvp at EDGE / FIRST_FAIL, the trace): after the switch gls38.sh
+        builds no run_baked.vvp; the patch compiles it in dg_task.sh with gls38's pre-switch command, and copies the tree's
+        edge38 / sweep38 as they are when they already run gensim.sh (gensim_flow_dyn.patch would no longer apply).
+REF     research/data/speed/gen/suite/gs_task.sh: GS_LADDER=1's "fresh vvp" ship judge goes through bench_gate.sh, i.e. the
+        generator after the switch: the patch refuses GS_LADDER=1 there (NO-CHECK with the reason) instead of comparing the
+        generator with itself; the same 4 lines in gs_task_keep.sh (the helpers' local copy, stage6/scripts/launch.sh).
+        Their trace step (gs_task.sh l.341-343: iverilog + dump.vvp, vvp -- the reference side of the trace) is unchanged.
+
+=== A READER OF THE SIMULATOR'S PROCESS NAMES (not a call site; changed by the patch)
+SWITCH  research/tools/prof/phase_prof.py (every vbuild / vedge / u8_v30 / u8b_v30 task's phases.txt, the cost tables'
+        source): its gls-compile / gls-sim phases matched only iverilog / vvp, so after the switch cc1 (gcc) landed in
+        shell-other and the generator's runs (< 2 s) in unseen_cpu_s (seen on vedge task 45: "shell-other top: cc1 95s").
+        The patch adds gen_sim.py + cc1 to gls-compile and the compiled binary (GENSIM_CACHE/<hash>_<key>/gensim) to
+        gls-sim; the bash wrapper gensim.sh stays in eventgraph. Measurement only ("the profile cannot change a result").
+
+=== OUTSIDE THE FLOW (no flow body reaches them; vvp kept; listed so nothing is missed)
+cells/gls/build.sh, run.sh, fid/* (build_fid, run_fid, seeds_fid, soak_fid, acceptance, dsp_latency, f3/*, bram/memport_gate):
+  cell characterisation and the fid model's own tests (soak_fid is named in ce_return.py's docstring only);
+cells/hw/carry_ring, toggle_ring, pulse_width: board-ring GLS; cells/hw/gen_bench.py, cells/gls/gen.py: "iverilog" in
+  comments / generated comments only;
+research/tools/corner/whole_rejudge.sh (corner/splitcorner.sh, sc_v28s1w), gsplit/run_env.sh, annotate_split.sh,
+  dump_split_ab.sh, dumpval.sh, itercost/lengthen.sh: one-off studies; dynsil/* (the pre-dyn38 Dynamatic pipeline);
+  suite/rtl_bench.sh, memtb.py, twophase/rtl*.sh, unroll_collatz/rtl.sh, dyn_vecset.sh: zero-delay RTL;
+research/data/validation/trace/*/ (valslow / portlap / if_loop_3 trace scripts), research/data/bandfit/run1.sh,
+  research/data/item3/rc375/tools/probe.sh, research/data/suite/dsp/regress.sh, research/data/suite/steerrunt/cost.sh:
+  helpers' investigation tools (VCD / monitors);
+research/data/speed/gen/{prim,stage*,timing,...}: the generator's own vvp comparisons (references).
+Farm request files (research/cluster/requests/*.sh) name vvp only in comments; their bodies are the scripts above.

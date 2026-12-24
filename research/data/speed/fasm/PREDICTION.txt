@@ -1,0 +1,34 @@
+# helper fasm, prediction written 2026-12-23T07:03:47Z, BEFORE any antlr-vs-textX measurement
+Item 5.1 (fasm2frames with the antlr 4.10 C++ parser instead of textX):
+- textX fasm2frames CPU (user+sys) on 4-8 MB route FASMs: 55-140 s per call (rcache profile: 61 s user, 4.6 MB).
+- antlr fasm2frames: 8-25 s per call (assembly ~9 s + db load stay; parse 58 s -> <6 s). Reduction 70-90 %.
+- frames: byte-identical on every route tested (fasm2frames' assembler sees the same FasmLine tuples).
+Decision: adopt only if frames cmp-identical on all routes tested (n >= 8, incl. x2, x4/x8, memory) AND a NEG (one altered
+FASM line) changes the frames; and CPU reduction >= 50 %. Any frames difference -> not adopted, report it.
+Item 5.3 (toolchain fingerprint once): saves 3-8 s CPU per build_bench.sh call (one of the two toolchain.sh runs).
+Item 5.2 (no .bit for LANE_NORUN / trim steps): after 5.1, saves the remaining fasm2frames cost (8-25 s) per skipped bit.
+
+# added 2026-12-23T07:27:57Z, before the x8 build A/B and the end-to-end flow A/B (after the 8-route fasm2frames A/B:
+# textX 20.6-39.5 s, antlr 3.4-6.2 s, frames identical on 8/8)
+x8 build (varshift u8 s1, BD_SIZES=none, npnr a21 e5015ac1c00ecc25): OLD (0d67f4aebb, textX) vs NEW (patched, antlr):
+- sdf / fasm / routed.json md5 identical (same binary, same seed, same inputs); frames md5 and .bit payload identical.
+- bitstream phase CPU: OLD 35-60 s, NEW 5-9 s. 'checks' phase (toolchain.sh): NEW about half of OLD (0.4-1 s saved).
+End-to-end flow v32 body (fibcall s3, set v, x2; OLD 0d67f4aebb + npnr_a21 textX vs NEW patched + npnr_a21f antlr):
+- result line identical (status, P, P_untrimmed, trims, rule, bits verdict, sdf md5, lat cycles, draws, luts), the shipped
+  route's fasm md5 identical, the shipped .bit payload (BITCFG) identical.
+- bitstream phase CPU: OLD = (#builds + #trim-step mkbits) x 20-25 s; NEW = (#distinct FASMs at l2run) x 3-4 s; cut >= 85 %.
+Decision: any outcome difference -> not adopted, find why.
+
+# added 2026-12-23T07:41:56Z: the x8 build A/B stopped at TIMING FAILED (72.15 MHz < 83, no ALLOW_SLOW) before the
+# bitstream step, so the x8 data point is the standalone fasm2frames A/B on that route's FASM (10.4 MB), as the 8 routes:
+x8 varshift u8 s1 (npnr a21 e5015ac1c00ecc25): frames identical textX vs antlr; textX 45-60 s CPU, antlr 7-9 s (cut 83-86 %).
+
+# OUTCOME, written 2026-12-23T09:31:20Z (after every run above finished):
+- 9-route fasm2frames A/B (incl. x8): frames identical 9/9 (8/8 also = the production frames); cut 83-85 % per route
+  (textX 20.6-58.4 s, antlr 3.43-8.58 s CPU). x8: 58.4 -> 8.58 s (predicted 45-60 -> 7-9, 83-86 %): as predicted.
+- x8 BUILD A/B: not run to the bitstream (TIMING FAILED 72.15 < 83 MHz stops build_bench.sh before it); replaced by
+  the standalone A/B above. Not a test of build_bench.sh's bitstream step at x8.
+- e2e v32 fibcall s3: result line, auto result, auto log (less a seconds field), suite result/draws/exp, shipped FASM
+  md5 8e7d0842e94a and .bit payload 2a3253e25f65fe9f all identical: as predicted. Bitstream phase CPU 48 -> 10 s
+  = cut 79 % (predicted >= 85 %: MISSED; NEW ran on CPU 47, where every untouched phase took 1.3-1.5x the CPU of
+  OLD's CPU 32 in this window). Bits made 2 -> 2: p2 saves nothing on this INPLACE task (1 build, 1 trim step read).

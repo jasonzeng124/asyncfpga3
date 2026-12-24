@@ -1,0 +1,101 @@
+benchclk PREDICTION (written before any GLS or STA result of this helper)
+stamp: 2026-12-23T14:19:17Z
+
+Route: twoloops s1 x8 (sdf 74c3cb5c, fasm 1cde5295), npnr_a18 8eb763d9512916cd, SLOW_MAX, bench fclk 12 ns.
+Observed (farm kwin_hr/1, gls_halfread B): batch 2 latmin 54 / latmax 118, batch 5 31 / 96; KWIN of the two runs equal
+to < 1 ns; every other batch has lat < 64 (bit 6 = 0) and latmin = latmax.
+
+From reading the RTL (cells/hw/gen_bench.py) before any run:
+- lat_ctr is a 32-bit increment; lat_min/lat_max are loaded from lat_ctr at S_WAIT_RES. lat_min starts at FFFFFFFF, so
+  bit 6 of lat_min cannot capture a 0 from a slow CE/compare path; a wrong lat_min[6] needs lat_ctr[6] itself wrong.
+- The fabric's AXI RDATA is COMBINATIONAL: rdata = case(axi_araddr) straight to the PS7 RDATA pins, sampled by the
+  behavioural PS7 at the MAXIGP0ACLK edge on which it sees RVALID. LATMIN (0x28) is read right after PREPCYC (0x1C) = 32,
+  whose bit 6 is 0.
+
+Hypotheses and my odds:
+ H1 (the brief's): lat_ctr loses the carry into bit 6 on one of the two runs (slow lat_ctr path or an unsynchronised
+    async input in its cone).  P = 0.20.  A deterministic synchronous path cannot drop on only one of two identical runs
+    unless the D change lands inside the FID flop's aperture (noise-resolved), which needs the path within ~0.1 ns of
+    the edge: a coincidence.
+ H2 (mine): the counter and lat_min/lat_max REGISTERS are right (lat_min Q = 118 at batch 2's end, 95 at batch 5's);
+    the LATMIN readback is wrong: the path axi_araddr -> read mux -> RDATA[6] -> PS7 pin is longer than the time from
+    araddr's update to the PS7's sample at SLOW_MAX, so the PS7 samples bit 6 left over from the PREVIOUS read
+    (PREPCYC, bit 6 = 0).  P = 0.65.  "One of the two runs" is then a misreading: both runs are 118 / both ~95-96.
+ H3 other (e.g. a hold race, a clock-skew effect, gensim-only artifact).  P = 0.15.
+
+Decision rule for task 1 (GLS probe of lat_ctr[6:0], lat_min, lat_max, rdata at the PS7 sample):
+ - lat_min register = 54 at batch 2's end and lat_ctr shows a 63 -> 0 step in one run  => H1 confirmed.
+ - lat_min register = 118 (and batch 5: 95) and rdata[6] at the PS7's sample of the 0x28 read = 0, settling to 1
+   after the sample                                                                     => H2 confirmed.
+ - anything else => H3, report as found.
+ Under H2 I predict: the RDATA path's late arrival (from axi_araddr's clock edge to the sample edge) is in
+   [-3, -0.1] ns of slack against the time the PS7 gives it; reading LATMIN twice (or after LATMAX) reads 118.
+
+Task 2 (static, SLOW_MAX setup at 12 ns / FAST_MIN hold, the route's own SDF):
+ - twoloops s1 x8: 3-30 failing bench reg->reg setup endpoints at SLOW_MAX, worst slack in [-3.0, -0.3] ns
+   (tlfail saw 9 flop pins, worst -1095 ps, in gsplit's harness island).  0 hold violations at FAST_MIN.
+ - over >= 8 other shipped routes: 30-80 % have >= 1 failing bench reg->reg setup path at SLOW_MAX (the bench is
+   routed with no clock constraint on fclk, or at a target it barely meets); worst over all routes in [-4, -0.5] ns.
+   0 FAST_MIN hold violations on every route (global BUFG clock, skew << hold margin).
+ - the comb RDATA -> PS7 path is the worst bench path whenever the PS7's sample gives it ~1 period.
+
+Task 3: verdict reads completed (runs_done), sig, odata (result_hold), mism_st, ill, done.  Prediction: none of these
+ registers' own D paths is among the failing ones on most routes (no long carry except runs_done/cycles); the READ path
+ is shared by all of them, so a read-path failure can corrupt sig/odata/mism readback.  PASS -> FAIL: possible (likely
+ the more common).  FAIL -> PASS: possible in principle only where a dropped bit happens to equal the expected value or
+ masks a sticky (e.g. mism_st bit 0 read after a register whose bit 0 is 0); I expect to find no case on the shipped
+ routes.
+
+Fix I expect to propose (decide after the evidence): register RDATA in the fabric (rdata_r is a flop loaded one cycle
+ after axi_araddr, RVALID one cycle later), and make the bench's clocked domain meet SLOW_MAX at its own period (or the
+ GLS bench clock period chosen so the bench meets it), rather than removing the bench from the SDF.
+
+ADDENDUM 2 (before the first GLS of the FIX; the H1/H2 lines above are left as written)
+stamp: 2026-12-23T14:36:58Z
+Outcome so far (recorded in REPORT.md): H2 (readback) was WRONG; the drop is lat_min[6]'s CE sampling a state-decode hazard
+(setup slack -142 ps at 12 ns, SLOW_MAX), resolved by the FID aperture to "load" on one run in two -- closest to H1's
+"bench reg->reg path over 12 ns", but the counter is right; the corrupted register is lat_min itself.
+Fix under test: bench_gate.sh runs the bench at bench_sta.py's period (s1 SLOW_MAX: req 13095 ps -> P = 15000 ps).
+Prediction for twoloops s1 x8 SLOW_MAX with the fix (patched checkout, margin_gate.sh smax):
+ - bench_sta: 0 setup / 0 hold failures at 15 ns; gsplit's interior timing check: 0 flop pins fail.
+ - BENCHRES fclk_ps=15000 on every batch; latmax - latmin <= 1 on all 11 batches; lat_runs_differ = 0.
+ - verdict PASS 11/11, odata = vec.exp.
+ - kwin (kernel only) within 0.5 % of 5237111 ps (the kernel does not see the bench clock except through the request
+   time); latency counts in cycles drop by about kwin/15ns vs kwin/12ns (batch 2: ~118 -> ~95 cycles); lat_call_sum_ns
+   (now x 15 ns) = 4248 + 1536 (the lost 2 x 64 cycles) + more bench overhead in ns: predicted 5600-6400 ns.
+ - NEG (BENCH_STA_NEG=period:12000, the patched code forced to the old period): reproduces latmin 54/118 and 31/96.
+
+ADDENDUM 3 (stamped below, written before any xorshift s2 x4 GLS; STA of that route already seen)
+Route: xorshift s2 x4 (research/data/tripfuse/board_cutall/xorshift_s2.spec, sdf 33e8ca07, npnr_a18 8eb763d9512916cd).
+Farm kwin_ship/149: smax FAIL 2/19, batch 2 mism_st=6 (hold_fallback), latmin=latmax=270 (both runs hit the res_wait
+timeout: o_req_l_s set ~15 cycles in, o_req_s never), odata right. bench_sta.py at SLOW_MAX: 55 setup fails, P=16000; two
+of them (bridge_i.st[1] CE -918 ps, st[0] CE -277 ps) can reach the verdict registers; their worst paths launch from
+bctrl_rst, which is static during a batch, so the worst path may never be exercised in the GLS.
+ - before (HEAD code, 12 ns): reproduces FAIL 2/19 batch 2 hold_fallback exactly: P = 0.95
+ - after (patched, 16 ns):    still FAIL with hold_fallback in batch 2 (cause in the kernel / boundary, not the bench): P = 0.60
+                              PASS 19/19 (the bench's st failure made the FAIL):                                     P = 0.30
+                              something else (other batch, other bit):                                               P = 0.10
+stamp 2026-12-23T14:44:59Z
+
+ADDENDUM 4 (after the xorshift s2 before/after GLS, before the nohalf arm's result)
+Outcome of ADDENDUM 3: before (HEAD 926dc7528f, 12 ns) = PASS 19/19, NOT the farm's FAIL 2/19: the P = 0.95 call was wrong.
+after (16 ns) = PASS 19/19. The farm ran commit 0d5d53cb3f, before ed1103290f (gsplit half-period read) landed.
+Prediction: HEAD with GSPLIT_NEG=nohalf (the split as before ed1103290f) reproduces FAIL 2/19, hold_fallback in batch 2: P = 0.75.
+stamp 2026-12-23T14:49:35Z
+
+ADDENDUM 5 (before the twoloops s2 x8 identity GLS; bench_sta at SLOW_MAX on s2 already seen: P = 12000, worst +390 ps)
+Outcome of ADDENDUM 4: nohalf reproduced the farm's FAIL 2/19 exactly (batch 2 cycles 548, 270/270, mism_st 6). Right.
+Prediction: twoloops s2 x8 smax, base vs patched: byte-identical run.log and the same verdict line (P = 0.95);
+PASS 11/11 (P = 0.9); kwin equal to the farm's kwin_ship_x8/13 smax 5303xxx-ish value within 0.1 % (P = 0.6).
+stamp 2026-12-23T14:58:38Z
+correction (same addendum): the farm's kwin_ship_x8/13 smax value is 5423994 ps (lat 5952 ns); '5303xxx' above was s3's. The criterion is within 0.1 % of 5423994. stamp 2026-12-23T14:58:46Z
+
+ADDENDUM 6 (before the test_memory_12 s3 x2 GLS; its SLOW_MAX bench_sta already seen: 32 setup fails, P = 15000, the
+verdict registers themselves fail: runs_done x20 (worst -914 ps), sig x4; worst runs_done[0] path launches from n_runs,
+which the host writes before the batch)
+Outcome of ADDENDUM 5: run.log identical (modulo the worktree path in two lines), PASS 11/11, kwin 5423994 = farm. Right.
+Prediction: before (HEAD, 12 ns) PASS 3/3: P = 0.8 (farm PASS 3/3 at 0d5d53cb3f); after (patched, 15 ns) PASS 3/3: P = 0.95.
+stamp 2026-12-23T15:17:00Z
+
+OUTCOME of ADDENDUM 6 (after the result): before PASS 3/3 at 12 ns, after PASS 3/3 at 15 ns, kwin 475071 ps both. Right.
+stamp 2026-12-23T15:22:37Z

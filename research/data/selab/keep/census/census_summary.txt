@@ -1,0 +1,27 @@
+# selab emission census at claude/research 1bc7e86ca7 (flow v33), 2026-12-23T11:21:37Z
+# every committed fixture with a handshake_transformed.mlir under cloud/fixtures/frontend*/ and research/data/validation/fixtures/frontend*/ = 232,
+# through bdc/auto.py + emit.py under v32_emit's environment (research/data/v32/v32_code.sh: BDC_* unset, the flow's export-line
+# BDC knobs, BDC_AUTO=1 on emit.py); head = git archive of 1bc7e86ca7's bdc; off = patched, BDC_SEL_INIT unset; on = BDC_SEL_INIT=1.
+# build/frontend (/tmp/bot/repo/build/frontend) == cloud/fixtures/frontend on every kernel (cmp, 111 kernels): not stale.
+fixtures 232: compile 189, do not compile 43 (HEAD compiles 0 of those: the same refusals: lsq 38, memory size 2, MLIR parse 3)
+knob OFF vs HEAD: byte-identical 189 of 189 compiled (first line, the source path, excluded)
+knob ON vs OFF: 155 change, 34 byte-identical; ONFAIL (emission refused with the knob) 0
+loop headers converted 246, refused 43; joins left alone 227; init links in the text 246; converted != links on 0 fixtures
+
+# by family: fixtures compiled / changed / headers converted / refused
+frontend 68 / 56 / 79 / 6
+frontend_exitcond 37 / 36 / 56 / 2
+frontend_p8 9 / 9 / 14 / 0
+frontend_u4 12 / 10 / 23 / 4
+frontend_u8 11 / 9 / 21 / 3
+frontend_unroll2 21 / 11 / 15 / 19
+val_frontend 17 / 14 / 20 / 6
+val_frontend_p8 2 / 2 / 2 / 0
+val_frontend_u4 6 / 4 / 8 / 2
+val_frontend_u8 6 / 4 / 8 / 1
+
+# refused loop headers (why), per fixture: see refused.txt
+# the suite's SHIPPED forms (census_shipped.tsv): shipped (kernel, seed) routes whose netlist the knob changes: headline 144 of 152, validation 48 of 60
+#   unchanged shipped routes: iterative_sqrt (all forms), lfsrfind (all forms) [breaks: exits on another condition];
+#   validation crcu8 / modul64 / usqrt [single-block loop: the plan's block graph sees 0 exit edges, refused]
+#   binary_search: CONVERTED at v33 (2 headers; v30 / selfork: refused, a break) -- 4h's exitmerge v2 left each loop one exit

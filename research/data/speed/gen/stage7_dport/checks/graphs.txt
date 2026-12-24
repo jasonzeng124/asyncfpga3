@@ -1,0 +1,55 @@
+# stage 7: vvp 12 graph excerpts (stage5/vvpgraph.py on the iverilog 12 compile of the toy with cells/gls/prims.v; label fanout in vvp's link order)
+## dp_t1.v (DPORT = 1, combinational): the pre-adder
+  3282 L_0x55cd6b769c10           .functor                  BUFZ 30, L_0x55cd6b769d00, C4<000000000000000000000000000000>, C4<000000000000000000000000000000>, C4<00000000
+        fanout: L_0x55cd6b769650() L_0x55cd6b769470() v0x55cd6b333970_0(a_used)
+  3937 L_0x55cd6b769470           .part                     L_0x55cd6b769c10, 0, 25;
+        fanout: v0x55cd6b31fa00_0(a_pre) L_0x55cd6b769510()
+  3938 L_0x55cd6b769510           .arith/sum                25, L_0x55cd6b76a800, L_0x55cd6b769470;
+        fanout: v0x55cd6b333f90_0(ma) L_0x55cd6b76ae00()
+  3969 L_0x55cd6b76a800           .concat                   [ 16 9 0 0], LS_0x55cd6b76a800_1_0, LS_0x55cd6b76a800_1_4;
+        fanout: v0x55cd6b333dd0_0(d_in) L_0x55cd6b769510()
+  3970 L_0x55cd6b76ae00           .extend/s                 43, L_0x55cd6b769510;
+        fanout: v0x55cd6b3335f0_0(_ivl_24) L_0x55cd6b76b060()
+
+## mreg_t1.v (MREG = 1, edn_fir's cell) against the same toy with MREG = 0
+### MREG = 0
+  2357 L_0x55d3a159b000           .arith/mult               43, L_0x55d3a159add0, L_0x55d3a159aec0;
+        fanout: v0x55d3a115cae0_0(m)
+  2560 v0x55d3a1117d90_0          .var           mr         "mr", 42 0;
+  2561 v0x55d3a1117e70_0          .net           mv         "mv", 42 0, L_0x55d3a1597920;  1 drivers
+  2562 v0x55d3a11179b0_0          .var           pr         "pr", 47 0;
+  2577 L_0x55d3a15977b0           .arith/mult               43, L_0x55d3a15975d0, L_0x55d3a15976c0;
+        fanout: L_0x55d3a1597920() v0x55d3a0edf100_0(rm)
+### MREG = 1
+  2559 v0x5573fc3c16d0_0          .var           mr         "mr", 42 0;
+        fanout: L_0x5573fc8410c0() L_0x5573fc840e70() v0x5573fc3c1210_0(mv)
+  2560 v0x5573fc3c1210_0          .net           mv         "mv", 42 0, v0x5573fc3c16d0_0;  1 drivers
+  2561 v0x5573fc3c12f0_0          .var           pr         "pr", 47 0;
+  2576 L_0x5573fc840b90           .arith/mult               43, L_0x5573fc8409b0, L_0x5573fc840aa0;
+        fanout: v0x5573fc188100_0(rm)
+### MREG = 0: the BUFZ mv and its fanout
+  2514 L_0x55d3a1597920           .functor                  BUFZ 43, L_0x55d3a15977b0, C4<0000000000000000000000000000000000000000000>, C4<0000000000000000000000000000000
+        fanout: L_0x55d3a1597d00() L_0x55d3a1597ae0() v0x55d3a1117e70_0(mv)
+  2582 L_0x55d3a1597d00           .concat                   [ 43 5 0 0], L_0x55d3a1597920, L_0x55d3a1597bd0;
+        fanout: L_0x55d3a1597ec0() L_0x55d3a1598100() L_0x55d3a1598170() v0x55d3a11171f0_0(x)
+  2578 L_0x55d3a1597ae0           .part                     L_0x55d3a1597920, 42, 1;
+        fanout: v0x55d3a0f5aff0_0(_ivl_29) LS_0x55d3a1597bd0_0_4() LS_0x55d3a1597bd0_0_0() LS_0x55d3a1597bd0_0_0() LS_0x55d3a1597bd0_0_0() LS_0x55d3a1597bd0_0_0()
+### MREG = 1: what the var mr feeds
+  2581 L_0x5573fc8410c0           .concat                   [ 43 5 0 0], v0x5573fc3c16d0_0, L_0x5573fc840f90;
+        fanout: L_0x5573fc841280() L_0x5573fc8414c0() L_0x5573fc841530() v0x5573fc3c0b30_0(x)
+  2577 L_0x5573fc840e70           .part                     v0x5573fc3c16d0_0, 42, 1;
+        fanout: v0x5573fc3a8590_0(_ivl_29) LS_0x5573fc840f90_0_4() LS_0x5573fc840f90_0_0() LS_0x5573fc840f90_0_0() LS_0x5573fc840f90_0_0() LS_0x5573fc840f90_0_0()
+### MREG = 1: the edge thread's NBAs (T_19 of the compiled toy), in order
+  line 37444:     %assign/vec4 v0x5573fc3c1e50_0, 0;  ("clk_q")
+  line 37466:     %assign/vec4 v0x5573fc20fe70_0, 0;  ("a1r")
+  line 37468:     %assign/vec4 v0x5573fc1e5ff0_0, 0;  ("a2r")
+  line 37475:     %assign/vec4 v0x5573fc20fe70_0, 0;  ("a1r")
+  line 37481:     %assign/vec4 v0x5573fc1e5ff0_0, 0;  ("a2r")
+  line 37488:     %assign/vec4 v0x5573fc3c2630_0, 0;  ("b1r")
+  line 37490:     %assign/vec4 v0x5573fc3c2270_0, 0;  ("b2r")
+  line 37497:     %assign/vec4 v0x5573fc3c2630_0, 0;  ("b1r")
+  line 37503:     %assign/vec4 v0x5573fc3c2270_0, 0;  ("b2r")
+  line 37510:     %assign/vec4 v0x5573fc3c16d0_0, 0;  ("mr")
+  line 37517:     %assign/vec4 v0x5573fc3c16d0_0, 0;  ("mr")
+  line 37524:     %assign/vec4 v0x5573fc3c12f0_0, 0;  ("pr")
+  line 37531:     %assign/vec4 v0x5573fc3c12f0_0, 0;  ("pr")

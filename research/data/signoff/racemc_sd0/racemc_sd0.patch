@@ -1,0 +1,24 @@
+--- a/research/tools/race_mc.py	2026-12-23 06:27:44.000000000 -0500
++++ b/research/tools/race_mc.py	2026-12-23 06:34:00.446820345 -0500
+@@ -213,12 +213,18 @@
+     ms.sort()
+     q = lambda p: ms[min(len(ms) - 1, int(p * len(ms)))]
+     mu, sd = st.mean(ms), st.pstdev(ms)
+-    print("model points %d: margin F - S mean %.0f ps, sd %.0f ps (mean / sd %.2f); quantiles 1e-4 %.0f, 1e-3 %.0f, "
+-          "0.01 %.0f, 0.5 %.0f" % (n, mu, sd, mu / sd if sd else float("inf"), q(1e-4), q(1e-3), q(0.01), q(0.5)))
++    # sd = 0 (2026-12-23, research; npnr M6's question): every model point gives the same margin, which under this model
++    # means every arc of both sides has zero delay (each arc draws its own factor).  Such a margin is deterministic: z is
++    # +inf only if it is positive; otherwise the text is "degenerate", which race_pad.py does not parse, so the race is a
++    # gating row (R!), never a pass.  (Before: "inf" whatever the sign -- race_pad read z = 1e9 -- and a crash in the
++    # normal-tail text below after the distribution line was printed.)
++    zt = "%.2f" % (mu / sd) if sd else ("inf" if mu > 0 else "degenerate")
++    print("model points %d: margin F - S mean %.0f ps, sd %.0f ps (mean / sd %s); quantiles 1e-4 %.0f, 1e-3 %.0f, "
++          "0.01 %.0f, 0.5 %.0f" % (n, mu, sd, zt, q(1e-4), q(1e-3), q(0.01), q(0.5)))
+     for t in (0, 20, 50):
+         k = sum(1 for m in ms if m < t)
+         print("  below %3d ps: %d of %d (%.2g)%s" % (t, k, n, k / n,
+-              "" if k else "  (normal tail at mean/sd: %.2g)" % (0.5 * math.erfc((mu - t) / sd / math.sqrt(2)))))
++              "" if k or not sd else "  (normal tail at mean/sd: %.2g)" % (0.5 * math.erfc((mu - t) / sd / math.sqrt(2)))))
+ 
+ 
+ def main():

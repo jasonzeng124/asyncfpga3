@@ -1,0 +1,20 @@
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 8afe1edc67d13f1d38f7b88debcf893a85f921fb..3e16daa4c5d84da49d56da41a107ae5fa95f7d31 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -1429,9 +1429,13 @@ def rule_a_joined(T, skew, sdf, aprime):
+                     worst = [m, g, S, p, t_d + a_d, k_d, e, t_e, k_e, kind, label,
+                              stops_on(path(wk(S, True)[1], k_d, p)), stops_on(pe), ctext, m_own]
+             if dip is not None and tg:                # the request walks' derivations, with and without the credit
+-                own_d = derive(S, (ea, eap), None, False, sorted(tg))
++                # ro=True: ea / ef are wk(S, False[, floor]) walks, made with req_only (wk's default), so their
++                # derivations re-read a link C node seeded at a level from its request pin alone, as walk_floor seeded
++                # it (with ro=False its c_next stood in for the request: an earlier input than the walk used, and the
++                # re-read failed closed on a correct walk -- sosize v4, lfsr_s1's round-2 route)
++                own_d = derive(S, (ea, eap), None, True, sorted(tg))
+                 dip["S"][S] = {"floor": {k_: v for k_, v in floor.items()}, "ips": cred_ips,
+-                               "own": own_d, "cred": derive(S, (ef, efp), floor, False, sorted(tg)) if floor else own_d}
++                               "own": own_d, "cred": derive(S, (ef, efp), floor, True, sorted(tg)) if floor else own_d}
+         def btext():                                  # CA_BENCHCAP: what it reclassified here (unset: nothing)
+             if not (bench["clocked"] or bench["ownjoin"]):
+                 return ""

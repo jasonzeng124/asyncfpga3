@@ -1,0 +1,14 @@
+# Setup sign-off with CRPR and U (audit T270 ST17/ST18), Dynamatic side, one route.  Measured 2026-12-23 ~01:30Z.
+# Route: share_test_2 s3, nextpnr 6e5d224472232d5d (recorded flow), local rebuild; XRAY_DB_ORDER=1; DSP setup at SLOW_MAX (ST21).
+# Tool: research/tools/suite/dyn_sta.py --signoff slow --crpr crpr.json (clock tree from research/tools/static/clock_crpr.py).
+# Sign-off slow: data at SLOW_MAX, launch clock leg at SLOW_MAX, capture clock leg at SLOW_MIN; CRPR credits back, per
+# launch/capture pair, (SLOW_MAX - SLOW_MIN) of the clock elements the two legs share (PS7 FCLK -> BUFG for every pair,
+# plus the common prefix of the BUFG -> pin legs).  U = 0.03 * P (Xilinx AR 56156 PS7 FCLK jitter), a separate factor:
+# P_U = P / (1 - 0.03).
+kernel	seed	sta_meas	sta_smax	sta_so_slow	sta_so_crpr	sta_so_crpr_u
+share_test_2	3	9269.0	17173.0	17326.0	17150.0	17680.4
+# period_crpr_ps 17150.0: PS7->BUFG credit 93 ps on every pair; worst pair mem_a_0/DOADO8 -> mul/A7 (DSP A input),
+# leg credit 83 ps; 2 capture pins examined exactly (others pruned: their uncredited bound + max leg spread is below).
+# sta_so_crpr (17150) is below sta_smax (17173, all clocks at SLOW_MAX, no skew): on the worst path the capture leg is
+# longer than the launch leg (useful skew), and CRPR returns what the slow-min/slow-max spread took on the shared part.
+# NOT shown: CRPR on ours (audit 11-3: ours' shared clock stem median is 0 ps; corner_audit is a memo key, not changed).

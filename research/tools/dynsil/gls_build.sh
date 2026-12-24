@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# gls_build.sh BUILD_DIR WORK -- the routed GLS of research/tools/dynsil/build.sh's route, built the way our own routes
+# are simulated at the measured band (research/tools/margin/margin_gate.sh `meas`, via eventgraph/bench_gate.sh and
+# cells/gls/ps/build_ps.sh ... bit), with the behavioural host of gen_host.py in place of ps7_bench.v:
+#   1. cells/gls/fid/xray_delay.py: the route's prjxray SDF (FAST_MIN : SLOW_MIN : SLOW_MAX per arc);
+#   2. cells/gls/fid/fasm2net.py --ps7 --bit: the netlist decoded from the BITSTREAM, the SDF re-keyed onto it;
+#      cells/gls/fid/fasm_equiv.py: its verdict against the routed JSON (must be EQUIVALENT);
+#   3. cells/gls/gen.py with GLS_MODEL=fid and the measured band (2026-11-29, item 50): LUT / routing 0.2305,
+#      CARRY4 0.365, MUXF7/F8 (SELMUX2_1) 0.32, slice FF 0.40, RAMB18 0.30 -- each arc FAST_MIN + b (SLOW_MAX - FAST_MIN);
+#   4. gate.vvp (cells/gls/tb_gate.v, the SDF through iverilog's annotator): must print ANNOTATE_DONE with no SDF
+#      warning or error -- checked here, the build fails otherwise;
+#   5. run_baked.vvp (cells/gls/ps/tb_ps.v + netlist_baked.v + prims.v -DGLS_FID -DGLS_TRANSPORT_IC + the host): the
+#      clock period is the host's +FCLK_PS plusarg, so this one image serves every period of the sweep.
+# DYNSIL_SCATTER_SEED=K (opt-in; unset: no scatter, as above): add the within-die scatter the project's `worst` / draw
+# columns use (research/tools/eventgraph/bench_gate.sh setting M: GLS_SCATTER_REGION=0.02 GLS_SCATTER=0.126
+# GLS_SCATTER_MODE=wire, ring128 README) with GLS_SCATTER_SEED=K, on top of the measured band -- a sensitivity run.
+# Step 0 (sanitize_names.py): cells whose names carry '\\' or '/' (yosys's techmapped ordered compares keep
+# `$flatten\\dut.\\cmpiN.$lt$/path...`; both tools delete every backslash of an SDF name, so these never match) are
+# renamed identically in copies of the routed JSON and nextpnr's SDF (WORK/san_routed.json, WORK/san.sdf), which steps 1-2
+# read; with none, the copies equal the originals. Gate after step 2: xray_delay.py must not have kept a
+# nextpnr number for want of a cell (ic_kept_nextpnr_nocell) and fasm2net.py must not report a DRIVER MISMATCH or cell
+# arcs for a bel it lacks -- either means cells of the GLS run with no delay.
+# Writes WORK/{san_routed.json, san.sdf, xray.sdf, fid/, routed.json, routed.sdf, netlist*.v, annotate.log, run_baked.vvp,
+# provenance.txt}.
+set -euo pipefail
+B=$(cd "$1" && pwd); mkdir -p "$2"; WORK=$(cd "$2" && pwd)
+R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
+TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; PX=$TC/openxc7-src/prjxray
+O=$B/route; D=dynsil_top
+export PYTHONPATH=$PX
+SAN=$(python3 "$(dirname "$0")/sanitize_names.py" "$O/${D}_routed.json" "$O/$D.sdf" "$WORK/san_routed.json" "$WORK/san.sdf")
+python3 "$G/fid/xray_delay.py" --routed "$WORK/san_routed.json" --sdf "$WORK/san.sdf" --out "$WORK/xray.sdf" > "$WORK/xray.log" 2>&1
+python3 "$G/fid/fasm2net.py" --ps7 --bit "$O/$D.bit" --out "$WORK/fid" --names "$WORK/san_routed.json" --sdf "$WORK/xray.sdf" \
+    > "$WORK/fasm2net.log" 2>&1
+nocell=$(grep -oP 'ic_kept_nextpnr_nocell\s+\K\d+' "$WORK/xray.log" || echo 0)
+lost=$({ grep -E 'DRIVER MISMATCH|cell arcs for a bel this netlist does not have' "$WORK/fasm2net.log" || true; } \
+       | { grep -oP '\d+\s*$' || true; } | awk '{s += $1} END {print s + 0}')
+python3 "$G/fid/fasm_equiv.py" "$WORK/san_routed.json" "$WORK/fid/fasm_routed.json" "$WORK/fid/routes.tsv" \
+    "$WORK/fid/stubs.tsv" --out "$WORK/fid/equiv.txt" --max 4 > "$WORK/equiv.log" 2>&1 || true
+V=$(grep -o "VERDICT.*" "$WORK/fid/equiv.txt" || echo "VERDICT missing")
+cp "$WORK/fid/fasm_routed.json" "$WORK/routed.json"; cp "$WORK/fid/fasm.sdf" "$WORK/routed.sdf"
+export GLS_WORK=$WORK GLS_MODEL=fid GLS_SDF_FIELD=band GLS_SDF_BAND=${DYNSIL_BAND:-0.2305} \
+       GLS_SDF_BAND_CELL=${DYNSIL_BAND_CELL:-CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30}
+unset GLS_SDF_BAND_INST GLS_SCATTER GLS_SCATTER_REGION GLS_SCATTER_MODE GLS_SCATTER_SEED
+if [ -n "${DYNSIL_SCATTER_SEED:-}" ]; then
+  export GLS_SCATTER_REGION=0.02 GLS_SCATTER=0.126 GLS_SCATTER_MODE=wire GLS_SCATTER_SEED=$DYNSIL_SCATTER_SEED
+fi
+{ echo "route:     $O ($(cat "$O/route.txt"))"
+  echo "bit md5    $(md5sum < "$O/$D.bit" | cut -d' ' -f1)"
+  echo "names:     $SAN; xray_delay nocell arcs $nocell, fasm2net lost arcs $lost"
+  echo "netlist:   decoded from the bits (fasm2net --ps7); $V"
+  echo "delays:    prjxray (xray_delay.py), band $GLS_SDF_BAND, cells $GLS_SDF_BAND_CELL, scatter ${GLS_SCATTER:-0} region ${GLS_SCATTER_REGION:-0} mode ${GLS_SCATTER_MODE:--} seed ${GLS_SCATTER_SEED:--}; model fid"
+  head -1 "$O/toolchain.txt"; } > "$WORK/provenance.txt"
+cat "$WORK/provenance.txt"
+case "$V" in *"NOT EQUIVALENT"*|"VERDICT missing") echo "fasm_equiv: $V -- the bits are not the routed design"; exit 1;; esac
+[ "$nocell" = 0 ] && [ "$lost" = 0 ] || { echo "delay gate: $nocell nocell arcs, $lost lost cell arcs -- cells without delays"; exit 1; }
+cd "$WORK"
+python3 "$G/gen.py" > gen.log 2>&1 || { echo "gen.py FAILED"; tail -5 gen.log; exit 1; }
+"$R/research/tools/compile_slot.sh" iverilog -gspecify -I. -o gate.vvp "$G/tb_gate.v" netlist.v "$G/prims.v" \
+    "$B/host/dynsil_ps7.v" > gate_compile.log 2>&1
+vvp gate.vvp > annotate.log 2>&1 || true
+nw=$(grep -ciE 'SDF (WARNING|ERROR)' annotate.log || true)
+grep -q ANNOTATE_DONE annotate.log || { echo "ANNOTATE gate: no ANNOTATE_DONE"; tail -5 annotate.log; exit 1; }
+[ "$nw" = 0 ] || { echo "ANNOTATE gate: $nw SDF warning/error lines"; grep -iE 'SDF (WARNING|ERROR)' annotate.log | head -5; exit 1; }
+echo "annotate:  ANNOTATE_DONE, 0 SDF warning/error lines" | tee -a provenance.txt
+rm -f gate.vvp
+"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run_baked.vvp \
+    "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" "$B/host/dynsil_ps7.v" 2>&1 | grep -v 'procedural continuous' || true
+[ -s run_baked.vvp ] || { echo "run_baked.vvp not built"; exit 1; }
+echo "built $WORK/run_baked.vvp"

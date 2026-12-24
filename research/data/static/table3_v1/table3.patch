@@ -1,0 +1,1199 @@
+diff --git a/research/data/dynbuf/README_all.md b/research/data/dynbuf/README_all.md
+index 61e5315087f..522dc899979 100644
+--- a/research/data/dynbuf/README_all.md
++++ b/research/data/dynbuf/README_all.md
+@@ -52,7 +52,16 @@ NOTHING IS ROUTED YET. Numbers here are model numbers (estimator cycles, buffer
+    **Reruns filed 2026-12-23 at c100d8aad5 (v34.1a): dynbuf_f20arc / dynbuf_f22arc / dynbuf_omarc / dynbuf_ednarc** re-judge
+    the lost-arc NO-CHECK rows with the fasm2net const-LUT fix. Name them in pass 2 (no glob matches them). collect_cols.py
+    does NOT deduplicate, so each rerun row must REPLACE the original wave's row of the same routes file and row before
+-   pick.py. That step is not written yet (main to helper table3, 12-23).
++   pick.py: research/tools/dynbuf/supersede.py (helper table3) prints one task dir per (routes file, row), the LAST
++   results dir given that has a result.txt for it (routes file = the request's RT= line; a rerun without result.txt
++   replaces nothing; a result naming another route than its row stops it, exit 1), and collect_cols.py reads those dirs.
++   Give the waves first, then the reruns in filing order (f20cr, the *arc reruns, later f20clk / f22clk):
++       python3 research/tools/static/collect_cols.py $(python3 research/tools/dynbuf/supersede.py --log research/data/dynbuf/supersede_p1.log \
++           results/dynbuf_om? results/dynbuf_f20? results/dynbuf_f22? results/dynbuf_edn22 results/dynbuf_f20cr \
++           results/dynbuf_f20arc results/dynbuf_f22arc results/dynbuf_omarc results/dynbuf_ednarc) \
++           --refused research/data/dynbuf/refused_p1.tsv > research/data/dynbuf/cols_p1.tsv
++   (test: research/tools/dynbuf/test_supersede.sh; `head` mode, collect_cols.py straight on every dir, FAILS it.)
++   The same step goes in front of every later collect_cols.py call that takes a wave and its rerun (cols_pb, cols_p2).
+        python3 research/tools/dynbuf/pick.py pick research/data/dynbuf/placements.tsv research/data/dynbuf/cols_p1.tsv \
+            --refused research/data/dynbuf/refused_p1.tsv --arms research/data/dynbuf/arms_all.tsv \
+            --next research/data/dynbuf/next_p1.tsv > research/data/dynbuf/picks.txt 2> research/data/dynbuf/picks_decision.txt
+diff --git a/research/tools/dynbuf/supersede.py b/research/tools/dynbuf/supersede.py
+new file mode 100755
+index 00000000000..6d891a241fc
+--- /dev/null
++++ b/research/tools/dynbuf/supersede.py
+@@ -0,0 +1,108 @@
++#!/usr/bin/env python3
++"""supersede.py [--log FILE] [--requests DIR] REQDIR... -- the task directories collect_cols.py must read, one per routes
++row, a RERUN replacing the original wave's row (research/data/dynbuf/README_all.md pass 2; helper table3 2026-12-23).
++
++collect_cols.py does not deduplicate: given a wave (results/dynbuf_f20b) and its rerun (results/dynbuf_f20arc, the same
++routes file, task N = routes row N) it prints BOTH rows of a route -- an original NO-CHECK stays a refusal next to the
++rerun's figure, and two OK rows of one route (a re-STA rerun such as f20clk / f22clk) give pick.py two figures for one key.
++This step keeps exactly one task directory per (routes file, row): the LAST REQDIR on the command line that has a
++result.txt for it.  Give the waves first, the reruns after, in the order they were filed.
++
++  REQDIR      a request's results directory (REQDIR/<N>/result.txt), named like the request (basename = NAME, e.g. a
++              `git archive` of origin/claude/cluster:results/dynbuf_f20arc).  Its routes file is the RT= line of
++              --requests/NAME.sh (default research/cluster/requests): requests on different routes files never replace
++              each other.  A request file without RT= (dynbuf_milp: no routes) is refused.
++  identity    the winning result's kernel / seed / form / front must equal routes row N's (columns 2-5); any mismatch
++              -- on a replaced row or on the winner -- stops the step (exit 1): a rerun mapped to the wrong row must
++              never replace a route's verdict (audit T272 A2-4's lesson for the re-judge collector).
++  pending     a rerun task directory WITHOUT result.txt replaces nothing (the original row stays and is listed as
++              "rerun pending" in the log); a row with no result.txt anywhere is passed on (collect_cols.py counts it).
++stdout: the chosen task directories, one per line, in (routes file, row) order -- collect_cols.py's DIR arguments:
++    python3 research/tools/static/collect_cols.py $(python3 research/tools/dynbuf/supersede.py results/dynbuf_f20? \\
++        results/dynbuf_f20cr results/dynbuf_f20arc) --refused refused_p1.tsv > cols_p1.tsv
++--log FILE: one line per replaced row (routes file, row, the old dir and status -> the new dir and status) and per
++pending rerun.  Exit 0 = done; 1 = an identity mismatch or an unreadable request / routes file (nothing printed)."""
++import argparse
++import os
++import re
++import sys
++
++ap = argparse.ArgumentParser()
++ap.add_argument("reqdirs", nargs="+")
++ap.add_argument("--requests", default="research/cluster/requests")
++ap.add_argument("--log", default=None)
++a = ap.parse_args()
++
++
++def die(msg):
++    sys.stderr.write("supersede.py: %s\n" % msg)
++    sys.exit(1)
++
++
++def kv(path):
++    txt = open(path).read().strip()
++    return dict(re.findall(r"(\w+)=(\S+)", txt.splitlines()[-1] if txt else ""))
++
++
++routes = {}      # routes file -> {row: (kernel, seed, form, front)}
++
++
++def routes_of(rt):
++    if rt not in routes:
++        if not os.path.exists(rt):
++            die("routes file %s not found" % rt)
++        m = {}
++        for l in open(rt):
++            f = l.rstrip("\n").split("\t")
++            if l.startswith("#") or len(f) < 5 or not f[0].isdigit():
++                continue
++            m[int(f[0])] = tuple(f[1:5])
++        routes[rt] = m
++    return routes[rt]
++
++
++chosen = {}      # (routes file, row) -> task dir
++log = []
++for d in a.reqdirs:
++    name = os.path.basename(os.path.normpath(d))
++    rq = os.path.join(a.requests, name + ".sh")
++    if not os.path.exists(rq):
++        die("no request file %s for results dir %s" % (rq, d))
++    m = re.search(r"^RT=([^\s;]+)", open(rq).read(), re.M)
++    if not m:
++        die("request %s has no RT= line (no routes file): its rows cannot be matched" % rq)
++    rt = m.group(1)
++    rows = routes_of(rt)
++    if not os.path.isdir(d):
++        die("results dir %s not found" % d)
++    for t in sorted((x for x in os.listdir(d) if x.isdigit()), key=int):
++        td = os.path.join(d, t)
++        key = (rt, int(t))
++        if int(t) not in rows:
++            die("%s: task %s is no row of %s" % (d, t, rt))
++        if not os.path.exists(os.path.join(td, "result.txt")):
++            if key in chosen:
++                log.append("%s row %s: rerun pending (%s has no result.txt); kept %s" % (rt, t, td, chosen[key]))
++            else:
++                chosen[key] = td          # nothing better yet: collect_cols.py counts it as "without result.txt"
++            continue
++        r = kv(os.path.join(td, "result.txt"))
++        got = (r.get("kernel", "-"), r.get("seed", "-"), r.get("form", "-"), r.get("front", "-"))
++        if r.get("status", "").startswith("FLOW-FAILED") and got == ("-", "-", "-", "-"):
++            got = rows[int(t)]            # a body that stopped before naming its route: identity from the routes row
++        if got != rows[int(t)]:
++            die("%s: result names %s, routes row %s of %s is %s" % (td, "/".join(got), t, rt, "/".join(rows[int(t)])))
++        old = chosen.get(key)
++        if old is not None and os.path.exists(os.path.join(old, "result.txt")):
++            log.append("%s row %s: %s (%s) replaced by %s (%s)" % (rt, t, old, kv(os.path.join(old, "result.txt")).get("status", "?"),
++                                                                  td, r.get("status", "?")))
++        elif old is not None:
++            log.append("%s row %s: %s had no result.txt; filled by %s (%s)" % (rt, t, old, td, r.get("status", "?")))
++        chosen[key] = td
++for key in sorted(chosen):
++    print(chosen[key])
++if a.log:
++    open(a.log, "w").write("".join(l + "\n" for l in log))
++sys.stderr.write("supersede.py: %d routes rows, %d replaced, %d filled, %d reruns pending\n" % (
++    len(chosen), sum(1 for l in log if " replaced by " in l), sum(1 for l in log if " filled by " in l),
++    sum(1 for l in log if "rerun pending" in l)))
+diff --git a/research/tools/dynbuf/test_supersede.sh b/research/tools/dynbuf/test_supersede.sh
+new file mode 100755
+index 00000000000..403370deb63
+--- /dev/null
++++ b/research/tools/dynbuf/test_supersede.sh
+@@ -0,0 +1,55 @@
++#!/bin/bash
++# test_supersede.sh [MODE] -- constructed case for Dynamatic pass 2's rerun step (research/data/dynbuf/README_all.md):
++# a rerun request's row must REPLACE the original wave's row of the same routes file and row before pick.py.
++#   wave dynbuf_tw (routes_t.tsv rows 1-4): 1 OK (P 1000), 2 NO-CHECK GLS-FAILED, 3 OK (P 3000), 4 NO-CHECK GLS-FAILED
++#   rerun dynbuf_twr (same routes file): 2 OK (P 2100), 3 OK (P 3100: a re-STA rerun), 4 not finished (no result.txt)
++#   other wave dynbuf_tx (routes_x.tsv): 1 died at launch (no result.txt), 2 OK (kx2) -- another routes file
++#   rerun dynbuf_txr (routes_x.tsv): 1 OK (kx1, P 800) -- fills the launch death (as dynbuf_f20cr for f20c 457 / 458)
++# Required of the cols / refused tables pass 2 hands to pick.py: exactly one cols row per route (k3: 3100 only, never
++# also 3000), k2's figure 2100 and k2 NOT also a refusal, k4's original NO-CHECK kept as the refusal (the rerun is
++# pending), kx untouched.  NEGs: a rerun whose result names another route than its routes row (exit 1, nothing printed);
++# a request file without RT= (exit 1).
++# MODE head : today's pass 2 (collect_cols.py straight on every results dir; what README_all.md says at HEAD) -> FAILS
++#      patched (default): research/tools/dynbuf/supersede.py first, then collect_cols.py -> must PASS
++set -uo pipefail
++MODE=${1:-patched}
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++T=$(mktemp -d "${TMPDIR:-/tmp}/test_sup.XXXXXX"); trap 'rm -rf "$T"' EXIT
++cd "$T" || exit 1
++mkdir -p req res
++printf 'RT=routes_t.tsv\n' > req/dynbuf_tw.sh; printf 'RT=routes_t.tsv\n' > req/dynbuf_twr.sh
++printf 'RT=routes_x.tsv\n' > req/dynbuf_tx.sh; printf 'RT=routes_x.tsv; export X=1\n' > req/dynbuf_txr.sh; printf 'RT=routes_t.tsv\n' > req/dynbuf_twbad.sh; printf 'echo no routes\n' > req/dynbuf_nort.sh
++{ echo "# n	kernel	seed	form	front	manifest	env"; for n in 1 2 3 4; do echo "$n	k$n	1	x2	front	-	-"; done; } > routes_t.tsv
++{ echo "# n	kernel	seed	form	front	manifest	env"; for n in 1 2; do echo "$n	kx$n	1	x2	front	-	-"; done; } > routes_x.tsv
++ok() {  # ok DIR KERNEL P
++  mkdir -p "$1"; echo "status=OK kernel=$2 seed=1 form=x2 front=front nextpnr=e5015ac1c00ecc25 arm=a hold=PASS ctl_neg=ok ctl_flip=ok" > "$1/result.txt"
++  printf 'kernel\tseed\tsta_so_crpr_u\n%s\t1\t%s\n' "$2" "$3" > "$1/cols.tsv"; }
++nochk() { mkdir -p "$1"; echo "status=NO-CHECK kernel=$2 seed=1 form=x2 front=front nextpnr=e5015ac1c00ecc25 arm=a reason=GLS-FAILED" > "$1/result.txt"; }
++ok res/dynbuf_tw/1 k1 1000; nochk res/dynbuf_tw/2 k2; ok res/dynbuf_tw/3 k3 3000; nochk res/dynbuf_tw/4 k4
++ok res/dynbuf_twr/2 k2 2100; ok res/dynbuf_twr/3 k3 3100; mkdir -p res/dynbuf_twr/4
++ok res/dynbuf_tx/2 kx2 900; mkdir -p res/dynbuf_tx/1; ok res/dynbuf_txr/1 kx1 800
++ok res/dynbuf_twbad/2 kZZ 5
++CC=$R/research/tools/static/collect_cols.py SUP=$R/research/tools/dynbuf/supersede.py
++if [ "$MODE" = head ]; then
++  python3 "$CC" res/dynbuf_tw res/dynbuf_twr res/dynbuf_tx res/dynbuf_txr --refused refused.tsv > cols.tsv 2> cc.err
++else
++  python3 "$SUP" --requests req --log sup.log res/dynbuf_tw res/dynbuf_twr res/dynbuf_tx res/dynbuf_txr > dirs.txt 2> sup.err || { echo "FAIL: supersede.py exited $? ($(tail -1 sup.err))"; exit 1; }
++  python3 "$CC" $(cat dirs.txt) --refused refused.tsv > cols.tsv 2> cc.err
++fi
++bad=0
++chk() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
++n_k() { awk -F'\t' -v k="$1" 'NR > 1 && $1 == k' cols.tsv | wc -l; }
++chk "one cols row per route (k3 has $(n_k k3))" '[ "$(n_k k1)" = 1 ] && [ "$(n_k k2)" = 1 ] && [ "$(n_k k3)" = 1 ] && [ "$(n_k kx2)" = 1 ] && [ "$(n_k kx1)" = 1 ]'
++chk "k3 = the rerun's 3100" '[ "$(awk -F"\t" "NR > 1 && \$1 == \"k3\" {print \$3}" cols.tsv)" = 3100 ]'
++chk "k2 = the rerun's 2100" '[ "$(awk -F"\t" "NR > 1 && \$1 == \"k2\" {print \$3}" cols.tsv)" = 2100 ]'
++chk "k2's original NO-CHECK is no longer a refusal" '! awk -F"\t" "NR > 1 && \$1 == \"k2\"" refused.tsv | grep -q .'
++chk "k4's NO-CHECK stays a refusal (rerun pending)" 'awk -F"\t" "NR > 1 && \$1 == \"k4\" && \$7 == \"NO-CHECK\"" refused.tsv | grep -q .'
++if [ "$MODE" != head ]; then
++  chk "log names the 2 replacements, the fill and the pending rerun" '[ "$(grep -c " replaced by " sup.log)" = 2 ] && grep -q "row 1: .* filled by " sup.log && grep -q "row 4: rerun pending" sup.log'
++  python3 "$SUP" --requests req res/dynbuf_tw res/dynbuf_twbad > neg.out 2> neg.err; rc=$?
++  chk "NEG identity: a rerun naming another route stops the step (rc $rc, $(wc -l < neg.out) lines out)" '[ $rc = 1 ] && [ ! -s neg.out ] && grep -q "kZZ" neg.err'
++  mkdir -p res/dynbuf_nort/1; ok res/dynbuf_nort/1 k1 1
++  python3 "$SUP" --requests req res/dynbuf_tw res/dynbuf_nort > /dev/null 2> neg2.err; rc=$?
++  chk "NEG no RT= line refused (rc $rc)" '[ $rc = 1 ] && grep -q "no RT= line" neg2.err'
++fi
++exit $bad
+diff --git a/research/tools/static/collect_dyn_routes.py b/research/tools/static/collect_dyn_routes.py
+index bf8c6bffa8c..789eafdfc94 100755
+--- a/research/tools/static/collect_dyn_routes.py
++++ b/research/tools/static/collect_dyn_routes.py
+@@ -8,6 +8,9 @@ facts collect_cols.py's period table does not carry.
+           table meant (dyn_routes.tsv's fold64 s3 / s4: an x2 recipe where dyn_u8ms.tsv's row is the x4 route, cycles 139
+           against x2's 223) cannot pair one form's period with another form's cycles.
+   area    the task's area.tsv row (research/tools/static/area.py on the route's san_routed.json): whole design and kernel-only.
++  hold_pins  the failing capture-pin classes of the fast-corner hold check (the task's hold.txt, hold_fast.py's line
++          "exact checks < 0 by capture pin: D 4, DIADI 4" -> "D:4,DIADI:4"; "none" -> "none"; no hold.txt or no such
++          line -> "NA"): the table's A4-5 flag (audit T272 A4-5: a hold FAIL is flagged with its pin class).
+ Every task with a result.txt gets a row (status and reason= from result.txt; only status=OK rows are timed by the table)."""
+ import re
+ import subprocess
+@@ -27,7 +30,23 @@ def ls(path):
+     return r.stdout.split() if r.returncode == 0 else []
+ 
+ 
+-H = ["req", "task", "status", "kernel", "seed", "form", "front", "nextpnr", "cycles", "calls", "est_status"] + list(AREA) + ["reason"]
++def hold_pins(txt):
++    """hold_fast.py's 'exact checks < 0 by capture pin:' line -> 'D:4,DIADI:4' / 'none'; NA when absent"""
++    m = re.search(r"^\s*exact\s+checks < 0 by capture pin:\s*(.*?)\s*$", txt or "", re.M)
++    if not m:
++        return "NA"
++    if m.group(1) == "none":
++        return "none"
++    out = []
++    for x in m.group(1).split(","):
++        p = x.split()
++        if len(p) != 2 or not p[1].isdigit():
++            return "NA"
++        out.append("%s:%s" % (p[0], p[1]))
++    return ",".join(out)
++
++
++H = ["req", "task", "status", "kernel", "seed", "form", "front", "nextpnr", "cycles", "calls", "est_status"] + list(AREA) + ["reason", "hold_pins"]
+ print("\t".join(H))
+ for req in sys.argv[1:]:
+     tasks = sorted((t for t in ls("results/%s" % req) if t.isdigit()), key=int)
+@@ -56,4 +75,4 @@ for req in sys.argv[1:]:
+             if len(ln) >= 2:
+                 ar = dict(zip(ln[0], ln[-1]))
+         print("\t".join([req, t, st, k, s, kv.get("form", "-"), kv.get("front", "-"), kv.get("nextpnr", "-"), cyc, calls,
+-                         est_st] + [ar.get(x, "NA") for x in AREA] + [kv.get("reason", "-")]))
++                         est_st] + [ar.get(x, "NA") for x in AREA] + [kv.get("reason", "-"), hold_pins(show(base + "/hold.txt"))]))
+diff --git a/research/tools/static/kernel_table.py b/research/tools/static/kernel_table.py
+index 7483bd9797f..715621777a4 100755
+--- a/research/tools/static/kernel_table.py
++++ b/research/tools/static/kernel_table.py
+@@ -12,15 +12,33 @@ THE TWO SIDES (both static, both kernel-only, both from prjxray's delay data):
+               (kwin_meas_ns: one board's calibration).
+   Dynamatic   cycles (the call set's, from the routed export's own est.txt: collect_dyn_routes.py) x its static period
+               on the same nextpnr binary as our shipped flow (npnr_a21, dyn_cols_a21.tsv / collect_cols.py):
+-              HEADLINE column: sta_smax (dyn_sta.py with every arc at SLOW_MAX, ideal clock: no clock-path skew, no
+-              uncertainty -- the figure most favourable to Dynamatic at that corner); SIGN-OFF column: sta_so_crpr_u
+-              (setup at the slow corner, launch clock / data at SLOW_MAX, capture clock at SLOW_MIN, CRPR, clock
+-              uncertainty U = 3 % of the period -- audit T270 ST18's assumption, the PS7 FCLK jitter value not found);
+-              typical-silicon column: sta_meas (the measured band, with the DSP fill).
+-  ratio       ours / Dynamatic per kernel (each side's mean over its picked form's seeds), geomean over kernels; every
+-              ratio names both corners.  No 1.155 / 8.5 % guard on either side: ours carries what the sizing rule puts
+-              in its lines (nothing is added or removed here); Dynamatic carries nothing at sta_smax and its clock paths
+-              + U in the sign-off column.
++              HEADLINE column (PROGRAM 4.1: "sign-off, the industry way, is the headline on both sides"; TABLE_PLAN
++              section 0): sta_so_crpr_u (setup sign-off at the slow corner, launch clock / data at SLOW_MAX, capture
++              clock at SLOW_MIN, CRPR, clock uncertainty U = 3 % of the period -- audit T270 ST18's assumption, the PS7
++              FCLK jitter value not found); its form is picked on that figure.  CONSERVATIVE column (4.1: "keep the
++              SLOW_MAX column as the conservative figure"): sta_smax (every arc at SLOW_MAX, ideal clock: no clock-path
++              skew, no uncertainty -- the figure most favourable to Dynamatic at that corner); typical-silicon column:
++              sta_meas (the measured band, with the DSP fill).  A route without a sign-off figure is not on the menu.
++              HOLD (audit T272 A4-5, adopted 12-23 15:39Z): a picked route whose fast-corner hold check FAILs keeps its
++              row and its setup figure, flagged "hold FAIL: needs repair" with the failing capture-pin classes; hold
++              stays out of the pick; the repaired-period sensitivity column reads --dyn-repaired (a hold-repaired
++              re-route of the same recipe, collect_cols.py format) and says "not measured" until it exists.
++  ratio       ours / Dynamatic per kernel (each side's mean over its picked form's reported seeds), geomean over
++              kernels; every ratio names both corners; each value carries its seed range [min..max] (CLAUDE.md: mean and
++              range).  No 1.155 / 8.5 % guard on either side: ours carries what the sizing rule puts in its lines
++              (nothing is added or removed here); Dynamatic carries its clock paths + U in the headline (sign-off)
++              column and nothing at sta_smax.
++  geomean     over kernels that are CLEAN or PROVISIONAL AND have at least 4 reported seeds on both sides (CLAUDE.md /
++              PROGRAM 4.4: 4 seeds per (kernel, form) for tables); a kernel with fewer is shown, flagged "n<4", and left
++              out.
++  v34 MODE    (--v34: collect_v34.py --routes, flow v34's refresh): ours comes ONLY from those rows -- never together
++              with --ours kwin rows (research/data/signoff/v34/README.md: kwin rows from before and after the landing
++              are never mixed; the tool refuses, exit 2); a route counts as signed off when its row is CLEAN under
++              --rejudge-code; the pick is the refresh's own protocol (dynfair item 6, JOURNAL 12-23 16:32Z; collect_v34.py):
++              one form -> it, every seed reported; several forms -> the form whose SEED-1 route is CLEAN with the
++              smallest kwin_smax, seeds other than 1 reported (held out); no CLEAN seed-1 form -> NOT-CLEAN.  The
++              refresh measures no kernel window at the band (kwin_meas_ps, if a later collector adds it, is read) and
++              no area; those columns then say so.  Dynamatic keeps the in-sample pick of its a21 routes (stated).
+ FORMS (PROGRAM 4.2): each side takes, per KERNEL, its form with the smallest mean SLOW_MAX time over the kernel's full
+ seed set (forms_table.pick_full: a form competes only with an OK row on every seed on which any form of that kernel
+ has an OK row; a partial form is listed, never picked).  The typical-silicon column uses the same picks.  Dynamatic's
+@@ -33,11 +51,13 @@ CLEAN (ours): every seed of the picked form OK, no shipped route of that form fa
+ pick RE-JUDGED CLEAN by the static rule under the landed code (--rejudge: research/tools/static/rj_task.sh's verdicts,
+ collect_rejudge.py; --rejudge-code: research/tools/static/rule_code.sh of the checkout building the table).  A seed
+ re-judged NOT-CLEAN, RULE-FAILED, REBUILD-FAILED or NO-CHECK under that code makes the kernel NOT-CLEAN (PROGRAM 4.3: a
+-check that did not run is not a pass).  A seed with no re-judge row, or one made under another rule code, is NOT
+-re-judged: the kernel is then NOT-CLEAN if it is a memory kernel (a handshake mem_controller in its x2 fixture: before
+-0647ce6577 no memory kernel could be CLEAN, its I-capture rows had no measuring rule) and PROVISIONAL otherwise (its
+-shipped CLEAN predates the landed gates); never CLEAN by default.  (Until 12-23 the rule was "not a memory kernel".)
+-NOT-CLEAN rows are shown and left out of the geomean."""
++check that did not run is not a pass).  A seed with no re-judge row, or one made under another rule code, is NOT signed
++off under the landed rule: the kernel is NOT-CLEAN, memory kernel or not (PROGRAM 4.3 "CLEAN must mean every check ran";
++4.1 "what ships is what is signed off").  Until v34 (rule code 8775aff33888) such a non-memory kernel was PROVISIONAL and
++entered the geomean; at a rule-code move that promoted every kernel re-judged NOT-CLEAN under the old code to PROVISIONAL.
++The older verdict is quoted in the reason.  PROVISIONAL now means: every reported seed signed off CLEAN under the landed
++code, but a partial form leads on its seeds or planned routes are still waiting.  NOT-CLEAN rows are shown and left out
++of the geomean."""
+ import argparse
+ import collections
+ import csv
+@@ -73,10 +93,19 @@ ap.add_argument("--rejudge", action="append", default=[], help="collect_rejudge.
+                 "shipped routes, rj_task.sh); later files replace earlier rows of the same route")
+ ap.add_argument("--rejudge-code", default=None, help="the rule code (rule_code.sh) a re-judge row must carry to count; "
+                 "unset: no row counts (every kernel is 'not re-judged')")
++ap.add_argument("--v34", default=None, help="collect_v34.py --routes table (flow v34's refresh): ours from it ONLY; refused "
++                "together with --ours (kwin rows from before and after the v34 landing are never mixed)")
++ap.add_argument("--dyn-repaired", action="append", default=[], help="collect_cols.py table of hold-repaired Dynamatic "
++                "re-routes (same kernel / seed / form / front): the repaired-period sensitivity column (A4-5)")
++ap.add_argument("--min-seeds", type=int, default=4, help="reported seeds needed on each side for the geomean")
+ ap.add_argument("--md", required=True)
+ ap.add_argument("--tsv", required=True)
+ ap.add_argument("--title", default="")
+ a = ap.parse_args()
++if a.v34 and a.ours:
++    print("kernel_table.py: --v34 with --ours would mix kwin rows from before and after the v34 landing "
++          "(research/data/signoff/v34/README.md): refused", file=sys.stderr)
++    sys.exit(2)
+ same = dict(x.split(":") for x in a.same.split(",") if x)
+ 
+ 
+@@ -160,6 +189,24 @@ for spec in a.ours:
+             r["src"] = lab
+             ours[key] = r
+ waiting = collections.defaultdict(list)   # (kernel, seed, form) -> labels
++V34FORMS = collections.defaultdict(set)   # kernel (joined) -> every form the refresh tasked, timed or not
++if a.v34:
++    for r in rows(a.v34):
++        k, s, f = r["kernel"], str(r["seed"]), r["form"]
++        V34FORMS[jk(k)].add(f)
++        kw, km = num(r.get("kwin_smax_ps")), num(r.get("kwin_meas_ps"))
++        rz = num(r.get("rtz_smax_ps"))
++        timed = kw is not None and r.get("kwin_smax_status", "ok") == "ok" and r.get("clean") in ("CLEAN", "NOT-CLEAN")
++        ours[(k, s, f)] = dict(kernel=k, seed=s, form=f, set=r.get("set", "-"),
++                               status="OK" if timed else ("WAITING" if r.get("clean") == "WAITING" else "NO-WINDOW"),
++                               kwin_smax_ns="%.3f" % (kw / 1000) if kw is not None else "NA",
++                               kwin_meas_ns="%.3f" % (km / 1000) if km is not None else "NA",
++                               rtz_smax_ns="%.3f" % (rz / 1000) if rz is not None else "NA", rtz_meas_ns="NA",
++                               nextpnr=r.get("nextpnr", "e5015ac1c00ecc25" if r.get("clean") == "CLEAN" else "-"),
++                               sim=r.get("sim_smax", "-"), src="v34:%s" % r.get("src", "-"), v34_clean=r.get("clean", "-"),
++                               v34_why=r.get("why", "-"), rule_code=r.get("rule_code", "-"))
++        if r.get("clean") == "WAITING":
++            waiting[(k, s, f)].append("v34")
+ nottasked = {}   # (kernel, seed, form) -> why, from a routes file's '-' lines ("not-tasked:<why>"; a later file replaces)
+ for spec in a.planned:
+     lab, p = spec.split("=", 1)
+@@ -184,12 +231,26 @@ for p in a.rejudge:
+ 
+ 
+ def rj_state(k, s, f):
+-    """('clean' | 'bad' | 'none' | 'stale', text) for one shipped route under the landed rule code"""
++    """('clean' | 'bad' | 'none' | 'stale' | 'wait', text) for one shipped route under the landed rule code"""
++    if a.v34:     # flow v34's refresh: the route's own sign-off (collect_v34.py's verdict), under the landed code
++        r = ours.get((k, s, f))
++        if r is None:
++            return "none", "s%s %s has no v34 route" % (skey(k, s), f)
++        if r["v34_clean"] == "WAITING":
++            return "wait", "s%s %s waiting (v34)" % (skey(k, s), f)
++        if not a.rejudge_code or r["rule_code"] != a.rejudge_code:
++            return "stale", "s%s %s signed off under rule code %s (%s), not %s" % (skey(k, s), f, r["rule_code"], r["v34_clean"],
++                                                                               a.rejudge_code or "(none given)")
++        if r["v34_clean"] == "CLEAN" and r["status"] == "OK":
++            return "clean", "s%s %s CLEAN" % (skey(k, s), f)
++        return "bad", "s%s %s %s(%s)" % (skey(k, s), f, r["v34_clean"] if r["status"] == "OK" else r["status"], (r["v34_why"] or "-")[:120])
+     r = rejudge.get((k, s, f))
+     if r is None:
+         return "none", "s%s %s not re-judged" % (skey(k, s), f)
+     if not a.rejudge_code or r.get("rule_code") != a.rejudge_code:
+-        return "stale", "s%s %s re-judged under rule code %s, not %s" % (skey(k, s), f, r.get("rule_code"), a.rejudge_code or "(none given)")
++        old = r["status"] + ("(%s)" % r.get("rows") if r["status"] == "NOT-CLEAN" else "")
++        return "stale", "s%s %s re-judged under rule code %s (%s), not %s" % (skey(k, s), f, r.get("rule_code"), old,
++                                                                              a.rejudge_code or "(none given)")
+     if r["status"] == "CLEAN" and r.get("bits") in ("spec", "ref"):
+         return "clean", "s%s %s CLEAN" % (skey(k, s), f)
+     if r["status"] == "CLEAN":                 # judged, but on bits no md5 tied to the shipped ones
+@@ -213,6 +274,10 @@ dcol = {}
+ for p in a.dyn_cols:
+     for r in rows(p):
+         dcol[(r["kernel"], r["seed"], r["form"], r["front"])] = r
++drep = {}        # (kernel, seed, form, front) -> hold-repaired re-route's row (A4-5 sensitivity)
++for p in a.dyn_repaired:
++    for r in rows(p):
++        drep[(r["kernel"], r["seed"], r["form"], r["front"])] = r
+ dyn = {}         # (kernel, seed, menu item) -> dict
+ dyn_bad = collections.defaultdict(list)
+ for key, i in info.items():
+@@ -235,7 +300,8 @@ for key, i in info.items():
+         continue
+     d = dict(ok=True, cyc=cyc, calls=num(i["calls"]), smax=num(c["sta_smax"]), meas=num(c["sta_meas"]),
+              so=num(c["sta_so_crpr_u"]), so_slow=num(c["sta_so_slow"]), hold=c.get("hold", "-"),
+-             hold_ps=c.get("hold_exact_ps", "-"), area={x: num(i.get(x)) for x in
++             hold_ps=c.get("hold_exact_ps", "-"), hold_pins=i.get("hold_pins") or "not collected",
++             rep=drep.get(key), area={x: num(i.get(x)) for x in
+              ("lut", "ff", "carry4", "dsp", "ramb18", "slices", "k_lut", "k_ff", "k_carry4", "k_dsp", "k_ramb18", "k_slices")})
+     dyn[(k, s, item)] = d
+ 
+@@ -279,6 +345,7 @@ for p in a.rolled:
+ 
+ 
+ def ours_menu(K):
++    """the headline needs the SLOW_MAX window only; the band window (typical column) is used where every reported seed has it"""
+     m = collections.defaultdict(dict)
+     mm = collections.defaultdict(dict)
+     allr = []
+@@ -286,21 +353,61 @@ def ours_menu(K):
+         if jk(k) != K:
+             continue
+         allr.append((k, s, f, r))
+-        if r["status"] == "OK" and num(r["kwin_smax_ns"]) and num(r["kwin_meas_ns"]):
++        if r["status"] == "OK" and num(r["kwin_smax_ns"]):
+             m[f][skey(k, s)] = num(r["kwin_smax_ns"])
+             mm[f][skey(k, s)] = r
+     return m, mm, allr
+ 
+ 
+ def dyn_menu(K):
++    """Dynamatic's menu on its HEADLINE figure, the slow-corner setup sign-off (cycles x sta_so_crpr_u)"""
+     m = collections.defaultdict(dict)
+     mm = collections.defaultdict(dict)
++    noso = []
+     for (k, s, item), d in dyn.items():
+-        if jk(k) != K or not d["ok"] or d["smax"] is None:
++        if jk(k) != K or not d["ok"]:
++            continue
++        if d["so"] is None:
++            noso.append("s%s %s" % (skey(k, s), item))
+             continue
+-        m[item][skey(k, s)] = d["cyc"] * d["smax"] / 1000
++        m[item][skey(k, s)] = d["cyc"] * d["so"] / 1000
+         mm[item][skey(k, s)] = d
+-    return m, mm
++    return m, mm, noso
++
++
++def pick_seed1(K, m):
++    """flow v34's pick (collect_v34.py; dynfair item 6): one tasked form -> it, every seed reported; several -> the form
++    whose seed-1 route is signed off CLEAN with the smallest SLOW_MAX window, the other seeds reported.  Returns the
++    pick_full-shaped tuple (mean over the reported timed seeds or None, -n, form or why, []) and the reported seed keys."""
++    forms = sorted(V34FORMS.get(K, set()) | set(m))
++    if not forms:
++        return None, set()
++    allkeys = collections.defaultdict(set)
++    for (k, s, f) in ours:
++        if jk(k) == K:
++            allkeys[f].add(skey(k, s))
++    if len(forms) == 1:
++        f = forms[0]
++        rep = allkeys[f]
++    else:
++        ok, wait = [], []
++        for f in forms:
++            st = rj_state(K, "1", f)[0] if (K, "1", f) in ours else "none"
++            if st == "clean" and "1" in m.get(f, {}):
++                ok.append((m[f]["1"], f))
++            elif st in ("wait", "none"):
++                wait.append(f)
++        if not ok:
++            return (None, None, "seed 1 waiting: " + ",".join(wait) if wait else "no CLEAN seed-1 form", []), set()
++        f = min(ok)[1]
++        rep = allkeys[f] - {"1"}
++        if wait:     # a competing form's seed 1 has no verdict yet: the pick can still change
++            return_leads = ["seed 1 still waiting on %s (the pick can change)" % ",".join(wait)]
++        else:
++            return_leads = []
++    v = [m.get(f, {}).get(sk) for sk in rep]
++    v = [x for x in v if x is not None]
++    return ((sum(v) / len(v)) if v else None, -len(v), f, return_leads if len(forms) > 1 else []), rep
+ 
+ 
+ def fmt(v, p="%.0f"):
+@@ -314,7 +421,7 @@ for K in H37 + [k for k in VAL if k not in H37]:
+     mem = is_mem(K)
+     row["memory"] = mem
+     om, omr, allr = ours_menu(K)
+-    dm, dmr = dyn_menu(K)
++    dm, dmr, noso = dyn_menu(K)
+     if K in REF and not (om and dm):
+         row.update(status="REFUSED", why=REF[K])
+         po = pick_full(om)
+@@ -322,24 +429,34 @@ for K in H37 + [k for k in VAL if k not in H37]:
+             row.update(ours_form=po[2], ours_n=-po[1], ours_smax=po[0])
+         out.append(row)
+         continue
+-    po, pd = pick_full(om), pick_full(dm)
+     fo, fd = full_set(om), full_set(dm)
++    if a.v34:
++        po, rep_o = pick_seed1(K, om)
++        row["pick_rule"] = "seed 1 (v34)"
++    else:
++        po = pick_full(om)
++        rep_o = fo
++        row["pick_rule"] = "in-sample, full seed set"
++    pd = pick_full(dm)
+     # ours: why seeds are missing
+     wt = sorted(set("%s s%s %s: %s" % (k, s, f, "+".join(sorted(set(waiting[(k, s, f)]))))
+                     for (k, s, f) in list(waiting) if jk(k) == K))
+-    fails = sorted("s%s %s %s" % (skey(k, s), f, r["status"]) for k, s, f, r in allr if r["status"] not in ("OK", "MISSING", "NOT-TASKED")
++    failt = sorted((skey(k, s), f, r["status"]) for k, s, f, r in allr if r["status"] not in ("OK", "MISSING", "NOT-TASKED", "WAITING")
+                    and not waiting.get((k, s, f)))
++    fails = ["s%s %s %s" % x for x in failt]
+     row["ours_menu"] = " ".join("%s %.0f(%s)" % (f, stt.mean(v.values()), len(v) if set(v) == fo else "partial %d/%d" % (len(v), len(fo)))
+                                 for f, v in sorted(om.items()))
+     row["dyn_menu"] = " ".join("%s %.0f(%s)" % (f, stt.mean(v.values()), len(v) if set(v) == fd else "partial %d/%d" % (len(v), len(fd)))
+                                for f, v in sorted(dm.items()))
+     so_o = sorted(set(skey(k, s_) for k, s_, f_, r_ in allr) - fo)
+     so_d = sorted(set(skey(k, s_) for (k, s_, it_) in dyn if jk(k) == K) - fd)
+-    if om and so_o:
++    if om and so_o and not a.v34:
+         row["notes"].append("ours seeds out (no OK row in any form yet): " + ",".join(so_o))
+     if dm and so_d:
+-        row["notes"].append("Dynamatic seeds out (no OK row in any form): " + ",".join(so_d))
+-    if po and po[3]:
++        row["notes"].append("Dynamatic seeds out (no OK row with a sign-off figure in any form): " + ",".join(so_d))
++    if noso:
++        row["notes"].append("Dynamatic routes without a slow sign-off figure (not on the menu): " + ", ".join(sorted(noso)))
++    if po and po[3] and not a.v34:
+         row["notes"].append("ours partial leads (pick provisional): " + "; ".join(po[3]))
+     if pd and pd[3]:
+         row["notes"].append("Dynamatic partial leads (pick provisional): " + "; ".join(pd[3]))
+@@ -355,31 +472,59 @@ for K in H37 + [k for k in VAL if k not in H37]:
+     ok_d = pd is not None and pd[0] is not None
+     if ok_o:
+         f = po[2].split("=")[0]
+-        rs = list(omr[f].values())
+-        row.update(ours_form=po[2], ours_n=-po[1], ours_smax=stt.mean(num(r["kwin_smax_ns"]) for r in rs),
+-                   ours_meas=stt.mean(num(r["kwin_meas_ns"]) for r in rs),
++        rs = [omr[f][sk] for sk in sorted(rep_o) if sk in omr[f]]
++        sm = [num(r["kwin_smax_ns"]) for r in rs]
++        me = [num(r["kwin_meas_ns"]) for r in rs]
++        row.update(ours_form=po[2], ours_n=len(rs), ours_smax=stt.mean(sm), ours_smax_min=min(sm), ours_smax_max=max(sm),
++                   ours_meas=stt.mean(me) if None not in me else None, ours_seeds=",".join(sorted(rep_o)),
+                    ours_npnr=",".join(sorted(set(r["nextpnr"] for r in rs))), ours_sim=",".join(sorted(set(r["sim"] for r in rs))),
+                    ours_src=",".join(sorted(set(r["src"] for r in rs))))
+-        rz = [(num(r["rtz_smax_ns"]), num(r["rtz_meas_ns"])) for r in rs]
+-        if all(x[0] is not None and x[1] is not None for x in rz):
+-            row["ours_rtz_smax"], row["ours_rtz_meas"] = stt.mean(x[0] for x in rz), stt.mean(x[1] for x in rz)
++        rzs, rzm = [num(r["rtz_smax_ns"]) for r in rs], [num(r["rtz_meas_ns"]) for r in rs]
++        if None not in rzs:
++            row["ours_rtz_smax"] = stt.mean(rzs)
++        if None not in rzm:
++            row["ours_rtz_meas"] = stt.mean(rzm)
+         ka = [oarea.get((r["kernel"], r["seed"], f)) for r in rs]
+         if rs and all(ka):
+             row["ours_area"] = {x: stt.mean(num(z[x]) for z in ka) for x in ("lut", "k_lut", "k_ff", "k_carry4", "k_dsp",
+                                                                             "k_ramb18", "k_slices", "k_dline_lut")
+                                 if all(num(z[x]) is not None for z in ka)}
+-        # a shipped route of the picked form that failed (SLOW_MAX or meas) is NOT CLEAN
+-        bad = [x for x in fails if (" %s " % f) in (" " + x.split(" ", 1)[1] + " ")]
+-        row["ours_failed"] = bad
++        # a shipped route of the picked form that failed (SLOW_MAX or meas) on a REPORTED seed is NOT CLEAN
++        row["ours_failed"] = ["s%s %s %s" % x for x in failt if x[1] == f and x[0] in rep_o]
+     if ok_d:
+         it = pd[2].split("=")[0]
+         ds = list(dmr[it].values())
+-        row.update(dyn_form=pd[2], dyn_n=-pd[1], dyn_cyc=stt.mean(d["cyc"] for d in ds),
+-                   dyn_smax=stt.mean(d["cyc"] * d["smax"] / 1000 for d in ds),
+-                   dyn_meas=stt.mean(d["cyc"] * d["meas"] / 1000 for d in ds),
+-                   dyn_so=stt.mean(d["cyc"] * d["so"] / 1000 for d in ds) if all(d["so"] for d in ds) else None,
+-                   dyn_calls=ds[0]["calls"], dyn_hold="%d/%d FAIL" % (sum(1 for d in ds if d["hold"] == "FAIL"), len(ds)),
++        so = [d["cyc"] * d["so"] / 1000 for d in ds]
++        nf = sum(1 for d in ds if d["hold"] == "FAIL")
++        pins = collections.Counter()
++        for d in ds:
++            if d["hold"] == "FAIL":
++                for x in str(d["hold_pins"]).split(","):
++                    if ":" in x:
++                        pins[x.split(":")[0]] += int(x.split(":")[1])
++                    else:
++                        pins[x] += 0
++        row.update(dyn_form=pd[2], dyn_n=len(ds), dyn_cyc=stt.mean(d["cyc"] for d in ds),
++                   dyn_so=stt.mean(so), dyn_so_min=min(so), dyn_so_max=max(so),
++                   dyn_smax=stt.mean(d["cyc"] * d["smax"] / 1000 for d in ds) if all(d["smax"] for d in ds) else None,
++                   dyn_meas=stt.mean(d["cyc"] * d["meas"] / 1000 for d in ds) if all(d["meas"] for d in ds) else None,
++                   dyn_calls=ds[0]["calls"], dyn_hold="%d/%d FAIL" % (nf, len(ds)),
++                   dyn_hold_pins=",".join("%s:%d" % kv if kv[1] else kv[0] for kv in sorted(pins.items())) or "-",
+                    dyn_hold_worst=min((num(d["hold_ps"]) for d in ds if num(d["hold_ps"]) is not None), default=None))
++        if nf:
++            row["dyn_hold"] += ": needs repair (capture pins %s)" % row["dyn_hold_pins"]
++            row["notes"].append("Dynamatic hold FAIL on %d/%d picked routes (A4-5): row and setup figure kept, flagged; hold "
++                                "is not in the pick; the datasheet value per pin class (BRAM write mode) is to be checked "
++                                "before the FAIL is called real, and ours charged the same values" % (nf, len(ds)))
++            rp = [num((d["rep"] or {}).get("sta_so_crpr_u")) for d in ds]
++            if None not in rp:
++                row["dyn_rep"] = stt.mean(d["cyc"] * p / 1000 for d, p in zip(ds, rp))
++                row["dyn_rep_hold"] = "%d/%d FAIL" % (sum(1 for d in ds if (d["rep"] or {}).get("hold") == "FAIL"), len(ds))
++            else:
++                row["dyn_rep_txt"] = "not measured (%d of %d picked routes have a hold-repaired re-route)" % (
++                    sum(1 for p in rp if p is not None), len(ds))
++        else:
++            row["dyn_rep_txt"] = "not needed (hold PASS)"
+         ar = {}
+         for x in ("lut", "ff", "carry4", "dsp", "ramb18", "slices", "k_lut", "k_ff", "k_carry4", "k_dsp", "k_ramb18", "k_slices"):
+             v = [d["area"][x] for d in ds if d["area"][x] is not None]
+@@ -388,7 +533,7 @@ for K in H37 + [k for k in VAL if k not in H37]:
+     if K in dynbuf:
+         row["dynbuf"] = dynbuf[K]
+     if rolled.get(K) and ok_d:
+-        sc = [d["smax"] / d["meas"] for d in dmr[pd[2].split("=")[0]].values() if d["meas"]]
++        sc = [d["so"] / d["meas"] for d in dmr[pd[2].split("=")[0]].values() if d["meas"]]
+         row["rolled_smax_est"] = stt.mean(rolled[K]) * stt.median(sc) if sc else None
+     # the complements: per partial form, the seeds of the kernel's full set it lacks (what makes the form complete)
+     def lacks(m, full, side):
+@@ -401,13 +546,17 @@ for K in H37 + [k for k in VAL if k not in H37]:
+                 o.append("%s s%s %s%s" % (k_, s_, f_, (" (waiting %s)" % w) if w else
+                                           (" (not tasked: %s)" % nt[:150]) if nt else " (no request)"))
+         return o
+-    row["cmp_ours"] = lacks(om, fo, "ours") if not (po and po[0] is not None and not po[3]) else []
++    row["cmp_ours"] = lacks(om, fo, "ours") if not (po and po[0] is not None and not po[3]) and not a.v34 else []
+     row["cmp_dyn"] = lacks(dm, fd, "dyn") if not (pd and pd[0] is not None and not pd[3]) else []
+     # status
+     if not ok_o or not ok_d:
+         why = []
++        v34no = bool(a.v34 and po and po[0] is None and po[2] == "no CLEAN seed-1 form")
+         if not ok_o:
+-            if om:
++            if a.v34 and po:
++                why.append("ours (v34): %s" % (po[2] if po[1] is None else
++                                                "%s picked, no reported seed timed yet (%s)" % (po[2], row["ours_menu"] or "-")))
++            elif om:
+                 why.append("ours: no complete form (%s)" % row["ours_menu"])
+             elif K in v32 and not wt:
+                 why.append("ours: v32 changed this kernel (%s): the v30 routes do not rebuild at HEAD (kwin_ship NO-CHECK, "
+@@ -416,31 +565,48 @@ for K in H37 + [k for k in VAL if k not in H37]:
+             else:
+                 why.append("ours: no OK row")
+         if not ok_d:
+-            why.append("Dynamatic: " + ("no complete form (%s)" % row["dyn_menu"] if dm else "no OK row on npnr_a21"))
++            why.append("Dynamatic: " + ("no complete form (%s)" % row["dyn_menu"] if dm else "no OK row with a slow sign-off figure on npnr_a21"))
+         pending = bool(wt) or (ok_o and not dm and not ok_d)
+-        row.update(status="WAITING" if pending else "NO-REQUEST", why="; ".join(why))
++        row.update(status="NOT-CLEAN" if v34no and not wt else ("WAITING" if pending else "NO-REQUEST"), why="; ".join(why))
+     else:
+-        row["ratio_smax"] = row["ours_smax"] / row["dyn_smax"]
+-        row["ratio_so"] = row["ours_smax"] / row["dyn_so"] if row.get("dyn_so") else None
+-        row["ratio_meas"] = row["ours_meas"] / row["dyn_meas"]
++        row["ratio_so"] = row["ours_smax"] / row["dyn_so"]          # THE HEADLINE (sign-off on both sides)
++        row["ratio_smax"] = row["ours_smax"] / row["dyn_smax"] if row.get("dyn_smax") else None
++        row["ratio_meas"] = row["ours_meas"] / row["dyn_meas"] if row.get("ours_meas") and row.get("dyn_meas") else None
++        if row.get("dyn_rep"):
++            row["ratio_rep"] = row["ours_smax"] / row["dyn_rep"]
+         nc, pv = [], []
+         if row.get("ours_failed"):
+             nc.append("shipped route of the picked form failed: " + ", ".join(row["ours_failed"]))
+-        # the static re-judge: every seed of the pick CLEAN under the landed rule code, else not CLEAN (never by default)
++        # the sign-off: every REPORTED seed of the pick signed off CLEAN under the landed rule code, else NOT CLEAN
+         f = po[2].split("=")[0]
+-        st_ = [rj_state(r_["kernel"], r_["seed"], f) for r_ in omr[f].values()]
++        st_ = []
++        for sk in sorted(rep_o):
++            s_, k_ = (sk.split("/") + [K])[:2]
++            st_.append(rj_state(k_, s_, f))
+         row["rejudge"] = "%d/%d CLEAN at %s" % (sum(1 for x in st_ if x[0] == "clean"), len(st_), a.rejudge_code or "-")
+         bad = [x[1] for x in st_ if x[0] == "bad"]
+         nre = [x[1] for x in st_ if x[0] in ("none", "stale")]
++        wtv = [x[1] for x in st_ if x[0] == "wait"]
+         if bad:
+-            nc.append("re-judged NOT CLEAN under the landed rule (%s): %s" % (a.rejudge_code, ", ".join(bad)))
++            nc.append("NOT CLEAN under the landed rule (%s): %s" % (a.rejudge_code, ", ".join(bad)))
+         if nre:
+-            if mem:
+-                nc.append("memory kernel not re-judged under the landed rule (%s)" % "; ".join(nre))
+-            else:
+-                pv.append("not re-judged under the landed rule (%s)" % "; ".join(nre))
+-        row["status"] = "NOT-CLEAN" if nc else ("PROVISIONAL" if (pv or wt or (po and po[3]) or (pd and pd[3])) else "CLEAN")
++            nc.append("not signed off under the landed rule code %s (PROGRAM 4.3: a check that did not run is not a pass): %s"
++                      % (a.rejudge_code or "(none given)", "; ".join(nre)))
++        if a.v34 and po and po[3]:
++            wtv += po[3]
++        if nc:
++            row["status"] = "NOT-CLEAN"
++        elif wtv:
++            row["status"] = "WAITING"
++            pv.append("reported seeds waiting: " + "; ".join(wtv))
++        else:
++            row["status"] = "PROVISIONAL" if (wt or (po and po[3] and not a.v34) or (pd and pd[3])) else "CLEAN"
+         row["why"] = "; ".join(nc + pv)
++    row["in_geomean"] = bool(row.get("status") in ("CLEAN", "PROVISIONAL") and row.get("ratio_so")
++                             and row.get("ours_n", 0) >= a.min_seeds and row.get("dyn_n", 0) >= a.min_seeds)
++    if row.get("status") in ("CLEAN", "PROVISIONAL") and not row["in_geomean"]:
++        row["notes"].insert(0, "n<%d (ours %s, Dynamatic %s reported seeds): shown, left out of the geomean (CLAUDE.md: at "
++                            "least 4 seeds)" % (a.min_seeds, row.get("ours_n", 0), row.get("dyn_n", 0)))
+     out.append(row)
+ 
+ # the rest of the compiler suite: a row each, with the reason it has no figure
+@@ -462,48 +628,63 @@ title = a.title or "THE RE-BASED STATIC, KERNEL-ONLY TABLE (DRAFT)"
+ L = ["# " + title, ""]
+ L += ["Ours: the GLS kernel window of the route as SHIPPED (lines as the static sizing rule set them), summed over the call "
+       "set, ns. Dynamatic: cycles (the call set's) x its static period on npnr_a21 (%s), ns. Both from prjxray's delay data. "
+-      "**Headline: SLOW_MAX on both sides** (ours: every arc at SLOW_MAX; Dynamatic: dyn_sta at SLOW_MAX, ideal clock -- "
+-      "the conservative figure, and the one most favourable to Dynamatic at that corner). Sign-off: Dynamatic's setup "
+-      "sign-off at the slow corner (clock paths SLOW_MAX launch / SLOW_MIN capture, CRPR, U = 3 %% of P: audit T270 "
+-      "ST18's assumption, the PS7 FCLK jitter not found) against ours at SLOW_MAX. Typical silicon: the measured band "
+-      "(one board's calibration) on both sides. No 1.155 / 8.5 %% guard on either side: ours carries exactly what the "
+-      "sizing rule put in its lines, Dynamatic nothing at sta_smax and its clock paths + U in the sign-off column." % a.dyn_npnr, ""]
+-L += ["Forms: per KERNEL, each side's form with the smallest mean SLOW_MAX time over the kernel's FULL seed set (a form "
+-      "competes only with an OK row on every seed on which any form of that kernel has an OK row; research/tools/static/"
+-      "forms_table.py pick_full); 'partial n/N' forms are listed, never picked; the typical column uses the same picks. "
+-      "CLEAN (ours): all seeds of the pick OK, no shipped route of it failing, and every seed of the pick re-judged CLEAN "
+-      "by the static rule of the landed code (rj_task.sh; rule code %s). A seed re-judged not CLEAN (or whose re-judge did "
+-      "not run) makes the kernel NOT-CLEAN; a seed not re-judged under that code makes a memory kernel NOT-CLEAN and any "
+-      "other kernel PROVISIONAL. PROVISIONAL: both sides picked and nothing found NOT CLEAN, but a seed is not re-judged, a "
+-      "partial form leads on its seeds or routes are still waiting; it is in the geomean, flagged. THE MENUS ARE NOT THE WHOLE MENU: "
+-      "Dynamatic's = the forms routed on a21 (dyn_routes.tsv: the form of dyn_u8ms / dyn_vals, the same input as ours, and of "
+-      "dyn_u8mbest / dyn_valbest, its best form on the 6e5d routes) -- no rolled C, no form neither table used; ours' = the forms v30 / "
+-      "v32 shipped (chosen per seed at build time by the flow) plus the x8 and complement re-times." % (a.rejudge_code or "none given"), ""]
+-hdr = ("| kernel | set | status | ours form (seeds) | ours SLOW_MAX | Dyn form (seeds) | Dyn SLOW_MAX (cyc x P_smax) | "
+-       "**ratio SLOW_MAX / SLOW_MAX** | ratio vs Dyn sign-off (SLOW_MAX / slow sign-off) | ours meas | Dyn meas | "
+-       "ratio meas / meas (typical silicon) | Dyn best clock (dynbuf, SLOW_MAX) | Dyn hold (fast corner) | notes |")
+-L += [hdr, "|" + "---|" * 15]
++      "**Headline: the slow-corner SIGN-OFF on both sides** (PROGRAM 4.1): ours = the SLOW_MAX window of a route signed off "
++      "at the landed rule code (only CLEAN / PROVISIONAL kernels are signed off); Dynamatic = its setup sign-off at the slow "
++      "corner (clock paths SLOW_MAX launch / SLOW_MIN capture, CRPR, U = 3 %% of P: audit T270 ST18's assumption, the PS7 "
++      "FCLK jitter not found), and Dynamatic's form is picked on it. Conservative column: Dynamatic at SLOW_MAX with an ideal "
++      "clock (the figure most favourable to Dynamatic at that corner). Typical silicon: the measured band (one board's "
++      "calibration) on both sides. No 1.155 / 8.5 %% guard on either side: ours carries exactly what the sizing rule put in "
++      "its lines, Dynamatic its clock paths + U in the headline column and nothing at sta_smax. Each value is the mean over "
++      "the pick's reported seeds, [min..max] beside it." % a.dyn_npnr, ""]
++L += ["Forms: per KERNEL. %s Dynamatic: its form with the smallest mean slow sign-off over the kernel's FULL seed set "
++      "(research/tools/static/forms_table.py pick_full: in-sample; 'partial n/N' forms are listed, never picked). The "
++      "typical column uses the same picks. CLEAN (ours): every reported seed of the pick timed, no shipped route of it "
++      "failing, and every reported seed signed off CLEAN under the landed rule code %s. A seed NOT CLEAN under that code, "
++      "or with no verdict under it (not judged, or judged under an older code: quoted), makes the kernel NOT-CLEAN "
++      "(PROGRAM 4.3). PROVISIONAL: every reported seed CLEAN under the landed code, but a partial form leads on its seeds or "
++      "planned routes are still waiting; it is in the geomean, flagged. The geomean takes CLEAN + PROVISIONAL kernels with "
++      "at least %d reported seeds on both sides. THE MENUS ARE NOT THE WHOLE MENU: Dynamatic's = the forms routed on a21 "
++      "(dyn_routes.tsv) -- no rolled C, no MILP buffering (dynbuf: a sensitivity column), no port B; ours' = %s." % (
++          "Ours (flow v34's protocol, collect_v34.py): one form -> it, every seed reported; several -> the form whose seed-1 "
++          "route is CLEAN with the smallest SLOW_MAX window, the other seeds reported (held out)." if a.v34 else
++          "Ours: its form with the smallest mean SLOW_MAX time over the kernel's FULL seed set (in-sample, pick_full).",
++          a.rejudge_code or "none given", a.min_seeds,
++          "the forms flow v34's refresh tasked (research/data/v34/kernels.txt)" if a.v34 else
++          "the forms v30 / v32 shipped (chosen per seed at build time by the flow) plus the x8 and complement re-times"), ""]
++
++
++def rng(r, v, lo, hi):
++    return "-" if r.get(v) is None else ("%.0f [%.0f..%.0f]" % (r[v], r[lo], r[hi]) if r.get(lo) is not None else "%.0f" % r[v])
++
++
++def rep(r):
++    if r.get("dyn_rep"):
++        return "%.0f (ratio %.3f; repaired hold %s)" % (r["dyn_rep"], r["ratio_rep"], r.get("dyn_rep_hold", "?"))
++    return r.get("dyn_rep_txt", "-")
++
++
++hdr = ("| kernel | set | status | ours form (reported seeds) | ours SLOW_MAX [range] | Dyn form (seeds) | Dyn slow sign-off "
++       "(cyc x P_so) [range] | **ratio ours SLOW_MAX / Dyn slow sign-off (HEADLINE)** | Dyn SLOW_MAX, ideal clock | ratio "
++       "SLOW_MAX / SLOW_MAX (conservative) | ours meas | Dyn meas | ratio meas / meas (typical silicon) | Dyn best clock "
++       "(dynbuf, SLOW_MAX) | Dyn hold (fast corner; A4-5) | Dyn repaired period (sensitivity) | notes |")
++L += [hdr, "|" + "---|" * 17]
+ for r in out:
+     if r["status"] == "NO-ROUTE":
+         continue
+     if r["status"] in ("REFUSED",):
+-        L.append("| %s | %s | REFUSED | %s | %s | - | - | - | - | - | - | - | - | - | %s |" % (
++        L.append("| %s | %s | REFUSED | %s | %s | - | - | - | - | - | - | - | - | - | - | - | %s |" % (
+             r["kernel"], r["set"], ("%s (%d)" % (r["ours_form"], r["ours_n"])) if r.get("ours_form") else "-",
+             fmt(r.get("ours_smax")), r["why"]))
+         continue
+     db = r.get("dynbuf")
+     dbs = ("%.0f (%s, n=%d, %s)" % (db["smax"], db["arm"], db["n"], db["npnr"][:8])) if db else "-"
+-    if "ratio_smax" not in r:
+-        L.append("| %s | %s | %s | %s | %s | %s | %s | - | - | %s | %s | - | %s | %s | %s |" % (
+-            r["kernel"], r["set"], r["status"], ("%s (%d)" % (r["ours_form"], r["ours_n"])) if r.get("ours_form") else "-",
+-            fmt(r.get("ours_smax")), ("%s (%d)" % (r["dyn_form"], r["dyn_n"])) if r.get("dyn_form") else "-", fmt(r.get("dyn_smax")),
+-            fmt(r.get("ours_meas")), fmt(r.get("dyn_meas")), dbs, r.get("dyn_hold", "-"),
+-            "; ".join([r["why"]] + r["notes"])))
+-        continue
+-    L.append("| %s | %s | %s | %s (%d) | %.0f | %s (%d) | %.0f | **%.3f** | %s | %.0f | %.0f | %.3f | %s | %s | %s |" % (
+-        r["kernel"], r["set"], r["status"], r["ours_form"], r["ours_n"], r["ours_smax"], r["dyn_form"], r["dyn_n"],
+-        r["dyn_smax"], r["ratio_smax"], fmt(r.get("ratio_so"), "%.3f"), r["ours_meas"], r["dyn_meas"], r["ratio_meas"],
+-        dbs, r.get("dyn_hold", "-"), "; ".join(([r["why"]] if r["why"] else []) + r["notes"])))
++    L.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
++        r["kernel"], r["set"], r["status"], ("%s (%d)" % (r["ours_form"], r["ours_n"])) if r.get("ours_form") else "-",
++        rng(r, "ours_smax", "ours_smax_min", "ours_smax_max"), ("%s (%d)" % (r["dyn_form"], r["dyn_n"])) if r.get("dyn_form") else "-",
++        rng(r, "dyn_so", "dyn_so_min", "dyn_so_max"), ("**%.3f**" % r["ratio_so"]) if r.get("ratio_so") else "-",
++        fmt(r.get("dyn_smax")), fmt(r.get("ratio_smax"), "%.3f"), fmt(r.get("ours_meas")), fmt(r.get("dyn_meas")),
++        fmt(r.get("ratio_meas"), "%.3f"), dbs, r.get("dyn_hold", "-"), rep(r) if r.get("dyn_form") else "-",
++        "; ".join(([r["why"]] if r.get("why") else []) + r["notes"])))
+ L.append("")
+ 
+ 
+@@ -512,25 +693,37 @@ def geo(rs, key):
+     return gmean(v), len(v)
+ 
+ 
+-both = [r for r in out if "ratio_smax" in r]
+-clean = [r for r in both if r["status"] in ("CLEAN", "PROVISIONAL")]
++def gs(t):
++    """a geomean and its count as text: 'none' when no kernel qualifies (never a bare nan)"""
++    return ("%.3f over %d kernels" % t) if t[1] else "none (0 kernels)"
++
++
++both = [r for r in out if "ratio_so" in r]
++clean = [r for r in both if r["in_geomean"]]
+ c37 = [r for r in clean if r["set"] == "h"]
+-L += ["## Geomeans (ours / Dynamatic; each side its best complete form per kernel)", ""]
+-for lab, rs in (("the 37 + the validation 21 (the %d other suite kernels have no route on either side), CLEAN + PROVISIONAL kernels" % len(SUITE_REST), clean), ("the 37 only, CLEAN + PROVISIONAL", c37),
+-                ("validation only, CLEAN + PROVISIONAL", [r for r in clean if r["set"] == "v"])):
+-    g1, n1 = geo(rs, "ratio_smax")
+-    g2, n2 = geo(rs, "ratio_so")
++L += ["## Geomeans (ours / Dynamatic; each side its picked form per kernel; CLEAN + PROVISIONAL, >= %d reported seeds per side)" % a.min_seeds, ""]
++for lab, rs in (("the 37 + the validation 21 (the %d other suite kernels have no route on either side)" % len(SUITE_REST), clean),
++                ("the 37 only", c37), ("validation only", [r for r in clean if r["set"] == "v"])):
++    g1, n1 = geo(rs, "ratio_so")
++    g2, n2 = geo(rs, "ratio_smax")
+     g3, n3 = geo(rs, "ratio_meas")
+-    L.append("- **%s: SLOW_MAX / SLOW_MAX (Dynamatic ideal clock) %.3f over %d kernels**; ours SLOW_MAX / Dynamatic slow "
+-             "sign-off (CRPR, U 3 %%) %.3f (%d); typical silicon, measured band / measured band %.3f (%d)." % (lab, g1, n1, g2, n2, g3, n3))
++    L.append("- **%s: ours SLOW_MAX / Dynamatic slow sign-off (CRPR, U 3 %%) %s** (HEADLINE); conservative, "
++             "SLOW_MAX / SLOW_MAX (Dynamatic ideal clock) %s; typical silicon, measured band / measured band %s."
++             % (lab, gs((g1, n1)), gs((g2, n2)), gs((g3, n3))))
+ co = [r for r in clean if r["status"] == "CLEAN"]
+-L.append("- CLEAN only (no provisional kernel): SLOW_MAX / SLOW_MAX %.3f over %d kernels (%s)." % (
+-    geo(co, "ratio_smax") + (", ".join(r["kernel"] for r in co),)))
+-g1, n1 = geo(both, "ratio_smax")
+-L.append("- Context, NOT a headline: every kernel with both sides, NOT-CLEAN included (memory kernels, failed ship routes): "
+-         "SLOW_MAX / SLOW_MAX %.3f over %d kernels." % (g1, n1))
+-L.append("- Kernels in the headline geomean: " + ", ".join("%s%s" % (r["kernel"], "*" if r["status"] == "PROVISIONAL" else "")
+-                                                           for r in clean) + " (* provisional).")
++L.append("- CLEAN only (no provisional kernel): sign-off %s (%s)." % (gs(geo(co, "ratio_so")), ", ".join(r["kernel"] for r in co)))
++nsd = [r for r in both if r["status"] in ("CLEAN", "PROVISIONAL") and not r["in_geomean"]]
++L.append("- Left out for fewer than %d reported seeds (shown, flagged): %s." % (a.min_seeds, ", ".join(
++    "%s (ours %s, Dyn %s)" % (r["kernel"], r.get("ours_n"), r.get("dyn_n")) for r in nsd) or "none"))
++g1, n1 = geo(both, "ratio_so")
++L.append("- Context, NOT a headline: every kernel with both sides, NOT-CLEAN included (not signed off, failed ship routes): "
++         "sign-off ratio %s." % gs((g1, n1)))
++L.append("- Kernels in the headline geomean: " + (", ".join("%s%s" % (r["kernel"], "*" if r["status"] == "PROVISIONAL" else "")
++                                                            for r in clean) or "none") + " (* provisional).")
++hf = [r for r in clean if r.get("dyn_hold", "").split("/")[0] not in ("0", "")]
++L.append("- Dynamatic hold (A4-5): %d of the %d geomean kernels have a picked Dynamatic route that FAILs fast-corner hold "
++         "(flagged 'needs repair', setup figure kept); repaired-period sensitivity measured on %d of them." % (
++             len(hf), len(clean), sum(1 for r in hf if r.get("dyn_rep"))))
+ # sensitivities
+ sens = [r for r in clean if r.get("dynbuf")]
+ if sens:
+@@ -539,17 +732,17 @@ if sens:
+              "becomes %s (on-merges: %s)." % (",".join(sorted(set(r["dynbuf"]["src"] for r in sens))),
+                                               ",".join(sorted(set(r["dynbuf"]["npnr"][:16] for r in sens))),
+                                               ", ".join(r["kernel"] for r in sens), ", ".join("%.3f" % x for x in v),
+-                                              ", ".join("%.3f" % r["ratio_smax"] for r in sens)))
++                                              ", ".join(fmt(r.get("ratio_smax"), "%.3f") for r in sens)))
+ nsb = [r for r in both if r.get("dynbuf")]
+ L.append("- dynbuf rows present for: %s (of them in the CLEAN geomean: %s)." % (
+     ", ".join(r["kernel"] for r in nsb) or "none", ", ".join(r["kernel"] for r in sens) or "none"))
+ rs_ = [r for r in clean if r.get("rolled_smax_est")]
+ if rs_:
+-    adj = [r["ours_smax"] / min(r["dyn_smax"], r.get("rolled_smax_est") or r["dyn_smax"]) for r in clean if r.get("ratio_smax")]
+-    win = [r["kernel"] for r in rs_ if r["rolled_smax_est"] < r["dyn_smax"]]
++    adj = [r["ours_smax"] / min(r["dyn_so"], r.get("rolled_smax_est") or r["dyn_so"]) for r in clean if r.get("ratio_so")]
++    win = [r["kernel"] for r in rs_ if r["rolled_smax_est"] < r["dyn_so"]]
+     L.append("- Sensitivity, Dynamatic's rolled C (NOT routed on a21: headline38/dyn.tsv's 6e5d routes, cycles x sta_ps at the "
+-             "measured band x the kernel's a21 median sta_smax / sta_meas -- an estimate): rolled would be Dynamatic's best "
+-             "on %s; the CLEAN geomean would move %.3f -> %.3f." % (", ".join(win) or "no kernel", geo(clean, "ratio_smax")[0], gmean(adj)))
++             "measured band x the kernel's a21 median sign-off / sta_meas -- an estimate): rolled would be Dynamatic's best "
++             "on %s; the headline geomean would move %.3f -> %.3f." % (", ".join(win) or "no kernel", geo(clean, "ratio_so")[0], gmean(adj)))
+ L.append("")
+ # coverage
+ cnt = collections.Counter(r["status"] for r in out)
+@@ -589,14 +782,27 @@ L += ["## Gaps in this draft (stated, not filled)", "",
+       "helper dynbuf2's every-kernel rows go in the same --dynbuf column when they land.",
+       "- Dynamatic throughput is cycles x P with no overlap between back-to-back calls counted (>=); ours charges each "
+       "call's return-to-zero (rtz) after its window.",
+-      "- Dynamatic's hold at the fast corner: the 'Dyn hold' column counts its picked routes whose fast-corner hold "
+-      "check FAILs (hold_fast.py's exact CRPR slack, dyn_cols' hold field; it reads prjxray's per-element min/max as "
+-      "variation: AUDIT_ASK Q17). A route failing hold would not pass a hold sign-off; it stays in the ratio here (the "
+-      "comparison is setup / period), flagged per row.", ""]
++      "- Dynamatic's hold at the fast corner (audit T272 A4-5, adopted 12-23): the 'Dyn hold' column counts the picked "
++      "routes whose fast-corner hold check FAILs (hold_fast.py's exact CRPR slack; prjxray's per-element min/max read as "
++      "variation: AUDIT_ASK Q17) and names the failing capture-pin classes (collect_dyn_routes.py, from each route's "
++      "hold.txt: D = flop D, DIADI = RAMB18 data-in under the wrapper's WRITE_FIRST). Such a route keeps its row and its setup "
++      "figure, flagged 'needs repair'; hold is not in the pick. The datasheet value per pin class (DS187; BRAM write mode) "
++      "is to be checked before a FAIL is called real, and ours charged the same values. The repaired-period column needs "
++      "a hold-repaired re-route of each failing picked route (--dyn-repaired; planned: npnr's v34b hold3 build, "
++      "JOURNAL 12-23 17:26Z): 'not measured' until then.",
++      "- Selection protocol: %s" % ("ours uses flow v34's seed-1 pick (seeds other than 1 reported); Dynamatic's a21 menu "
++                                    "is still picked in-sample over its seeds 1-4 (dynfair item 6 measured the in-sample / "
++                                    "leave-one-out difference at 0.000 on its 19 multi-front kernels). Dynamatic's 4.2 figure "
++                                    "(pick.py table mode: seed-1 pick over on-merges + MILP + port B, held-out seeds 2-5) "
++                                    "is not read here." if a.v34 else "both sides in-sample (pick_full) on today's rows; flow "
++                                    "v34's refresh brings the seed-1 protocol for ours (--v34)."),
++      "- Ours under --v34: the refresh measures the kernel window at SLOW_MAX only and writes no area.tsv; the typical "
++      "column, our area and our throughput (rtz) read 'not measured' / '-' unless collect_v34.py's rows carry "
++      "kwin_meas_ps / rtz_smax_ps (asked of helper v34flow 12-23).", ""]
+ # metrics table
+ L += ["## Metrics on every row with both sides (area, throughput, energy proxy)", "",
+       "| kernel | Dyn area whole: LUT / FF / CARRY4 / DSP / RAMB18 / slices | Dyn area kernel-only | ours area kernel-only: LUT / FF / "
+-      "CARRY4 / DSP / RAMB18 / slices; delay-line LUTs separate | ours calls/s back to back, SLOW_MAX (rtz charged) | Dyn calls/s, SLOW_MAX (>=: no overlap counted) | "
++      "CARRY4 / DSP / RAMB18 / slices; delay-line LUTs separate | ours calls/s back to back, SLOW_MAX (rtz charged) | Dyn calls/s, slow sign-off (>=: no overlap counted) | "
+       "ours calls/s, meas | Dyn calls/s, meas | energy proxy (toggles) |", "|---|---|---|---|---|---|---|---|---|"]
+ for r in both:
+     ar = r.get("dyn_area") or {}
+@@ -604,10 +810,11 @@ for r in both:
+     ak = " / ".join(fmt(ar.get(x)) for x in ("k_lut", "k_ff", "k_carry4", "k_dsp", "k_ramb18", "k_slices"))
+     n = calls.get(r["kernel"]) or r.get("dyn_calls")
+     to = (n / ((r["ours_smax"] + r["ours_rtz_smax"]) * 1e-9)) if n and r.get("ours_rtz_smax") is not None else None
+-    tm = (n / ((r["ours_meas"] + r["ours_rtz_meas"]) * 1e-9)) if n and r.get("ours_rtz_meas") is not None else None
+-    td = (n / (r["dyn_smax"] * 1e-9)) if n else None
+-    tdm = (n / (r["dyn_meas"] * 1e-9)) if n else None
+-    r.update(thr_ours_smax=to, thr_dyn_smax=td, thr_ours_meas=tm, thr_dyn_meas=tdm, calls_n=n)
++    tm = (n / ((r["ours_meas"] + r["ours_rtz_meas"]) * 1e-9)) if n and r.get("ours_meas") and r.get("ours_rtz_meas") is not None else None
++    td = (n / (r["dyn_so"] * 1e-9)) if n else None
++    tdm = (n / (r["dyn_meas"] * 1e-9)) if n and r.get("dyn_meas") else None
++    r.update(thr_ours_smax=to, thr_dyn_signoff=td, thr_dyn_smax=(n / (r["dyn_smax"] * 1e-9)) if n and r.get("dyn_smax") else None,
++             thr_ours_meas=tm, thr_dyn_meas=tdm, calls_n=n)
+     oa = r.get("ours_area")
+     oas = ("%s; of the LUTs, delay lines %s (whole design %s LUTs, bench included)" % (
+         " / ".join(fmt(oa.get(x)) for x in ("k_lut", "k_ff", "k_carry4", "k_dsp", "k_ramb18", "k_slices")),
+@@ -621,14 +828,18 @@ H = ["kernel", "set", "status", "memory", "rejudge", "ours_form", "ours_n", "our
+      "dyn_signoff_ns", "dyn_meas_ns", "dyn_hold", "dyn_hold_worst_ps", "ratio_smax", "ratio_signoff", "ratio_meas",
+      "dynbuf_smax_ns", "rolled_smax_est_ns", "calls", "thr_ours_smax", "thr_dyn_smax", "thr_ours_meas", "thr_dyn_meas",
+      "dyn_lut", "dyn_ff", "dyn_carry4", "dyn_dsp", "dyn_ramb18", "dyn_slices", "dyn_k_lut", "dyn_k_ff", "dyn_k_slices",
+-     "ours_menu", "dyn_menu", "cmp_ours", "cmp_dyn", "why", "notes"]
++     "ours_menu", "dyn_menu", "cmp_ours", "cmp_dyn", "why", "notes",
++     "in_geomean", "pick_rule", "ours_seeds", "ours_smax_min_ns", "ours_smax_max_ns", "dyn_signoff_min_ns",
++     "dyn_signoff_max_ns", "dyn_hold_pins", "dyn_repaired_signoff_ns", "ratio_repaired", "dyn_repaired_note", "thr_dyn_signoff"]
+ 
+ 
+ def g(r, k):
+     m = {"ours_smax_ns": "ours_smax", "ours_meas_ns": "ours_meas", "ours_rtz_smax_ns": "ours_rtz_smax",
+          "ours_rtz_meas_ns": "ours_rtz_meas", "dyn_cycles": "dyn_cyc", "dyn_smax_ns": "dyn_smax", "dyn_signoff_ns": "dyn_so",
+          "dyn_meas_ns": "dyn_meas", "dyn_hold_worst_ps": "dyn_hold_worst", "ratio_signoff": "ratio_so", "calls": "calls_n",
+-         "rolled_smax_est_ns": "rolled_smax_est"}
++         "rolled_smax_est_ns": "rolled_smax_est", "ours_smax_min_ns": "ours_smax_min", "ours_smax_max_ns": "ours_smax_max",
++         "dyn_signoff_min_ns": "dyn_so_min", "dyn_signoff_max_ns": "dyn_so_max", "dyn_repaired_signoff_ns": "dyn_rep",
++         "ratio_repaired": "ratio_rep", "dyn_repaired_note": "dyn_rep_txt"}
+     if k.startswith("dyn_") and k[4:] in ("lut", "ff", "carry4", "dsp", "ramb18", "slices", "k_lut", "k_ff", "k_slices"):
+         v = (r.get("dyn_area") or {}).get(k[4:])
+     elif k == "dynbuf_smax_ns":
+diff --git a/research/tools/static/mk_kernel_table.sh b/research/tools/static/mk_kernel_table.sh
+index b0c27c4e2ac..bf8d846c331 100755
+--- a/research/tools/static/mk_kernel_table.sh
++++ b/research/tools/static/mk_kernel_table.sh
+@@ -17,6 +17,13 @@
+ #   kernel_table.md / kernel_table.tsv             the table, its geomeans, coverage, metrics, every gap
+ #   inputs.txt                                     what each input request's status was at the time (state lines)
+ # Routes of a request whose results are not all in are "waiting REQ" in the table, never silently absent.
++# FLOW v34 (helper table3, 2026-12-23): once any request filed with research/data/v34/v34_build.sh (research/cluster/
++# requests/*.sh naming it) has results on origin/claude/cluster, ours comes ONLY from those results: they are archived
++# (result.txt, task.txt) into OUTDIR/v34_results/<request>, research/data/v34/collect_v34.py turns them into
++# OUTDIR/v34_routes.tsv (later requests, in the order their files were added to git, supersede earlier ones' rows: resume
++# parts), and kernel_table.py gets --v34 instead of the kwin / re-judge inputs, which are not read (research/data/signoff/
++# v34/README.md: kwin rows from before and after the landing are never mixed).  A route counts as signed off only under
++# THIS checkout's rule code.
+ set -uo pipefail
+ R=$(cd "$(dirname "$0")/../../.." && pwd); cd "$R" || exit 1
+ O=${1:-$R/research/data/static/kernel_table}; mkdir -p "$O"
+@@ -32,48 +39,69 @@ has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/nul
+   done; } > "$O/inputs.txt"
+ # kwin_ship_r30's rows are kwin_ship's routes listed in its request file (kw_body.sh's ROWS)
+ R30=$(cat "$R"/research/cluster/requests/kwin_ship_r30.sh "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+-OURS=(); PLAN=()
+-# kwin_hr (filed 12-23 12:28Z after the gsplit half-period read fix ed1103290f): SLOW_MAX re-measures of routes whose
+-# earlier result carried that harness artifact. Task i -> the routes file's line ("-": not in that file). Task 2 is the
+-# NEG control (GSPLIT_NEG=nohalf) and never enters the table. Given after the other reruns, so it replaces them.
+-declare -A HR=([kw]="-,-,41,148,149,-" [x8]="12,-,-,-,-,-" [cpl]="-,-,-,-,-,5")
+-if has kwin_ship; then
+-  RR=(); [ -n "$R30" ] && has kwin_ship_r30 && RR=(--rerun "kwin_ship_r30:$R30")
+-  has kwin_hr && RR+=(--rerun "kwin_hr:${HR[kw]}")
+-  python3 "$K/table_kw.py" "$K/routes_kw.tsv" kwin_ship "${RR[@]}" --out-tsv "$O/ours_kw_ship.tsv" --md "$O/ours_kw_ship.md" > /dev/null
+-  OURS+=(--ours "kwin_ship=$O/ours_kw_ship.tsv")
+-  if [ -n "$R30" ]; then
+-    awk -F'\t' -v L="$R30" 'BEGIN {n = split(L, x, ","); for (i = 1; i <= n; i++) w[x[i]] = 1} /^#/ || ($1 in w)' "$K/routes_kw.tsv" > "$O/routes_r30.tsv"
+-    PLAN+=(--planned "kwin_ship_r30=$O/routes_r30.tsv")
+-  fi
+-fi
+-for q in x8 cmp cpl; do
+-  # a rerun of request kwin_ship_Q (kwin_ship_Qr, e.g. kwin_ship_x8r): its ROWS are routes_Q.tsv lines; its result replaces
+-  # the first request's for that route (as kwin_ship_r30 for kwin_ship)
+-  QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+-  RR=(); [ -n "$QR" ] && has "kwin_ship_${q}r" && RR=(--rerun "kwin_ship_${q}r:$QR")
+-  [ -n "${HR[$q]:-}" ] && has kwin_hr && RR+=(--rerun "kwin_hr:${HR[$q]}")
+-  if has "kwin_ship_$q"; then
+-    python3 "$K/table_kw.py" "$K/routes_$q.tsv" "kwin_ship_$q" "${RR[@]}" --out-tsv "$O/ours_$q.tsv" --md "$O/ours_$q.md" > /dev/null
+-    OURS+=(--ours "kwin_ship_$q=$O/ours_$q.tsv")
+-  fi
+-  [ -s "$K/routes_$q.tsv" ] && PLAN+=(--planned "kwin_ship_$q=$K/routes_$q.tsv")
++V34Q=()
++for f in $(cd "$R" && git log --diff-filter=A --format= --name-only --reverse -- research/cluster/requests/ 2>/dev/null); do
++  [ -f "$R/$f" ] && grep -q 'research/data/v34/v34_build.sh' "$R/$f" || continue
++  q=$(basename "$f" .sh); has "$q" && V34Q+=("$q")
+ done
+-# our area: area.tsv of kwin tasks run with kw_body.sh's area.py line (none before kwin_ship_cmp)
+-{ AR=(); has kwin_ship && AR=(kwin_ship); [ -n "$R30" ] && has kwin_ship_r30 && AR+=("kwin_ship_r30:$R30")
+-  has kwin_hr && AR+=("kwin_hr:${HR[kw]}")
+-  [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
++if [ ${#V34Q[@]} -gt 0 ]; then
++  [ -f "$R/research/data/v34/collect_v34.py" ] || { echo "mk_kernel_table.sh: v34 results (${V34Q[*]}) but no research/data/v34/collect_v34.py" >&2; exit 1; }
++  rm -rf "$O/v34_results"; mkdir -p "$O/v34_results"; VD=()
++  for q in "${V34Q[@]}"; do
++    git archive origin/claude/cluster -- ":(glob)results/$q/*/result.txt" ":(glob)results/$q/*/task.txt" | tar x -C "$O/v34_results" \
++      || { echo "mk_kernel_table.sh: git archive of results/$q failed" >&2; exit 1; }
++    VD+=("$O/v34_results/results/$q")
++    echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}') (v34)" >> "$O/inputs.txt"
++  done
++  RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')
++  python3 "$R/research/data/v34/collect_v34.py" --code "${RJC:-none}" --routes "$O/v34_routes.tsv" --picks "$O/v34_picks.tsv" "${VD[@]}" \
++    || { echo "mk_kernel_table.sh: collect_v34.py failed" >&2; exit 1; }
++  OURS=(--v34 "$O/v34_routes.tsv"); PLAN=(); RJ=(--rejudge-code "${RJC:-none}")
++  : > "$O/ours_area.tsv"     # the refresh writes no area.tsv (README gap); kernel_table says "not measured"
++else
++  OURS=(); PLAN=()
++  # kwin_hr (filed 12-23 12:28Z after the gsplit half-period read fix ed1103290f): SLOW_MAX re-measures of routes whose
++  # earlier result carried that harness artifact. Task i -> the routes file's line ("-": not in that file). Task 2 is the
++  # NEG control (GSPLIT_NEG=nohalf) and never enters the table. Given after the other reruns, so it replaces them.
++  declare -A HR=([kw]="-,-,41,148,149,-" [x8]="12,-,-,-,-,-" [cpl]="-,-,-,-,-,5")
++  if has kwin_ship; then
++    RR=(); [ -n "$R30" ] && has kwin_ship_r30 && RR=(--rerun "kwin_ship_r30:$R30")
++    has kwin_hr && RR+=(--rerun "kwin_hr:${HR[kw]}")
++    python3 "$K/table_kw.py" "$K/routes_kw.tsv" kwin_ship "${RR[@]}" --out-tsv "$O/ours_kw_ship.tsv" --md "$O/ours_kw_ship.md" > /dev/null
++    OURS+=(--ours "kwin_ship=$O/ours_kw_ship.tsv")
++    if [ -n "$R30" ]; then
++      awk -F'\t' -v L="$R30" 'BEGIN {n = split(L, x, ","); for (i = 1; i <= n; i++) w[x[i]] = 1} /^#/ || ($1 in w)' "$K/routes_kw.tsv" > "$O/routes_r30.tsv"
++      PLAN+=(--planned "kwin_ship_r30=$O/routes_r30.tsv")
++    fi
++  fi
+   for q in x8 cmp cpl; do
++    # a rerun of request kwin_ship_Q (kwin_ship_Qr, e.g. kwin_ship_x8r): its ROWS are routes_Q.tsv lines; its result replaces
++    # the first request's for that route (as kwin_ship_r30 for kwin_ship)
+     QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
+-    AQ=("kwin_ship_$q"); [ -n "$QR" ] && has "kwin_ship_${q}r" && AQ+=("kwin_ship_${q}r:$QR")
+-    [ -n "${HR[$q]:-}" ] && has kwin_hr && AQ+=("kwin_hr:${HR[$q]}")
+-    has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "${AQ[@]}" | tail -n +2; done
+-} > "$O/ours_area.tsv"
+-# the static re-judge of our shipped routes (rj_task.sh): CLEAN needs every seed of the pick CLEAN under THIS rule code
+-RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')
+-RQ=(); for q in a ar x8; do has "rj_ship_$q" && RQ+=("rj_ship_$q=$R/research/data/reaudit/routes_rj_$q.tsv"); done
+-RJ=(--rejudge-code "${RJC:-none}")
+-if [ ${#RQ[@]} -gt 0 ]; then python3 "$TS/collect_rejudge.py" "${RQ[@]}" > "$O/rejudge.tsv" && RJ+=(--rejudge "$O/rejudge.tsv"); fi
++    RR=(); [ -n "$QR" ] && has "kwin_ship_${q}r" && RR=(--rerun "kwin_ship_${q}r:$QR")
++    [ -n "${HR[$q]:-}" ] && has kwin_hr && RR+=(--rerun "kwin_hr:${HR[$q]}")
++    if has "kwin_ship_$q"; then
++      python3 "$K/table_kw.py" "$K/routes_$q.tsv" "kwin_ship_$q" "${RR[@]}" --out-tsv "$O/ours_$q.tsv" --md "$O/ours_$q.md" > /dev/null
++      OURS+=(--ours "kwin_ship_$q=$O/ours_$q.tsv")
++    fi
++    [ -s "$K/routes_$q.tsv" ] && PLAN+=(--planned "kwin_ship_$q=$K/routes_$q.tsv")
++  done
++  # our area: area.tsv of kwin tasks run with kw_body.sh's area.py line (none before kwin_ship_cmp)
++  { AR=(); has kwin_ship && AR=(kwin_ship); [ -n "$R30" ] && has kwin_ship_r30 && AR+=("kwin_ship_r30:$R30")
++    has kwin_hr && AR+=("kwin_hr:${HR[kw]}")
++    [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
++    for q in x8 cmp cpl; do
++      QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
++      AQ=("kwin_ship_$q"); [ -n "$QR" ] && has "kwin_ship_${q}r" && AQ+=("kwin_ship_${q}r:$QR")
++      [ -n "${HR[$q]:-}" ] && has kwin_hr && AQ+=("kwin_hr:${HR[$q]}")
++      has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "${AQ[@]}" | tail -n +2; done
++  } > "$O/ours_area.tsv"
++  # the static re-judge of our shipped routes (rj_task.sh): CLEAN needs every seed of the pick CLEAN under THIS rule code
++  RJC=$("$TS/rule_code.sh" "$R" | sed -n 's/^rule_code=\([0-9a-f]*\).*/\1/p')
++  RQ=(); for q in a ar x8; do has "rj_ship_$q" && RQ+=("rj_ship_$q=$R/research/data/reaudit/routes_rj_$q.tsv"); done
++  RJ=(--rejudge-code "${RJC:-none}")
++  if [ ${#RQ[@]} -gt 0 ]; then python3 "$TS/collect_rejudge.py" "${RQ[@]}" > "$O/rejudge.tsv" && RJ+=(--rejudge "$O/rejudge.tsv"); fi
++fi
+ DQ=(dynsta_a21a dynsta_a21b dynsta_v32); has dynsta_cmp && DQ+=(dynsta_cmp)
+ python3 "$TS/collect_dyn_routes.py" "${DQ[@]}" > "$O/dyn_route_info.tsv"
+ DC=(); for f in "$S"/dyn_cols_a21.tsv "$S"/dyn_cols_v32.tsv "$S"/dyn_cols_cmp.tsv; do [ -s "$f" ] && DC+=(--dyn-cols "$f"); done
+diff --git a/research/tools/static/test_kernel_table_rejudge.sh b/research/tools/static/test_kernel_table_rejudge.sh
+index 9efd8ccc0b8..ec21430c219 100755
+--- a/research/tools/static/test_kernel_table_rejudge.sh
++++ b/research/tools/static/test_kernel_table_rejudge.sh
+@@ -5,12 +5,14 @@
+ # Seven kernels, each with ours (x2, seeds 1-4, status OK) and Dynamatic (x2 front, seeds 1-4, OK on the required
+ # nextpnr), so every one reaches the status decision; only the re-judge rows and memory differ:
+ #   memA   memory, 4/4 re-judged CLEAN at the landed code               -> CLEAN       (the old rule: NOT-CLEAN, "memory kernel")
+-#   plainB not memory, no re-judge row                                  -> PROVISIONAL (the old rule: CLEAN by default)
++#   plainB not memory, no re-judge row                                  -> NOT-CLEAN "not signed off" (PROVISIONAL until
++#                                                                          table3's v34 patch; CLEAN by default before that)
+ #   plainC not memory, 4/4 CLEAN at the landed code                     -> CLEAN
+ #   memD   memory, seed 4 re-judged NOT-CLEAN (rows S:1)                -> NOT-CLEAN, the reason names s4 and its rows
+-#   plainE not memory, 4/4 CLEAN but under ANOTHER rule code (stale)    -> PROVISIONAL, the reason names the stale code
++#   plainE not memory, 4/4 CLEAN but under ANOTHER rule code (stale)    -> NOT-CLEAN, the reason names the stale code
++#                                                                          (PROVISIONAL until table3's v34 patch)
+ #   plainF not memory, seed 2 REBUILD-FAILED (the judge never ran)      -> NOT-CLEAN (PROGRAM 4.3)
+-#   memG   memory, no re-judge row                                      -> NOT-CLEAN, "memory kernel not re-judged"
++#   memG   memory, no re-judge row                                      -> NOT-CLEAN, "not signed off"
+ # Exit 0 = every case as required; 1 = a case wrong (printed).  On the pre-patch tool (no --rejudge option) the cases are
+ # run without the re-judge arguments and 6 of the 7 fail (all but plainC; measured 12-23 on 0647ce6577's tool):
+ #   git show 0647ce6577:research/tools/static/kernel_table.py > /tmp/kt_old.py
+@@ -54,10 +56,10 @@ want() {   # want KERNEL STATUS [WHY_SUBSTRING]
+   else echo "FAIL $1: wanted $2${3:+ with '$3'}, got '${st:-no row}' why '${why:0:200}'"; bad=1; fi
+ }
+ want memA CLEAN
+-want plainB PROVISIONAL "not re-judged"
++want plainB NOT-CLEAN "not signed off"
+ want plainC CLEAN
+ want memD NOT-CLEAN "s4 x2 NOT-CLEAN(S:1)"
+-want plainE PROVISIONAL "under rule code $OLD"
++want plainE NOT-CLEAN "under rule code $OLD"
+ want plainF NOT-CLEAN "s2 x2 REBUILD-FAILED"
+-want memG NOT-CLEAN "memory kernel not re-judged"
++want memG NOT-CLEAN "not signed off"
+ exit $bad
+diff --git a/research/tools/static/test_kernel_table_v34.sh b/research/tools/static/test_kernel_table_v34.sh
+new file mode 100755
+index 00000000000..6e6234e10ee
+--- /dev/null
++++ b/research/tools/static/test_kernel_table_v34.sh
+@@ -0,0 +1,95 @@
++#!/bin/bash
++# test_kernel_table_v34.sh [KERNEL_TABLE.py] -- constructed cases for kernel_table.py after the v34 landing (helper table3,
++# 2026-12-23): what the table must do for the re-based table to be published from flow v34's refresh.
++# Run A (today's inputs: --ours kwin rows + --rejudge rows), landed code CODE, older code OLD:
++#   cleanA   4 seeds CLEAN at CODE                                   -> CLEAN, in the geomean (positive control)
++#   staleB   4 seeds NOT-CLEAN(Ix:2) at OLD, none at CODE (not memory)-> NOT-CLEAN, out of the geomean
++#            (HEAD: PROVISIONAL, in the geomean: a rule-code move turned a NOT-CLEAN verdict into a headline kernel)
++#   norowC   no re-judge row (not memory)                            -> NOT-CLEAN ("not signed off"); HEAD: PROVISIONAL
++#   soD      Dynamatic x2/front: P_smax 8000, sign-off 9000; x4/front_u4: P_smax 7900, sign-off 9500 (ideal clock faster,
++#            sign-off slower) -> Dynamatic picked on its sign-off: x2/front (HEAD: x4, picked on the ideal clock)
++#   fewE     3 seeds each side, CLEAN at CODE                        -> shown, in_geomean False (HEAD: in the geomean)
++#   holdF    Dynamatic hold FAIL on 2 / 4 seeds, pins D:3 / DIADI:12 -> "needs repair (capture pins D:3,DIADI:12)",
++#            repaired column "not measured"; holdG the same with a hold-repaired re-route (--dyn-repaired, sign-off
++#            9000 vs 8500) -> repaired figure cyc x 9000 / 1000 = 900 ns
++#   headline the bold ratio of cleanA's row = ours mean / Dynamatic cycles x sign-off (from the inputs: 1002.5 / 850)
++# Run B (--v34: collect_v34.py --routes rows; no --ours):
++#   vM   x2 and x8, seeds 1-5, all CLEAN at CODE; seed-1 x8 1500 < x2 2000 -> x8, reported seeds 2-5 only:
++#        mean (1600 + 1700 + 1800 + 1900) / 4 = 1750, n 4 (seed 1's 1500 never in it); no kwin_meas -> still timed
++#   vNC  seed-1 x8 NOT-CLEAN (faster), x2 CLEAN                      -> x2 (the fastest CLEAN seed-1 form)
++#   vW   one form, seed 3 WAITING                                    -> WAITING
++#   vOld one form, CLEAN but under OLD                               -> NOT-CLEAN
++#   vP   x8 seeds 1-5 CLEAN, x2 seed 1 still WAITING                 -> WAITING (the pick can still change)
++#   NEG  --v34 with --ours                                           -> refused (exit 2, "mix" on stderr)
++# Exit 0 = every case as required; 1 = a case wrong (printed).  At HEAD (692c11746d / cb000df19a) run A fails staleB,
++# norowC, soD, fewE, holdF, holdG, headline and run B fails every case.
++set -uo pipefail
++KT=$(readlink -f "${1:-$(cd "$(dirname "$0")" && pwd)/kernel_table.py}")
++T=$(mktemp -d "${TMPDIR:-/tmp}/test_kt_v34.XXXXXX"); trap 'rm -rf "$T"' EXIT
++[ -f "$(dirname "$KT")/forms_table.py" ] || cp "$(cd "$(dirname "$0")" && pwd)/forms_table.py" "$(dirname "$KT")/"
++cd "$T" || exit 1
++NP=e5015ac1c00ecc25 CODE=c0ffee000002 OLD=0ld0ld0ld0ld
++KA="cleanA staleB norowC soD fewE holdF holdG" KB="vM vNC vW vOld vP"
++for k in $KA $KB; do mkdir -p "cloud/fixtures/frontend/$k/comp"; echo '%0 = handshake.fork' > "cloud/fixtures/frontend/$k/comp/handshake_transformed.mlir"; done
++seeds() { [ "$1" = fewE ] && echo "1 2 3" || echo "1 2 3 4"; }
++{ echo "# n	set	kernel	seed	form	spec	ref"; n=0; for k in $KA $KB; do n=$((n + 1)); echo "$n	h	$k	1	x2	spec	ref"; done; } > headline.tsv
++{ echo "set	kernel	seed	form	status	kwin_smax_ns	kwin_meas_ns	nextpnr	sim	rtz_smax_ns	rtz_meas_ns"
++  for k in $KA; do for s in $(seeds $k); do echo "h	$k	$s	x2	OK	$((1000 + s))	$((500 + s))	8eb763d9512916cd	gensim	10	5"; done; done; } > ours.tsv
++DI="kernel	seed	form	front	status	reason	nextpnr	cycles	est_status	calls	lut	ff	carry4	dsp	ramb18	slices	k_lut	k_ff	k_carry4	k_dsp	k_ramb18	k_slices	hold_pins"
++DC="kernel	seed	form	front	sta_smax	sta_meas	sta_so_crpr_u	sta_so_slow	hold	hold_exact_ps	nextpnr"
++{ echo "$DI"; for k in $KA $KB; do for s in $(seeds $k); do
++    hp=none; case $k$s in holdF1|holdG1) hp=D:3;; holdF2|holdG2) hp=DIADI:12;; esac
++    echo "$k	$s	x2	front	OK	-	$NP	100	ok	1	1	1	1	0	0	1	1	1	1	0	0	1	$hp"
++    [ $k = soD ] && echo "$k	$s	x4	front_u4	OK	-	$NP	100	ok	1	1	1	1	0	0	1	1	1	1	0	0	1	none"; done; done; } > dinfo.tsv
++{ echo "$DC"; for k in $KA $KB; do for s in $(seeds $k); do
++    h=PASS; case $k$s in holdF1|holdF2|holdG1|holdG2) h=FAIL;; esac
++    so=8500; [ $k = soD ] && so=9000
++    echo "$k	$s	x2	front	8000	4000	$so	8400	$h	-20	$NP"
++    [ $k = soD ] && echo "$k	$s	x4	front_u4	7900	3950	9500	9400	PASS	10	$NP"; done; done; } > dcols.tsv
++{ echo "$DC"; for s in 1 2 3 4; do echo "holdG	$s	x2	front	8100	4050	9000	8900	PASS	15	$NP"; done; } > drep.tsv
++COLS="req	task	set	kernel	seed	form	status	rows	worst	v020	v031	rule_code	code_dirty	nextpnr	sdf	bits	reason"
++{ echo "$COLS"
++  rj() { echo "rj_ship_a	0	h	$1	$2	x2	$3	$4	-	-	-	$5	0	8eb763d9512916cd	00000000	spec	-"; }
++  for k in cleanA soD fewE holdF holdG; do for s in $(seeds $k); do rj $k $s CLEAN - $CODE; done; done
++  for s in 1 2 3 4; do rj staleB $s NOT-CLEAN Ix:2 $OLD; done; } > rejudge.tsv
++: > calls.tsv; : > refusals.txt; : > suite.txt; echo "kernel	by	dyn_rebuild" > changed.tsv
++COMMON=(--dyn-cols dcols.tsv --dyn-info dinfo.tsv --dyn-npnr "$NP" --headline headline.tsv --validation calls.tsv
++        --refusals refusals.txt --suite suite.txt --calls calls.tsv --v32-changed changed.tsv)
++REP=(); grep -q -- '--dyn-repaired' "$KT" && REP=(--dyn-repaired drep.tsv)
++bad=0
++col() { awk -F'\t' -v k="$2" -v c="$3" 'NR == 1 {for (i = 1; i <= NF; i++) h[$i] = i} NR > 1 && $1 == k {print (c in h) ? $h[c] : "NO-COLUMN"}' "$1"; }
++chk() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
++# ---------------- run A ----------------
++python3 "$KT" --ours "t=ours.tsv" --rejudge rejudge.tsv --rejudge-code "$CODE" "${REP[@]}" "${COMMON[@]}" --md a.md --tsv a.tsv > a.out 2> a.err \
++  || { echo "FAIL run A: kernel_table.py exited $? ($(tail -1 a.err))"; bad=1; }
++ing() { local v; v=$(col a.tsv "$1" in_geomean); [ "$v" = NO-COLUMN ] && { grep '^- Kernels in the headline geomean:' a.md | grep -qw "$1" && echo True || echo False; } || echo "$v"; }
++chk "cleanA CLEAN, in the geomean ($(col a.tsv cleanA status), $(ing cleanA))" '[ "$(col a.tsv cleanA status)" = CLEAN ] && [ "$(ing cleanA)" = True ]'
++chk "staleB NOT-CLEAN, out of the geomean ($(col a.tsv staleB status), $(ing staleB))" '[ "$(col a.tsv staleB status)" = NOT-CLEAN ] && [ "$(ing staleB)" = False ] && [[ "$(col a.tsv staleB why)" == *"$OLD (NOT-CLEAN(Ix:2))"* ]]'
++chk "norowC NOT-CLEAN, not signed off ($(col a.tsv norowC status))" '[ "$(col a.tsv norowC status)" = NOT-CLEAN ] && [[ "$(col a.tsv norowC why)" == *"not signed off"* ]] && [ "$(ing norowC)" = False ]'
++chk "soD: Dynamatic picked on its sign-off ($(col a.tsv soD dyn_form))" '[[ "$(col a.tsv soD dyn_form)" == "x2/front" ]]'
++chk "fewE shown, left out of the geomean ($(col a.tsv fewE status), $(ing fewE))" '[ "$(col a.tsv fewE status)" = CLEAN ] && [ "$(ing fewE)" = False ]'
++chk "holdF flagged with its pin classes, repaired 'not measured'" '[[ "$(col a.tsv holdF dyn_hold)" == "2/4 FAIL: needs repair (capture pins D:3,DIADI:12)" ]] && [[ "$(col a.tsv holdF dyn_repaired_note)" == "not measured"* ]] && [ "$(col a.tsv holdF status)" = CLEAN ]'
++chk "holdG repaired figure 900 ns ($(col a.tsv holdG dyn_repaired_signoff_ns))" '[ "$(col a.tsv holdG dyn_repaired_signoff_ns)" = 900.0 ]'
++EXP=$(awk 'BEGIN {printf "%.3f", (1001 + 1002 + 1003 + 1004) / 4 / (100 * 8500 / 1000)}')
++chk "headline: cleanA's bold ratio is ours / Dynamatic sign-off ($EXP)" 'grep "^| cleanA |" a.md | grep -q "\*\*$EXP\*\*"'
++# ---------------- run B (--v34) ----------------
++{ echo "task	set	kernel	seed	form	clean	why	status	rule	rj	rj_rows	rj_class	rj_b_keys	so_slow	so_fast	kwin_smax_ps	kwin_smax_status	verdict_smax	bench_p_smax	luts	sdf	it	rule_code	code_dirty	src"
++  v() { echo "0	f	$1	$2	$3	$4	-	PASS	clean	CLEAN	-	a:0,b:0,c:0	-	CLEAN()	CLEAN()	$5	ok	PASS	9000	1	sdf	1	${6:-$CODE}	0	v34b_a"; }
++  v vM 1 x2 CLEAN 2000000; v vM 1 x8 CLEAN 1500000
++  for s in 2 3 4 5; do v vM $s x2 CLEAN $((2000000 + s * 1000)); v vM $s x8 CLEAN $((1400000 + s * 100000)); done
++  v vNC 1 x2 CLEAN 2000000; v vNC 1 x8 NOT-CLEAN 1000000
++  for s in 2 3 4 5; do v vNC $s x2 CLEAN 2100000; v vNC $s x8 CLEAN 1100000; done
++  for s in 1 2 4; do v vW $s x2 CLEAN 3000000; done; echo "0	f	vW	3	x2	WAITING	no result"
++  for s in 1 2 3 4; do v vOld $s x2 CLEAN 3000000 $OLD; done
++  for s in 1 2 3 4 5; do v vP $s x8 CLEAN 1500000; done; echo "0	f	vP	1	x2	WAITING	no result"; } > v34.tsv
++python3 "$KT" --v34 v34.tsv --rejudge-code "$CODE" "${COMMON[@]}" --md b.md --tsv b.tsv > b.out 2> b.err \
++  || { echo "FAIL run B: kernel_table.py exited $? ($(tail -1 b.err))"; bad=1; touch b.tsv; }
++chk "vM: x8 on seed 1, mean of seeds 2-5 = 1750 ns, n 4 ($(col b.tsv vM ours_form) $(col b.tsv vM ours_smax_ns) n=$(col b.tsv vM ours_n) $(col b.tsv vM status))" \
++  '[ "$(col b.tsv vM ours_form)" = x8 ] && [ "$(col b.tsv vM ours_smax_ns)" = 1750.0 ] && [ "$(col b.tsv vM ours_n)" = 4 ] && [ "$(col b.tsv vM status)" = CLEAN ]'
++chk "vNC: the fastest CLEAN seed-1 form x2 ($(col b.tsv vNC ours_form))" '[ "$(col b.tsv vNC ours_form)" = x2 ]'
++chk "vW: WAITING ($(col b.tsv vW status))" '[ "$(col b.tsv vW status)" = WAITING ]'
++chk "vOld: NOT-CLEAN, signed off under another code ($(col b.tsv vOld status))" '[ "$(col b.tsv vOld status)" = NOT-CLEAN ] && [[ "$(col b.tsv vOld why)" == *"$OLD"* ]]'
++chk "vP: WAITING while x2's seed 1 has no verdict ($(col b.tsv vP status))" '[ "$(col b.tsv vP status)" = WAITING ]'
++python3 "$KT" --v34 v34.tsv --ours "t=ours.tsv" --rejudge-code "$CODE" "${COMMON[@]}" --md c.md --tsv c.tsv > c.out 2> c.err; rc=$?
++chk "NEG: --v34 with --ours refused (rc $rc)" '[ $rc = 2 ] && grep -q "mix kwin rows" c.err'
++exit $bad

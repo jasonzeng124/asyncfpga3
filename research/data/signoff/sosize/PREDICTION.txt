@@ -1,0 +1,22 @@
+sosize PREDICTION (written before any routed or measured result of the patched sizer)
+Routes: lfsrfind s1 x2, mul_example s1, gather s4, collatz s1 p8, fold64 s1 x4 (judge's specs), npnr_a18 8eb763d9512916cd.
+"before" = the shipped route (trimmed bits), sign-off at HEAD code, variant (b) sound form.
+"after"  = the same spec's start sizes and seed, rebuilt with the PATCHED in-place sizer (nextpnr re-places and
+           re-routes: a NEW route with its own md5s); no trim step re-run (the old trims belong to the old route).
+
+1. Gating rows below 0 under (b), SLOW / FAST.
+   before (judge's (b), older credit code; HEAD's may move by 1-2): lfsrfind 4/4, mul 2/8, gather 4/6, collatz 2/2,
+   fold64 17/36.
+   after: sized rows (A E F H I K L B C S) 0 / 0 on lfsrfind, collatz, mul, gather when the in-place rounds converge
+   (6 edit rounds); fold64 x4: 0-6 sized rows left (rounds may run out; re-route scatter ~0.5 ns sd).
+   Gate-only rows (J, Ch) and gaps stay as they are (no line can fix them); I expect 0 of those below 0 on these 5.
+   Decision rule: the sizer "works" if >= 4 of 5 routes reach 0/0 sized rows below 0 under (b) on the route it ships.
+2. Delay elements (kernel lines, after - before): lfsrfind +0..+12, mul +25..+55 (umuli1/umuli3 DSP lines, usetup),
+   gather +10..+35 (uaddi1, usetup; uco may shrink), collatz +0..+12, fold64 +15..+70. Lines changed 5-20 per route.
+   Some lines shrink (uco lines now that rule C reads T_CO at the corner, rows with room at both corners).
+3. Kernel window at SLOW_MAX (GLS), after vs before: lfsrfind +0..+6 %, collatz +0..+6 %, mul +3..+15 %,
+   gather +2..+12 %, fold64 +2..+12 %. A route may also get FASTER where band-sized lines that the sign-off does not
+   need shrink (no more 3 % + 50 ps and 0.97/1.03 guards; rule B's 400 ps guard -> 0).
+4. Sizer cost: each sizing round ~2-3x today's CPU (twin walks + CRPR replay); per route sizer CPU x2: 10-40 min,
+   fold64 x4: 1-3 h.
+written 2026-12-23T10:32:21Z

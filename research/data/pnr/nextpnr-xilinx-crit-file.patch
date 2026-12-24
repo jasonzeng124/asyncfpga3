@@ -1,0 +1,76 @@
+--- a/common/timing.cc
++++ b/common/timing.cc
+@@ -19,6 +19,10 @@
+  */
+ 
+ #include "timing.h"
++#include <cstdlib>
++#include <fstream>
++#include <string>
++#include <unordered_map>
+ #include <algorithm>
+ #include <cstdio>
+ #include <boost/range/adaptor/reversed.hpp>
+@@ -1141,6 +1145,62 @@
+     net_crit->clear();
+     Timing timing(ctx, true, true, &crit_paths, nullptr, net_crit);
+     timing.walk_paths();
++    // asyncfpga3 (patches/nextpnr-xilinx-crit-file.patch, 2026-11-29): NEXTPNR_CRIT_FILE=PATH (opt-in; unset, nothing
++    // below runs and every criticality is the timing analyser's) REPLACES every net user's criticality with the file's
++    // -- lines "net<TAB>cell<TAB>criticality" (research/tools/pnr/crit_from_graph.py: the slack of the worst cycle
++    // through the connection in the route's timed event graph) -- and gives every user the file does not name 0.  Our
++    // circuits are rings of handshakes; --ignore-loops cuts them, so the analyser's criticality says nothing about the
++    // cycle that sets the period.  Read here because placer1, placer_heap, router2 and timing_opt all ask here.
++    const char *cf = getenv("NEXTPNR_CRIT_FILE");
++    if (cf != nullptr && *cf) {
++        static std::unordered_map<std::string, float> table;
++        static bool loaded = false, reported = false;
++        if (!loaded) {
++            std::ifstream in(cf);
++            if (!in)
++                log_error("NEXTPNR_CRIT_FILE %s: cannot open\n", cf);
++            std::string line;
++            while (std::getline(in, line)) {
++                size_t a = line.find('\t'), b = (a == std::string::npos) ? a : line.find('\t', a + 1);
++                if (a == std::string::npos || b == std::string::npos)
++                    continue;
++                table[line.substr(0, b)] = std::stof(line.substr(b + 1));
++            }
++            loaded = true;
++            log_info("crit-file: %d (net, cell) criticalities read from %s\n", int(table.size()), cf);
++        }
++        // NEXTPNR_CRIT_MODE=only: every user the file does not name gets 0; otherwise (default "merge") a named user
++        // takes the larger of the file's and the analyser's, and every other user keeps the analyser's -- the file
++        // names only the event graph's connections, and a memory port's or a chain's inside connections are not
++        // among them (2026-11-29: with "only", fill's cycle lost 3.0 ns of wire between cells and gained 3.8 ns
++        // inside its port).
++        const char *cm = getenv("NEXTPNR_CRIT_MODE");
++        bool only = (cm != nullptr && std::string(cm) == "only");
++        int set = 0;
++        for (auto &n : ctx->nets) {
++            NetInfo *ni = n.second.get();
++            auto &nc = (*net_crit)[n.first];
++            if (only || nc.criticality.size() != ni->users.size())
++                nc.criticality.assign(ni->users.size(), 0.0f);
++            if (nc.slack.size() != ni->users.size())
++                nc.slack.assign(ni->users.size(), 0);
++            for (size_t i = 0; i < ni->users.size(); i++) {
++                if (ni->users.at(i).cell == nullptr)
++                    continue;
++                auto it = table.find(n.first.str(ctx) + "\t" + ni->users.at(i).cell->name.str(ctx));
++                if (it != table.end()) {
++                    float c = std::min(1.0f, std::max(0.0f, it->second));
++                    nc.criticality.at(i) = only ? c : std::max(c, nc.criticality.at(i));
++                    set++;
++                }
++            }
++        }
++        if (!reported) {
++            log_info("crit-file: %d net users given a criticality (%s)\n", set,
++                     only ? "every other user 0" : "the larger of the file's and the analyser's; others the analyser's");
++            reported = true;
++        }
++    }
+ }
+ 
+ NEXTPNR_NAMESPACE_END

@@ -4,16 +4,17 @@ module {
     %c3_i32 = arith.constant 3 : i32
     %c30_i32 = arith.constant 30 : i32
     %c1_i32 = arith.constant 1 : i32
+    %c2_i32 = arith.constant 2 : i32
     %c28_i32 = arith.constant 28 : i32
     cf.br ^bb1(%c0_i32 : i32)
-  ^bb1(%0: i32):  // 2 preds: ^bb0, ^bb5
+  ^bb1(%0: i32):  // 2 preds: ^bb0, ^bb6
     cf.br ^bb2(%c0_i32, %c0_i32 : i32, i32)
-  ^bb2(%1: i32, %2: i32):  // 2 preds: ^bb1, ^bb4
+  ^bb2(%1: i32, %2: i32):  // 2 preds: ^bb1, ^bb5
     %3 = arith.muli %1, %c3_i32 : i32
     %4 = arith.muli %1, %c30_i32 : i32
     %5 = arith.addi %4, %0 : i32
     cf.br ^bb3(%c0_i32, %2 : i32, i32)
-  ^bb3(%6: i32, %7: i32):  // 2 preds: ^bb2, ^bb3
+  ^bb3(%6: i32, %7: i32):  // 2 preds: ^bb2, ^bb4
     %8 = arith.addi %3, %6 : i32
     %9 = arith.extui %8 : i32 to i64
     %10 = arith.index_cast %9 : i64 to index
@@ -26,19 +27,32 @@ module {
     %17 = arith.addi %7, %16 : i32
     %18 = arith.addi %6, %c1_i32 : i32
     %19 = arith.cmpi ult, %18, %c3_i32 : i32
-    cf.cond_br %19, ^bb3(%18, %17 : i32, i32), ^bb4(%17 : i32)
-  ^bb4(%20: i32):  // pred: ^bb3
-    %21 = arith.addi %1, %c1_i32 : i32
-    %22 = arith.cmpi ult, %21, %c3_i32 : i32
-    cf.cond_br %22, ^bb2(%21, %20 : i32, i32), ^bb5(%20 : i32)
-  ^bb5(%23: i32):  // pred: ^bb4
-    %24 = arith.extui %0 : i32 to i64
-    %25 = arith.index_cast %24 : i64 to index
-    memref.store %23, %arg2[%25] {handshake.name = "store2"} : memref<900xi32>
-    %26 = arith.addi %0, %c1_i32 : i32
-    %27 = arith.cmpi ult, %26, %c28_i32 : i32
-    cf.cond_br %27, ^bb1(%26 : i32), ^bb6(%23 : i32)
-  ^bb6(%28: i32):  // pred: ^bb5
-    return %28 : i32
+    cf.cond_br %19, ^bb4, ^bb5(%17 : i32)
+  ^bb4:  // pred: ^bb3
+    %20 = arith.addi %3, %18 : i32
+    %21 = arith.extui %20 : i32 to i64
+    %22 = arith.index_cast %21 : i64 to index
+    %23 = memref.load %arg1[%22] {handshake.name = "load2"} : memref<10xi32>
+    %24 = arith.addi %5, %18 : i32
+    %25 = arith.extui %24 : i32 to i64
+    %26 = arith.index_cast %25 : i64 to index
+    %27 = memref.load %arg0[%26] {handshake.name = "load3"} : memref<900xi32>
+    %28 = arith.muli %23, %27 : i32
+    %29 = arith.addi %17, %28 : i32
+    %30 = arith.addi %6, %c2_i32 : i32
+    cf.br ^bb3(%30, %29 : i32, i32)
+  ^bb5(%31: i32):  // pred: ^bb3
+    %32 = arith.addi %1, %c1_i32 : i32
+    %33 = arith.cmpi ne, %32, %c3_i32 : i32
+    cf.cond_br %33, ^bb2(%32, %31 : i32, i32), ^bb6(%31 : i32)
+  ^bb6(%34: i32):  // pred: ^bb5
+    %35 = arith.extui %0 : i32 to i64
+    %36 = arith.index_cast %35 : i64 to index
+    memref.store %34, %arg2[%36] {handshake.name = "store4"} : memref<900xi32>
+    %37 = arith.addi %0, %c1_i32 : i32
+    %38 = arith.cmpi ne, %37, %c28_i32 : i32
+    cf.cond_br %38, ^bb1(%37 : i32), ^bb7(%34 : i32)
+  ^bb7(%39: i32):  // pred: ^bb6
+    return %39 : i32
   }
 }

@@ -1,0 +1,415 @@
+--- a/research/tools/dynbuf/pick.py
++++ b/research/tools/dynbuf/pick.py
+@@ -24,7 +24,19 @@
+   "refine: CP <midpoint>" (8|16 -> 12, 64|100 -> 82). An edge is closed once its next step was tried, whatever its
+   result (an infeasible CP 1.5 closes the low edge). --next FILE (any mode) writes those CPs per pick as
+   "kernel front algo cps why" rows: mk_milp_tasks.py --cps FILE turns them into milp_tasks rows for a dynbuf_milp-style
+-  request (same body), after which stage2 / mkreq / pick run again on the larger grid."""
++  request (same body), after which stage2 / mkreq / pick run again on the larger grid.
++PORT B (audit T272 A4-3; PROGRAM 4.2 "port B for Dynamatic where ours has them": ours always has bd_mem2p): on every
++  store kernel, the port-B wrapper (WRAP38_PORTB=1) of a placement is a candidate of its own, '<col>+portb', next to the
++  wrapper its wave routed, and is picked by the same rule (seed-1 figure; a tie goes to on-merges, then to the wave's
++  wrapper). --portb-cols / --portb-refused: collect_cols.py on the port-B-only waves (dynbuf_ompb for on-merges,
++  dynbuf_pb* for MILP placements); a placement whose RTL scan forced port B is routed so by its own wave and needs none.
++  The factor's on-merges baseline (table: om_used) is the pick's form's on-merges candidate picked by the same rule
++  over both wrappers. --portb-next FILE (needs --scan rtl_scan.tsv) writes the port-B rows still to route, "kernel col
++  seeds why": seed 1 of every store placement of the wave's default wrapper (scan 'default', env without
++  WRAP38_PORTB=1) whose seed-1 figure is within PORTB_WITHIN of its kernel's best seed-1 figure (a placement further
++  away cannot win by port B unless port B gains more than any of the 82 on-merges pairs did), and the on-merges port-B
++  seeds 1-5 that have no row; mkreq.py WAVE pb routes them. Pick-mode lines of a MILP port-B pick end in ' portb'
++  (mkreq.py WAVE pick routes its seeds 2-5 with WRAP38_PORTB=1)."""
+ import argparse, collections, sys
+ 
+ ap = argparse.ArgumentParser()
+@@ -35,7 +47,16 @@
+                 help="collect_cols.py --refused file (the routes not used, with status and reason)")
+ ap.add_argument("--arms", required=True, help="stage2.py's arms_all.tsv: every arm tried (the CP grid of the edge rule)")
+ ap.add_argument("--next", help="write the next CP steps of each flagged pick here (kernel front algo cps why)")
++ap.add_argument("--portb-cols", action="append", default=[], help="collect_cols.py table of port-B-only routes")
++ap.add_argument("--portb-refused", action="append", default=[], help="collect_cols.py --refused file of those waves")
++ap.add_argument("--scan", help="rtl_scan.tsv (which MILP placements have a store memory, and the scan's wrapper)")
++ap.add_argument("--portb-next", help="write the port-B rows still to route here (kernel col seeds why)")
+ A = ap.parse_args()
++if A.portb_next and not A.scan:
++    ap.error("--portb-next needs --scan")
++# the largest per-seed port-B gain over the 82 on-merges (default, port B) pairs of dynbuf_ompb was 13.7 % (edn_fir
++# front_val_u4 seed 3: cols_om.tsv vs cols_ompb.tsv, sta_so_slow); 20 % leaves a margin above it
++PORTB_WITHIN = 0.20
+ MODE, PLC, COLS = A.mode, A.placements, A.cols
+ plc = {}   # (kernel, staged-front-col) -> dict
+ for l in open(PLC):
+@@ -44,7 +65,7 @@
+     k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = l.rstrip("\n").split("\t")
+     col = front if rep == "om" else "front_milp/" + staged
+     plc[(k, col)] = dict(kernel=k, front=front, form=form, col=col, staged=staged, alg=alg, cp=cp, cycles=int(cyc), rep=rep,
+-                         arms=arms)
++                         arms=arms, env=env, wrap="wave")
+ tried = collections.defaultdict(set)   # (kernel, front, algo) -> every CP tried (any status)
+ for l in open(A.arms):
+     if l.startswith("#") or not l.strip():
+@@ -77,25 +98,38 @@
+                     (["refine: CP " + " ".join(map(g, rf))] if rf else []))
+     return txt or "-", [g(v) for v in sorted(ed + rf)]
+ 
+-per = collections.defaultdict(dict)   # (kernel, col) -> seed -> row dict
+-for f in COLS:
++
++def tsv(f):
+     hdr = None
+     for l in open(f):
+         p = l.rstrip("\n").split("\t")
+         if hdr is None:
+             hdr = p
+             continue
+-        d = dict(zip(hdr, p))
++        yield dict(zip(hdr, p))
++
++
++def portb_key(k, front):
++    """the port-B candidate of placement (k, front): a copy of its placements row (same cycles: the wrapper is not the
++    circuit; judge38 checks the cycles against the estimator)"""
++    key = (k, front + "+portb")
++    if key not in plc and (k, front) in plc:
++        plc[key] = dict(plc[(k, front)], col=key[1], wrap="portb")
++    return key
++
++
++per = collections.defaultdict(dict)   # (kernel, col) -> seed -> row dict
++for f in COLS:
++    for d in tsv(f):
+         per[(d["kernel"], d["front"])][int(d["seed"])] = d
++for f in A.portb_cols:
++    for d in tsv(f):
++        per[portb_key(d["kernel"], d["front"])][int(d["seed"])] = d
+ ref = collections.defaultdict(list)   # (kernel, col) -> refused routes (dicts with seed, status, reason, superseded)
+-for f in A.refused:
+-    hdr = None
+-    for l in open(f):
+-        p = l.rstrip("\n").split("\t")
+-        if hdr is None:
+-            hdr = p
+-            continue
+-        d = dict(zip(hdr, p))
++for f, pb in [(f, False) for f in A.refused] + [(f, True) for f in A.portb_refused]:
++    for d in tsv(f):
++        if pb:
++            d["front"] = portb_key(d["kernel"], d["front"])[1]
+         try:
+             seed = int(d["seed"])
+         except ValueError:
+@@ -125,7 +159,7 @@
+ picks = {}
+ for k in kernels:
+     cands = [key for key in plc if key[0] == k]
+-    have = [(fig(key, 1), plc[key]["rep"] != "om", key) for key in cands if fig(key, 1) is not None]
++    have = [(fig(key, 1), plc[key]["rep"] != "om", plc[key]["wrap"] == "portb", key) for key in cands if fig(key, 1) is not None]
+     rf1 = ["%s[%s]" % (key[1], refused_seed(key, 1)[0]["status"]) for key in cands
+            if fig(key, 1) is None and refused_seed(key, 1)]
+     miss = [key[1] for key in cands if fig(key, 1) is None and not refused_seed(key, 1)
+@@ -136,6 +170,7 @@
+         print("%s: NO seed-1 figure (missing: %s)%s" % (k, " ".join(miss), rtxt), file=sys.stderr)
+         continue
+     have.sort()
++    have = [(x[0], x[1], x[3]) for x in have]
+     picks[k] = have[0][2]
+     om_best = min((x for x in have if not x[1]), default=None)
+     print("%s: pick %s (%s %s, %s) seed-1 figure %.1f ns; best on-merges %s %.1f; %d candidates, missing %d%s%s" % (
+@@ -151,10 +186,34 @@
+                 if cps:
+                     fo.write("\t".join([k, plc[picks[k]]["front"], plc[picks[k]]["alg"], ",".join(cps),
+                                          "pick %s (CP span of its arms %s): %s" % (picks[k][1], plc[picks[k]]["arms"], txt)]) + "\n")
++if A.portb_next:
++    scan = {}
++    for l in open(A.scan):
++        if l.strip() and not l.startswith("#"):
++            x = l.rstrip("\n").split("\t")
++            scan[(x[0], x[2])] = x[8]
++    with open(A.portb_next, "w") as fo:
++        fo.write("# kernel\tcol\tseeds\twhy (pick.py --portb-next: port-B rows still to route; PORTB_WITHIN %.2f)\n" % PORTB_WITHIN)
++        for k in kernels:
++            best = min((x for x in (fig(key, 1) for key in plc if key[0] == k) if x is not None), default=None)
++            for key in sorted(x for x in plc if x[0] == k and plc[x]["wrap"] == "wave"):
++                pl, pbk = plc[key], (k, key[1] + "+portb")
++                done = set(per.get(pbk, {})) | {int(r["seed"]) for r in ref.get(pbk, []) if r["seed"].isdigit()}
++                if pl["rep"] == "om":
++                    if pbk in plc and {1, 2, 3, 4, 5} - done:   # an on-merges store front of dynbuf_ompb
++                        fo.write("%s\t%s\t%s\ton-merges port B: seeds without a row\n" % (
++                            k, key[1], ",".join(map(str, sorted({1, 2, 3, 4, 5} - done)))))
++                    continue
++                f1 = fig(key, 1)
++                if scan.get(key) != "default" or "WRAP38_PORTB=1" in pl["env"] or 1 in done or f1 is None or best is None:
++                    continue
++                if f1 <= best * (1 + PORTB_WITHIN):
++                    fo.write("%s\t%s\t1\tseed-1 figure %.1f ns within %.0f %% of the kernel's best %.1f\n" % (
++                        k, key[1], f1, 100 * PORTB_WITHIN, best))
+ if MODE == "pick":
+     for k in kernels:
+         if picks[k] and plc[picks[k]]["rep"] != "om":
+-            print(k, plc[picks[k]]["staged"])
++            print(k, plc[picks[k]]["staged"] + (" portb" if plc[picks[k]]["wrap"] == "portb" else ""))
+     sys.exit(0)
+ # table
+ # columns 1-15: the pick row; 16-20: row = pick | refused | refused-superseded, refused = the kernel's refused routes
+@@ -162,7 +221,7 @@
+ # refused row: its seed), reason
+ print("\t".join(["kernel", "pick", "algo", "CP", "form", "pick_cycles", "om_cycles", "n_pick", "n_om", "pick_ns_heldout",
+                  "om_ns_heldout", "factor_so_slow", "factor_meas", "pick_on_meas_same", "edge",
+-                 "row", "refused", "status", "seeds", "reason"]))
++                 "row", "refused", "status", "seeds", "reason", "om_used"]))
+ 
+ 
+ def refused_rows(k):
+@@ -172,16 +231,19 @@
+             print("\t".join(map(str, [k, key[1], pl.get("alg", "-"), pl.get("cp", "-"), pl.get("form", r.get("form", "-")),
+                                        pl.get("cycles", "-")] + ["-"] * 9 +
+                                  ["refused-superseded" if r["superseded"] else "refused", "-", r["status"], r["seed"],
+-                                  r["reason"] + ("" if key in plc else " (not a candidate in PLACEMENTS)")])))
++                                  r["reason"] + ("" if key in plc else " (not a candidate in PLACEMENTS)"), "-"])))
+ 
+ 
+ for k in kernels:
+     pk = picks[k]
+     if pk is None:
+-        print("\t".join([k] + ["-"] * 14 + ["pick", refused_counts(k), "NO-PICK", "-", "no candidate has a seed-1 figure"]))
++        print("\t".join([k] + ["-"] * 14 + ["pick", refused_counts(k), "NO-PICK", "-", "no candidate has a seed-1 figure", "-"]))
+         refused_rows(k)
+         continue
+-    omk = (k, plc[pk]["front"])
++    # the on-merges baseline: the pick's form's on-merges candidate, over both wrappers, by the pick's own rule
++    oms = [(k, plc[pk]["front"]), (k, plc[pk]["front"] + "+portb")]
++    omk = min((x for x in oms if x in plc and fig(x, 1) is not None), key=lambda x: (fig(x, 1), plc[x]["wrap"] == "portb"),
++              default=oms[0])
+     hp = [fig(pk, s) for s in (2, 3, 4, 5) if fig(pk, s) is not None]
+     ho = [fig(omk, s) for s in (2, 3, 4, 5) if fig(omk, s) is not None]
+     hpm = [fig(pk, s, "sta_meas") for s in (2, 3, 4, 5) if fig(pk, s, "sta_meas") is not None]
+@@ -195,5 +257,5 @@
+                               edge(pk)[0],
+                               "pick", refused_counts(k), "OK",
+                               " ".join("%s:s%d" % (w, s) for w, key in (("pick", pk), ("om", omk)) for s in (2, 3, 4, 5)
+-                                       if refused_seed(key, s)) or "-", "-"])))
++                                       if refused_seed(key, s)) or "-", "-", omk[1]])))
+     refused_rows(k)
+--- a/research/tools/dynbuf/mkreq.py
++++ b/research/tools/dynbuf/mkreq.py
+@@ -8,8 +8,13 @@
+              smallest CP), seed 1: tables column gets ',gls'.
+ WAVE alt:    seed 1 of every 'alt' placement (an equal-cost MILP optimum: the same algorithm, cycles and buffer census as
+              a rep solved at a smaller CP) -> routes_alt.tsv, dynbuf_alt<a..> (optional).
+-WAVE pick:   seeds 2-5 of each kernel's seed-1 pick (PICKS: "kernel staged" lines, pick.py pick; on-merges picks need
+-             nothing), GLS on seed 2 of every pick -> routes_pick.tsv, dynbuf_pick<a..>.
++WAVE pick:   seeds 2-5 of each kernel's seed-1 pick (PICKS: "kernel staged [portb]" lines, pick.py pick; on-merges picks
++             need nothing; a 'portb' pick is routed with WRAP38_PORTB=1), GLS on seed 2 of every pick -> routes_pick.tsv,
++             dynbuf_pick<a..>.
++WAVE pb:     the port-B candidates still to route (PICKS = pick.py --portb-next: "kernel col seeds why"; audit T272 A4-3):
++             a MILP placement's seed 1, an on-merges front's missing seeds, each with WRAP38_PORTB=1 added to its env
++             -> routes_pb.tsv, dynbuf_pb<a..>; collect them apart (collect_cols.py results/dynbuf_pb? results/dynbuf_ompb
++             --refused refused_pb.tsv > cols_pb.tsv) and give them to pick.py as --portb-cols / --portb-refused.
+ Rows are ordered x8 (u8) first, then the rest; requests of at most 240 tasks; mem 32G for x8 rows, 16G otherwise.
+ WRAPPER PORTS (OUTDIR/rtl_scan.tsv, optional; written by rtl_scan.py from build38's zero-delay RTL check of every MILP
+ front with a store memory, default wrapper against WRAP38_PORTB=1): decision 'portb' (the default single-port wrapper
+@@ -56,6 +61,17 @@
+ 
+ 
+ MILP = lambda staged: ("front_milp/" + staged, "-")
++
++
++def with_portb(k, fr, env):
++    """env + WRAP38_PORTB=1 (a port-B candidate; dynsta_route.sh reads "VAL,WRAP38_PORTB=1" as both)"""
++    if "WRAP38_PORTB=1" in env:
++        return env
++    if env in ("-", ""):
++        return "WRAP38_PORTB=1"
++    if env == "VAL":
++        return "VAL,WRAP38_PORTB=1"
++    sys.exit("mkreq: %s %s: cannot add WRAP38_PORTB=1 to env %s" % (k, fr, env))
+ if PASS == "om":
+     for kf, k, form, front, fx, mf, env, st in scope:
+         if refused.get((k, front), "").startswith("on-merges"):
+@@ -91,16 +107,41 @@
+                 continue
+             rows.append((form == "u8", k, 1, form, "front_milp/" + staged, "-", env, "dynbuf_alt:%s:%s" % (alg, cp)))
+ elif PASS == "pick":
+-    pk = {tuple(l.split()[:2]) for l in open(PICKS) if l.strip() and not l.startswith("#")}
++    pk = {tuple(l.split()[:2]): l.split()[2:3] == ["portb"] for l in open(PICKS) if l.strip() and not l.startswith("#")}
+     for p in plc:
+         k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
+         if (k, staged) in pk and rep != "om":
+             env = scan_env(k, "front_milp/" + staged, env)
+             if env is None:
+                 continue
++            if pk[(k, staged)]:
++                env = with_portb(k, "front_milp/" + staged, env)
+             for s in range(2, 6):
+                 rows.append((form == "u8", k, s, form, "front_milp/" + staged, "-", env,
+                              "dynbuf_pick:%s:%s" % (alg, cp) + (",gls" if s == 2 else "")))
++elif PASS == "pb":
++    want = {}
++    for l in open(PICKS):
++        if l.strip() and not l.startswith("#"):
++            x = l.rstrip("\n").split("\t")
++            want[(x[0], x[1])] = [int(v) for v in x[2].split(",")]
++    got = set()
++    for p in plc:
++        k, front, form, env, mf, staged, name, alg, cp, arms, cyc, nbuf, census, kg, rep, h = p
++        col = front if rep == "om" else "front_milp/" + staged
++        if (k, col) not in want:
++            continue
++        got.add((k, col))
++        if rep != "om":
++            env = scan_env(k, col, env)
++            if env is None:
++                continue
++        env = with_portb(k, col, env)
++        for s in want[(k, col)]:
++            rows.append((form == "u8", k, s, form, col, "-", env,
++                         "dynbuf_pb:%s:%s" % ("om" if rep == "om" else alg, cp)))
++    if set(want) - got:
++        sys.exit("mkreq: --portb-next rows not in PLACEMENTS: %s" % " ".join("%s/%s" % x for x in sorted(set(want) - got)))
+ else:
+     sys.exit("unknown wave " + PASS)
+ rows.sort(key=lambda r: (not r[0], r[1], r[4] != r[4].split("/")[0], r[4], r[2]))
+@@ -109,9 +150,9 @@
+ # depend on those campaign folders staying unarchived; the body re-roots a row's lines at its front dir
+ import subprocess
+ FM = os.path.join(OUTD, "fronts_manifest.sha256")
+-if PASS == "pick":
+-    # pass 2 reads the committed manifest of pass 1 (the on-merges campaign manifests may be archived by then); every
+-    # pick row's front must have lines in it
++if PASS in ("pick", "pb"):
++    # pass 2 (and the port-B wave: no new front, a wrapper choice) reads the committed manifest of pass 1 (the
++    # on-merges campaign manifests may be archived by then); every row's front must have lines in it
+     have = open(FM).read()
+     miss = sorted({r[4] + "/" + r[1] for r in rows if "  ./%s/%s/" % (r[4], r[1]) not in have})
+     if miss:
+--- a/research/tools/dynbuf/req/header_pb.txt
++++ b/research/tools/dynbuf/req/header_pb.txt
+@@ -0,0 +1,12 @@
++# dynbuf_all WAVE pb (DRAFT, NOT FILED; helper dynfair, @DATE@; audit T272 A4-3, research's decision 15:39Z: "on every
++# store kernel, port B enters the pick as a candidate next to the default wrapper, chosen by the same rule as any
++# candidate"; PROGRAM 4.2 "port B for Dynamatic where ours has them"): the port-B candidates still to route, from
++# pick.py --portb-next on pass 1's seed-1 rows: seed 1 (WRAP38_PORTB=1) of every store MILP placement routed on the
++# default wrapper whose seed-1 figure is within 20 % of its kernel's best (pick.py PORTB_WITHIN: the largest per-seed
++# port-B gain over dynbuf_ompb's 82 on-merges pairs was 13.7 %), and the on-merges port-B seeds dynbuf_ompb left out
++# (seed 5). Placements whose RTL scan forced port B are routed so by f20 / f22 and need nothing. @NROWS@ rows,
++# research/data/dynbuf/routes_pb.tsv. Collect apart: collect_cols.py results/dynbuf_pb? results/dynbuf_ompb --refused
++# refused_pb.tsv > cols_pb.tsv; pick.py ... --portb-cols cols_pb.tsv --portb-refused refused_pb.tsv.
++# PREDICTION (helper dynfair, $SHARED/helpers/dynfair/PREDICTION.txt): status OK on all but <= 3 % of rows; port B moves
++# the seed-1 pick on <= 4 of the 18 store kernels.
++# TIME @TIME@: as waves f20 / f22 (same kind of row, no GLS).
+--- a/research/tools/dynbuf/test_pick_portb.sh
++++ b/research/tools/dynbuf/test_pick_portb.sh
+@@ -0,0 +1,89 @@
++#!/bin/bash
++# test_pick_portb.sh [TREE] -- audit T272 A4-3 (12-23): on a store kernel the port-B wrapper of a placement is a pick
++# candidate of its own, chosen by the same rule as any candidate (pick.py --portb-cols), and the rows still to route
++# come out of pick.py --portb-next -> mkreq.py WAVE pb with WRAP38_PORTB=1 (and WAVE pick routes a port-B pick with it).
++# Synthetic data (no farm results):
++#   ks  on-merges 'front': default seed-1 10000 ns, port B 9000 ns (seeds 1-4: dynbuf_ompb's); MILP fpga20 CP 4:
++#       default 5000 ns, port B 4000 ns; MILP fpga20 CP 8 (scan 'portb': its wave routed it with port B) 6000 ns
++#   kt  on-merges 4100 ns (no port-B rows); MILP CP 4 default 4500 ns (within 20 % of the best), CP 6 default 6000 ns
++#       (beyond), CP 5 default 4400 ns with env WRAP38_PORTB=1 (image_resize-like: already port B); CP 3 port B
++#       default 4000 ns, port B 4000 ns (a tie)
++#   P1  ks: pick = front_milp/front__fpga20_4+portb; the pick-mode line is "ks front__fpga20_4 portb"
++#   P2  ks: the factor's on-merges baseline is the better wrapper on seed 1 (om_used = front+portb), n_om 3 (seeds 2-4)
++#   P3  kt: a port-B figure equal to the default's does not win (the tie goes to the wave's wrapper): pick = CP 3
++#   P4  --portb-next: kt CP 4 seed 1 (within 20 %), ks on-merges seed 5; NOT kt CP 6 (beyond), kt CP 5 (env has port
++#       B), ks CP 8 (scan portb), ks CP 4 / kt CP 3 (port B already routed)
++#   P5  mkreq.py pb on those rows: env WRAP38_PORTB=1 (VAL -> VAL,WRAP38_PORTB=1), seeds as listed
++#   P6  mkreq.py pick with "ks front__fpga20_4 portb": seeds 2-5 with env WRAP38_PORTB=1
++#   N1  NEG of the checker: the same pick run WITHOUT --portb-cols must fail P1 (the default wrapper is picked)
++# TREE defaults to this checkout; give a tree with HEAD's pick.py / mkreq.py (990f17e0a7) to see P1-P6 fail.
++# Prints PASS / FAIL per check; exit 1 on any FAIL.
++set -uo pipefail
++T=$(readlink -f "${1:-$(cd "$(dirname "$0")/../../.." && pwd)}")
++PK=$T/research/tools/dynbuf/pick.py; MQ=$T/research/tools/dynbuf/mkreq.py
++W=$(mktemp -d "${TMPDIR:-/tmp}/tpb.XXXXXX"); trap 'rm -rf "$W"' EXIT
++bad=0; ok() { echo "PASS $1"; }; no() { echo "FAIL $1"; bad=1; }
++H="kernel	seed	sta_meas_old	sta_meas	sta_rule	sta_smax_old	sta_smax	untimed	sta_so_slow	so_u_ps	sta_so_crpr	u_frac	sta_so_crpr_u	form	front	nextpnr	arm"
++echo "$H" > "$W/cols.tsv"; echo "$H" > "$W/cols_pb.tsv"
++echo "kernel	seed	form	front	nextpnr	arm	status	reason	rows	dir" > "$W/refused.tsv"; cp "$W/refused.tsv" "$W/refused_pb.tsv"
++mkdir -p "$W/d"; echo "# kernel	front	form	reason" > "$W/d/refused.tsv"
++cols() { local f=$1 k=$2 fr=$3 ns=$4 seeds=$5 s; for s in $seeds; do
++  printf '%s\t%s\t1\t1\t1\t1\t%s\tPS7_PS7=1\t%s\t0\t%s\t0.03\t%s\tx2\t%s\te5015ac1c00ecc25\ta\n' "$k" $s "$ns" "$ns" "$ns" "$ns" "$fr" >> "$W/$f"; done; }
++P="# kernel	front	form	env	manifest_of_front	staged	name	algo	CP	arms	cycles_sum	buffers	census	kind_group	kind_rep	hw_md5
++ks	front	x2	-	m	front	om	on-merges	-	om	1000	10	A:10	-	om	h0
++ks	front	x2	-	m	front__fpga20_4	fpga20_4	fpga20	4	fpga20_4	1000	20	A:20	g4	rep	h4
++ks	front	x2	-	m	front__fpga20_8	fpga20_8	fpga20	8	fpga20_8	1000	20	A:21	g8	rep	h8
++kt	front_val	x2	VAL	m	front_val	om	on-merges	-	om	1000	10	A:10	-	om	t0
++kt	front_val	x2	VAL	m	front_val__fpga20_4	fpga20_4	fpga20	4	fpga20_4	1000	20	A:20	g4	rep	t4
++kt	front_val	x2	VAL	m	front_val__fpga20_6	fpga20_6	fpga20	6	fpga20_6	1000	20	A:22	g6	rep	t6
++kt	front_val	x2	WRAP38_PORTB=1	m	front_val__fpga20_5	fpga20_5	fpga20	5	fpga20_5	1000	20	A:23	g5	rep	t5
++kt	front_val	x2	VAL	m	front_val__fpga20_3	fpga20_3	fpga20	3	fpga20_3	1000	20	A:24	g3	rep	t3"
++echo "$P" > "$W/d/placements.tsv"
++cols cols.tsv ks front 10000 "1 2 3 4 5"; cols cols_pb.tsv ks front 9000 "1 2 3 4"
++cols cols.tsv ks front_milp/front__fpga20_4 5000 1; cols cols_pb.tsv ks front_milp/front__fpga20_4 4000 1
++cols cols.tsv ks front_milp/front__fpga20_8 6000 1
++cols cols.tsv kt front_val 4100 "1 2 3 4 5"; cols cols.tsv kt front_milp/front_val__fpga20_4 4500 1
++cols cols.tsv kt front_milp/front_val__fpga20_6 6000 1; cols cols.tsv kt front_milp/front_val__fpga20_5 4400 1
++cols cols.tsv kt front_milp/front_val__fpga20_3 4000 1; cols cols_pb.tsv kt front_milp/front_val__fpga20_3 4000 1
++printf '# kernel\tfront\tform\tarm\talgo\tCP\tstatus\n' > "$W/arms.tsv"
++S="# kernel	form	front	env	default_verdict	default_detail	portb_verdict	portb_detail	decision	reason"
++{ echo "$S"; for x in ks:front_milp/front__fpga20_4:default ks:front_milp/front__fpga20_8:portb kt:front_milp/front_val__fpga20_4:default \
++    kt:front_milp/front_val__fpga20_6:default kt:front_milp/front_val__fpga20_5:default kt:front_milp/front_val__fpga20_3:default; do
++  IFS=: read -r k f d <<< "$x"; printf '%s\tx2\t%s\t-\t-\t-\t-\t-\t%s\t-\n' "$k" "$f" "$d"; done; } > "$W/d/rtl_scan.tsv"
++help=$(python3 "$PK" --help 2>&1)
++EX=(); echo "$help" | grep -q -- --refused && EX+=(--refused "$W/refused.tsv"); echo "$help" | grep -q -- --arms && EX+=(--arms "$W/arms.tsv")
++if echo "$help" | grep -q -- --portb-cols; then
++  PB=(--portb-cols "$W/cols_pb.tsv" --portb-refused "$W/refused_pb.tsv" --scan "$W/d/rtl_scan.tsv")
++  python3 "$PK" table "$W/d/placements.tsv" "$W/cols.tsv" "${EX[@]}" "${PB[@]}" --portb-next "$W/pbnext.tsv" > "$W/table.tsv" 2> "$W/dec.txt"
++  python3 "$PK" pick "$W/d/placements.tsv" "$W/cols.tsv" "${EX[@]}" "${PB[@]}" > "$W/picks.txt" 2> /dev/null
++else
++  echo "(this tree's pick.py has no --portb-cols)"
++  python3 "$PK" table "$W/d/placements.tsv" "$W/cols.tsv" "${EX[@]}" > "$W/table.tsv" 2> "$W/dec.txt"
++  python3 "$PK" pick "$W/d/placements.tsv" "$W/cols.tsv" "${EX[@]}" > "$W/picks.txt" 2> /dev/null
++fi
++python3 "$PK" table "$W/d/placements.tsv" "$W/cols.tsv" "${EX[@]}" > "$W/table_neg.tsv" 2> /dev/null
++touch "$W/pbnext.tsv"
++c() { head -1 "$1" | tr '\t' '\n' | grep -nx "$2" | cut -d: -f1; }
++get() { local n; n=$(c "$1" "$3"); [ -n "$n" ] || return 0; awk -F'\t' -v k="$2" -v n="$n" 'NR > 1 && $1 == k {print $n; exit}' "$1"; }
++p1() { [ "$(get "$1" ks pick)" = "front_milp/front__fpga20_4+portb" ]; }
++p1 "$W/table.tsv" && grep -qx "ks front__fpga20_4 portb" "$W/picks.txt" && ok "P1 the port-B candidate with the best seed-1 figure is the pick (pick line '... portb')" \
++  || no "P1 ks pick '$(get "$W/table.tsv" ks pick)', pick line '$(grep '^ks' "$W/picks.txt")'"
++[ "$(get "$W/table.tsv" ks om_used)" = "front+portb" ] && [ "$(get "$W/table.tsv" ks n_om)" = 3 ] && ok "P2 on-merges baseline = the better wrapper on seed 1 (front+portb, n_om 3)" \
++  || no "P2 om_used '$(get "$W/table.tsv" ks om_used)' n_om '$(get "$W/table.tsv" ks n_om)'"
++[ "$(get "$W/table.tsv" kt pick)" = front_milp/front_val__fpga20_3 ] && ok "P3 a port-B tie does not win (kt pick CP 3, default wrapper)" || no "P3 kt pick '$(get "$W/table.tsv" kt pick)'"
++nx() { awk -F'\t' '!/^#/ {print $1 "|" $2 "|" $3}' "$W/pbnext.tsv" | sort | tr '\n' ' '; }
++[ "$(nx)" = "ks|front|5 kt|front_milp/front_val__fpga20_4|1 " ] && ok "P4 --portb-next lists kt CP 4 seed 1 and ks on-merges seed 5 only" || no "P4 --portb-next: '$(nx)'"
++mkdir -p "$W/rq"; : > "$W/d/fronts_manifest.sha256"
++for f in front/ks front_val/kt front_milp/front__fpga20_4/ks front_milp/front_val__fpga20_4/kt; do echo "0000  ./$f/hw.mlir" >> "$W/d/fronts_manifest.sha256"; done
++printf 'STHEAD\tx\nSTRESULT\tx\nSTTIME\tx\nSTRSS\tx\nMANDATE\tx\n' > "$W/d/header_vars.txt"
++printf '# kf\tkernel\tform\tfront\tfixroot\tmanifest\tenv\tset\nks@front\tks\tx2\tfront\tf\tm\t-\th\nkt@front_val\tkt\tx2\tfront_val\tf\tm\tVAL\tv\n' > "$W/d/scope.tsv"
++( cd "$T" && R=$T python3 "$MQ" pb "$W/d/scope.tsv" "$W/d/placements.tsv" "$W/d" "$W/rq" "$W/pbnext.tsv" ) > "$W/mq.log" 2>&1
++rw() { awk -F'\t' '!/^#/ {print $2 "|" $3 "|" $5 "|" $7}' "$1" 2>/dev/null | sort | tr '\n' ' '; }
++[ "$(rw "$W/d/routes_pb.tsv")" = "ks|5|front|WRAP38_PORTB=1 kt|1|front_milp/front_val__fpga20_4|VAL,WRAP38_PORTB=1 " ] && ok "P5 mkreq.py pb: WRAP38_PORTB=1 added (VAL kept)" \
++  || no "P5 mkreq.py pb rows: '$(rw "$W/d/routes_pb.tsv")' ($(tail -1 "$W/mq.log"))"
++echo "ks front__fpga20_4 portb" > "$W/picks_in.txt"
++( cd "$T" && R=$T python3 "$MQ" pick "$W/d/scope.tsv" "$W/d/placements.tsv" "$W/d" "$W/rq" "$W/picks_in.txt" ) > "$W/mq2.log" 2>&1
++[ "$(rw "$W/d/routes_pick.tsv")" = "ks|2|front_milp/front__fpga20_4|WRAP38_PORTB=1 ks|3|front_milp/front__fpga20_4|WRAP38_PORTB=1 ks|4|front_milp/front__fpga20_4|WRAP38_PORTB=1 ks|5|front_milp/front__fpga20_4|WRAP38_PORTB=1 " ] \
++  && ok "P6 mkreq.py pick: a port-B pick's seeds 2-5 carry WRAP38_PORTB=1" || no "P6 mkreq.py pick rows: '$(rw "$W/d/routes_pick.tsv")' ($(tail -1 "$W/mq2.log"))"
++p1 "$W/table_neg.tsv" && no "N1 P1's check passes without the port-B rows (it cannot fail)" || ok "N1 P1's check fails without --portb-cols (pick '$(get "$W/table_neg.tsv" ks pick)')"
++exit $bad
+--- a/research/data/dynbuf/README_all.md
++++ b/research/data/dynbuf/README_all.md
+@@ -53,6 +53,22 @@
+            research/data/dynbuf/cols_p2.tsv --refused research/data/dynbuf/refused_p1.tsv \
+            --refused research/data/dynbuf/refused_p2.tsv --arms research/data/dynbuf/arms_all.tsv \
+            > research/data/dynbuf/table_all.tsv
++   Port B as a candidate (PROGRAM 4.2 "port B for Dynamatic where ours has them"; audit T272 A4-3, replaces the 15:08Z
++   global yes / no of ompb_decision.txt): after pass 1,
++       python3 research/tools/static/collect_cols.py results/dynbuf_ompb --refused research/data/dynbuf/refused_pb.tsv \
++           > research/data/dynbuf/cols_pb.tsv
++       python3 research/tools/dynbuf/pick.py pick ... --portb-cols research/data/dynbuf/cols_pb.tsv \
++           --portb-refused research/data/dynbuf/refused_pb.tsv --scan research/data/dynbuf/rtl_scan.tsv \
++           --portb-next research/data/dynbuf/portb_next.tsv
++       python3 research/tools/dynbuf/mkreq.py pb research/data/dynbuf/scope_all.tsv research/data/dynbuf/placements.tsv \
++           research/data/dynbuf research/cluster/requests research/data/dynbuf/portb_next.tsv     # dynbuf_pb*
++   then collect results/dynbuf_pb? with results/dynbuf_ompb into cols_pb.tsv / refused_pb.tsv and rerun the pick with
++   --portb-cols / --portb-refused (every later pick.py call takes them). A store placement's port-B wrapper is the
++   candidate '<col>+portb', picked by the same seed-1 rule (a tie goes to on-merges, then to the wave's wrapper); the
++   factor's on-merges baseline is the better on-merges wrapper by the same rule (column om_used). portb_next.tsv =
++   seed 1 of every default-wrapper store placement within 20 % of its kernel's best seed-1 figure (pick.py
++   PORTB_WITHIN; the largest per-seed port-B gain over ompb's 82 pairs was 13.7 %) + the on-merges port-B seed 5.
++   A MILP port-B pick's line in picks.txt ends in 'portb' and WAVE pick routes its seeds 2-5 with WRAP38_PORTB=1.
+    Refusals stay as rows (PROGRAM 4.2; audit T272 A4-6a): collect_cols.py --refused writes every route it does not use
+    (CONTROL-FAILED, NO-CHECK with GLS-FAILED / REBUILD-FAILED, ...) with its status and reason; pick.py requires the file
+    and shows each refusal as a table row (row=refused), counts them per kernel (column 'refused'), names a refused

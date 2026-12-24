@@ -1,0 +1,353 @@
+diff --git a/research/tools/suite/board_rebuild.sh b/research/tools/suite/board_rebuild.sh
+index cef8523748..283df6e269 100755
+--- a/research/tools/suite/board_rebuild.sh
++++ b/research/tools/suite/board_rebuild.sh
+@@ -19,6 +19,20 @@
+ #          size_step.sh, a fresh NEXTPNR_SIZER_DIR, SZ_R, SZ_START), exactly as research/tools/auto/auto_size.sh's build()
+ #          runs it, with ENV (the part's whole export line) as the sizer's knobs; nextpnr's sizer reproduces its route
+ #          (auto_size.sh's header). The sdf check below is what says it did. Needs a nextpnr with the sizer (a16 on).
++#   BUILD / PIN (optional, 2026-12-23, helper repro; research/tools/suite/pin_spec.py writes them).  BUILD: the
++#          claude/research commit whose code built the route (the flow task's checkout).  With BUILD the route is built
++#          by THAT commit's code -- lane2.sh, build_bench.sh, bdc, cells, nextpnr's sizer (size_step.sh and the rule it
++#          runs: SZ_R) and trim_lines.py -- from a code-only worktree at BUILD ($RUNS/src/<lane>, sparse: no research/data
++#          or research/board; reused, checked out at each spec's BUILD), with the spec's own files (SIZES, TRIMS) from
++#          this checkout.  Why (helper repro, 2026-12-23): a rebuild ran the head's code, and the head moves: 078d2d23c0
++#          (the rule's line scale, no knob) moved the in-nextpnr sizer on 29 shipped INPLACE routes, and storeonly /
++#          ifconv / the tree-port latch (no knobs) changed 8 kernels' emission (32 routes): "sdf X, not Y" on all 61.
++#          PIN: every other input by md5 (first 8; npnr: sha256 first 16), as "mlir:M sizes:Z trims:T npnr:N"
++#          (trims:- for no TRIMS): the handshake MLIR the build reads, SIZES, TRIMS and $TC's nextpnr.  A spec whose
++#          input is not its PIN is REFUSED before anything is built (exit 1).  The MLIR, with BUILD: MLIR=path -> that
++#          path at BUILD, else in this checkout; MLIR=- -> BUILD's cloud/fixtures/frontend/K (the farm fills
++#          build/frontend from it), else this checkout's build/frontend/K; the first whose md5 is PIN's mlir (without a
++#          PIN mlir: the first that exists).  Without BUILD the build is this checkout's, as before.
+ # The build is the flow's own: research/tools/fifteen/lane2.sh with LANE_NORUN=1 (a private worktree at this checkout,
+ # cells/hw/build_bench.sh with BD_DSP=1 BD_NO_TIGHTEN=1 BD_SIZES_GATE=0 BD_SIZES=SIZES, NEXTPNR_SEED=SEED,
+ # BDC_AUTO_REWRITES=0, MLIR_OVERRIDE=MLIR), then the trims by LUT INIT only (research/tools/auto/trim_lines.py
+@@ -42,13 +56,66 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); SPEC=$(readlink -f "$1")
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; export TC
+ get() { sed -n "s/^$1=//p" "$SPEC" | head -1; }
+ K=$(get K); S=$(get SEED); Z=$(get SIZES); TR=$(get TRIMS); M=$(get MLIR); XE=$(get ENV); WS=$(get SDF); WF=$(get FASM)
+-IP=$(get INPLACE); WB=$(get BITCFG)
++IP=$(get INPLACE); WB=$(get BITCFG); B=$(get BUILD); PIN=$(get PIN)
+ [ -n "$K" ] && [ -n "$S" ] && [ -n "$Z" ] && [ -n "$WS" ] && [ -n "$WF" ] || { echo "board_rebuild: $SPEC lacks a key"; exit 2; }
+ "$R/cells/verify/toolchain.sh" > /dev/null 2>&1 || { echo "board_rebuild: cells/verify/toolchain.sh FAILED: nothing built here is the route"; exit 1; }
+ export RUNS=${BQ_RUNS:-$HOME/runs/bq}; N=bq_${K}_$S; D=${K}_bench_gen; H=$RUNS/hw/$N
+ mkdir -p "$RUNS"
+ cd "$R"
+ if [ "$M" != - ] && [ -n "$M" ]; then export MLIR_OVERRIDE=$M; else unset MLIR_OVERRIDE; fi
++# BUILD / PIN (header): every pinned input checked here, before the cache or a build; any difference refuses the spec
++refuse() { echo "board_rebuild: REFUSED: $*: NOT the route judged (nothing built)"; exit 1; }
++pin() { echo " $PIN " | sed -n "s/.* $1:\([0-9a-f-]*\) .*/\1/p"; }
++md8() { md5sum < "$1" | cut -c1-8; }
++BF=""; SRC=""; IN=""; INSRC=""
++if [ -n "$B" ]; then
++  BF=$(git -C "$R" rev-parse -q --verify "$B^{commit}" 2>/dev/null) || refuse "BUILD $B is not a commit in this clone"
++fi
++if [ -n "$PIN" ]; then
++  p=$(pin npnr); n=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
++  [ -z "$p" ] || [ "$n" = "$p" ] || refuse "\$TC's nextpnr is ${n:-missing}, the spec pins $p"
++  p=$(pin sizes); [ -z "$p" ] || [ "$(md8 "$R/$Z" 2>/dev/null)" = "$p" ] || refuse "SIZES $Z md5 $(md8 "$R/$Z" 2>/dev/null), the spec pins $p"
++  p=$(pin trims); t=-; [ "$TR" != - ] && [ -n "$TR" ] && t=$(md8 "$R/$TR" 2>/dev/null)
++  [ -z "$p" ] || [ "$t" = "$p" ] || refuse "TRIMS ${TR:--} md5 ${t:-missing}, the spec pins $p"
++fi
++# the handshake MLIR the build reads: candidates in order (header), the first whose md5 is PIN's mlir -> IN
++PM=$(pin mlir); FX=cloud/fixtures/frontend/$K/comp/handshake_transformed.mlir
++if [ -n "$BF" ]; then
++  if [ "$M" != - ] && [ -n "$M" ]; then CAND=("git:$M" "file:$M"); else CAND=("git:$FX" "file:build/frontend/$K/comp/handshake_transformed.mlir"); fi
++else
++  if [ "$M" != - ] && [ -n "$M" ]; then CAND=("file:$M"); else CAND=("file:build/frontend/$K/comp/handshake_transformed.mlir"); fi
++fi
++if [ -n "$BF" ] || [ -n "$PM" ]; then
++  tried=""
++  for c in "${CAND[@]}"; do
++    f=$RUNS/$N.input.mlir; rm -f "$f"
++    case $c in git:*) git -C "$R" show "$BF:${c#git:}" > "$f" 2>/dev/null || { tried="$tried ${c}=none"; continue; };;
++               file:*) [ -f "$R/${c#file:}" ] && cp "$R/${c#file:}" "$f" || { tried="$tried ${c}=none"; continue; };; esac
++    if [ -z "$PM" ] || [ "$(md8 "$f")" = "$PM" ]; then IN=$f; INSRC=$c; break; fi
++    tried="$tried ${c}=$(md8 "$f")"
++  done
++  [ -n "$IN" ] || refuse "no handshake MLIR ${PM:+with the pinned md5 $PM }(tried${tried})"
++fi
++if [ -n "$BF" ]; then   # the code-only worktree at BUILD, one per lane (held for this rebuild; lane2.sh copies its build/frontend)
++  SRC=$RUNS/src/${BQ_LANE:-bq}; mkdir -p "$RUNS/src"; exec 8> "$RUNS/src/.${BQ_LANE:-bq}.lock"; flock 8
++  if [ ! -e "$SRC/.git" ]; then
++    rm -rf "$SRC"; git -C "$R" worktree prune
++    { git -C "$R" worktree add -q --detach --no-checkout "$SRC" "$BF" &&
++      git -C "$SRC" sparse-checkout set --no-cone '/*' '!/research/data/' '!/research/board/' && git -C "$SRC" checkout -q; } \
++      > "$RUNS/$N.src.txt" 2>&1 || { echo "board_rebuild: no worktree at BUILD $BF (see $RUNS/$N.src.txt)"; exit 1; }
++  fi
++  git -C "$SRC" checkout -q --detach "$BF" > "$RUNS/$N.src.txt" 2>&1 && [ "$(git -C "$SRC" rev-parse HEAD)" = "$BF" ] \
++    && git -C "$SRC" diff --quiet HEAD || { echo "board_rebuild: the worktree at BUILD $BF is not clean (see $RUNS/$N.src.txt)"; exit 1; }
++  rm -rf "$SRC/build/frontend"; mkdir -p "$SRC/build/frontend/$K/comp"; cp "$IN" "$SRC/build/frontend/$K/comp/handshake_transformed.mlir"
++  unset MLIR_OVERRIDE
++  # a BUILD before ece8fa4bc9 lacks build_bench.sh's COLUMNS=1000 (yosys-abc hangs when TMPDIR > ~36 characters; the
++  # netlist is byte-identical with it, per that commit): given here, as the environment of the old code
++  export COLUMNS=1000
++  echo "board_rebuild: code of BUILD ${BF:0:12} ($SRC), input ${INSRC} md5 $(md8 "$IN")${PIN:+, PIN checked}"
++elif [ -n "$PIN" ]; then
++  echo "board_rebuild: no BUILD: this checkout's code${IN:+, input ${INSRC} md5 $(md8 "$IN")}, PIN checked"
++fi
++CR=${SRC:-$R}   # the tree whose code builds and trims the route
+ # lane2.sh resolves its VECFILE argument (readlink -f under set -e) even with LANE_NORUN=1, where it is not used: give it
+ # one that exists (a Dynamatic test kernel has no kernels/K/)
+ VF=kernels/$K/vec.hex; [ -f "$R/$VF" ] || VF=research/data/suite/vec/$K.hex; [ -f "$R/$VF" ] || VF=$SPEC
+@@ -65,10 +132,10 @@ build() {   # the flow's build: lane2.sh (+ nextpnr's sizer for INPLACE=1)
+   local SZE=""
+   if [ "$IP" = 1 ]; then
+     rm -rf "$SDZ"
+-    SZE="NEXTPNR_SIZER=$R/research/tools/inplace/size_step.sh NEXTPNR_SIZER_DIR=$SDZ SZ_R=$R SZ_START=$R/$Z"
++    SZE="NEXTPNR_SIZER=$CR/research/tools/inplace/size_step.sh NEXTPNR_SIZER_DIR=$SDZ SZ_R=$CR SZ_START=$R/$Z"
+   fi
+   # shellcheck disable=SC2086
+-  env LANE_NORUN=1 BDC_AUTO_REWRITES=0 research/tools/fifteen/lane2.sh "${BQ_LANE:-bq}" "$N" "$K" "$R/$Z" "$S" "$VF" \
++  env LANE_NORUN=1 BDC_AUTO_REWRITES=0 "$CR/research/tools/fifteen/lane2.sh" "${BQ_LANE:-bq}" "$N" "$K" "$R/$Z" "$S" "$VF" \
+     BDC_AUTO=1 $XE $SZE > "$RUNS/$N.build.txt" 2>&1 || { echo "board_rebuild: build FAILED ($(tail -1 "$RUNS/$N.build.txt"))"; exit 1; }
+ }
+ WHY=""
+@@ -88,7 +155,7 @@ checks() {   # everything after the build, up to the trimmed-fasm check; on a fa
+     # _SDELAY line by the stage-aware rule only under TRIM_STAGEFIX=1 / AUTO_OVERBUILD / BD_SYMTRIM (flows v11 on), and
+     # without them those recorded trims map to no chain (2026-11-22: a v11 late route rebuilt here left 10 stage lines
+     # untrimmed -- bits that were never judged; items 42-45, all flow v10 routes, had no refusal)
+-    env $XE python3 research/tools/auto/trim_lines.py --partial "$H/${D}_routed.untrimmed.json" "$H/$D.untrimmed.fasm" \
++    env $XE python3 "$CR/research/tools/auto/trim_lines.py" --partial "$H/${D}_routed.untrimmed.json" "$H/$D.untrimmed.fasm" \
+       "$H/${D}_routed.json" "$H/$D.fasm" $(cat "$R/$TR") > "$H/trim.log" 2>&1 || { WHY="board_rebuild: trim FAILED (see $H/trim.log)"; return 1; }
+     # every recorded trim was applied once on the judged route (the flow records only what it applied), so a refusal
+     # here means a different naming or a different route: never the judged bits
+diff --git a/research/tools/suite/pin_spec.py b/research/tools/suite/pin_spec.py
+new file mode 100755
+index 0000000000..ceeef3c577
+--- /dev/null
++++ b/research/tools/suite/pin_spec.py
+@@ -0,0 +1,171 @@
++#!/usr/bin/env python3
++"""pin_spec.py [--build SHA] [--npnr SHA16] [--write] SPEC... -- the BUILD / PIN lines of a board spec
++(research/tools/suite/board_rebuild.sh's header: BUILD = the commit whose code built the route; PIN = the md5 of every
++other input: the handshake MLIR the build read, SIZES, TRIMS, and the nextpnr's sha256).
++
++Why (helper repro, 2026-12-23): 61 shipped routes stopped rebuilding to their sdf ("NOT the route judged") because the
++rebuild ran the head's code: the rule's line scale (078d2d23c0) inside nextpnr's sizer, and three emission changes
++(storeonly de379f3545, ifconv 72f125bf83, tree-port latch fcb428e871).  A spec that names its BUILD is rebuilt with that
++commit's code; a spec whose input md5 is not its PIN is refused before anything is built.
++
++BUILD, without --build: from the spec's first line, "(farm results NAME/TASK" or "(farm results PART/NAME_TASK", as the
++commit line of results/NAME/status.txt on origin/claude/cluster (the farm task's checkout); anything else (a local part)
++needs --build.  The MLIR md5 is the input board_rebuild.sh resolves at BUILD (MLIR=path: that path at BUILD, else this
++checkout's; MLIR=-: BUILD's cloud/fixtures/frontend/K, else this checkout's build/frontend/K).  When the farm task's
++log names the fixture md5 it read ("fixture md5 XXXXXXXX", flow v30 on), it must equal that, or nothing is written.
++A part dir with its own copy of the task's output (unroll8: "(farm results local/u8b_t7)" or "farm/t7" ->
++<spec dir>/../local/u8b_t7/task.txt, "flow v30 at SHA; fixture md5 M; nextpnr N") gives all three.
++A part whose task placed its OWN fixture in build/frontend (MLIR=-; research/data/validation/vbuild.sh): for a spec
++under research/data/PART/specs[/F]/, research/data/PART/fixtures/frontend[_F]/K/comp/handshake_transformed.mlir at BUILD
++is tried last; when it is the input, --write sets MLIR to it.  --mlir PATH sets MLIR to PATH (read at BUILD).
++--npnr: the route's nextpnr (sha256 first 16); default: the one the farm task's toolchain.txt / log names, else none
++(no npnr pin).  Prints one line per spec; --write appends BUILD= / PIN= (replacing old ones) to the spec.
++Exit 1 if any spec could not be pinned.
++"""
++import argparse, hashlib, os, re, subprocess, sys
++
++R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
++CL = 'origin/claude/cluster'
++
++
++def git(*a, check=True):
++    p = subprocess.run(['git', '-C', R] + list(a), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
++    if check and p.returncode:
++        return None
++    return p.stdout
++
++
++def md8(b):
++    return hashlib.md5(b).hexdigest()[:8]
++
++
++def keys(path):
++    d = {}
++    lines = open(path).read().splitlines()
++    for ln in lines:
++        m = re.match(r'^([A-Z_]+)=(.*)$', ln)
++        if m and m.group(1) not in d:
++            d[m.group(1)] = m.group(2)
++    return lines, d
++
++
++def farm_source(first):
++    """(NAME, TASK) of the farm task a spec's first line names, or None.  "(local rerun of NAME/TASK" counts as that
++    task (its request's checkout: the rerun's own commit is not recorded -- a rebuild must confirm it)."""
++    m = re.search(r'\((?:farm results|local rerun of) ([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)[),: ]', first + ' ')
++    if not m:
++        return None
++    a, b = m.group(1), m.group(2)
++    if b.isdigit():
++        return a, b
++    m2 = re.match(r'^(.*)_(\d+)$', b)          # part_x2/val_build_s1_12 -> val_build_s1 task 12
++    return (m2.group(1), m2.group(2)) if m2 else None
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument('--build')
++    ap.add_argument('--npnr')
++    ap.add_argument('--mlir', help="set the spec's MLIR to this repo path (read at BUILD), e.g. a part's own fixture")
++    ap.add_argument('--write', action='store_true')
++    ap.add_argument('specs', nargs='+')
++    a = ap.parse_args()
++    bad = 0
++    for sp in a.specs:
++        lines, k = keys(sp)
++        first = lines[0] if lines else ''
++        why = []
++        build, npnr, logmd5, src = a.build, a.npnr, None, 'given'
++        fs = farm_source(first)
++        lt = None   # a part dir's own copy of the task's output: <spec dir>/../{local,farm}/TASK/task.txt (unroll8's layout)
++        m = re.search(r'\(farm results (local|farm)/([A-Za-z0-9_.-]+)\)', first)
++        if m:
++            fs = None
++            p = os.path.join(os.path.dirname(os.path.abspath(sp)), '..', m.group(1), m.group(2), 'task.txt')
++            lt = open(p, 'rb').read() if os.path.isfile(p) else None
++            if lt is None:
++                why.append('no %s' % os.path.relpath(p, R))
++        if lt is not None:
++            c = re.search(rb' at ([0-9a-f]{7,40})[;) ]', lt)
++            if c and not build:
++                build, src = c.group(1).decode(), 'task.txt of %s/%s' % (m.group(1), m.group(2))
++            mm_ = re.search(rb'fixture md5 ([0-9a-f]{8})', lt)
++            logmd5 = mm_.group(1).decode() if mm_ else None
++            mm_ = re.search(rb'nextpnr ([0-9a-f]{16})\b', lt)
++            npnr = npnr or (mm_.group(1).decode() if mm_ else None)
++        if fs:
++            st = git('show', '%s:results/%s/status.txt' % (CL, fs[0]))
++            c = re.search(rb'^commit\s+([0-9a-f]{40})', st or b'', re.M)
++            if c and not build:
++                build, src = c.group(1).decode(), ('farm %s/%s' if 'farm results' in first else
++                                                   'local rerun of %s/%s: its request\'s commit, CONFIRM BY A REBUILD') % fs
++            elif not c and not build:
++                why.append('no results/%s/status.txt on %s' % (fs[0], CL))
++            for f in ('log.txt', 'task.txt', 'toolchain.txt', 'summary.txt'):
++                t = git('show', '%s:results/%s/%s/%s' % (CL, fs[0], fs[1], f)) or b''
++                m = re.search(rb'fixture md5 ([0-9a-f]{8})', t)
++                if m and not logmd5:
++                    logmd5 = m.group(1).decode()
++                m = re.search(rb'(?:nextpnr |sha256 +)([0-9a-f]{16})\b', t)
++                if m and not npnr:
++                    npnr = m.group(1).decode()
++        if not build:
++            why.append('no BUILD (a local part: give --build)')
++            print('%s: NOT PINNED (%s)' % (sp, '; '.join(why)))
++            bad += 1
++            continue
++        full = git('rev-parse', '-q', '--verify', build + '^{commit}')
++        if not full:
++            print('%s: NOT PINNED (BUILD %s is not a commit here)' % (sp, build))
++            bad += 1
++            continue
++        full = full.decode().strip()
++        K, M = k.get('K', ''), (a.mlir or k.get('MLIR', '-'))
++        if M and M != '-':
++            cand = [('git', M), ('file', M)]
++        else:
++            cand = [('git', 'cloud/fixtures/frontend/%s/comp/handshake_transformed.mlir' % K),
++                    ('file', 'build/frontend/%s/comp/handshake_transformed.mlir' % K)]
++        # a part's own fixture (a part whose task placed it in build/frontend, e.g. research/data/validation/vbuild.sh):
++        # research/data/PART/fixtures/frontend[_F]/K/comp/handshake_transformed.mlir for a spec under
++        # research/data/PART/specs[/F]/ -- tried after the above, at BUILD; when it is the one, MLIR names it
++        rel = os.path.relpath(os.path.abspath(sp), R).split(os.sep)
++        if not a.mlir and (not M or M == '-') and len(rel) > 4 and rel[:2] == ['research', 'data'] and rel[3] == 'specs':
++            sub = rel[4] if len(rel) > 5 else ''
++            for fd in (['frontend_' + sub] if sub else []) + ['frontend']:
++                cand.append(('git', '/'.join(['research', 'data', rel[2], 'fixtures', fd, K, 'comp',
++                                              'handshake_transformed.mlir'])))
++        mm, msrc = None, None
++        for kind, p in cand:
++            b = git('show', '%s:%s' % (full, p)) if kind == 'git' else (
++                open(os.path.join(R, p), 'rb').read() if os.path.isfile(os.path.join(R, p)) else None)
++            if b is None:
++                continue
++            if logmd5 and md8(b) != logmd5:
++                continue
++            mm, msrc = md8(b), '%s:%s' % (kind, p)
++            break
++        if not mm:
++            print('%s: NOT PINNED (no input%s among %s)' % (sp, ' with the logged fixture md5 ' + logmd5 if logmd5 else '',
++                                                           ' '.join('%s:%s' % c for c in cand)))
++            bad += 1
++            continue
++        zs = md8(open(os.path.join(R, k['SIZES']), 'rb').read())
++        tr = k.get('TRIMS', '-')
++        ts = md8(open(os.path.join(R, tr), 'rb').read()) if tr and tr != '-' else '-'
++        pin = 'mlir:%s sizes:%s trims:%s' % (mm, zs, ts) + (' npnr:%s' % npnr if npnr else '')
++        print('%s: BUILD=%s (%s) PIN=%s (mlir from %s%s)' % (sp, full[:12], src, pin, msrc,
++                                                            ', = the task log' if logmd5 else ''))
++        if a.write:
++            out = [ln for ln in lines if not re.match(r'^(BUILD|PIN)=', ln)]
++            nm = a.mlir or (msrc[4:] if msrc.startswith('git:research/data/') and (not M or M == '-') else None)
++            if nm:
++                out = [('MLIR=' + nm) if ln.startswith('MLIR=') else ln for ln in out]
++            out += ['BUILD=' + full, 'PIN=' + pin]
++            open(sp + '.tmp', 'w').write('\n'.join(out) + '\n')
++            os.replace(sp + '.tmp', sp)
++    return 1 if bad else 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/research/tools/suite/test_board_rebuild_pin.sh b/research/tools/suite/test_board_rebuild_pin.sh
+new file mode 100755
+index 0000000000..a10901353e
+--- /dev/null
++++ b/research/tools/suite/test_board_rebuild_pin.sh
+@@ -0,0 +1,55 @@
++#!/usr/bin/env bash
++# test_board_rebuild_pin.sh SPEC -- board_rebuild.sh's BUILD / PIN refusals (helper repro, 2026-12-23).
++# SPEC: a spec with BUILD and PIN (research/tools/suite/pin_spec.py --write) whose route has an entry in the routed-file
++# cache ($RCACHE_DIR, else $SHARED/rcache).  The entry is copied into a private cache dir first: nothing here writes the
++# shared cache, and nothing is routed.
++#   CONTROL  SPEC as it is                                   -> exit 0, "seed S OK" (cache hit + every check after it)
++#   NEG 1    PIN mlir one hex digit off                      -> exit 1, "REFUSED: no handshake MLIR with the pinned md5"
++#   NEG 2    SIZES = a copy with one more line               -> exit 1, "REFUSED: SIZES"
++#   NEG 3    TRIMS = a copy with one more line (or a file where the spec pins none) -> exit 1, "REFUSED: TRIMS"
++#   NEG 4    PIN npnr another sha                            -> exit 1, "REFUSED: $TC's nextpnr"
++#   NEG 5    BUILD a commit that is not in the clone         -> exit 1, "REFUSED: BUILD"
++#   NEG 6    the spec's MLIR = a copy with one more line     -> exit 1, "REFUSED: no handshake MLIR" (MLIR=path specs)
++# Each NEG must also leave no build log and no cache read (refused before both).  Prints PASS/FAIL per case; exit 0 iff
++# every case is as stated.  Work files: build/pin_test/ (untracked) and a temp dir.
++set -uo pipefail
++R=$(cd "$(dirname "$0")/../../.." && pwd); SPEC=$(readlink -f "$1"); cd "$R"
++get() { sed -n "s/^$1=//p" "$2" | head -1; }
++K=$(get K "$SPEC"); S=$(get SEED "$SPEC"); Z=$(get SIZES "$SPEC"); TR=$(get TRIMS "$SPEC"); M=$(get MLIR "$SPEC")
++[ -n "$(get BUILD "$SPEC")" ] && [ -n "$(get PIN "$SPEC")" ] || { echo "test: $SPEC has no BUILD / PIN"; exit 2; }
++T=$(mktemp -d "${TMPDIR:-/tmp}/pintest.XXXXXX"); P=build/pin_test; rm -rf "$P"; mkdir -p "$P"
++export RCACHE_DIR_SRC=${RCACHE_DIR:-${SHARED:-}/rcache}; export RCACHE_DIR=$T/rc BQ_RUNS=$T/runs BQ_LANE=pintest
++export BQ_FASM_REPORT=1   # as kw_task.sh / ship_bit.sh run it: a spec with the placeholder FASM 00000000 is checked by its sdf
++mkdir -p "$RCACHE_DIR"
++NAME=$(python3 research/tools/rcache/rcache.py key-ours "$SPEC" 2>/dev/null | tail -1)
++[ -f "$RCACHE_DIR_SRC/$NAME.rc" ] || { echo "test: no cache entry $NAME in $RCACHE_DIR_SRC (pick a cached route)"; exit 2; }
++cp "$RCACHE_DIR_SRC/$NAME.rc" "$RCACHE_DIR/"
++fails=0
++run() {   # run CASE SPECFILE WANT_EXIT WANT_TEXT
++  local c=$1 f=$2 we=$3 wt=$4 out rc t0 nb
++  rm -rf "$BQ_RUNS"; t0=$(date +%s)
++  out=$(research/tools/suite/board_rebuild.sh "$f" 2>&1); rc=$?
++  nb=$(ls "$BQ_RUNS"/*.build.txt "$BQ_RUNS"/*.rcache.txt 2>/dev/null | wc -l)
++  if [ "$rc" = "$we" ] && echo "$out" | grep -qF -- "$wt" && { [ "$we" = 0 ] || [ "$nb" = 0 ]; }; then
++    echo "PASS $c (exit $rc, $(( $(date +%s) - t0 )) s): $(echo "$out" | tail -1 | cut -c1-170)"
++  else
++    echo "FAIL $c (exit $rc, want $we; build/cache files $nb): $(echo "$out" | tail -2 | tr '\n' ' ' | cut -c1-250)"; fails=$((fails + 1))
++  fi
++}
++mk() { sed "$2" "$SPEC" > "$P/$1.spec"; echo "$P/$1.spec"; }
++run CONTROL "$SPEC" 0 "board_rebuild: $K seed $S OK"
++pm=$(get PIN "$SPEC" | sed -n 's/.*mlir:\([0-9a-f]*\).*/\1/p'); pm2=$(echo "$pm" | tr '0-9a-f' '1-9a-f0')
++run "NEG 1 (PIN mlir $pm -> $pm2)" "$(mk n1 "s/mlir:$pm/mlir:$pm2/")" 1 "REFUSED: no handshake MLIR with the pinned md5"
++{ cat "$Z"; echo "// pin_test: one more line"; } > "$P/sizes.vh"
++run "NEG 2 (SIZES + 1 line)" "$(mk n2 "s#^SIZES=.*#SIZES=$P/sizes.vh#")" 1 "REFUSED: SIZES"
++if [ "$TR" != - ] && [ -n "$TR" ]; then { cat "$TR"; echo "BD_SZ_PIN_TEST=1"; } > "$P/trims.txt"; else echo "BD_SZ_PIN_TEST=1" > "$P/trims.txt"; fi
++run "NEG 3 (TRIMS altered)" "$(mk n3 "s#^TRIMS=.*#TRIMS=$P/trims.txt#")" 1 "REFUSED: TRIMS"
++run "NEG 4 (PIN npnr another binary)" "$(mk n4 's/npnr:[0-9a-f]*/npnr:e5015ac1c00ecc25/')" 1 "REFUSED: \$TC's nextpnr"
++run "NEG 5 (BUILD not a commit)" "$(mk n5 's/^BUILD=.*/BUILD=0123456789abcdef0123456789abcdef01234567/')" 1 "REFUSED: BUILD"
++if [ "$M" != - ] && [ -n "$M" ]; then
++  { git show "$(get BUILD "$SPEC"):$M" 2>/dev/null || cat "$M"; echo "// pin_test: one more line"; } > "$P/in.mlir"
++  run "NEG 6 (MLIR file altered)" "$(mk n6 "s#^MLIR=.*#MLIR=$P/in.mlir#")" 1 "REFUSED: no handshake MLIR"
++fi
++rm -rf "$T" "$P"; git -C "$R" worktree prune
++echo "test_board_rebuild_pin: $([ $fails = 0 ] && echo ALL PASS || echo "$fails FAILED")"
++[ $fails = 0 ]

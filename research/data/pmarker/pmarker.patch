@@ -1,0 +1,325 @@
+diff --git a/research/tools/auto/auto_size.sh b/research/tools/auto/auto_size.sh
+index 3a70cf46a8..f478f15fdb 100755
+--- a/research/tools/auto/auto_size.sh
++++ b/research/tools/auto/auto_size.sh
+@@ -422,6 +422,25 @@ cycd() {  # cycd I: cycdecomp.py on route N_I's event graph (its own output); AU
+   fi
+   python3 "$R/research/tools/eventgraph/cycdecomp.py" "$R/research/data/eventgraph/graphs/${N}_$1"
+ }
++# P is the period of the net eventgraph.py's auto marker picks, and in a loop nest that net can sit on either loop: a
++# structure that makes the inner trips alternate leaves no inner net with a run of equal intervals, and P becomes one
++# OUTER trip (edn_fir u4: 886707 ps against the base route's inner trip 26796; the refused route was faster per call,
++# research/data/ffmem/firffm/REPORT.md). So each P the search phase or a trim round compares gets a record of the net it
++# was read on and of the same stack's latency per call (pm_TAG.txt, research/tools/auto/pmark.py rec, taken right after
++# the stack, from the graph files it -- or its memo -- left), and pm_lower compares two routes on ONE quantity: the P's
++# when both were read on one loop (the same net, or each graph's marker rising as often per period as the other's:
++# exactly the comparison made before), else the latency per call (BENCHRES, sum over the stack's batches of latmin).
++# log.txt gets the marker, stride and level of both P's (research/data/pmarker).
++pm_rec() {  # pm_rec TAG I LINEFILE: the record of route N_I's stack whose line is LINEFILE -> $O/pm_TAG.txt
++  python3 "$T/pmark.py" rec "$R/research/data/eventgraph/graphs/${N}_$2" "$3" > "$O/pm_$1.txt" 2>&1 || :
++}
++pm_lower() {  # pm_lower NEWTAG BASETAG PNEW PBASE WHAT: 0 if the new route is lower on one quantity (pmark.py cmp); logged
++  local l rc
++  l=$(python3 "$T/pmark.py" cmp "$O/pm_$1.txt" "$O/pm_$2.txt" "$3" "$4" "$5"); rc=$?
++  [ -n "$l" ] && echo "$l" >> "$O/log.txt"
++  case $rc in 10) return 0;; 11) return 1;; esac   # 10 lower, 11 not lower; anything else: the tool failed
++  echo "$5 pmark.py failed (rc $rc): P compared as before" >> "$O/log.txt"; [ "$3" -lt "$4" ]
++}
+ rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N_I with SIZES
+   local H=$RUNS/hw/${N}_$1
+   { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
+@@ -721,6 +740,7 @@ final() {  # final I: the full stack (bits-decoded netlist, equivalence, fid run
+     if [ ! -f "$O/it_${i}_untrimmed.txt" ] && [ "${AUTO_TRIM_P0:-1}" = 1 ]; then
+       l2run "$i" > "$O/final_${i}_untrimmed.log" 2>&1
+       tail -1 "$O/final_${i}_untrimmed.log" > "$O/it_${i}_untrimmed.txt"
++      pm_rec "${i}_untrimmed" "$i" "$O/it_${i}_untrimmed.txt"
+       echo "final it $i untrimmed $(cat "$O/it_${i}_untrimmed.txt")" >> "$O/log.txt"
+       # where the untrimmed route's critical cycle goes (chain / wire between cells / cell logic, per instance)
+       cycd "$i" > "$O/cyc_${i}_untrimmed.txt" 2>&1
+@@ -760,6 +780,7 @@ PY
+           TB=1
+           l2run "$i" > "$O/final_${i}_tb.log" 2>&1
+           tail -1 "$O/final_${i}_tb.log" > "$O/it_${i}_tb.txt"
++          pm_rec "${i}_tb" "$i" "$O/it_${i}_tb.txt"
+           cycd "$i" > "$O/cyc_${i}_tb.txt" 2>&1
+           echo "final it $i after the trim-back $(cat "$O/it_${i}_tb.txt")" >> "$O/log.txt"
+         fi
+@@ -774,6 +795,7 @@ PY
+       if [ ! -s "$O/cyc_${i}_untrimmed.txt" ]; then   # AUTO_TRIM_ONLY copies the loop's line: time the untrimmed route here
+         l2run "$i" > "$O/final_${i}_untrimmed.log" 2>&1
+         tail -1 "$O/final_${i}_untrimmed.log" > "$O/it_${i}_untrimmed.txt"
++        pm_rec "${i}_untrimmed" "$i" "$O/it_${i}_untrimmed.txt"
+         echo "final it $i untrimmed $(cat "$O/it_${i}_untrimmed.txt")" >> "$O/log.txt"
+         cycd "$i" > "$O/cyc_${i}_untrimmed.txt" 2>&1
+       fi
+@@ -790,9 +812,9 @@ PY
+       # Each round is kept only if the period it leaves is lower than the one before it (re-timed by the next round's
+       # full stack); a round that buys nothing is reverted, its trims undone (xorshift s1: round 2 moved 3 lines of its
+       # new cycle and P stayed 17588 ps).  snap / unsnap hold the bits, the routed JSON and the record before a round.
+-      local H=$RUNS/hw/${N}_$i pprev pnow
++      local H=$RUNS/hw/${N}_$i pprev pnow ptag=${i}_untrimmed
+       pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_untrimmed.txt" | head -1 | cut -d= -f2)
+-      [ -n "$TB" ] && pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_tb.txt" | head -1 | cut -d= -f2)
++      [ -n "$TB" ] && { pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_tb.txt" | head -1 | cut -d= -f2); ptag=${i}_tb; }
+       snap() { cp "$H/${D}_routed.json" "$O/snap_$i.json"; cp "$H/$D.fasm" "$O/snap_$i.fasm"; cp "$H/$D.bit" "$O/snap_$i.bit"
+         cp "$O/trim_$i.txt" "$O/snap_${i}_trim.txt" 2>/dev/null || : > "$O/snap_${i}_trim.txt"
+         cp "$O/sizes_${i}_trim.vh" "$O/snap_${i}_sizes.vh" 2>/dev/null || cp "$O/sizes_$i.vh" "$O/snap_${i}_sizes.vh"; }
+@@ -806,10 +828,12 @@ PY
+         cycd "$i" > "$O/cyc_${i}_r$r.txt" 2>&1
+         pnow=$(tail -1 "$O/final_${i}_r$r.log" | grep -o 'P=[0-9]*' | cut -d= -f2)
+         echo "trim: it $i round $r: P=${pnow:-?} (before the round: ${pprev:-?})" >> "$O/log.txt"
+-        if [ -n "$pnow" ] && [ -n "$pprev" ] && [ "$pnow" -ge "$pprev" ]; then
++        pm_rec "${i}_r$r" "$i" "$O/final_${i}_r$r.log"
++        # the round is kept only if it is lower on one quantity (pm_lower: P on one loop, else latency per call)
++        if [ -n "$pnow" ] && [ -n "$pprev" ] && ! pm_lower "${i}_r$r" "$ptag" "$pnow" "$pprev" "trim: it $i round $r:"; then
+           unsnap; echo "trim: it $i round $((r - 1)) bought nothing: its trims reverted" >> "$O/log.txt"; break
+         fi
+-        pprev=$pnow
++        pprev=$pnow; ptag=${i}_r$r
+         [ "$r" -le "${AUTO_TRIM_ROUNDS:-3}" ] || break
+         rr=$(python3 "$T/cycle_macros.py" "$O/cyc_${i}_r$r.txt" "$O/sizes_$i.vh" $PT | grep -vxF -f "$O/trim_allow_$i.txt")
+         [ -n "$rr" ] || { echo "trim: it $i round $r: the cycle brings no new line" >> "$O/log.txt"; break; }
+@@ -825,6 +849,7 @@ PY
+   l2run "$i" > "$O/final_$i.log" 2>&1
+   [ "${AUTO_TRIM:-0}" = 1 ] && cycd "$i" > "$O/cyc_$i.txt" 2>&1
+   tail -1 "$O/final_$i.log" > "$O/it_$i.txt"
++  pm_rec "$i" "$i" "$O/it_$i.txt"
+   echo "final it $i $(cat "$O/it_$i.txt")" >> "$O/log.txt"
+ }
+ nneg() {  # nneg DIR: the rule's negative rows on a route (auto_size's clean test: none)
+@@ -936,6 +961,7 @@ if [ "${AUTO_TRIM_ONLY:-0}" = 1 ]; then
+   fi
+   echo "auto_size $N TRIM-ONLY it $X from $RES ${XENV:+($XENV) }$(date -u +%FT%TZ) head $(git -C "$R" rev-parse --short HEAD)" >> "$O/log.txt"
+   cp "$O/it_$X.txt" "$O/it_${X}_untrimmed.txt"
++  cp "$O/pm_$X.txt" "$O/pm_${X}_untrimmed.txt" 2>/dev/null || rm -f "$O/pm_${X}_untrimmed.txt"
+   want=$(awk '{print $2}' "$O/it_${X}_untrimmed.txt")
+   build "$X" "$O/sizes_$X.vh" || { echo "TRIM-ONLY FAILED (rebuild of it $X)" | tee -a "$O/result.txt"; exit 1; }
+   got=$(awk '{print $2}' "$O/it_$X.txt")
+@@ -1128,7 +1154,9 @@ done
+ # lowered UCMPI1 14 -> 8 on seed 3 but did not settle (seed 1: 1, 9, 23 rows short on its first three routes; seed 4:
+ # 3, 9, 47), the oscillation research/tools/auto's loop already has.  The last clean route gets the full stack; the
+ # flow ships it if its measured P is below the first route's (or the first was not clean); else the first route, as
+-# without the search.  log.txt has both.
++# without the search.  log.txt has both.  "Below" on one quantity (pm_lower, 2026-12-22): P when both P's were read on
++# one loop (the same marker net, or nets of one loop), else the latency per call (they can be periods of different
++# loops of a nest).
+ search_phase() {
+   local G=$R/research/data/eventgraph/graphs/${N}_$X EM3=$O/emit3 k=0 j LC3="" ro st nr3 neg3 nl3 P0 P3
+   local RS=${AUTO_SEARCH_RESIZE:-0}; local M3=${AUTO_SEARCH_MAXIT:-$([ "$RS" = 1 ] && echo 6 || echo 4)} SC3=${AUTO_START_SCALE:-0.3} ONLY3=${AUTO_START_ONLY:-'^(?!.*_UMEM[0-9]+_(USETUP|UCO)$)'}
+@@ -1270,7 +1298,9 @@ PY
+   final "$LC3"   # final()'s trim-back reads ${AUTO_OVERBUILD:-$LATE_OB}, so an AUTO_SEARCH_OVERBUILD route gives its length back
+   P0=$(grep -o 'P=[0-9]*' "$O/it_$X.txt" | head -1 | cut -d= -f2); P3=$(grep -o 'P=[0-9]*' "$O/it_$LC3.txt" | head -1 | cut -d= -f2)
+   echo "search: ${N}_$LC3 ($XENV) P=${P3:-NA} vs ${N}_$X P=${P0:-NA}" >> "$O/log.txt"
+-  if [ -n "$P3" ] && { [ "$RC" != 0 ] || [ -z "$P0" ] || [ "$P3" -lt "$P0" ]; }; then
++  # lower on one quantity (pm_lower: P on one loop, else latency per call); logged whenever both have a P
++  local lw=1; [ -n "$P3" ] && [ -n "$P0" ] && { pm_lower "$LC3" "$X" "$P3" "$P0" "search:"; lw=$?; }
++  if [ -n "$P3" ] && { [ "$RC" != 0 ] || [ -z "$P0" ] || [ "$lw" = 0 ]; }; then
+     cp "$O/sizes_$LC3.vh" "$O/sizes_final.vh"; echo "$XENV" > "$O/structure.env"
+     RES3="CLEAN it=$LC3 route=${N}_$LC3 (last it $j; search $XENV) $(cat "$O/it_$LC3.txt")"; RC=0
+   else
+diff --git a/research/tools/auto/pmark.py b/research/tools/auto/pmark.py
+new file mode 100755
+index 0000000000..d8797379d0
+--- /dev/null
++++ b/research/tools/auto/pmark.py
+@@ -0,0 +1,200 @@
++#!/usr/bin/env python3
++"""pmark.py -- what a route's period P was read on, and a comparison of two routes that is always between ONE quantity
++(research/tools/auto/auto_size.sh: the search phase's ship decision and the trim step's rounds; research/data/pmarker).
++
++Why: P is the period of the net eventgraph.py's auto marker picks (the kernel request net with the longest run of equal
++rise intervals). In a nest that net can sit on either loop: on edn_fir u4 (50 x 50) the search's 2-deep load-result
++links make the inner trips alternate (16.0 / 18.6 ns), no inner net has a run of equal single intervals, and the auto
++marker takes an outer-loop net: P = one OUTER trip (886707 ps) where the base route's P is one INNER trip (26796 ps).
++auto_size.sh compared the two as one number and refused a route that is faster per call (bench latency 0.884 / 0.784
++of v30's shipped route at the meas corner, research/data/ffmem/firffm/REPORT.md section 2). The same on countnegative
++x2 (if_ab, 4 seeds), atax x2, and in the trim rounds of branchloop / image_resize x2 (flows v10-v17).
++Two routes' markers are often different nets of the SAME loop (a search's new structure moves the auto marker's tie
++among the loop's nets: su_prime n33 -> n49, su_loop_path umem_controller5 -> 3, both one iteration per period), so the
++test is not the name but the loop: a net is on the marker's loop when it has as many rising edges per period of the
++route's graph as the marker itself (one per iteration; S per period of a stride-S graph). A net of an outer loop is
++not periodic in an inner-loop graph (no node), one of an inner loop has many rises per outer-loop period.
++
++  pmark.py rec GRAPHDIR LINEFILE
++      GRAPHDIR: research/data/eventgraph/graphs/NAME as the stack left it (lane2_run.sh, or auto_size.sh's stack memo,
++      which restores the same files); LINEFILE: the stack's line (its last line is lane2_run.sh's). Prints the record:
++      a first line of key=value, then one line "R<TAB>net<TAB>rises" per request net of the graph (nodes.tsv: the
++      rising-edge nodes of each bridge_i.udut.*_req net in one graph period).
++        P=       the line's P (as auto_size.sh reads it), NA if none
++        marker=  the net the period was read on: check.txt's marker (eventgraph.py prints "marker auto (nID)") named by
++                 nodes.tsv; "?" when the graph's files are not this P's (check.txt's period, per iteration, is not the
++                 line's P) or are missing
++        stride=  iterations per graph period (eventgraph.py's own auto stride, or lane2_run.sh's --stride 2 retry; 1)
++        lat=     the latency per call summed over the stack's batches, sum of latmin x fclk_ps (benchres.txt: the
++                 BENCHRES lines of the same run; latmin is the A/B's lat_call_sum_ns statistic), NA unless every
++                 batch completed all its calls
++        batches= batch:calls of every BENCHRES line (two lat are compared only over the same batches)
++        level=   periods in the longest call (max latmin x fclk_ps / P): a marker on an inner loop gives hundreds to
++                 thousands, one on the outer loop of a nest tens; a jump between two records is a loop-level change
++  pmark.py cmp NEWREC BASEREC PNEW PBASE WHAT
++      Exit 10: the new route is lower (the search ships it; the trim keeps the round); exit 11: not lower; any other
++      status is a failure of this tool, and auto_size.sh then compares PNEW < PBASE as before (a crashed interpreter
++      exits 1, so 0 / 1 are not used). Prints the log line (WHAT first).
++        * the same marker net, or markers on one loop (the new marker rises as often per period of the base route's
++          graph as the base marker, or the base marker as often per period of the new graph as the new marker):
++          PNEW < PBASE, the numbers auto_size.sh passes -- exactly the comparison it made before;
++        * no evidence of one loop: the P's may be periods of different loops (an inner and an outer trip), so the
++          latency per call is compared instead (lower iff lat_new < lat_base over the same batches). Without a
++          comparable latency on both, NOT lower: the base route stays (the one already measured and judged);
++        * a record missing or a marker "?": PNEW < PBASE as before, and the line says the marker is unknown.
++"""
++import collections
++import os
++import re
++import sys
++
++LOWER, NOT_LOWER = 10, 11   # cmp's exit statuses (anything else: this tool failed)
++
++
++def last_line(path):
++    try:
++        ls = [l.rstrip("\n") for l in open(path) if l.strip()]
++    except OSError:
++        return ""
++    return ls[-1] if ls else ""
++
++
++def rec(gdir, linefile):
++    line = last_line(linefile)
++    m = re.search(r"P=(\d+)", line)
++    P = int(m.group(1)) if m else None
++    lane_s2 = line.rstrip().endswith(" stride=2")
++    out = {"P": str(P) if P is not None else "NA", "marker": "?", "stride": "1", "lat": "NA", "batches": "-",
++           "level": "NA"}
++    nf = os.path.join(gdir, "nodes.tsv")
++    rises, ids = collections.Counter(), {}
++    if os.path.exists(nf):
++        for l in open(nf):
++            f = l.rstrip("\n").split("\t")
++            if len(f) > 3 and f[0] != "id":
++                ids.setdefault(f[1], f[2])
++                if f[3] == "R":
++                    rises[f[2]] += 1
++    # the marker: check.txt's first line "work W marker MK (mk) period P = X ps[ per iteration (auto stride S: ...)]"
++    chk = os.path.join(gdir, "check.txt")
++    first = open(chk).readline() if os.path.exists(chk) else ""
++    m = re.search(r" marker (\S+) \((\S+)\) period P = (\d+) ps", first)
++    if m and P is not None:
++        MK, mk, X = m.group(1), m.group(2), int(m.group(3))
++        s = re.search(r"per iteration \(auto stride (\d+):", first)
++        out["stride"] = str(2 if lane_s2 else int(s.group(1)) if s else 1)
++        if (X // 2 if lane_s2 else X) == P:   # the graph's files are this P's (lane2_run.sh: P = X / 2 on its retry)
++            name = MK if MK != "auto" else ids.get(mk)
++            if name:
++                out["marker"] = name
++    # the latency per call of the same run
++    bf = os.path.join(gdir, "benchres.txt")
++    rows = []
++    if os.path.exists(bf):
++        for l in open(bf):
++            if l.startswith("BENCHRES"):
++                rows.append(dict(re.findall(r"(\w+)=(\S+)", l)))
++    if rows:
++        out["batches"] = ",".join("%s:%s" % (d.get("batch", "?"), d.get("n", "?")) for d in rows)
++        ok = all(k in d for d in rows for k in ("batch", "n", "completed", "latmin", "fclk_ps")) \
++            and all(d["completed"] == d["n"] for d in rows)
++        if ok:
++            out["lat"] = str(sum(int(d["latmin"]) * int(d["fclk_ps"]) for d in rows))
++            if P:
++                out["level"] = str(round(max(int(d["latmin"]) * int(d["fclk_ps"]) for d in rows) / P))
++    print(" ".join("%s=%s" % (k, out[k]) for k in ("P", "marker", "stride", "lat", "batches", "level")))
++    for n in sorted(rises):
++        if (n.startswith("bridge_i.udut.") and n.endswith("_req")) or n == out["marker"]:
++            print("R\t%s\t%d" % (n, rises[n]))
++
++
++def load(path):
++    """the record: its key=value line (None without one) and its per-net rises"""
++    try:
++        ls = [l.rstrip("\n") for l in open(path)]
++    except OSError:
++        return None
++    d, r = None, {}
++    for l in ls:
++        if d is None and l.startswith("P="):
++            d = dict(re.findall(r"(\w+)=(\S+)", l))
++        f = l.split("\t")
++        if len(f) == 3 and f[0] == "R":
++            r[f[1]] = int(f[2])
++    if d is None or "marker" not in d:
++        return None
++    d["rises"] = r
++    return d
++
++
++def desc(r):
++    if r is None:
++        return "no record"
++    return "%s (stride %s, %s per longest call)" % (r["marker"], r.get("stride", "?"), r.get("level", "NA"))
++
++
++def one_loop(a, b):
++    """evidence that a's and b's markers are on one loop: each graph's own marker rises as often per period as the
++    other route's marker does in that graph (0 when it is not a node: not periodic there)"""
++    ra, rb = a["rises"], b["rises"]
++    ka, kb = ra.get(a["marker"], 0), rb.get(b["marker"], 0)
++    hits = []
++    if ka and ra.get(b["marker"], 0) == ka:
++        hits.append("the base marker rises %d x per period of the new graph, as its own" % ka)
++    if kb and rb.get(a["marker"], 0) == kb:
++        hits.append("the new marker rises %d x per period of the base graph, as its own" % kb)
++    seen = "new marker in the base graph %d x / base's own %d; base marker in the new graph %d x / new's own %d" % (
++        rb.get(a["marker"], 0), kb, ra.get(b["marker"], 0), ka)
++    return hits, seen
++
++
++def cmp(newf, basef, pnew, pbase, what):
++    pn, pb = int(pnew), int(pbase)
++    a, b = load(newf), load(basef)
++    head = "%s P markers: new P=%d on %s vs base P=%d on %s:" % (what, pn, desc(a), pb, desc(b))
++    if a is None or b is None or a["marker"] == "?" or b["marker"] == "?":
++        low = pn < pb
++        print("%s marker unknown: P compared as before: %s" % (head, "lower" if low else "not lower"))
++        return LOWER if low else NOT_LOWER
++    if a["marker"] == b["marker"]:
++        low = pn < pb
++        print("%s same marker: P compared: %s" % (head, "lower" if low else "not lower"))
++        return LOWER if low else NOT_LOWER
++    hits, seen = one_loop(a, b)
++    if hits:
++        low = pn < pb
++        print("%s one loop (%s): P compared: %s" % (head, hits[0], "lower" if low else "not lower"))
++        return LOWER if low else NOT_LOWER
++    # no evidence that the two P's are periods of one loop: the latency per call is one quantity
++    if a.get("lat", "NA") != "NA" and b.get("lat", "NA") != "NA" and a.get("batches") == b.get("batches"):
++        ln, lb = int(a["lat"]), int(b["lat"])
++        low = ln < lb
++        print("%s NOT one loop (%s): latency per call compared (sum over %d batches): %d vs %d ps (%.3f): %s"
++              % (head, seen, len(a["batches"].split(",")), ln, lb, ln / lb if lb else float("nan"),
++                 "lower" if low else "not lower"))
++        return LOWER if low else NOT_LOWER
++    print("%s NOT one loop (%s) and no latency per call over the same batches (new %s / %s, base %s / %s): "
++          "not lower" % (head, seen, a.get("lat"), a.get("batches"), b.get("lat"), b.get("batches")))
++    return NOT_LOWER
++
++
++def main():
++    a = sys.argv[1:]
++    if len(a) == 3 and a[0] == "rec":
++        rec(a[1], a[2])
++        return 0
++    if len(a) == 6 and a[0] == "cmp":
++        return cmp(*a[1:])
++    print(__doc__, file=sys.stderr)
++    return 3
++
++
++if __name__ == "__main__":
++    try:
++        rc = main()
++    except SystemExit:
++        raise
++    except BaseException as e:   # any failure: exit 3, and auto_size.sh compares P as before
++        print("pmark.py: %s: %s" % (type(e).__name__, e))
++        rc = 3
++    sys.exit(rc)

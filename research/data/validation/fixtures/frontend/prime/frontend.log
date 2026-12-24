@@ -1,0 +1,22 @@
+== prime: source /tmp/bot/tmp/vfx/prime_x2/kernels/prime/prime.c ==
+== prime: 0/8 copy source ==
+== prime: 1/8 source-rewriter (disable short-circuit) ==
+== prime: 2/8 clang -> LLVM IR ==
+== prime: 3/8 sed cleanups on .ll ==
+== prime: 4/8 opt canonicalization passes ==
+== prime: 4f/8 if-conversion of safe diamonds ==
+fe_ifconv: prime nothing converted; unchanged
+== prime: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: prime NOT unrolled (a new divider (a runtime trip count with a step other than 1)); 21 instructions as before
+== prime: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: prime no loop predicated (0 data-dependent single-block innermost loop(s)); unchanged
+== prime: 4g/8 prefetch the next trip's load ==
+fe_prefetch: prime nothing rewritten; unchanged
+== prime: 4c/8 urem -> udiv, mul, sub + early-cse (BDC_FE_UREM=1) ==
+== prime: 4h/8 one exit steer per trip for break loops ==
+fe_exitmerge: prime 1 loop(s) given one exit: .lr.ph/bdcm.6 exits .loopexit / ._crit_edge (exit block X: dispatch on the break test); latch widened: mul, icmp; 22 -> 23 instructions
+== prime: 5/8 mem-dep-analysis ==
+== prime: 6/8 translate-llvm-to-std -> cf.mlir ==
+== prime: 7/8 cf transformations + lower-cf-to-handshake ==
+== prime: 8/8 handshake transformations -> handshake_transformed.mlir ==
+== prime: done -> build/frontend/prime/comp/handshake_transformed.mlir ==

@@ -57,6 +57,28 @@ class NoPeriod(Exception):
     """The run has no period to measure (no loop, or no steady state): check.txt says why, and has no P."""
 
 
+class NeedWhole(Exception):
+    """A split dump (fullstack_dump.sh: dump_split.flag) cannot answer what the graph asks: main() redumps the whole
+    netlist (WORK/whole_dump.sh) and runs again.  gsplit.py runs the clocked bench harness's interior at the cycle level
+    (research/data/gsplit/README.md section 7): those nets are not in the dump, or not with the whole netlist's times."""
+
+
+SPLIT_FLAG = "dump_split.flag"
+
+
+class SplitTimes(dict):
+    """Trace.times on a split dump: a lookup of a net a harness interior cell drives (every read of another net's edges
+    goes through .get: a pin's source, trace.py's cause / val_at / chain) raises NeedWhole."""
+    def __init__(self, d, interior):
+        super().__init__(d)
+        self.interior = interior
+
+    def get(self, n, default=None):
+        if n in self.interior:
+            raise NeedWhole("net %s is a harness interior cell's output" % n)
+        return dict.get(self, n, default)
+
+
 class Graph:
     def __init__(self):
         self.nodes, self.arcs = [], []        # nodes: dict(net, name, phase, edge, t); arcs: dict(u, v, w, o, ...)
@@ -69,10 +91,15 @@ STRIDE_USED = STRIDE   # the stride build() ran with (--stride, or the one it fo
 KWIN = int(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 10
 
 
-def build(work, marker, K=KWIN):
+def build(work, marker, K=KWIN, skip=()):
     N = Net(work, PRIMS)
     ev = load_vcd(work + "/dump.vcd")
     T = Trace(N, ev)
+    split = None                  # the bench clock period of a split dump (dump_split.flag), else None
+    if os.path.exists(os.path.join(work, SPLIT_FLAG)):
+        split = int(open(os.path.join(work, SPLIT_FLAG)).read().split()[0])
+        cls = dict(l.rstrip("\n").split("\t")[:2] for l in open(os.path.join(work, "netlist_split.v.class.tsv")))
+        T.times = SplitTimes(T.times, {n for n, (c, _) in N.drv.items() if cls.get(c) == "interior"})
     # Only the kernel's own rises mark iterations.  A kernel with memories has the bench's host slot on every memory
     # port (research/data/suite/bench/README.md): between calls the host fills (and reads back) the arrays through the
     # port, one access per 13 aclk (156 ns), so the port's merged request m_req rises at that clocked cadence.  On dot2
@@ -110,6 +137,7 @@ def build(work, marker, K=KWIN):
             nm = N.name.get(n, n)
             if not (nm.startswith("bridge_i.udut.") and nm.endswith("_req")): continue
             if "_uport." in nm or ".uport." in nm: continue
+            if nm in skip: continue          # a candidate with no rising node in its graph (main1)
             r = kernel_rises(e)
             if len(r) < 20: continue
             d = [b - a for a, b in zip(r, r[1:])]
@@ -176,6 +204,11 @@ def build(work, marker, K=KWIN):
         raise NoPeriod("NO STEADY STATE: marker %s (%s), %d rises; longest run of equal intervals %d < %d (mode %d ps); "
                        "intervals min %d / median %d / max %d ps" % (marker, mk, len(rises), run, K + 6, P, srt[0],
                                                                    srt[len(srt) // 2], srt[-1]))
+    if split and P % split == 0:
+        # A net the bench harness clocks can only repeat with period P if P is a whole number of its clock periods
+        # (divmods / divmodu: the per-call marker, P = 107 x 12 ns).  Then its edges may be nodes of the whole
+        # netlist's graph, and the split dump has none of them.
+        raise NeedWhole("the period %d ps is a multiple of the bench clock's %d ps" % (P, split))
     i0 = s0 + run // 2 - K // 2
     t0 = rises[i0]
     lo, hi = t0 - 2 * P, t0 + K * P
@@ -272,6 +305,33 @@ def trace_cycle(T, mk, t_rise):
 
 
 def main():
+    """On a split dump, the output is held back until the graph is known not to need the whole netlist; if it does,
+    WORK/whole_dump.sh redumps it (the flag goes) and this program runs again with the same arguments."""
+    av = [x for x in sys.argv[1:]]
+    if "--stride" in av: i = av.index("--stride"); del av[i:i + 2]
+    if "--k" in av: i = av.index("--k"); del av[i:i + 2]
+    W = [x for x in av if not x.startswith("--")][0]
+    if not os.path.exists(os.path.join(W, SPLIT_FLAG)):
+        return main1()
+    import io, subprocess
+    real, buf = sys.stdout, io.StringIO()
+    sys.stdout = buf
+    try:
+        main1()
+    except NeedWhole as e:
+        sys.stdout = real
+        sh = os.path.join(W, "whole_dump.sh")
+        rc = subprocess.call(["bash", sh, "eventgraph.py: %s" % e])
+        if rc != 0 or os.path.exists(os.path.join(W, SPLIT_FLAG)):
+            sys.exit("eventgraph: the whole-netlist redump (%s) failed: %s" % (sh, e))
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    finally:
+        if sys.stdout is buf:
+            sys.stdout = real
+            real.write(buf.getvalue())
+
+
+def main1():
     av = sys.argv[1:]
     if "--stride" in av: i = av.index("--stride"); del av[i:i + 2]
     if "--k" in av: i = av.index("--k"); del av[i:i + 2]
@@ -279,13 +339,29 @@ def main():
     W, MK = a[:2]
     OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else W + "/eventgraph"
     os.makedirs(OUT, exist_ok=True)
-    try:
-        G, P, t0, mk, N, T, stats, datadep, aper = build(W, MK)
-    except NoPeriod as e:
-        # check.txt without "period P =": lane2_run.sh reports P=NA, and the reason is in the graph's directory
-        open(OUT + "/check.txt", "w").write("work %s marker %s: %s\n" % (W, MK, e))
-        print("eventgraph: %s" % e, file=sys.stderr)
-        return
+    skip = []
+    while True:
+        try:
+            G, P, t0, mk, N, T, stats, datadep, aper = build(W, MK, skip=skip)
+        except NoPeriod as e:
+            # check.txt without "period P =": lane2_run.sh reports P=NA, and the reason is in the graph's directory
+            open(OUT + "/check.txt", "w").write("work %s marker %s: %s%s\n" % (
+                W, MK, e, "" if not skip else " (auto candidates skipped, no rising node in their graph: %s)" % ", ".join(skip)))
+            print("eventgraph: %s" % e, file=sys.stderr)
+            return
+        if any(nd["net"] == mk and nd["edge"] == "R" for nd in G.nodes):
+            break
+        # The marker's net has no rising node in the graph (npnr FOR-RESEARCH 12-22 21:44: countloop s4 with cycle
+        # weights, ucond_br17_req; mnode = next(...) raised StopIteration and p_corner printed P=NA).  An auto marker:
+        # take the next candidate of the same ranking.  A named marker: say so in check.txt (P=NA with its cause).
+        nm = N.name.get(mk, mk)
+        if MK != "auto":
+            open(OUT + "/check.txt", "w").write("work %s marker %s (%s): NO NODE: the marker's net has no rising node "
+                                                "in the graph\n" % (W, MK, mk))
+            print("eventgraph: marker %s has no rising node in the graph" % MK, file=sys.stderr)
+            return
+        print("auto marker %s has no rising node in the graph; trying the next candidate" % nm)
+        skip.append(nm)
     # ---- write the graph -------------------------------------------------------------------------------------------
     RJ = sys.argv[sys.argv.index("--rj") + 1] if "--rj" in sys.argv else W + "/routed.json"
     bels = bel_names(RJ); cn = load_names(W)
@@ -367,8 +443,8 @@ def main():
         lines.append("CHECK cycle equal to the committed itercost cycle (%d hops): %s" % (ref[1], "PASS" if ref[0] else "FAIL"))
     if not same:
         st, sg = set(tcyc), set(gcyc)
-        lines.append("  in trace only: %s" % [N.name.get(n, n) + e for n, e in st - sg][:12])
-        lines.append("  in graph only: %s" % [N.name.get(n, n) + e for n, e in sg - st][:12])
+        lines.append("  in trace only: %s" % sorted(N.name.get(n, n) + e for n, e in st - sg)[:12])
+        lines.append("  in graph only: %s" % sorted(N.name.get(n, n) + e for n, e in sg - st)[:12])
     open(OUT + "/check.txt", "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 

@@ -1,0 +1,952 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 7baa4bdd248..3d0fb5a9c8a 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -220,6 +220,11 @@ MEM_TOKLINK = os.environ.get("BDC_MEM_TOKLINK", "0") == "1"
+ # (RAMB18 COLLISION). Formal asked (research/FOR-FORMAL.md 2026-11-30). Rule B for port B's lines and port B in the GLS
+ # RAM model are not written yet: RTL only until they are.
+ MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
++# The tree chain L L S that M3 latches (tree_tl), under BDC_MEM_2PORT, gets bdc/mem.py's emit_port_2p_arb: its two loads
++# arbitrated on RAMB18 port A (the host slot outside the arbiter), its store alone on port B, as Dynamatic's memory
++# controller puts loads and stores on two ports. ADOPTED 2026-12-24 as a fix (no knob): A/B memtree2p_ab vs the v34
++# refresh, tm10 0.892 / tm18 0.839 kwin geomean, 8 / 8 PASS CLEAN, 0 collisions (research/data/heldout5/); formal A120
++# (A104's two-port model covers it; "store last" is implied by the [load, load, store] check below).
+ # BDC_PSTORE (was a knob, opt-in, 2026-12-06, a testbed: research/data/twostore): the predicated form's
+ # second store, a[go ? j1 : j] = go ? x2 : x1 (research/data/storepred/fill_x2.c), becomes a PREDICATED store: it writes
+ # a[j1] = x2 when go and nothing otherwise (bdc/mem.py pstore: p_we = the guard). Off the path it only repeated the
+@@ -5781,13 +5786,18 @@ class Emitter:
+         nport = n + (1 if host else 0)
+ 
+         bank = info.get("bank")
+-        two = False
++        two = tree2p = False
+         if MEM_2PORT and arb and bank is None:
+             kinds = [op for op, _ in accessors]
+             ps = info.get("pstore", False)
+             two = (kinds == ["load", "store"] or (ps and kinds == ["store", "store"])) and info.get("mc_marked", False)
++            # the tree chain L L S (adopted 2026-12-24, research/data/heldout5): M3's tree chain L L S (tree_tl set: one block
++            # chain, the store last and only, all MC with no deps) puts its store alone on port B (mem.emit_port_2p_arb)
++            tree2p = (not two and kinds == ["load", "load", "store"] and info.get("mc_marked", False)
++                      and info.get("tree_tl") is not None and not info.get("xblock"))
+             print(f"emit: BDC_MEM_2PORT: {inst}: " + (("the first store on RAM port A, the predicated store on port B"
+                                                       if ps else "the load on RAM port A, the store on port B") if two else
++                  "the two loads on RAM port A (arbitrated), the store on port B (tree chain L L S)" if tree2p else
+                   f"one port (slots {kinds}{'' if info.get('mc_marked') else ', an accessor not MC with no deps'})"),
+                   file=sys.stderr)
+         if bank is not None:
+@@ -5797,6 +5807,9 @@ class Emitter:
+         elif two:
+             pname = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{nport}"
+             self.units.setdefault(pname, mem.emit_port_2p(aw, dw, host=bool(host)))
++        elif tree2p:
++            pname = f"bdc_memport_2parb{'_host' if host else ''}_{aw}_{dw}_{nport}"
++            self.units.setdefault(pname, mem.emit_port_2p_arb(aw, dw, host=bool(host)))
+         elif arb and host:
+             pname = f"bdc_memport_arb_host_{aw}_{dw}_{nport}"
+             self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=True, host=True))
+@@ -5816,7 +5829,7 @@ class Emitter:
+             dco = self.delay(f"{inst}_umem{k}_uco", mem.DEFAULT_DCO)
+             parms.append(f".DSETUP_{k}({dset})")
+             parms.append(f".DCO_{k}({dco})")
+-            if two or bank is not None:
++            if two or tree2p or bank is not None:
+                 parms.append(f".DSETUP_B_{k}({self.delay(f'{inst}_umem{k}_usetup_b', mem.DEFAULT_DSETUP)})")
+                 parms.append(f".DCO_B_{k}({self.delay(f'{inst}_umem{k}_uco_b', mem.DEFAULT_DCO)})")
+ 
+@@ -5855,7 +5868,13 @@ class Emitter:
+                     if q == len(ld) - 1:
+                         self.emit(f"            {v}_nl = {v}_nl + 1;")
+                     self.emit("        end")
+-                self.emit(f"        else if ({inst}_uport.tsel[{st}] === 1'b1) begin")
++                if tree2p:
++                    # tree chain L L S: the store is alone on port B, so its edge is port B's clock, not port A's
++                    self.emit("    end")
++                    self.emit(f"    always @(posedge {inst}_uport.umem0.ram_clk_b) if (rst === 1'b0) begin")
++                    self.emit(f"        if ({inst}_uport.tsel[{st}] === 1'b1) begin")
++                else:
++                    self.emit(f"        else if ({inst}_uport.tsel[{st}] === 1'b1) begin")
+                 self.emit(f"            if ({v}_ns >= {v}_nl) begin {v}_bad = {v}_bad + 1; if ({v}_bad <= 5) $display("
+                           f"\"  FAIL bdc tree chain {inst} block {bbk}: store slot {st} at %0t before its trip's last "
+                           f"load\", $time); end")
+diff --git a/bdc/mem.py b/bdc/mem.py
+index 03d8165bdcd..a2e02ccc049 100644
+--- a/bdc/mem.py
++++ b/bdc/mem.py
+@@ -1034,6 +1034,122 @@ endmodule
+ `default_nettype wire
+ """
+ 
++# THE TREE'S STORE ON PORT B (helper heldout5, 2026-12-23, a DRAFT for an A/B; bdc/emit.py says when it is chosen): a
++# controller whose accessors are ONE block chain L L S (two loads, then its only store), every accessor MC with no deps,
++# the shape BDC_MEM_TOKLINK / BDC_STORE_OPLINK already decouple on a tree (valslow M3, landed 2026-12-22). Its two loads
++# keep their bd_arbiter on RAMB18 port A (and the bench's host slot outside it, _host_split, as _emit_port_arb_host);
++# its store goes alone to port B (cells/rtl/optin/bd_mem2p.v, unchanged), with NO arbiter between the store and the
++# loads -- Dynamatic's memory controller layout (loads on the read port, the store on the write port). The order given
++# up is exactly the one M3 already gives up at the arbiter (a later iteration's load reaching the RAM before an earlier
++# iteration's store lands) plus their OVERLAP at the RAM: both rest on Dynamatic's no-RAW / no-WAW marks (a store of k
++# and a load of k + j touch different words; formal A104 for L .. L S on one port, bd_mem2p's pair premise for two
++# ports: a formal question for this shape before any adoption). A same-word overlap is what would break; the RTL and the
++# GLS RAM models print "RAMB18 COLLISION" for it. Slots: 0 / 1 the loads (A, arbitrated), 2 the store (B), 3 the host (A).
++def emit_port_2p_arb(aw, dw, host=False):
++    check(aw, dw)
++    n = ram_count(dw)
++    slots = 4 if host else 3
++    name = f"bdc_memport_2parb{'_host' if host else ''}_{aw}_{dw}_{slots}"
++    dpad = " " * max(0, 7 - len(str(dw - 1)))
++    parlist = ",\n                ".join(
++        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}, "
++        f"parameter DSETUP_B_{k} = {DEFAULT_DSETUP}, parameter DCO_B_{k} = {DEFAULT_DCO}" for k in range(n))
++    asel = [("g1", 0), ("g2", 1)] + ([("s_req[3]", 3)] if host else [])
++    mux = []
++    for sig, w in (("addr", aw), ("wdata", dw)):
++        terms = " |\n                    ".join(f"({{{w}{{{s}}}}} & s_{sig}[{w}*{k} +: {w}])" for s, k in asel)
++        mux.append(f"    wire [{w - 1}:0] a_{sig} = {terms};")
++    mux.append("    wire a_we = " + " | ".join(f"({s} & s_we[{k}])" for s, k in asel) + ";")
++    # port B's payload masked by its request, as emit_port_2p's (one source for rule B: the request)
++    mux.append(f"    wire [{aw - 1}:0] b_addr = {{{aw}{{s_req[2]}}}} & s_addr[{aw}*2 +: {aw}];")
++    mux.append(f"    wire [{dw - 1}:0] b_wdata = {{{dw}{{s_req[2]}}}} & s_wdata[{dw}*2 +: {dw}];")
++    mux.append("    wire b_we = s_req[2] & s_we[2];")
++    rams = []
++    for i in range(n):
++        lo = i * RAM_DW
++        hi = min(dw, lo + RAM_DW) - lo
++        wa_ = (f"a_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
++               else f"{{{RAM_DW - hi}'b0, a_wdata[{lo + hi - 1}:{lo}]}}")
++        wb_ = (f"b_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
++               else f"{{{RAM_DW - hi}'b0, b_wdata[{lo + hi - 1}:{lo}]}}")
++        if hi == RAM_DW:
++            rd = f"p_rdata[{lo + hi - 1}:{lo}]"
++        else:
++            rams.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{i};")
++            rd = f"{{rd_hi{i}, p_rdata[{lo + hi - 1}:{lo}]}}"
++        rams += [
++            f"    bd_mem2p #(.AW({aw}), .DW({RAM_DW}),",
++            f"             .DSETUP(DSETUP_{i}), .DCO(DCO_{i}), .DSETUP_B(DSETUP_B_{i}), .DCO_B(DCO_B_{i}),",
++            f"             .USE_BUFG(0)) umem{i} (",
++            f"        .req(a_req), .ack(a_ram_ack[{i}]),",
++            f"        .addr(a_addr), .wdata({wa_}), .we(a_we),",
++            f"        .rdata({rd}),",
++            f"        .req_b(b_req), .ack_b(b_ram_ack[{i}]),",
++            f"        .addr_b(b_addr), .wdata_b({wb_}), .we_b(b_we));",
++        ]
++    if n == 1:
++        joinacks = "    assign a_ack = a_ram_ack[0];\n    assign b_ack = b_ram_ack[0];"
++    else:
++        joinacks = (f"    bd_ctree #(.N({n})) uackj (.a(a_ram_ack), .rst(rst), .q(a_ack));\n"
++                    f"    bd_ctree #(.N({n})) uackj_b (.a(b_ram_ack), .rst(rst), .q(b_ack));")
++    arb = ["    wire k_req, k_ack, g1, g2, a_ack, b_ack;",
++           "    bd_arbiter uarb (",
++           "        .rst(rst),",
++           "        .r1(s_req[0]), .A1(s_ack[0]),",
++           "        .r2(s_req[1]), .A2(s_ack[1]),",
++           "        .R0(k_req), .A0(k_ack), .g1(g1), .g2(g2));"]
++    if host:
++        arb += ["    wire hphase;", _host_split("s_req[3]", "k_ack", "a_ack"),
++                "    wire a_req = k_req | s_req[3];",
++                "    assign s_ack[3] = a_ack & hphase;"]
++    else:
++        arb += ["    wire a_req = k_req;",
++                "    assign k_ack = a_ack;"]
++    arb += ["    wire b_req = s_req[2];",
++            "    assign s_ack[2] = b_ack;",
++            "    wire [2:0] tsel = {s_req[2], g2, g1};   // bdc/emit.py's chain-order monitor: slot k's select"]
++    chk = ["`ifndef SYNTHESIS",
++           "    always @(g1 or g2)",
++           "        if (g1 === 1'b1 && g2 === 1'b1)",
++           f'            $display("  FAIL {name}: both arbiter grants high at %0t -- the mux selects are not exclusive", $time);']
++    if host:
++        chk += ["    always @(k_req or s_req[3])",
++                "        if (k_req === 1'b1 && s_req[3] === 1'b1)",
++                f'            $display("  FAIL {name}: the host slot and the arbiter request live at once at %0t -- the host slot is outside the arbiter", $time);',
++                "    always @(s_req[2] or s_req[3])",
++                "        if (s_req[2] === 1'b1 && s_req[3] === 1'b1)",
++                f'            $display("  FAIL {name}: the host slot and the store live at once at %0t -- host accesses are only between calls", $time);']
++    chk.append("`endif")
++    sw = lambda v: " " * max(0, 7 - len(str(v)))
++    hostnote = " and slot 3 (the host, outside it)" if host else ""
++    return f"""
++// memory port, {aw}-bit address, {dw}-bit word, TWO RAM ports: slots 0 / 1 (the loads) through bd_arbiter{hostnote} on
++// port A, slot 2 (the store) alone on port B. Generated by bdc/mem.py (TREE STORE ON PORT B) -- do not edit. No arbiter between the loads and the store: their order is the token chain's and the dependence analysis's
++// (cells/rtl/optin/bd_mem2p.v's header). DSETUP / DCO (port A), DSETUP_B / DCO_B (port B): placeholders, sized post-route.
++`default_nettype none
++(* keep_hierarchy *)
++module {name} #({parlist})
++    (input  wire             rst,
++     input  wire [{slots - 1}:0]{sw(slots - 1)}s_req,
++     input  wire [{aw * slots - 1}:0]{sw(aw * slots - 1)}s_addr,
++     input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
++     input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
++     output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
++     output wire [{dw - 1}:0]{dpad}p_rdata);
++
++{chr(10).join(arb)}
++{chr(10).join(mux)}
++
++    wire [{n - 1}:0] a_ram_ack, b_ram_ack;
++{chr(10).join(rams)}
++
++{joinacks}
++
++{chr(10).join(chk)}
++endmodule
++`default_nettype wire
++"""
++
+ # THE BANKED TWO-PORT VARIANT (BDC_MEM_BANK=1, opt-in 2026-12-06, research/data/bank; bdc/emit.py _bank_plan says when
+ # it is chosen): FOUR kernel slots on TWO RAM gangs split by address parity. Bank b holds the words whose address has
+ # bit 0 = b, at index addr >> 1 (its RAMs see {1'b0, addr[AW-1:1]}). Slot 2b (bank b's load) on bank b's port A, slot
+diff --git a/cells/verify/test_rule_w.py b/cells/verify/test_rule_w.py
+new file mode 100755
+index 00000000000..53f3afe103f
+--- /dev/null
++++ b/cells/verify/test_rule_w.py
+@@ -0,0 +1,169 @@
++#!/usr/bin/env python3
++"""test_rule_w.py [TREE] [--neg noavoid|selpin|noloop] -- tighten.py rule W (the mux acknowledge race, formal A121 Q2)
++on a constructed graph and a constructed routed netlist.  TREE defaults to this file's own checkout.
++
++The graph: a bd_mux (joins uj0 / uj1, OR, a 2-element line, acknowledges uxa / uya = C(j_k, z_ack)), its select link
++(C node, a 1-element line to the joins' ctl_req pins, a latch whose output s reaches the joins' s pins EARLIER than
++ctl_req: rule E's order), a consumer link (C node, its 1-element FASTRISE ack line whose output D is z_ack) and two
++input links whose acknowledge lines feed back into the consumer's downstream-ack pin (a loop body's backward ack path).
++Two traps, each SHORTER than the chain the row bounds:
++  * join k -> ack_k -> input link k -> its ack line -> the consumer -> D: not a causal chain (ack_k cannot rise before
++    z_ack does), 1256 ps against the forward 2008 ps; the row must not take it (cross_shortest's avoid);
++  * D -> the select link -> its latch -> join k's s pin: s does reach join k, but the join fires on ctl_req, which
++    comes later; the row walks to the ctl_req pin.
++Expected values are the sums of the arcs of the intended chains, written out below (not read from a run):
++  rise_k = (D -> ctl pin k) + (ctl pin -> join k) + (join k -> D) ; t_rise(j, k) = rise_k + arc(D -> ack_j's z pin)
++  t_fall(j) = arc(D -> ack_j's z pin) ; loop_j = ack_j's O6 -> I2 pin + I2 pin -> O6 ; guard 0 (as at the sign-off)
++Case A (healthy): margins +2998 (ack0 vs 1) and +2948 (ack1 vs 0).  Case B (a race: ack0's feedback wire 5000 ps):
++ack0 vs 1 = -1862 (< 0: the row can fail), ack1 vs 0 unchanged.  Case C: mux_ack_sites on a constructed routed netlist
++(permuted pins) finds the legs' pins; an acknowledge whose I2 is not its own output is reported, not guessed.
++--neg noavoid: the avoid set dropped (the backward ack trap is taken); --neg selpin: the walk aimed at join k's s pin
++instead of ctl_req; --neg noloop: the feedback loop left out of the earlier side.  Each NEG must FAIL."""
++import json, os, pathlib, sys, tempfile
++
++args = [a for a in sys.argv[1:] if not a.startswith("--")]
++neg = sys.argv[sys.argv.index("--neg") + 1] if "--neg" in sys.argv else None
++if neg:
++    args = [a for a in args if a != neg]
++TREE = pathlib.Path(args[0]) if args else pathlib.Path(__file__).resolve().parent.parent.parent
++sys.path.insert(0, str(TREE / "cells" / "verify"))
++sys.argv = [sys.argv[0], "/nonexistent.sdf"]
++import tighten as T                                                     # noqa: E402
++
++T.req_guard = lambda p, t: 0
++P = "bridge_i.udut."
++M = P + "umux0."
++D = P + "ulink_c.uack.chain.g[0].u/O6"
++CC, CS, LAT = P + "ulink_c.ctl.u.u", P + "ulink_s.ctl.u.u", P + "ulink_s.lat.u"
++SL, ML0, ML1 = P + "ulink_s.udly.chain.g[0].u", M + "udly.chain.g[0].u", M + "udly.chain.g[1].u"
++UXA, UYA, UJ0, UJ1, UOR = M + "uxa.u", M + "uya.u", M + "uj0", M + "uj1", M + "uor"
++LX, LY = P + "ulink_x.", P + "ulink_y."
++
++
++def graph(fb0=140):
++    A = []
++    a = lambda s, d, w: A.append((s, d, w))
++    for c, fb in ((CC, 105), (CS, 100)):                        # link C nodes: A1 req, A2 ack, A3 own q
++        for p in ("A1", "A2", "A3"):
++            a(c + "/" + p, c + "/O6", 124 if c == CC else 120)
++        a(c + "/O6", c + "/A3", fb)
++    a(D, UXA + "/A1", 300); a(D, UYA + "/A1", 350); a(D, CS + "/A2", 200)
++    a(P + "usrc.ctl.u.u/O6", CS + "/A1", 300); a(P + "usrc.ctl.u.u/O6", P + "usrc.ctl.u.u/A1", 90)
++    a(P + "usrc.ctl.u.u/A1", P + "usrc.ctl.u.u/O6", 120)
++    a(CS + "/O6", SL + "/A1", 250); a(SL + "/A1", SL + "/O6", 130)
++    a(SL + "/O6", UJ0 + "/A2", 400); a(SL + "/O6", UJ1 + "/A2", 420)
++    a(CS + "/O6", LAT + "/A1", 150); a(LAT + "/A1", LAT + "/O6", 120); a(LAT + "/O6", LAT + "/A2", 90)
++    a(LAT + "/A2", LAT + "/O6", 120); a(LAT + "/O6", UJ0 + "/A3", 100); a(LAT + "/O6", UJ1 + "/A3", 100)
++    for j, fb in ((UJ0, 110), (UJ1, 115)):                      # joins: A5 x_req, A2 ctl_req, A3 s, A4 own q
++        for p in ("A2", "A3", "A4", "A5"):
++            a(j + "/" + p, j + "/O6", 124)
++        a(j + "/O6", j + "/A4", fb)
++    a(UJ0 + "/O6", UOR + "/A6", 200); a(UJ1 + "/O6", UOR + "/A5", 210)
++    a(UOR + "/A6", UOR + "/O6", 124); a(UOR + "/A5", UOR + "/O6", 124)
++    a(UOR + "/O6", ML0 + "/A1", 230); a(ML0 + "/A1", ML0 + "/O6", 130)
++    a(ML0 + "/O6", ML1 + "/A1", 260); a(ML1 + "/A1", ML1 + "/O6", 130)
++    a(ML1 + "/O6", CC + "/A1", 500)
++    a(CC + "/O6", P + "ulink_c.uack.chain.g[0].u/A1", 180); a(P + "ulink_c.uack.chain.g[0].u/A1", D, 130)
++    a(UJ0 + "/O6", UXA + "/A2", 150); a(UJ1 + "/O6", UYA + "/A2", 160)
++    for u, fb in ((UXA, fb0), (UYA, 160)):                      # acknowledges: A2 a = j_k, A1 b = z_ack, A5 own q
++        for p in ("A1", "A2", "A5"):
++            a(u + "/" + p, u + "/O6", 124)
++        a(u + "/O6", u + "/A5", fb)
++    for u, L, J in ((UXA, LX, UJ0), (UYA, LY, UJ1)):            # input links and the backward ack trap
++        c = L + "ctl.u.u"
++        a(u + "/O6", c + "/A2", 100); a(c + "/A2", c + "/O6", 124); a(c + "/A1", c + "/O6", 124)
++        a(c + "/O6", c + "/A3", 100); a(c + "/A3", c + "/O6", 124)
++        a(c + "/O6", L + "uack.chain.g[0].u/A1", 100); a(L + "uack.chain.g[0].u/A1", L + "uack.chain.g[0].u/O6", 124)
++        a(L + "uack.chain.g[0].u/O6", CC + "/A2", 100)
++        a(c + "/O6", L + "udly.chain.g[0].u/A1", 100); a(L + "udly.chain.g[0].u/A1", L + "udly.chain.g[0].u/O6", 130)
++        a(L + "udly.chain.g[0].u/O6", J + "/A5", 300)
++    edges = {}
++    for s, d, w in A:
++        edges.setdefault(s, []).append((d, w))
++    return edges
++
++
++LEGS = [(0, UJ0 + "/O6", UJ0 + "/A2", UXA + "/O6", UXA + "/A1", UXA + "/A5"),
++        (1, UJ1 + "/O6", UJ1 + "/A2", UYA + "/O6", UYA + "/A1", UYA + "/A5")]
++# the intended chains, arc by arc
++SEG1 = {0: 200 + 120 + 250 + 130 + 400, 1: 200 + 120 + 250 + 130 + 420}       # D -> CS -> line -> ctl pin
++T2 = {0: 124, 1: 124}                                                          # ctl pin -> join
++SEG3 = {0: 200 + 124 + 230 + 130 + 260 + 130 + 500 + 124 + 180 + 130,          # join -> OR -> line -> CC -> uack -> D
++        1: 210 + 124 + 230 + 130 + 260 + 130 + 500 + 124 + 180 + 130}
++DZ = {0: 300, 1: 350}
++
++
++def expect(fb0):
++    loop = {0: fb0 + 124, 1: 160 + 124}
++    rise = {k: SEG1[k] + T2[k] + SEG3[k] for k in (0, 1)}
++    return {(j, 1 - j): rise[1 - j] + DZ[j] - DZ[j] - loop[j] for j in (0, 1)}
++
++
++def run(fb0):
++    edges = graph(fb0)
++    if neg == "noloop":
++        for lst in edges.values():
++            lst[:] = [(d, 0 if d in (UXA + "/A5", UYA + "/A5") else w) for d, w in lst]
++    legs = LEGS
++    if neg == "selpin":
++        legs = [(k, jo, jo.rsplit("/", 1)[0] + "/A3", o, z, fb) for k, jo, ctl, o, z, fb in LEGS]
++    back = T.back_map(edges)
++    stops = T.storage_nodes(edges)
++    timing = T.Timing(edges, stops)
++    rows, why = T.audit_mux_ack(edges, back, timing, legs)
++    return {(j, k): m for j, k, _, _, _, _, m in rows}, why
++
++
++if neg == "noavoid":
++    orig = T.cross_shortest
++    T.cross_shortest = lambda timing, start, targets, avoid=frozenset(), limit=4000: orig(timing, start, targets)
++
++ok = True
++for name, fb0 in (("A healthy", 140), ("B race", 5000)):
++    got, why = run(fb0)
++    want = expect(fb0)
++    good = why is None and got == want
++    if name.startswith("B"):
++        good = good and want[(0, 1)] < 0 and got.get((0, 1), 0) < 0
++    print("case %-10s got %s want %s why %s -> %s" % (name, got, want, why, "PASS" if good else "FAIL"))
++    ok &= good
++assert expect(140)[(0, 1)] == 2998 and expect(5000)[(0, 1)] == -1862      # the docstring's numbers
++
++
++# case C: mux_ack_sites on a constructed routed netlist (permuted physical pins)
++def lut(init, phys, outnet):
++    attrs = {"X_ORIG_PORT_%s" % pin: "I%d" % k for k, (pin, _) in phys.items()}
++    attrs["X_ORIG_PORT_O6"] = "O"
++    conns = {pin: [net] for pin, net in phys.values()}
++    conns["O6"] = [outnet]
++    dirs = {pin: "input" for pin in conns if pin != "O6"}
++    dirs["O6"] = "output"
++    return {"type": "SLICE_LUTX", "parameters": {"INIT": init}, "attributes": attrs, "connections": conns,
++            "port_directions": dirs}
++
++
++def netlist(bad_fb=False):
++    J0, J1, XA, YA, ZACK, CTL, S, RST, XR, YR = 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
++    c = {}
++    c["t.umux1.uj0"] = lut("0" * 64, {0: ("A5", XR), 1: ("A2", CTL), 2: ("A3", S), 3: ("A4", J0), 4: ("A1", RST)}, J0)
++    c["t.umux1.uj1"] = lut("0" * 64, {0: ("A3", YR), 1: ("A6", CTL), 2: ("A2", S), 3: ("A4", J1), 4: ("A1", RST)}, J1)
++    c["t.umux1.uxa.u"] = lut("0" * 64, {0: ("A2", J0), 1: ("A1", ZACK), 2: ("A5", 99 if bad_fb else XA),
++                                        3: ("A3", RST)}, XA)
++    c["t.umux1.uya.u"] = lut("0" * 64, {0: ("A4", J1), 1: ("A6", ZACK), 2: ("A5", YA), 3: ("A3", RST)}, YA)
++    return {"modules": {"top": {"cells": c}}}
++
++
++with tempfile.TemporaryDirectory() as td:
++    for bad in (False, True):
++        jp = pathlib.Path(td) / ("x_routed.json")
++        jp.write_text(json.dumps(netlist(bad)))
++        s = T.mux_ack_sites(jp)
++        want = [("t.umux1", "bd_mux",
++                 [(0, "t.umux1.uj0/O6", "t.umux1.uj0/A2", "t.umux1.uxa.u/O6", "t.umux1.uxa.u/A1", "t.umux1.uxa.u/A5"),
++                  (1, "t.umux1.uj1/O6", "t.umux1.uj1/A6", "t.umux1.uya.u/O6", "t.umux1.uya.u/A6", "t.umux1.uya.u/A5")],
++                 None)]
++        good = (s == want) if not bad else (len(s) == 1 and s[0][2] == [] and "own feedback" in (s[0][3] or ""))
++        print("case C %-8s %s -> %s" % ("bad_fb" if bad else "permuted", s, "PASS" if good else "FAIL"))
++        ok &= good
++print("RESULT %s%s" % ("PASS" if ok else "FAIL", " (NEG %s)" % neg if neg else ""))
++sys.exit(0 if ok else 1)
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index 64b186ad0ca..b36e78f2ce4 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -1963,6 +1963,166 @@ def muxn_decode_sites(jpath):
+     return sites, notes
+ 
+ 
++def mux_ack_sites(jpath):
++    """Rule W's sites (formal A121 Q2): every bd_mux and bdc_muxnN in the routed netlist, found by STRUCTURE from the
++    instance names the library / emit_muxn commit to (select_consumers' and muxn_decode_sites' anchors):
++
++        bd_mux:     joins <p>.uj0 / <p>.uj1 (LUT6: I0 x_req / y_req, I1 ctl_req, I2 s, I3 own q, I4 rst),
++                    acknowledges <p>.uxa.u / <p>.uya.u (bd_c2: I0 a = j_k, I1 b = z_ack, I2 own q, I3 rst)
++        bdc_muxnN:  joins <p>.uj<k>.u (bd_c2, b = sel[k]), acknowledges <p>.ua<k>.u (bd_c2), the decode of input k
++                    (muxn_decode_sites: the LUT driving uj<k>'s b) with its ctl_req pin
++
++    -> [(parent, kind, legs, why)], legs = [(k, join output pin, ctl_req pin of leg k, ack output pin, ack z_ack pin,
++    ack feedback pin)] in k order; why a reason the mux cannot be timed (its legs then empty), else None.  None when
++    there is no routed netlist.  A LUT without a recorded pin permutation, or an acknowledge whose feedback pin does
++    not carry its own output, is reported (why), never guessed."""
++    if not jpath.exists():
++        return None
++    top = list(json.loads(jpath.read_text())["modules"].values())[0]
++    cells = canon_routed_cells(top.get("cells", {}))
++
++    def out_pin(cn):
++        c = cells.get(cn) or {}
++        outs = [p for p, d in c.get("port_directions", {}).items() if d == "output" and c.get("connections", {}).get(p)]
++        return "%s/%s" % (cn, outs[0]) if len(outs) == 1 else None
++
++    def lpin(cn, logical):
++        p = orig_ports(cells.get(cn) or {}).get(logical)
++        return "%s/%s" % (cn, p) if p else None
++
++    def net(pin):
++        cn, p = pin.rsplit("/", 1)
++        b = (cells.get(cn) or {}).get("connections", {}).get(p, [])
++        return b[0] if len(b) == 1 else None
++
++    def ack(cn):
++        """(out, z pin, fb pin, why) of a bd_c2 acknowledge cell"""
++        if cn not in cells:
++            return None, None, None, "no cell %s" % cn
++        o, z, fb = out_pin(cn), lpin(cn, "I1"), lpin(cn, "I2")
++        if not (o and z and fb):
++            return None, None, None, "%s has no single output or no recorded permutation for I1 / I2" % cn
++        if net(fb) != net(o):
++            return None, None, None, "%s's I2 is not its own feedback" % cn
++        return o, z, fb, None
++    sites = []
++    for parent in sorted({n[:-len(".uj0")] for n in cells if n.endswith(".uj0")}):   # bd_mux
++        if parent + ".uj1" not in cells:
++            continue
++        legs, why = [], None
++        for k, (jn, an) in enumerate(((parent + ".uj0", parent + ".uxa.u"), (parent + ".uj1", parent + ".uya.u"))):
++            o, z, fb, w = ack(an)
++            jo, ctl = out_pin(jn), lpin(jn, "I1")
++            if w or not (jo and ctl):
++                why = w or "%s has no single output or no recorded permutation for I1 (ctl_req)" % jn
++                break
++            legs.append((k, jo, ctl, o, z, fb))
++        sites.append((parent, "bd_mux", legs if why is None else [], why))
++    dec = muxn_decode_sites(jpath)
++    if dec is not None:
++        per = defaultdict(list)
++        for parent, d, req_pin, _ in dec[0]:
++            per[parent].append(req_pin)
++        for note in dec[1]:                         # a bdc_muxn whose decode muxn_decode_sites could not read
++            sites.append((note.split()[0], "bdc_muxn", [], "its select decode is not read (%s)" % note))
++        for parent, reqs in sorted(per.items()):
++            legs, why = [], None
++            for k, ctl in enumerate(reqs):
++                jn = "%s.uj%d.u" % (parent, k)
++                o, z, fb, w = ack("%s.ua%d.u" % (parent, k))
++                jo = out_pin(jn)
++                if w or not jo:
++                    why = w or "%s has no single output" % jn
++                    break
++                legs.append((k, jo, ctl, o, z, fb))
++            sites.append((parent, "bdc_muxn", legs if why is None else [], why))
++    return sites
++
++
++def cross_shortest(timing, start, targets, avoid=frozenset(), limit=4000):
++    """The earliest arrival of a RISING chain from `start` at each pin of `targets`, crossing state nodes: a Dijkstra
++    over state nodes whose steps are timing.early walks (the request's graph, FASTFALL side taps carry no rise; the
++    corner sign-off's twin reads those walks at the corner's MIN), so a chain of waiting events through any number of
++    C-elements, latches and lines is bounded below by it (formal A121 Q3's chain_bound argument, the same one rule F's
++    shortest_to rests on).  A state node in `avoid` is never crossed (the chain being bounded does not pass it; leaving
++    it out can only raise the bound towards that chain, never above it).  -> ({target: t}, complete): complete False
++    when `limit` state nodes were expanded first (the caller reports the missing targets as not audited)."""
++    dist, heap, found, n = {start: 0}, [(0, start)], {}, 0
++    targets = set(targets)
++    while heap:
++        d, s = heapq.heappop(heap)
++        if d > dist.get(s, d):
++            continue
++        if len(found) == len(targets) and d >= max(found.values()):
++            return found, True
++        n += 1
++        if n > limit:
++            return found, False
++        tab = timing.early(s)
++        for t in targets:
++            v = tab.get(t)
++            if v is not None and d + v < found.get(t, math.inf):
++                found[t] = d + v
++        for p, v in tab.items():
++            if p != s and p in timing.stops and p not in avoid and d + v < dist.get(p, math.inf):
++                dist[p] = d + v
++                heapq.heappush(heap, (d + v, p))
++    return found, True
++
++
++def audit_mux_ack(edges, back, timing, legs):
++    """Rule W (see main) for one mux: -> (rows, why) with rows [(j, k, t_rise, t_fall, loop, guard, margin)], one per
++    ordered pair j != k, or why (a reason it was not measured, rows then empty).
++
++    The race (formal A121 Q2): after a token through input j, ack_j = C(j_j, z_ack) is excited to fall when z_ack
++    falls; the next token through input k brings z_ack back up, and if that rise reaches ack_j's pin before ack_j's
++    fall has gone round its own feedback, ack_j holds 1 (a lost or runt acknowledge on input j's link).  Both events
++    are timed from D, the driver of z_ack's net (its fall at 0):
++      EARLIER (the corner's MAX):  t_fall = D -> ack_j's z_ack pin (longest walk) + loop, loop = ack_j's own feedback
++                                   (its output -> its I2 pin, and that pin's arc back to the output: ce_return.py's
++                                   loop; the z_ack pin's own LUT arc is on both sides and cancels)
++      LATER (the corner's MIN):    t_rise = D -> leg k's ctl_req pin (z_ack is ctl_ack: the select link's C node rises,
++                                   its line, ctl_req) -> join k -> D (the OR, the mux's line(s), the consumer, back to
++                                   z_ack's driver) -> ack_j's z_ack pin (that arc read through arc_later)
++    each walk crossing state nodes (cross_shortest), never through the mux's own acknowledges: no causal chain from
++    z_ack's fall to its next rise passes them (ack_k cannot rise before z_ack does).
++    margin = t_rise - (t_fall + loop) - guard, guard = req_guard(None, t_fall + loop) (0 at the sign-off corners)."""
++    drivers = {s for _, _, _, _, z, _ in legs for s in back.get(z, ())}
++    if len(drivers) != 1:
++        return [], "the acknowledges' z_ack pins have %d drivers in the SDF (one expected)" % len(drivers)
++    D = next(iter(drivers))
++    avoid = {o for _, _, _, o, _, _ in legs}
++    arc = lambda a, b: max((w for x, w in edges.get(a, ()) if x == b), default=None)
++    seg1, ok1 = cross_shortest(timing, D, {ctl for _, _, ctl, _, _, _ in legs}, avoid)
++    rise = {}
++    for k, jo, ctl, _, _, _ in legs:
++        if ctl not in seg1:
++            return [], "no path from z_ack's driver %s to leg %d's ctl_req pin %s%s" % (
++                D, k, ctl, "" if ok1 else " within the walk's limit")
++        t2 = timing.early(ctl).get(jo)
++        if t2 is None:
++            return [], "no path from leg %d's ctl_req pin %s to its join %s" % (k, ctl, jo)
++        seg3, ok3 = cross_shortest(timing, jo, {D}, avoid)
++        if D not in seg3:
++            return [], "no path from join %s back to z_ack's driver %s%s" % (
++                jo, D, "" if ok3 else " within the walk's limit")
++        rise[k] = seg1[ctl] + t2 + seg3[D]
++    rows = []
++    for j, _, _, o, z, fb in legs:
++        t_fall = timing.late(D).get(z)
++        a_dz, a_ofb, a_fbo = arc(D, z), arc(o, fb), arc(fb, o)
++        if t_fall is None or a_dz is None or a_ofb is None or a_fbo is None:
++            return [], "ack %s: no arc D -> z_ack pin or no feedback arc in the SDF" % o
++        loop = a_ofb + a_fbo
++        guard = req_guard(None, t_fall + loop)
++        for k, *_ in legs:
++            if k == j:
++                continue
++            t_rise = rise[k] + arc_later(D, z, a_dz)
++            rows.append((j, k, t_rise, t_fall, loop, guard, t_rise - t_fall - loop - guard))
++    return rows, None
++
++
+ def main():
+     if not SDF.exists():
+         print(f"no routed SDF at {SDF} -- run ./flow.sh first", file=sys.stderr)
+@@ -2481,6 +2641,50 @@ def main():
+               f"{f_worst[0] if f_worst else 'n/a'} ps"
+               f"{(' (' + f_worst[1] + ')') if f_worst else ''}")
+ 
++    # ------------------------------- W: the mux acknowledge race (formal A121)
++    # bd_mux / bdc_muxnN acknowledge input k with ack_k = C(j_k, z_ack), and
++    # ctl_ack IS z_ack.  After a token through input j, z_ack's fall excites
++    # ack_j to fall; the next token, through input k != j, can bring z_ack back
++    # up through the select link (ctl_ack falls, its C node rises, its line,
++    # ctl_req), join k, the mux's line(s) and the consumer.  If that rise
++    # reaches ack_j's pin before ack_j's fall has gone round its own feedback,
++    # ack_j holds 1: input j's link sees a lost or runt acknowledge.  No other
++    # rule times it (formal A121 Q2: the only violation of its speed-independent
++    # search with this assumption off; pre-existing in the one-line cell).  One
++    # row per mux and ordered pair j != k: the earliest next rise of z_ack at
++    # ack_j's pin against the latest fall there plus ack_j's loop (audit_mux_ack).
++    w_sites = mux_ack_sites(jpath)
++    if w_sites or w_sites is None:
++        print()
++        print("W. a mux input's acknowledge has fallen before z_ack can rise again")
++        print("-" * 78)
++    if w_sites is None:
++        print(f"  {jpath.name}: no routed netlist, so no mux can be found -- not audited (a gap, not a pass)")
++        problems += 1
++    w_worst, w_n = None, 0
++    for parent, kind, legs, why in w_sites or ():
++        rows = []
++        if why is None:
++            rows, why = audit_mux_ack(edges, back, timing, legs)
++        if why is not None:
++            print(f"  {parent:<40} ({kind}) {why} -- not audited")
++            problems += 1
++            continue
++        for j, k, t_rise, t_fall, loop, guard, margin in rows:
++            w_n += 1
++            if w_worst is None or margin < w_worst[0]:
++                w_worst = (margin, parent)
++            if margin < 0:
++                problems += 1
++            print(f"  {parent}.ack{j}.vs{k:<10} ({kind})  z_ack falls at ack{j} {t_fall:>6} "
++                  f"+ loop {loop:>4}  rises again {t_rise:>7}  guard {guard:>4}  margin {margin:>7}   "
++                  f"{'VIOLATION' if margin < 0 else 'ok'}")
++    if w_sites:
++        # no "margin N" in this line: corner_audit's parse_logs would read it as one more row (rule F's summary
++        # is skipped there because F's rows come from f_rows; W's come from this log)
++        print(f"  {len(w_sites)} mux(es), {w_n} ordered pair(s) audited; the worst row at "
++              f"{w_worst[0] if w_worst else 'n/a'} ps{(' (' + w_worst[1] + ')') if w_worst else ''}")
++
+     # ------------------------------------------------- L: the load rule (dc)
+     # bd_link_dc only.  Its latch is transparent between tokens and the next
+     # capture may come as soon as ld says the latch is loaded: lt rises, ld
+diff --git a/research/data/v33/fingerprints.txt b/research/data/v33/fingerprints.txt
+index 0743ce0ee16..7b44fd0b597 100644
+--- a/research/data/v33/fingerprints.txt
++++ b/research/data/v33/fingerprints.txt
+@@ -2,7 +2,7 @@
+ # kind path expected [why], v32_check's kinds. (a) every line of research/data/v32/fingerprints.txt that v33 does not change,
+ # copied (its three exitmerge lines are replaced by (b)); (b) v33's own lines (land4gh, 2026-12-23).
+ # (a) from research/data/v32/fingerprints.txt (ADOPTED = ifconv,storeonly)
+-emit	research/data/validation/fixtures/frontend/test_memory_10/comp/handshake_transformed.mlir	9056abb5	M3 (v30 42281b4c)
++emit	research/data/validation/fixtures/frontend/test_memory_10/comp/handshake_transformed.mlir	5dcf5804	v34.1c t2p_fix (research/data/heldout5/t2p_fix; was 9056abb5, M3 v30 42281b4c)
+ emit	cloud/fixtures/frontend/collatz/comp/handshake_transformed.mlir	2799bb06	changed by no candidate
+ grep	research/tools/suite/suite_x4.sh	for f in u4:x4 u8:x8 p8:p8	the x8 form (u8m, 42f9e2f848) adopted
+ fixture	cloud/fixtures/frontend_u8/brhash/comp/handshake_transformed.mlir	834c28a5	x8 form (u8m) NEW under frontend variant if (none at HEAD)
+diff --git a/research/data/v34/collect_v34.py b/research/data/v34/collect_v34.py
+index 5080473d0e6..01f81097c40 100755
+--- a/research/data/v34/collect_v34.py
++++ b/research/data/v34/collect_v34.py
+@@ -33,7 +33,7 @@ import os
+ import re
+ import sys
+ 
+-NPNR = ("e5015ac1c00ecc25", "2dc4edc13efbf58f")   # npnr_a21 + size_step.sh (wave 1), npnr m11 + the C++ round (from the m11 switch)
++NPNR = ("e5015ac1c00ecc25", "2dc4edc13efbf58f", "9bddef0ae9102339")   # npnr_a21 + size_step.sh (wave 1), npnr m11 + the C++ round (from the m11 switch), npnr m13 (v34.1c)
+ ap = argparse.ArgumentParser()
+ ap.add_argument("dirs", nargs="*")
+ ap.add_argument("--code", default=None)
+diff --git a/research/data/v34/tasks_v34.txt b/research/data/v34/tasks_v34.txt
+index 90dd74360bd..368424d59d7 100644
+--- a/research/data/v34/tasks_v34.txt
++++ b/research/data/v34/tasks_v34.txt
+@@ -90,10 +90,10 @@
+ 80	edn_fir	1	u4	1	b02e4ce3
+ 81	ns_search	1	x2	1	8a7257cc
+ 82	countnegative	1	x2	1	39e86ae6
+-83	test_memory_10	1	x2	1	9056abb5
++83	test_memory_10	1	x2	1	5dcf5804
+ 84	test_memory_12	1	x2	1	a88e617a
+ 85	test_memory_12	1	u4	1	28c27bc2
+-86	test_memory_18	1	x2	1	04285b92
++86	test_memory_18	1	x2	1	22faf77c
+ 87	if_loop_3	1	x2	1	6350564e
+ 88	modul64	1	x2	1	692a03e4
+ 89	binary_search	2	x2	1	b59c170f
+@@ -174,12 +174,12 @@
+ 164	countnegative	2	x2	1	39e86ae6
+ 165	countnegative	3	x2	1	39e86ae6
+ 166	countnegative	4	x2	1	39e86ae6
+-167	test_memory_10	2	x2	1	9056abb5
+-168	test_memory_10	3	x2	1	9056abb5
+-169	test_memory_10	4	x2	1	9056abb5
+-170	test_memory_18	2	x2	1	04285b92
+-171	test_memory_18	3	x2	1	04285b92
+-172	test_memory_18	4	x2	1	04285b92
++167	test_memory_10	2	x2	1	5dcf5804
++168	test_memory_10	3	x2	1	5dcf5804
++169	test_memory_10	4	x2	1	5dcf5804
++170	test_memory_18	2	x2	1	22faf77c
++171	test_memory_18	3	x2	1	22faf77c
++172	test_memory_18	4	x2	1	22faf77c
+ 173	if_loop_3	2	x2	1	6350564e
+ 174	if_loop_3	3	x2	1	6350564e
+ 175	if_loop_3	4	x2	1	6350564e
+diff --git a/research/data/v34/v34_build.sh b/research/data/v34/v34_build.sh
+index 886bb025006..a4e65bc6a6e 100755
+--- a/research/data/v34/v34_build.sh
++++ b/research/data/v34/v34_build.sh
+@@ -8,7 +8,7 @@
+ # delay-line LUTs apart; reported, never gated).
+ # The task is line ROWS[TASK] of research/data/v34/tasks_v34.txt (ROWS: the request's list of line numbers, "n kernel seed
+ # form wave expect"; ROWS empty: line TASK).  The checkout must BE the code the refresh was drafted for (v34_code.sh v34_check:
+-# rule code AND flow code pinned there, v33's fixtures and emission), the nextpnr npnr m11 2dc4edc13efbf58f (v34_tc; npnr_a21 + size_step.sh before the m11 switch), and the
++# rule code AND flow code pinned there, v33's fixtures and emission), the nextpnr npnr m13 9bddef0ae9102339 from v34.1c (v34_tc; m11 2dc4edc13efbf58f, npnr_a21 + size_step.sh before the m11 switch), and the
+ # form's fixture must emit the netlist the line expects.  Anything else: status=FLOW-FAILED, at once.
+ # result.txt: ONE line (key=value, blank-free values):
+ #   status=<suite_one.sh status> kernel= seed= form= set=f row=<n> clean=CLEAN|NOT-CLEAN why=<what is not clean, or ->
+@@ -34,22 +34,24 @@ read -r N0 K S F W EXP < <(grep -v '^#' $D/tasks_v34.txt | awk -v n="$NROW" '$1
+ [ "${N0:-}" = "$NROW" ] && [ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${F:-}" ] && [ -n "${EXP:-}" ] || fail "no line $NROW in tasks_v34.txt"
+ rm -rf research/data/eventgraph/graphs/su_* research/data/eventgraph/graphs/u4_* research/data/eventgraph/graphs/p8_* research/data/eventgraph/graphs/u8_*   # no committed graph files under a flow route's name
+ . $D/v34_code.sh
+-# nextpnr: npnr's m11 (the C++ sizing round in-process; PROGRAM open work 8, owner 02:45 UTC 12-24; switch test
++# nextpnr: npnr's m13 from v34.1c (m11 + divack4 + rule W, the C++ round hashes the v34.1c rule files); before it m11 (the C++ sizing round in-process; PROGRAM open work 8, owner 02:45 UTC 12-24; switch test
+ # research/data/v34/m11switch/RESULT.md). Rows before this commit ran npnr_a21 e5015ac1c00ecc25 with size_step.sh.
+ v34_tc() {
+-  local NT=$SHARED/npnr/tc/m11 B
++  local NT=$SHARED/npnr/tc/m13 B
+   B=$NT/openxc7/bin/nextpnr-xilinx
+-  [ -x "$B" ] || { echo "no nextpnr at \$SHARED/npnr/tc/m11 (npnr's m11 is not installed)"; return 1; }
+-  [ "$(sha256sum "$B" | cut -c1-16)" = 2dc4edc13efbf58f ] || { echo "npnr m11 is not 2dc4edc13efbf58f"; return 1; }
+-  grep -aqF -- "$V32_NPNR_FP" "$B" || { echo "m11 lacks a21's legaliser fix ('$V32_NPNR_FP')"; return 1; }
+-  grep -aq "re-place: attempt" "$B" || { echo "m11 lacks the in-process re-place"; return 1; }
+-  grep -aq NEXTPNR_SIZER_DIR "$B" || { echo "m11 lacks the sizer"; return 1; }
+-  grep -aq "rulec in-process round" "$B" || { echo "m11 lacks the C++ round"; return 1; }
++  [ -x "$B" ] || { echo "no nextpnr at \$SHARED/npnr/tc/m13 (npnr's m13 is not installed)"; return 1; }
++  [ "$(sha256sum "$B" | cut -c1-16)" = 9bddef0ae9102339 ] || { echo "npnr m13 is not 9bddef0ae9102339"; return 1; }
++  grep -aqF -- "$V32_NPNR_FP" "$B" || { echo "m13 lacks a21's legaliser fix ('$V32_NPNR_FP')"; return 1; }
++  grep -aq "re-place: attempt" "$B" || { echo "m13 lacks the in-process re-place"; return 1; }
++  grep -aq NEXTPNR_SIZER_DIR "$B" || { echo "m13 lacks the sizer"; return 1; }
++  grep -aq "rulec in-process round" "$B" || { echo "m13 lacks the C++ round"; return 1; }
++  grep -aq "W-unmeasured" "$B" || { echo "m13 lacks rule W in the C++ round"; return 1; }          # absent from m11 (checked)
++  grep -aqF "parallel arc(s) into the joined pin" "$B" || { echo "m13 lacks divack4 in the C++ round"; return 1; }   # absent from m11
+   local L=/dev/null; [ -n "${OUT:-}" ] && L=$OUT/toolchain.txt
+-  TC=$NT BD_NPNR_REQUIRE=a21 BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$L" 2>&1 || { echo "toolchain.sh on npnr m11"; return 1; }
++  TC=$NT BD_NPNR_REQUIRE=a21 BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$L" 2>&1 || { echo "toolchain.sh on npnr m13"; return 1; }
+   export TC=$NT BD_NPNR_REQUIRE=a21
+ }
+-v34_tc > "$RUNS/v34_tc.txt" || fail "$(head -1 "$RUNS/v34_tc.txt")"   # npnr m11 2dc4edc13efbf58f, toolchain.sh into $OUT/toolchain.txt
++v34_tc > "$RUNS/v34_tc.txt" || fail "$(head -1 "$RUNS/v34_tc.txt")"   # npnr m13 9bddef0ae9102339 (v34.1c), toolchain.sh into $OUT/toolchain.txt
+ unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
+ why=$(v34_check) || fail "$why"
+ CODE=$(research/tools/static/rule_code.sh . | cut -d' ' -f1,3); FCODE=$(v34_flow_code)
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index db41fe3ac40..72b7008c04b 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -191,7 +191,9 @@ DIP_CAPTURE = False
+ _ORIG = {}                     # the functions worker() wraps, as first imported (CA_FAST: as ca_fast wrapped them)
+ BASE_ARB = []                  # CA_FAST: the base run's (arb_rc, arb_log); rule J reads no scaled arc
+ NOMINAL = {"E": None}          # rule E: the request leg is guarded at GUARD_LO; set from args
+-SIZED_RULES = set("AEFHIKLBCS")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C + one stage)
++SIZED_RULES = set("AEFHIKLBCSW")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C + one stage)
++# W: tighten.py rule W, the mux acknowledge race (formal A121 Q2): sized like F (no knob; padded on the line it depends on
++# most -- the select link's line or the mux's own, both on its later side), and below slack it gates like every sized row
+ # THE VERDICT (PROGRAM 2026-12-22 23:16 item 4: "CLEAN can mean a check did not run"; research/data/signoff/README.md).
+ # A route is CLEAN iff negative_sized.tsv has no row.  Beside the sized rows (SIZED_RULES below --slack) it gets these,
+ # each with fix "unfixable" (no delay line is padded for them; they gate):
+@@ -540,6 +542,7 @@ GAP_KINDS = [
+     ("C", r"cannot pair with a RAM in its own instance", "C-cannotpair"),
+     ("C", r"no path from the RAM clock to the acknowledge", "C-nopath"),
+     ("D", r"-- not audited", "D-unmeasured"),
++    ("W", r"-- not audited", "W-unmeasured"),
+ ]
+ GAP_GATE_WHY = {
+     "F-unmeasured": "a fast-fall line's flush (rule F, sized) was not measured",
+@@ -553,6 +556,7 @@ GAP_GATE_WHY = {
+     "C-nopath": "rule C (clock-to-out): no path from the RAM clock to the acknowledge: not measured",
+     "E-orphan": "rule E (skew.py): select gates sharing no launch with their own select within K crossings: not checked",
+     "J-unresolved": "rule J (arb_fork.py) could not resolve the arbiter: A0's fall not checked",
++    "W-unmeasured": "rule W (tighten.py, the mux acknowledge race, formal A121 Q2) could not time this mux: not measured",
+     "?": "a gap line of a kind this triage does not know (fail closed)",
+ }
+ 
+diff --git a/research/tools/ctl/route_ctl.sh b/research/tools/ctl/route_ctl.sh
+index 90f8874ccaf..504cfd8de9a 100755
+--- a/research/tools/ctl/route_ctl.sh
++++ b/research/tools/ctl/route_ctl.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# route_ctl.sh HWDIR DESIGN WORK VECFILE EXPFILE POINT [XRAY_SDF] -- the two controls that show a judged route's judge can
++# route_ctl.sh HWDIR DESIGN WORK VECFILE EXPFILE POINT [XRAY_SDF [XRAY4_SDF]] -- the two controls that show a judged route's judge can
+ # FAIL on that route (owner 2026-12-22 23:16 item 4: "every judged route gets one must-FAIL point (ours: every line at 1
+ # element ...) and one flipped expected word that must fail exactly that call. Seconds on the generator."; PROGRAM 4.3;
+ # design research/data/speed/held/switch_land/MUSTFAIL.md). Called ONCE per judged route, after its verdict, by the
+@@ -15,13 +15,29 @@
+ #                    m50:K | m36:K | m36s:K            -> research/tools/corner/bench_gate_mNN.sh K (suite_one.sh DRAW_MODEL)
+ #                    meas | smax                       -> research/tools/margin/margin_gate.sh CORNER (kw_task.sh)
+ #   XRAY_SDF         the route's prjxray SDF (copied into each run's work dir; else bench_gate.sh makes it)
++#   XRAY4_SDF        the route's prjxray SDF with all four corner values (cells/gls/fid/xray_delay.py with FAST_MAX: what
++#                    research/tools/verdict/signoff_verdict.sh reads), for ctl_fail's static sign-off at all1; without it
++#                    that sign-off cannot run and ctl_fail is BAD(tool:..)
+ # The controls (both with GATE_STOP_FIRST=1: the generator ends a run after its first failing batch):
+ #   ctl_fail  the MUST-FAIL point: the route with EVERY delay line its bits can shorten at 1 element (research/tools/auto/
+ #             trim_lines.py --list / --partial on the untrimmed route: LUT INIT only, no re-place / re-route; then the
+-#             bitstream, as research/tools/ouredge/mkrung.sh makes a rung's), judged with the route's vectors and expected
+-#             values. It must FAIL (any batch, any reason the verdict names). A PASS means this judge cannot fail on this
+-#             route: BAD(PASS_at_all1...). Symmetric lines (LUT1 elements: no bits can shorten them) stay at their length
+-#             and are counted in ctl.txt; a route with no line to shorten is BAD(no_line_to_shorten).
++#             bitstream, as research/tools/ouredge/mkrung.sh makes a rung's). Symmetric lines (LUT1 elements: no bits can
++#             shorten them) stay at their length and are counted in ctl.txt; a route with no line to shorten is
++#             BAD(no_line_to_shorten). At that point, both judges of the suite verdict run:
++#               (b) THE STATIC SIGN-OFF, research/tools/verdict/signoff_verdict.sh on the all1 routed JSON (its trimmed
++#                   INITs: every walk sees each shortened line at 1 element) with XRAY4_SDF, at SLOW and at FAST: it must
++#                   show gating rows (NOT-CLEAN) at a corner. THIS DECIDES the control (v34.1c; journal 02:10 12-24,
++#                   crcu8): the static check at both corners is the verdict that decides a race (PROGRAM 4.3), so the
++#                   must-FAIL point has to show that judge failing on the error that matters, lines too short.
++#                   Both corners CLEAN at all1 is BAD(static_CLEAN_at_all1:gls_<verdict>): the deciding judge cannot fail
++#                   on this route -- also when the GLS below FAILs (then the static rule missed a failure the simulation
++#                   saw). A NO-CHECK at either corner, or no XRAY4_SDF, is BAD(tool:..).
++#               (a) THE SIMULATION at POINT (suite_one.sh calls it at vertex v1: chains at SLOW_MIN, every other arc at
++#                   SLOW_MAX), with the route's vectors and expected values: recorded in ctl.txt ("verdict at all1"), a
++#                   diagnostic beside (b), as the vertex runs are beside the verdict; a run that did not give a verdict
++#                   is BAD(tool:..). It cannot decide: where the sizer left the lines near 1 element (crcu8 x2 s1: 22
++#                   elements removed from 10 lines, 19 lines already at 1) all1 is almost the shipped route, which passes,
++#                   and a vector set only fails where it exercises a short line.
+ #   ctl_flip  the ship route judged with ONE expected word flipped (research/tools/ctl/flip.py: call J = the route's md5
+ #             mod the calls, skipping calls whose word or flip is 00000000 / ffffffff; a void call flips a word of its
+ #             arrays). It must FAIL EXACTLY call J: the verdict "FAIL J/N ... | stopped at batch J," (batches 0 .. J-1 pass,
+@@ -39,6 +55,7 @@
+ set -uo pipefail
+ HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; C=$(cd "$3" && pwd); VEC=$(readlink -f "$4"); EXP=$(readlink -f "$5"); PT=$6
+ XS=${7:-}; [ -n "$XS" ] && XS=$(readlink -f "$XS")
++X4=${8:-}; [ -n "$X4" ] && X4=$(readlink -f "$X4")
+ R=$(cd "$(dirname "$0")/../../.." && pwd)
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
+ ME=${GATE_MEMEXP:-}; [ -n "$ME" ] && ME=$(readlink -f "$ME")
+@@ -86,18 +103,34 @@ ctl_fail() {
+   "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$A/$D.frames" \
+     --output_file "$A/$D.bit" > "$C/all1_bit.log" 2>&1 || { echo "BAD(tool:all1_bitstream_failed)"; return; }
+   rm -f "$A/$D.frames"; cp "$HW/$D.sdf" "$A/"; cp "$HW/toolchain.txt" "$A/" 2>/dev/null
++  # (b) the static sign-off on the all1 JSON, beside the simulation (a)
++  local SOP="" SV
++  if [ -n "$X4" ] && [ -s "$X4" ]; then
++    "$R/research/tools/verdict/signoff_verdict.sh" "$A/${D}_routed.json" "$X4" "$C/so_all1" > "$C/so_all1.txt" 2> "$C/so_all1.err" < /dev/null &
++    SOP=$!
++  fi
+   # the kernel's Verilog beside the routed JSON: the judge's runt and memory-port monitors read it (gen_runt_mon.py,
+   # gen_memport_mon.py: "want exactly one *_kernel_bench.v beside" the JSON)
+   cp "$HW"/*_kernel_bench.v "$A/" 2>/dev/null
+   note "ctl_fail: all1 fasm $(md5sum < "$A/$D.fasm" | cut -c1-8) (ship $(md5sum < "$HW/$D.fasm" | cut -c1-8)), built in $((SECONDS - t0)) s"
+   v=$(gate "$A" "$C/g_all1" "$EXP"); stamp ctl_fail "$C/g_all1"
+   note "ctl_fail: verdict at all1: $v ($((SECONDS - t0)) s)"
++  if [ -n "$SOP" ]; then wait "$SOP"; SV=$(tail -1 "$C/so_all1.txt" 2>/dev/null)
++  else SV="no_XRAY4_SDF"; fi
++  case "$SV" in "so_slow="*" so_fast="*) ;; *) SV="so_slow=NO-CHECK(${SV:-signoff_verdict.sh_printed_no_line}) so_fast=NO-CHECK(-)";; esac
++  note "ctl_fail: static sign-off at all1: $SV ($((SECONDS - t0)) s)"
+   case "$v" in
+-    FAIL\ *) echo ok;;
+-    PASS\ *) echo "BAD(PASS_at_all1:$(blank "${v%% cycles*}"))";;
+-    "") echo "BAD(tool:empty_verdict)";;
+-    *) echo "BAD(tool:$(blank "$v"))";;
++    FAIL\ *|PASS\ *) ;;
++    "") echo "BAD(tool:empty_verdict)"; v=;;
++    *) echo "BAD(tool:$(blank "$v"))"; v=;;
+   esac
++  if [ -n "$v" ]; then
++    case "$SV" in
++      *NO-CHECK*) echo "BAD(tool:all1_signoff_$(blank "$SV"))";;
++      *NOT-CLEAN*) echo ok;;
++      *) echo "BAD(static_CLEAN_at_all1:gls_$(blank "${v%% cycles*}"))";;
++    esac
++  fi
+   rm -f "$A/$D.bit" "$A/${D}_routed.json"; find "$C/g_all1" -type f \( -name 'netlist*.v' -o -name '*.sdf' -o -name 'delays.bin' -o -name '*.vvp' \) -delete 2>/dev/null
+ }
+ # ---- ctl_flip: one expected word flipped ----
+diff --git a/research/tools/ctl/test_route_ctl.sh b/research/tools/ctl/test_route_ctl.sh
+index e7c270010de..0f8b00e9f89 100755
+--- a/research/tools/ctl/test_route_ctl.sh
++++ b/research/tools/ctl/test_route_ctl.sh
+@@ -1,16 +1,21 @@
+ #!/usr/bin/env bash
+-# test_route_ctl.sh HWDIR DESIGN VECFILE EXPFILE POINT XRAY_SDF OUT -- research/tools/ctl/route_ctl.sh on one REAL judged
+-# route (rebuilt byte for byte; its verdict at POINT a PASS, with EXPFILE from the C and GATE_MEMEXP as its judge had them),
+-# and the controls' own negative control (research/data/speed/held/switch_land/MUSTFAIL.md: "a judge that ignores the
+-# expected values (verdict code patched to always PASS, in a copy) must make both report BAD"):
+-#   case 1  route_ctl.sh in this tree: "ctl_fail=ok ctl_flip=ok"; ctl.txt names the flipped call J and the all-1 verdict
+-#           is a FAIL, the flip verdict "FAIL J/N ... stopped at batch J," (or, unstopped, the re-judge PASS)
+-#   case 2  NEG: the same route_ctl.sh in a copy of the tree (symlinks; OUT/negtree) whose research/tools/eventgraph/
+-#           bench_gate.sh prints PASS whatever its verdict code decided: BOTH fields must be BAD, for that reason
+-#           (ctl_fail=BAD(PASS_at_all1:..), ctl_flip=BAD(flip_at_call_J_passed)), not BAD(tool:..)
++# test_route_ctl.sh HWDIR DESIGN VECFILE EXPFILE POINT XRAY_SDF OUT XRAY4_SDF -- research/tools/ctl/route_ctl.sh on one
++# REAL judged route (rebuilt byte for byte; its verdict at POINT a PASS, with EXPFILE from the C and GATE_MEMEXP as its judge
++# had them; XRAY4_SDF the route's four-corner prjxray SDF, as suite_one.sh passes it), and the controls' own negative
++# controls (research/data/speed/held/switch_land/MUSTFAIL.md: "a judge that ignores the expected values (verdict code
++# patched to always PASS, in a copy) must make both report BAD"; v34.1c: ctl_fail is decided by the static sign-off at all1):
++#   case 1  route_ctl.sh in this tree: "ctl_fail=ok ctl_flip=ok"; ctl.txt names the flipped call J, the static sign-off at
++#           all1 is NOT-CLEAN (gating rows at a corner), the all-1 simulation gave a verdict (recorded), the flip verdict
++#           "FAIL J/N ... stopped at batch J," (or, unstopped, the re-judge PASS)
++#   case 2  NEG (the simulation's judge blind): the same route_ctl.sh in a copy of the tree (symlinks; OUT/negtree) whose
++#           research/tools/eventgraph/bench_gate.sh prints PASS whatever its verdict code decided: ctl_flip must be
++#           BAD(flip_at_call_J_passed), not BAD(tool:..); ctl_fail stays what case 1 found (the static judge decides it)
++#   case 3  NEG (the static judge blind): a copy whose research/tools/verdict/signoff_verdict.sh prints CLEAN at both
++#           corners whatever it measured: ctl_fail must be BAD(static_CLEAN_at_all1:..), never ok -- also when the all-1
++#           simulation FAILs (a must-FAIL point only the simulation can fail does not show the deciding judge can fail)
+ # Prints PASS / FAIL per case; exit 1 on any FAIL. At a tree without route_ctl.sh case 1 FAILs.
+ set -uo pipefail
+-HW=$1; D=$2; V=$3; E=$4; PT=$5; XS=$6; OUT=$7
++HW=$1; D=$2; V=$3; E=$4; PT=$5; XS=$6; OUT=$7; X4=${8:-}
+ R=$(cd "$(dirname "$0")/../../.." && pwd)
+ mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
+ bad=0
+@@ -18,12 +23,15 @@ chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
+ # case 1
+ t0=$SECONDS
+ L1=$( [ -x "$R/research/tools/ctl/route_ctl.sh" ] && /usr/bin/time -o "$OUT/c1.time" -f "%e s wall, %U s user + %S s sys" \
+-  "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c1" "$V" "$E" "$PT" "$XS" 2> "$OUT/c1.err" | tail -1)
++  "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c1" "$V" "$E" "$PT" "$XS" "$X4" 2> "$OUT/c1.err" | tail -1)
+ w1=$(tail -1 "$OUT/c1.time" 2>/dev/null || echo "$((SECONDS - t0)) s")
+ chk "case 1 ($PT): both controls ok ($w1)" '[ "$L1" = "ctl_fail=ok ctl_flip=ok" ]' "got '${L1:-nothing (no route_ctl.sh?)}'"
+ if [ -s "$OUT/c1/ctl.txt" ]; then
+   J=$(sed -n 's/^ctl_flip: J \([0-9]*\) .*/\1/p' "$OUT/c1/ctl.txt" | head -1)
+-  chk "case 1: all-1 verdict is a FAIL" 'grep -q "^ctl_fail: verdict at all1: FAIL " "$OUT/c1/ctl.txt"' "$(grep 'verdict at all1' "$OUT/c1/ctl.txt")"
++  chk "case 1: the static sign-off at all1 gates (NOT-CLEAN at a corner)" \
++    'grep -q "^ctl_fail: static sign-off at all1: .*NOT-CLEAN" "$OUT/c1/ctl.txt"' "$(grep 'static sign-off at all1' "$OUT/c1/ctl.txt")"
++  chk "case 1: the all-1 simulation gave a verdict (recorded)" 'grep -qE "^ctl_fail: verdict at all1: (PASS|FAIL) " "$OUT/c1/ctl.txt"' \
++    "$(grep 'verdict at all1' "$OUT/c1/ctl.txt")"
+   chk "case 1: flip fails exactly call J=$J" 'grep -qE "^ctl_flip: verdict .*: FAIL $J/[0-9]+ .*\| stopped at batch $J," "$OUT/c1/ctl.txt" || grep -q "against the unflipped values: PASS" "$OUT/c1/ctl.txt"' \
+     "$(grep 'ctl_flip: verdict' "$OUT/c1/ctl.txt")"
+ fi
+@@ -41,10 +49,26 @@ chmod +x "$NT/research/tools/eventgraph/bench_gate.sh"
+ [ "$(diff "$R/research/tools/eventgraph/bench_gate.sh" "$NT/research/tools/eventgraph/bench_gate.sh" | grep -c '^>')" = 2 ] \
+   && grep -q '^# NEG: always PASS' "$NT/research/tools/eventgraph/bench_gate.sh" || { echo "FAIL case 2: the NEG patch did not apply"; exit 1; }
+ t0=$SECONDS
+-L2=$( [ -x "$NT/research/tools/ctl/route_ctl.sh" ] && "$NT/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c2" "$V" "$E" "$PT" "$XS" 2> "$OUT/c2.err" | tail -1)
++L2=$( [ -x "$NT/research/tools/ctl/route_ctl.sh" ] && "$NT/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c2" "$V" "$E" "$PT" "$XS" "$X4" 2> "$OUT/c2.err" | tail -1)
+ w2=$((SECONDS - t0))
+-# BAD for the reason the NEG plants (a pass at all-1; the flipped call passing), not a tool failure
+-chk "case 2 NEG (judge always PASS): both controls BAD for that reason ($w2 s)" \
+-  '[[ $L2 == "ctl_fail=BAD(PASS_at_all1:"*") ctl_flip=BAD(flip_at_call_"*"_passed)" ]]' "got '${L2:-nothing}'"
++# ctl_flip BAD for the reason the NEG plants (the flipped call passing), not a tool failure; ctl_fail as in case 1
++CF1=${L1%% *}
++chk "case 2 NEG (simulation judge always PASS): ctl_flip BAD for that reason, ctl_fail as case 1 ($CF1) ($w2 s)" \
++  '[[ $L2 == "$CF1 ctl_flip=BAD(flip_at_call_"*"_passed)" ]]' "got '${L2:-nothing}'"
++rm -rf "$NT"
++# case 3: NEG tree whose signoff_verdict.sh says CLEAN at both corners (the static judge that cannot fail)
++NT=$OUT/negtree3; rm -rf "$NT"; mkdir -p "$NT/research/tools/verdict"
++for f in "$R"/* "$R"/.git; do b=$(basename "$f"); [ "$b" = research ] || ln -s "$f" "$NT/$b"; done
++for f in "$R"/research/*; do b=$(basename "$f"); [ "$b" = tools ] || ln -s "$f" "$NT/research/$b"; done
++for f in "$R"/research/tools/*; do b=$(basename "$f"); [ "$b" = verdict ] || ln -s "$f" "$NT/research/tools/$b"; done
++for f in "$R"/research/tools/verdict/*; do b=$(basename "$f"); [ "$b" = signoff_verdict.sh ] || ln -s "$f" "$NT/research/tools/verdict/$b"; done
++printf '#!/bin/bash\n# NEG: the static judge always CLEAN (test_route_ctl.sh case 3)\nmkdir -p "$3"; echo "so_slow=CLEAN(a0/0,b0,c0,g0,dip0) so_fast=CLEAN(a0/0,b0,c0,g0,dip0)"\n' \
++  > "$NT/research/tools/verdict/signoff_verdict.sh"
++chmod +x "$NT/research/tools/verdict/signoff_verdict.sh"
++t0=$SECONDS
++L3=$( [ -x "$NT/research/tools/ctl/route_ctl.sh" ] && "$NT/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c3" "$V" "$E" "$PT" "$XS" "$X4" 2> "$OUT/c3.err" | tail -1)
++w3=$((SECONDS - t0))
++chk "case 3 NEG (static judge always CLEAN): ctl_fail BAD(static_CLEAN_at_all1:..) ($w3 s)" \
++  '[[ $L3 == "ctl_fail=BAD(static_CLEAN_at_all1:gls_"*") ctl_flip="* ]]' "got '${L3:-nothing}'"
+ rm -rf "$NT"
+ exit $bad
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index 4a5e0bdc236..5b78ab425c8 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -293,16 +293,17 @@ case $SO in "so_slow=CLEAN("*") so_fast=CLEAN("*")") ;; *) st=NOT-CLEAN;; esac
+ [ "$RULE" = clean ] || st=NOT-CLEAN
+ # PROGRAM 2026-12-22 23:16 item 4 (PROGRAM 4.3, "every judged route proves its judge can fail"; research/data/speed/held/
+ # switch_land/MUSTFAIL.md): a PASS stands only when research/tools/ctl/route_ctl.sh's two controls, run once here after the
+-# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL, and
+-# the route judged with one expected word (from the C) flipped must fail exactly that call -- both at vertex v1's point
+-# (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
++# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL the
++# static sign-off (signoff_verdict.sh on that JSON with the route's xray.sdf, $XS: gating rows at a corner; v34.1c), its
++# simulation at vertex v1's point recorded beside it, and the route judged with one expected word (from the C) flipped must
++# fail exactly that call at vertex v1's point (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
+ # did not run) makes the status CONTROL-FAILED: the route is not judged. A route whose status is not PASS gets no control
+ # (ctl_fail=- ctl_flip=-): its verdict is no pass. Fields ctl_fail= ctl_flip= go beside kwin= / sim= (fin); the controls'
+ # runs join the simulator stamp (simsum), their evidence is ctl.txt. route_ctl.sh is a new file, outside draw() (memo keys).
+ CTL="ctl_fail=- ctl_flip=-"
+ if [ "$st" = PASS ]; then
+   CTL=$(GATE_RUNTS=${GATE_RUNTS-1} GLS_SDF_FIELD=band GLS_SDF_BAND=1 GLS_SDF_BAND_INST=@$RUNS/g/$RT/v1/chains.band \
+-        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" \
++        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" "$XS" \
+         2> "$O/ctl.err" < /dev/null | tail -1)
+   case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
+   cp "$RUNS/g/$RT/ctl/ctl.txt" "$RUNS/g/$RT/ctl/ctl_stamps.tsv" "$O/" 2>/dev/null
+diff --git a/research/tools/suite/test_suite_ctl.sh b/research/tools/suite/test_suite_ctl.sh
+index 31deba523d2..eed1588def5 100755
+--- a/research/tools/suite/test_suite_ctl.sh
++++ b/research/tools/suite/test_suite_ctl.sh
+@@ -85,7 +85,8 @@ chk "h: the gate ran twice, at the two SLOW vertices, never at a draw" \
+   '[ "$G" = "$(printf "env v1 field=band band=1 chains=0 lut=(100:100:124)\nenv v2 field=band band=0 chains=1 lut=(100:100:124)")" ] || [ "$G" = "$(printf "env v2 field=band band=0 chains=1 lut=(100:100:124)\nenv v1 field=band band=1 chains=0 lut=(100:100:124)")" ]' "gates: $G"
+ chk "h: the sign-off ran once, on the route's JSON and SDF" '[ "$(grep -c . "$T/socalls.txt")" = 1 ] && grep -q "collatz_bench_gen_routed.json .*/xray.sdf " "$T/socalls.txt"' "$(cat "$T/socalls.txt")"
+ chk "a: controls ok -> PASS with ctl_fail=ok ctl_flip=ok" '[[ $L == *" status=PASS "* && $L == *" ctl_fail=ok ctl_flip=ok "* ]]' "$L"
+-chk "a: route_ctl.sh called once, at v1's point" '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" env "*"/slow.sdf band=1 inst=@"*"/v1/chains.band" ]]' "calls: $C"
++chk "a: route_ctl.sh called once, at v1's point, with the route's four-corner xray.sdf for the static check at all1" \
++  '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" env "*"/slow.sdf "*"/xray.sdf band=1 inst=@"*"/v1/chains.band" ]]' "calls: $C"
+ chk "a: the controls' runs in the stamp" '[[ $L == *"sim=stub@ctl:2;stub@gate:2 "* || $L == *"sim=stub@gate:2;stub@ctl:2 "* ]]' "$L"
+ L=$(run STUB_SO="so_slow=NOT-CLEAN(a5/-337,b4,c0) so_fast=CLEAN(a0/7,b0,c0)"); C=$(cat "$T/calls.txt")
+ chk "i: so_slow NOT-CLEAN -> NOT-CLEAN, no control" '[[ $L == *" status=NOT-CLEAN "* && $L == *"so_slow=NOT-CLEAN(a5/-337,b4,c0)"* ]] && [ -z "$C" ]' "$L / calls: $C"

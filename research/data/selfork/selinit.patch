@@ -1,0 +1,876 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 7baa4bdd24..c4a11f133f 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -56,6 +56,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import compute  # noqa: E402
+ import mem  # noqa: E402
+ import mirs_check  # noqa: E402  (the MIRS deadlock-class check, emit_func)
++import selinit  # noqa: E402  (BDC_SEL_INIT: loop-header selects from the loop test, bdc/selinit.py)
++# BDC_SEL_INIT=1 (opt-in while it is piloted; unset, the emitted text is byte-identical): every loop header whose loop has
++# one exit, at its back-edge steer, has its mux selects fed from the loop test's fork through bdc_pipe_init (2+ stages,
++# the last one holding the entry's index at reset) instead of from the control_merge's index (bdc/selinit.py says why
++# and which loops).  BDC_SEL_INIT_WRONG=1: the same with each new link reset to the OTHER value (a negative control
++# only: the first entry of each converted loop then reads its back-edge input).  BDC_SEL_INIT_REPORT=1: print the plan
++# (which headers, refused and why) without changing anything.
++SEL_INIT = os.environ.get("BDC_SEL_INIT", "0") == "1"
++SEL_INIT_WRONG = os.environ.get("BDC_SEL_INIT_WRONG", "0") == "1"
++SEL_INIT_REPORT = os.environ.get("BDC_SEL_INIT_REPORT", "0") == "1"
+ 
+ # Delay elements placed per pipeline stage in front of a SELECT (a cond_br
+ # condition or a mux control).  Overridable so the value can be swept against
+@@ -2394,6 +2404,7 @@ def _tf_structure(func, exclude=frozenset()):
+         return _bb(n)
+ 
+     every = []                                    # (value, producer, consumer, operand, tokens)
++    sel_tok = getattr(func, "_bdc_selinit_vals", ())
+     for i, node in enumerate(nodes):
+         for r in node.results:
+             if r in exclude:
+@@ -2402,6 +2413,8 @@ def _tf_structure(func, exclude=frozenset()):
+                 cn = nodes[c]
+                 tok = int(((cn.op == "mux" and k >= 1) or cn.op in ("merge", "control_merge"))
+                           and 0 <= _bb(cn) <= obb(node) and i in comp and comp.get(c) == comp[i])
++                if r in sel_tok:
++                    tok = 1                       # BDC_SEL_INIT: the select link holds a token at reset
+                 every.append((r, i, c, k, tok))
+     headers = {c for (_r, _i, c, _k, t) in every if t}
+     skip = set()                                  # the loops' entry and exit channels, as (value, consumer, operand)
+@@ -4274,6 +4287,19 @@ class Emitter:
+             for sname, readers in split_shared_sources(func):
+                 print(f"emit: split sources: {func.name}: {sname} -> one source per literal of {readers}",
+                       file=sys.stderr)
++        self.selinit = {}
++        if SEL_INIT or SEL_INIT_REPORT:
++            if SEL_INIT:
++                recs, self.selinit = selinit.rewrite(func, parse, wrong=SEL_INIT_WRONG)
++                _rebuild_index(func)
++                func._bdc_selinit_vals = frozenset(self.selinit)
++            else:
++                recs = selinit.plan(func)
++            for r in recs:
++                print(f"emit: BDC_SEL_INIT: {func.name}: {r['header']} bb{r['bb']} selects {len(r['muxes'])} "
++                      f"back {r['back']} side {r['side']} latch bb{r['latch']} -> "
++                      f"{'ulink_' + vname(r['s']) + ' reset ' + str(r['reset']) + (' swapped' if r.get('swapped') else '') if r.get('s') else r['why']}",
++                      file=sys.stderr)
+         if _auto.AUTO:
+             _auto_apply(func)
+         self._resolve_widths()
+@@ -4424,6 +4450,11 @@ class Emitter:
+                   f"{sorted('ulink_' + vname(v) for v in want)}", file=sys.stderr)
+         # ...and how many stages each of those links is, which is 1 everywhere
+         # except on the short cycles that would otherwise sit under the floor.
++        if self.selinit:
++            # BDC_SEL_INIT: the new select channel is a link of at least two stages (bdc_pipe_init, emit_links)
++            self.linked = set(self.linked) | set(self.selinit)
++            for v in self.selinit:
++                LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), 2)
+         self.depth = ring_depths(func, self.linked, exclude=self.mem_absorbed)
+         # ...and deeper where a cycle carries more than one token, or two paths between one fork and one join carry
+         # different numbers (token_floor()).  Adds nothing where every walk already holds a token.
+@@ -4442,6 +4473,12 @@ class Emitter:
+         self.slack_stages = _apply_slack_stages(func, self.linked, self.depth,
+                                                 exclude=self.mem_absorbed)
+         _apply_link_depths(func, self.linked, self.depth, floor)
++        for v in sorted(self.selinit):
++            n, why = selinit.ring_through(func, v, self.linked, self.depth, self.mem_absorbed)
++            print(f"emit: BDC_SEL_INIT: {func.name}: ulink_{vname(v)}: {self.depth.get(v, 1)} stage(s); the fewest storage "
++                  f"stages on a cycle through it: {n} (floor {RING_MIN_STAGES}){why}", file=sys.stderr)
++            if n < RING_MIN_STAGES:
++                raise EmitError(f"{func.name}: BDC_SEL_INIT: a cycle through ulink_{vname(v)} holds {n} storage stage(s)")
+         if self.xblock_plan:
+             nedge, worst, ncyc = xblock_ring_check(func, self.linked, self.depth, exclude=self.mem_absorbed)
+             tl = sorted(f"ulink_{vname(v)}:{self.depth.get(v, 1)}" for v in self.linked
+@@ -5162,7 +5199,15 @@ class Emitter:
+             # A control channel's link latches a constant: nothing to hold.
+             a = self.delay(f"{inst}_uack", 0 if self.is_control(ssa) else ACK_PAD)
+             wl = 1 if lit else max(w, 1)
+-            if n > 1:
++            if ssa in self.selinit:
++                # BDC_SEL_INIT: N >= 2 stages, the last one holding the entry's index at reset (bdc/selinit.py)
++                if n < 2 or wl != 1:
++                    raise EmitError(f"{inst}: BDC_SEL_INIT link with {n} stage(s), W={wl}: needs N >= 2, W = 1")
++                self.units["bdc_pipe_init"] = SEL_INIT_UNITS
++                s = self.delay(f"{inst}_sdelay", STAGE_PAD)
++                self.emit(f"    bdc_pipe_init #(.N({n}), .DELAY({d}), .SDELAY({s}), .DACK({a}), "
++                          f".RESET_VALUE(1'b{self.selinit[ssa]})) {inst} (")
++            elif n > 1:
+                 # The request line on each internal stage boundary: rule I.
+                 s = self.delay(f"{inst}_sdelay", STAGE_PAD)
+                 self.emit(f"    bd_pipe #(.W({wl}), .N({n}), "
+@@ -6667,6 +6712,72 @@ endmodule
+ # same frozen cells and instance names as bd_link (bd_link_ctl ctl, bd_delay rdly / uack) so every matched delay and
+ # every rule's chain keeps its name.  Cost: one LUT per latch bit instead of one per two (bd_latch packs a pair).
+ LINK_RST = os.environ.get("BDC_LINK_RST", "0") == "1"
++# BDC_SEL_INIT's link (bdc/selinit.py).  The same frozen cells and the same instance names as bd_pipe's stages
++# (many.stage[i].u.{ctl,lat,rdly,uack}, ctl.u.u the LUT6_2), so every rule chain and BD_SZ key reads it as a bd_pipe.
++# Two differences: every latch bit is bd_latch_rst at RESET_VALUE (the gbit cells idxreset's rule patch taught
++# tighten.py / corner_audit.py), and the LAST stage's controller is bd_c2n_split's function with the set polarity
++# (INIT FFB2 for 00B2: bd_ce.v's bd_c2n_set / bd_c2_set, "comes up holding (the loop's select token)").  The stages in
++# front come up empty with their latches closed on RESET_VALUE, which is what the holding stage's transparent latch
++# shows until the selects take the token.
++SEL_INIT_UNITS = """
++module bdc_c2n_split_init #(parameter HOLD = 0) (input wire a, input wire b, input wire rst, output wire q);
++    wire h;
++    (* keep *) LUT6_2 #(.INIT(HOLD ? 64'hFFB2_FFB2_FFB2_FFB2 : 64'h00B2_00B2_00B2_00B2)) u (
++        .I0(a), .I1(b), .I2(h), .I3(rst), .I4(1'b0), .I5(1'b1), .O5(h), .O6(q));
++endmodule
++
++module bdc_link_ctl_init #(parameter HOLD = 0) (input wire req_in, input wire c_next, input wire rst, output wire c);
++    bdc_c2n_split_init #(.HOLD(HOLD)) u (.a(req_in), .b(c_next), .rst(rst), .q(c));
++endmodule
++
++module bdc_link_init #(parameter integer DELAY = 0, parameter integer DACK = 0, parameter BROAD = 1,
++                       parameter HOLD = 0, parameter [0:0] RESET_VALUE = 1'b0)
++    (input  wire             rst,
++     input  wire             req_in,
++     output wire             ack_in,
++     input  wire [0:0]       data_in,
++     output wire             req_out,
++     input  wire             ack_out,
++     output wire [0:0]       data_out);
++    wire c;
++    bdc_link_ctl_init #(.HOLD(HOLD)) ctl (.req_in(req_in), .c_next(ack_out), .rst(rst), .c(c));
++    bd_latch_rst #(.W(1), .RESET_VALUE({63'd0, RESET_VALUE})) lat (.d(data_in), .en(c), .rst(rst), .q(data_out));
++    bd_delay #(.N(DELAY)) rdly (.a(c), .z(req_out));
++    bd_delay #(.N(DACK), .FASTRISE(1)) uack (.a(c), .z(ack_in));
++endmodule
++
++module bdc_pipe_init #(parameter N = 2, parameter integer DELAY = 0, parameter integer SDELAY = 1,
++                       parameter integer DACK = 0, parameter BROAD = 1, parameter [0:0] RESET_VALUE = 1'b0)
++    (input  wire             rst,
++     input  wire             req_in,
++     output wire             ack_in,
++     input  wire [0:0]       data_in,
++     output wire             req_out,
++     input  wire             ack_out,
++     output wire [0:0]       data_out);
++    genvar i;
++    generate
++    if (N >= 2) begin : many
++        wire [N:0] r, a;
++        wire [N:0] dat;
++        assign r[0] = req_in;
++        assign ack_in = a[0];
++        assign a[N] = ack_out;
++        assign req_out = r[N];
++        assign dat[0] = data_in;
++        assign data_out = dat[N];
++        for (i = 0; i < N; i = i + 1) begin : stage
++            bdc_link_init #(.DELAY(i + 1 == N ? DELAY : SDELAY), .DACK(DACK), .BROAD(i + 1 == N ? BROAD : 0),
++                            .HOLD(i + 1 == N), .RESET_VALUE(RESET_VALUE)) u (
++                .rst(rst),
++                .req_in(r[i]), .ack_in(a[i]), .data_in(dat[i]),
++                .req_out(r[i+1]), .ack_out(a[i+1]),
++                .data_out(dat[i+1]));
++        end
++    end
++    endgenerate
++endmodule
++"""
+ LINK_RST_UNITS = """
+ module bdc_link_rst #(parameter W = 8, parameter integer DELAY = 0, parameter integer DACK = 0,
+                       parameter BROAD = 1, parameter integer LDN = 0, parameter RFAST = 0)
+diff --git a/bdc/selinit.py b/bdc/selinit.py
+new file mode 100644
+index 0000000000..29231d1d59
+--- /dev/null
++++ b/bdc/selinit.py
+@@ -0,0 +1,338 @@
++"""BDC_SEL_INIT: a loop header's mux selects read the loop's own test, through a 1-bit link that holds a token at reset.
++
++Today every loop-header mux takes its select from the header's control_merge index: the test's fork -> the back-edge
++control steer -> its link -> the arbitrated control_merge -> its olink -> the index fork -> the select link -> the mux.
++That whole chain is on the loop's critical cycle (research/data/trace37/REPORT.md, twoloops loop 2: steer 1.68 + link
++0.46 + merge 1.29 + olink 0.90 of a 12.05 ns iteration).  The select of iteration k+1 is already decided by iteration
++k's test: "the loop goes round" <=> the back edge is taken.  So the selects can read the test's fork directly, through
++a link that starts holding the ENTRY's index (Dynamatic's FTD lowering does the same with an init merge).
++
++What this module decides (plan()) and does (rewrite()), per loop header control_merge H with two operands:
++  * H's operands: one entry (from a block numbered before H's) and one back edge, a control cond_br T in block L with
++    L's number >= H's; T's other side must leave the loop, and the loop (the natural loop of L -> H, blocks from the
++    control network) must have NO other exit: then T fires exactly once per header execution, also on the last trip,
++    and its condition v is a token every header execution.  A loop with a break (another exit) needs the combined exit
++    condition first (PROGRAM 23:16 item 6), and is refused here with that reason.
++  * Every reader of H's index (through forks) is a mux select, and each of those muxes' back-edge data input comes
++    from a cond_br on the same v, on T's side.
++  * rewrite: v's fork gets one more output s; H's index fork (or the one mux) reads s instead of the index; the index
++    goes to a sink; muxes whose back-edge operand is on the wrong side for "select = v" are swapped, so the select is
++    v itself and the entry's index is r (T's back-edge side: 0 when the loop goes round on true).  The channel s is
++    linked with >= 2 stages, emitted as bdc_pipe_init (emit.py): the last stage's controller comes out of reset HOLDING
++    (bd_c2n_split's function with the set polarity of bd_ce.v's bd_c2_set) and every latch bit is bd_latch_rst at r.
++Why two stages, not one: bd_link's latch is transparent while its C-element is high (en = c).  A single stage that
++comes up holding would pass whatever the test's fork drives (x at power-up, the next test value later) to the selects
++before they consume the reset value.  The stage in front comes up empty with its latch CLOSED on r, so the holding
++stage's transparent latch shows r until the selects have taken it; the front stage can take the next value only after
++the holding stage has emptied (C0 = C(req, ~C1)).
++"""
++import collections
++import os
++
++PASS = ("fork", "lazy_fork", "buffer")
++
++
++def _bb(node):
++    v = node.attrs.get("handshake.bb")
++    try:
++        return int(v.value) if v is not None else -1
++    except (AttributeError, ValueError):
++        try:
++            return int(v)
++        except (TypeError, ValueError):
++            return -1
++
++
++def _name(node, i):
++    return node.attrs.get("handshake.name", f"{node.op}{i}")
++
++
++def _src(func, v):
++    """(node index, result index) of v's producer, or None for an argument."""
++    p = func.producer.get(v)
++    if p is None or not hasattr(p, "node_index"):
++        return None
++    return p.node_index, p.result_index
++
++
++def _back_through_pass(func, v):
++    """Walk v back through forks / buffers to its first other producer: (value, node index or None)."""
++    seen = set()
++    while True:
++        s = _src(func, v)
++        if s is None or v in seen:
++            return v, None if s is None else s[0]
++        seen.add(v)
++        n = func.nodes[s[0]]
++        if n.op in PASS and len(n.operands) == 1:
++            v = n.operands[0]
++            continue
++        return v, s[0]
++
++
++def _fwd_leaves(func, v, through=PASS):
++    """Readers of v through forks / buffers (and `through`): [(node index, operand index)]."""
++    out, todo, seen = [], [v], set()
++    while todo:
++        x = todo.pop()
++        if x in seen:
++            continue
++        seen.add(x)
++        for (ci, k) in func.consumers.get(x, []):
++            n = func.nodes[ci]
++            if n.op in through:
++                todo.extend(n.results)
++            else:
++                out.append((ci, k))
++    return out
++
++
++def _is_control(node):
++    """A cond_br / br whose data is a control token (type <>)."""
++    sig = node.type_sig.strip()
++    if node.op == "cond_br":
++        return sig.endswith("<>")
++    if node.op == "br":
++        return sig.strip() == "<>"
++    return False
++
++
++def cfg(func):
++    """The block graph from the control network: edges (p, q, node index of the terminator, side) where side is 0 / 1
++    for a cond_br's true / false result and None for a br.  A control token from a block's terminator is followed
++    through forks / buffers to its first reader in another block, or to a control_merge / merge in any block (a self
++    loop)."""
++    edges = set()
++    for i, n in enumerate(func.nodes):
++        if not _is_control(n):
++            continue
++        p = _bb(n)
++        sides = [0, 1] if n.op == "cond_br" else [None]
++        for s, r in zip(sides, n.results):
++            # a store-completion / loop-token join on the way (bdc's own rewrites) passes the token on
++            for (ci, _k) in _fwd_leaves(func, r, PASS + ("join",)):
++                c = func.nodes[ci]
++                if c.op == "sink":
++                    continue
++                q = _bb(c)
++                if q < 0:
++                    continue
++                if q != p or c.op in ("control_merge", "merge", "mux"):
++                    edges.add((p, q, i, s))
++    return edges
++
++
++def natural_loop(edges, h, l):
++    preds = collections.defaultdict(set)
++    for (p, q, _i, _s) in edges:
++        preds[q].add(p)
++    body, todo = {h, l}, [l]
++    while todo:
++        b = todo.pop()
++        if b == h:
++            continue
++        for p in preds[b]:
++            if p not in body:
++                body.add(p)
++                todo.append(p)
++    return body
++
++
++def plan(func):
++    """[dict] one per two-operand control_merge whose index any mux reads, with 'ok' and 'why'."""
++    edges = cfg(func)
++    nodes = func.nodes
++    import auto as _auto                     # rule M's notion of a loop header: a control_merge on a cycle
++    cyc = _auto._sccs(func)
++    out = []
++    for hi, h in enumerate(nodes):
++        if h.op != "control_merge" or len(h.results) < 2:
++            continue
++        idx = h.results[1]
++        leaves = _fwd_leaves(func, idx)
++        muxes = [(ci, k) for (ci, k) in leaves if nodes[ci].op == "mux" and k == 0]
++        other = [(ci, k) for (ci, k) in leaves if not (nodes[ci].op == "mux" and k == 0) and nodes[ci].op != "sink"]
++        if not muxes:
++            continue
++        hb = _bb(h)
++        rec = dict(header=_name(h, hi), hi=hi, bb=hb, n_ops=len(h.operands), muxes=[_name(nodes[c], c) for c, _ in muxes],
++                   mux_ids=[c for c, _ in muxes], other=[f"{nodes[c].op}:{_name(nodes[c], c)}" for c, _ in other],
++                   ok=False, why="", side=None, back=None, cond=None, exits=None, latch=None)
++        out.append(rec)
++        if not cyc.get(hi):
++            rec["why"] = "not a loop header (on no cycle: a join after a branch)"
++            continue
++        if len(h.operands) != 2:
++            rec["why"] = f"{len(h.operands)} operands"
++            continue
++        srcs = []
++        for j, o in enumerate(h.operands):
++            v0, ni = _back_through_pass(func, o)
++            srcs.append((j, v0, ni))
++        back = [(j, v0, ni) for (j, v0, ni) in srcs if ni is not None and _bb(nodes[ni]) >= hb
++                and nodes[ni].op in ("cond_br", "br")]
++        if not back:
++            rec["why"] = "not a loop header (no operand from this block or a later one: a join after a branch)"
++            rec["header_kind"] = "join"
++            continue
++        if len(back) != 1:
++            rec["why"] = "no single back edge (" + ",".join(
++                f"{j}:{'arg' if ni is None else nodes[ni].op + '@bb' + str(_bb(nodes[ni]))}" for j, _v, ni in srcs) + ")"
++            continue
++        jb, vb, ti = back[0]
++        t = nodes[ti]
++        rec["back"] = jb
++        lb = _bb(t)
++        rec["latch"] = lb
++        if t.op != "cond_br":
++            rec["why"] = f"back edge is an unconditional br from bb{lb} (the test is elsewhere: a header test)"
++            continue
++        side = t.results.index(vb)
++        rec["side"] = side
++        body = natural_loop(edges, hb, lb)
++        cv, cf = _back_through_pass(func, t.operands[0])
++        rec["cond"] = cv
++        # every exit edge must be a control steer on T's own condition, on T's exit side (T itself, or a twin steer
++        # of another control token on the same test, e.g. a store loop token's slt_steer): then the loop leaves only
++        # where T does, and T's test is a token every header execution
++        exits = sorted((p, q, nodes[i].attrs.get("handshake.name"), s,
++                        nodes[i].op == "cond_br" and _back_through_pass(func, nodes[i].operands[0])[0] == cv)
++                       for (p, q, i, s) in edges if p in body and q not in body)
++        rec["exits"] = exits
++        if not exits or any(not same or s != 1 - side for (_p, _q, _nm, s, same) in exits):
++            rec["why"] = f"{len(exits)} exit edge(s) from the loop {sorted(body)}: " + \
++                         ";".join(f"bb{p}->bb{q} {nm} side {s}{'' if same else ' (another condition)'}"
++                                  for p, q, nm, s, same in exits) + \
++                         " (a break: needs the combined exit condition first)"
++            continue
++        if other:
++            rec["why"] = f"the index has non-select readers {rec['other']}"
++            continue
++        # every header mux's back-edge input: a cond_br on the same condition value, on T's side
++        bad = []
++        for (ci, _k) in muxes:
++            m = nodes[ci]
++            if len(m.operands) != 3:
++                bad.append(f"{_name(m, ci)}: {len(m.operands) - 1} data inputs")
++                continue
++            dv, di = _back_through_pass(func, m.operands[1 + jb])
++            if di is None or nodes[di].op != "cond_br":
++                bad.append(f"{_name(m, ci)}: back input from {'arg' if di is None else nodes[di].op}")
++                continue
++            if _back_through_pass(func, nodes[di].operands[0])[0] != cv or nodes[di].results.index(dv) != side:
++                bad.append(f"{_name(m, ci)}: back input steered by another condition / side")
++        if bad:
++            rec["why"] = "; ".join(bad)
++            continue
++        rec["ok"] = True
++        rec["why"] = "ok"
++    return out
++
++
++def rewrite(func, parse, wrong=False):
++    """Apply plan(): returns (records, {s: reset value}).  `wrong` (the negative control only) resets each new link to
++    the OTHER value, so the first entry of every converted loop reads its back-edge input."""
++    recs = plan(func)
++    init = {}
++    nodes = func.nodes
++    taken = {r for n in nodes for r in n.results} | {a.ssa_name for a in func.args}
++    hnames = {n.attrs.get("handshake.name") for n in nodes}
++    new_nodes = []
++    for k, rec in enumerate(r for r in recs if r["ok"]):
++        h = nodes[rec["hi"]]
++        idx = h.results[1]
++        jb, side, cv = rec["back"], rec["side"], rec["cond"]
++        # v's fork (the one feeding the back steer's condition) gets one more output
++        vb, ti = _back_through_pass(func, h.operands[jb])
++        t = nodes[ti]
++        c0 = t.operands[0]
++        ps = _src(func, c0)
++        f = nodes[ps[0]] if ps is not None else None
++        if f is not None and f.op == "fork" and len(f.operands) == 1:
++            base = f.results[0].split("#")[0]
++            s = f"{base}#{len(f.results)}"
++            if s in taken:
++                raise ValueError(f"BDC_SEL_INIT: {s} is taken")
++            f.results.append(s)
++            for it in f.arg_items:
++                if isinstance(it, parse.OperandSegment) and it.wrap == "[]":
++                    it.items[:] = [parse.LiteralArg(text=str(len(f.results)))]
++        else:
++            # the condition reaches T with no fork: put one in
++            s0, s = f"{vname_safe(c0)}_si{k}#0", f"{vname_safe(c0)}_si{k}#1"
++            fname = f"fork_si{k}"
++            if {s0, s} & taken or fname in hnames:
++                raise ValueError(f"BDC_SEL_INIT: name {s0} / {fname} is taken")
++            new_nodes.append(parse.Node(
++                op="fork", arg_items=[parse.OperandSegment(wrap="[]", items=[parse.LiteralArg(text="2")]),
++                                      parse.OperandSegment(wrap="", items=[parse.OperandItem(value=c0)])],
++                results=[s0, s], attrs={"handshake.name": fname, "handshake.bb": t.attrs.get("handshake.bb")},
++                src_line=t.src_line, type_sig="<i1>"))
++            _replace(parse, t, c0, s0)
++        taken.add(s)
++        # the selects read s; the index goes to a sink
++        for (ci, kk) in func.consumers.get(idx, []):
++            _replace(parse, nodes[ci], idx, s)
++        sname = f"sink_si{k}"
++        if sname in hnames:
++            raise ValueError(f"BDC_SEL_INIT: {sname} is taken")
++        new_nodes.append(parse.Node(op="sink", arg_items=[parse.OperandSegment(wrap="", items=[parse.OperandItem(
++            value=idx)])], results=[], attrs={"handshake.name": sname}, src_line=h.src_line, type_sig="<i1>"))
++        # select = v: the back edge must be data input 1 when T goes round on true (side 0), input 0 on false
++        want = 1 if side == 0 else 0
++        if jb != want:
++            for mi in rec["mux_ids"]:
++                for it in nodes[mi].arg_items:
++                    if isinstance(it, parse.OperandSegment) and it.wrap == "[]":
++                        it.items[:] = list(reversed(it.items))
++            rec["swapped"] = True
++        r = 1 - want
++        init[s] = (1 - r) if wrong else r
++        rec["s"] = s
++        rec["reset"] = init[s]
++    if new_nodes:
++        func.nodes[:] = nodes + new_nodes
++    return recs, init
++
++
++def vname_safe(v):
++    return v.replace("#", "_")
++
++
++def _replace(parse, node, old, new):
++    hits = 0
++    for item in node.arg_items:
++        if isinstance(item, parse.OperandSegment):
++            for sub in item.items:
++                if isinstance(sub, parse.OperandItem) and sub.value == old:
++                    sub.value = new
++                    hits += 1
++    if hits < 1:
++        raise ValueError(f"{node.op} at line {node.src_line}: operand %{old} not found")
++
++
++def ring_through(func, v, linked, depth, exclude=frozenset()):
++    """The fewest storage stages on a cycle through channel v (v's own stages included): v's stages + the lightest path
++    from v's reader back to v's producer, a channel weighing its link stages (0 when unlinked).  (n, note)."""
++    import heapq
++    src = func.producer[v].node_index
++    start = [ci for (ci, _k) in func.consumers.get(v, [])]
++    w0 = depth.get(v, 1) if v in linked else 0
++    dist, pq = {}, [(0, c) for c in start]
++    while pq:
++        d, u = heapq.heappop(pq)
++        if u in dist:
++            continue
++        dist[u] = d
++        if u == src:
++            break
++        for r in func.nodes[u].results:
++            if r in exclude:
++                continue
++            w = depth.get(r, 1) if r in linked else 0
++            for (c, _k) in func.consumers.get(r, []):
++                if c not in dist:
++                    heapq.heappush(pq, (d + w, c))
++    if src not in dist:
++        return 99, " (no cycle)"
++    return w0 + dist[src], ""
+diff --git a/bdc/test_sel_init.py b/bdc/test_sel_init.py
+new file mode 100644
+index 0000000000..a9140f7c17
+--- /dev/null
++++ b/bdc/test_sel_init.py
+@@ -0,0 +1,172 @@
++"""BDC_SEL_INIT: loop-header mux selects from the loop test's fork, through bdc_pipe_init (bdc/selinit.py).
++
++Checks:
++  - unset and BDC_SEL_INIT_REPORT=1 emit exactly what HEAD emits (the report changes nothing);
++  - fill (x2, the flow's store loop token: a twin exit steer on the same test): the header's index goes to a sink, its
++    index fork reads a 2-stage bdc_pipe_init reset to 0, fed from the test's fork;
++  - collatz p8 (the loop goes round on FALSE): the header muxes' data inputs are swapped and the link resets to 1;
++  - binary_search (a break: a second exit) is refused and its emission is byte-identical to unset;
++  - every init link is on cycles of >= RING_MIN_STAGES storage stages (twoloops x4: four loops);
++  - the cell itself (iverilog, frozen cells over cells/sim/bd_prims_sim.v): after reset bdc_pipe_init offers R and keeps
++    showing R while its input data moves, then passes the next token; a ONE-stage holding link (the same set
++    controller, no closed latch in front) shows its input data instead -- why the link has two stages.
++Without BDC_SEL_INIT in bdc/emit.py (HEAD) every test but the first fails.  Run from the repo root (pytest bdc).
++"""
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++
++import pytest
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++ROOT = os.path.dirname(HERE)
++sys.path.insert(0, HERE)
++FX = os.path.join(ROOT, "cloud", "fixtures")
++# the flow's memory knobs (u8b_v30 / v30 spec ENV): the store loop token adds a twin control steer on the loop test
++FLOW = dict(BDC_MEM_FASTFALL="2", BDC_SHIFT_MASK="1", BDC_STORE_LOOPTOKEN="2", BDC_MEM_TOKLINK="1",
++            BDC_STORE_LOOPTOKEN_FIFO="3", BDC_MEM_2PORT="1", BDC_STORE_OPLINK="2", BDC_MEM_TOKLINK_DEPTH="2",
++            BDC_STORE_LOOPTOKEN_MC="1", BDC_TRIP_FUSE="1")
++
++
++def emit(rel, **env):
++    e = {k: v for k, v in os.environ.items() if not k.startswith("BDC_")}
++    e.update({"BDC_AUTO": "1"}, **FLOW)
++    e.update(env)
++    with tempfile.TemporaryDirectory() as d:
++        a = os.path.join(d, "auto.mlir")
++        subprocess.run([sys.executable, os.path.join(HERE, "auto.py"), os.path.join(FX, rel), a], env=e, check=True,
++                       capture_output=True, text=True)
++        p = subprocess.run([sys.executable, os.path.join(HERE, "emit.py"), a, "--no-top"], env=e, cwd=HERE, check=True,
++                           capture_output=True, text=True)
++    return re.sub(r"(?m)^// Generated by bdc/emit.py from .*\n", "", p.stdout), p.stderr
++
++
++def inits(text):
++    return re.findall(r"(?m)^    bdc_pipe_init #\(\.N\((\d+)\).*?\.RESET_VALUE\(1'b([01])\)\) (\w+) \(", text)
++
++
++def test_unset_and_report_change_nothing():
++    off, _ = emit("frontend/fill/comp/handshake_transformed.mlir")
++    rep, err = emit("frontend/fill/comp/handshake_transformed.mlir", BDC_SEL_INIT_REPORT="1")
++    assert off == rep
++    assert "bdc_pipe_init" not in off
++    assert "control_merge0 bb1" in err
++
++
++def test_fill_header_reads_the_test():
++    on, err = emit("frontend/fill/comp/handshake_transformed.mlir", BDC_SEL_INIT="1")
++    got = inits(on)
++    assert len(got) == 1 and got[0][:2] == ("2", "0"), got
++    link = got[0][2]
++    v = link[len("ulink_"):]
++    # the link is fed by the test fork (an output of a fork whose other outputs feed steers) ...
++    forks = [f for f in re.finditer(r"(?ms)^    bd_fork #\(\.N\((\d+)\)\) (\w+) \((.*?)\);", on) if f"{v}_u_req" in f.group(3)]
++    assert len(forks) == 1, "the init link's input is one fork's output"
++    # ... and drives the index fork that feeds the header muxes' selects
++    readers = [f for f in re.finditer(r"(?ms)^    bd_fork #\(\.N\((\d+)\)\) (\w+) \((.*?)\);", on)
++               if re.search(rf"\.req\({v}_req\)", f.group(3))]
++    assert len(readers) == 1, "the old index fork (the head of the fork tree to the header muxes) reads the link"
++    # the control merge's index has no reader but a sink
++    assert re.search(r"bd_snk #\(\.W\(1\)\) usink_si0", on)
++    assert "BDC_SEL_INIT: fill: control_merge0 bb1" in err and "ulink_" in err
++
++
++def test_round_on_false_swaps_and_resets_to_one():
++    off, _ = emit("frontend_p8/collatz/comp/handshake_transformed.mlir")
++    on, err = emit("frontend_p8/collatz/comp/handshake_transformed.mlir", BDC_SEL_INIT="1")
++    got = inits(on)
++    assert len(got) == 1 and got[0][:2] == ("2", "1"), got
++    assert "swapped" in err
++
++    def xy(text):
++        return {m.group(1): (m.group(2), m.group(3)) for m in re.finditer(
++            r"(?ms)^    bd_mux #\(.*?\) (umux\d+) \(.*?\.x_req\((\w+)\).*?\.y_req\((\w+)\)", text)}
++    a, b = xy(off), xy(on)
++    swapped = [k for k in a if b.get(k) == a[k][::-1]]
++    same = [k for k in a if b.get(k) == a[k]]
++    assert len(swapped) == 2 and len(swapped) + len(same) == len(a), (swapped, same)
++
++
++def test_break_is_refused_and_untouched():
++    off, _ = emit("frontend/binary_search/comp/handshake_transformed.mlir")
++    on, err = emit("frontend/binary_search/comp/handshake_transformed.mlir", BDC_SEL_INIT="1")
++    assert on == off
++    assert "a break" in err
++
++
++def test_every_init_link_on_three_stage_cycles():
++    on, err = emit("frontend_u4/twoloops/comp/handshake_transformed.mlir", BDC_SEL_INIT="1")
++    rows = re.findall(r"the fewest storage stages on a cycle through it: (\d+) \(floor (\d+)\)", err)
++    assert len(rows) == len(inits(on)) >= 4
++    assert all(int(n) >= int(f) for n, f in rows), rows
++
++
++TB = r"""
++`timescale 1ps/1ps
++module tb;
++    reg rst = 1, req_in = 0, ack_out = 0; reg [0:0] din = 1'bx;
++    wire ack_in, req_out; wire [0:0] dout;
++    DUT u (.rst(rst), .req_in(req_in), .ack_in(ack_in), .data_in(din), .req_out(req_out), .ack_out(ack_out),
++           .data_out(dout));
++    integer bad = 0;
++    initial begin
++        #20000 rst = 0;
++        #20000 if (req_out !== 1'b1 || dout !== RV) begin $display("FAIL start req %b data %b", req_out, dout); bad = bad + 1; end
++        din = ~RV;                    // the test fork's data moves before its request (bundled data)
++        #20000 if (dout !== RV) begin $display("FAIL held %b, data_in %b", dout, din); bad = bad + 1; end
++        req_in = 1;                   // the next token arrives before the selects took the first
++        #20000 if (dout !== RV) begin $display("FAIL overwritten %b", dout); bad = bad + 1; end
++        ack_out = 1; #20000 ack_out = 0;   // the selects take the reset token
++        #40000 if (req_out !== 1'b1 || dout !== ~RV) begin $display("FAIL next token req %b data %b", req_out, dout); bad = bad + 1; end
++        if (bad == 0) $display("PASS");
++        $finish;
++    end
++endmodule
++"""
++
++
++def _sim(unit_text, dut, rv):
++    from emit import SEL_INIT_UNITS  # noqa: F401  (HEAD has no such unit: ImportError fails the test)
++    iv = shutil.which("iverilog")
++    if not iv:
++        pytest.skip("no iverilog")
++    rtl = os.path.join(ROOT, "cells", "rtl")
++    cells = [os.path.join(ROOT, "cells", "sim", "bd_prims_sim.v")] + \
++        [os.path.join(rtl, f) for f in ("bd_ce.v", "bd_latch.v", "bd_link.v")]
++    with tempfile.TemporaryDirectory() as d:
++        open(os.path.join(d, "u.v"), "w").write(unit_text)
++        open(os.path.join(d, "tb.v"), "w").write(TB.replace("DUT", dut).replace("RV", f"1'b{rv}"))
++        subprocess.run([iv, "-g2012", "-o", os.path.join(d, "a.vvp")] + cells + [os.path.join(d, "u.v"),
++                       os.path.join(d, "tb.v")], check=True, capture_output=True, text=True)
++        return subprocess.run(["vvp", "-n", os.path.join(d, "a.vvp")], capture_output=True, text=True).stdout
++
++
++@pytest.mark.parametrize("rv", [0, 1])
++def test_cell_holds_its_reset_token(rv):
++    from emit import SEL_INIT_UNITS
++    wrap = SEL_INIT_UNITS + f"""
++module pipe2 (input wire rst, input wire req_in, output wire ack_in, input wire [0:0] data_in, output wire req_out,
++              input wire ack_out, output wire [0:0] data_out);
++    bdc_pipe_init #(.N(2), .DELAY(1), .SDELAY(1), .DACK(1), .RESET_VALUE(1'b{rv})) p (.rst(rst), .req_in(req_in),
++        .ack_in(ack_in), .data_in(data_in), .req_out(req_out), .ack_out(ack_out), .data_out(data_out));
++endmodule
++"""
++    out = _sim(wrap, "pipe2", rv)
++    assert "PASS" in out, out
++
++
++def test_one_holding_stage_does_not_hold():
++    """The negative control of the cell test: one stage with the set controller passes its input data through."""
++    from emit import SEL_INIT_UNITS
++    wrap = SEL_INIT_UNITS + """
++module one (input wire rst, input wire req_in, output wire ack_in, input wire [0:0] data_in, output wire req_out,
++            input wire ack_out, output wire [0:0] data_out);
++    bdc_link_init #(.DELAY(1), .DACK(1), .HOLD(1), .RESET_VALUE(1'b0)) u (.rst(rst), .req_in(req_in), .ack_in(ack_in),
++        .data_in(data_in), .req_out(req_out), .ack_out(ack_out), .data_out(data_out));
++endmodule
++"""
++    out = _sim(wrap, "one", 0)
++    assert "FAIL held" in out, out
+diff --git a/cells/verify/test_rst_latch.py b/cells/verify/test_rst_latch.py
+new file mode 100644
+index 0000000000..c8627b7d36
+--- /dev/null
++++ b/cells/verify/test_rst_latch.py
+@@ -0,0 +1,82 @@
++"""bd_latch_rst bits (<link>.lat.gbit[i].u, bdc's bdc_link_rst / bdc_pipe_rst) are a link's latch to every rule.
++
++Unrecognised (before 2026-12-22) a gbit LUT was a state node that is not a latch, i.e. a CONTROLLER to rule H, whose
++"enables" were the next link's data pins (the ucap failure tighten.py's RE_BD_LATCH note records), and never an
++upstream link to rule A.  And its fourth input, the reset, must not be read as data: rule H would time the reset's
++driver as an "outside" source against the latch's close.
++"""
++from collections import defaultdict
++import sys
++
++sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
++import tighten
++
++
++def graph(arcs):
++    edges = defaultdict(list)
++    back = defaultdict(set)
++    for src, dst, d in arcs:
++        edges[src].append((dst, d))
++        back[dst].add(src)
++    return edges, back
++
++
++def reset_link():
++    """tx (plain bd_latch) -> xor -> rx (bd_latch_rst, two bits); one reset flop drives both controllers and rx's
++    latch bits on A4 (the packer's pin for I3)."""
++    arcs = [
++        ("rx.ctl.u.u/O6", "rx.lat.gbit[0].u/A2", 150),
++        ("rx.lat.gbit[0].u/A2", "rx.lat.gbit[0].u/O6", 120),
++        ("rx.ctl.u.u/O6", "rx.lat.gbit[1].u/A2", 900),
++        ("rx.lat.gbit[1].u/A2", "rx.lat.gbit[1].u/O6", 120),
++        ("rx.lat.gbit[0].u/O6", "rx.lat.gbit[0].u/A3", 50),
++        ("rx.lat.gbit[1].u/O6", "rx.lat.gbit[1].u/A3", 50),
++        ("rst_r/Q", "rx.lat.gbit[0].u/A4", 400),
++        ("rst_r/Q", "rx.lat.gbit[1].u/A4", 450),
++        ("rx.lat.gbit[0].u/A4", "rx.lat.gbit[0].u/O6", 120),
++        ("rx.lat.gbit[1].u/A4", "rx.lat.gbit[1].u/O6", 120),
++        ("rst_r/Q", "rx.ctl.u.u/A5", 300),
++        ("rst_r/Q", "tx.ctl.u.u/A5", 300),
++        ("tx.ctl.u.u/O6", "tx.lat.pair[0].u$LUT5/I1", 200),
++        ("tx.lat.pair[0].u$LUT5/I1", "tx.lat.pair[0].u$LUT5/O5", 120),
++        ("tx.lat.pair[0].u$LUT5/O5", "xor.u/I0", 250),
++        ("xor.u/I0", "xor.u/O6", 120),
++        ("xor.u/O6", "rx.lat.gbit[0].u/A1", 250),
++        ("xor.u/O6", "rx.lat.gbit[1].u/A1", 250),
++        ("rx.lat.gbit[0].u/O6", "umux.uj0/A1", 300),
++    ]
++    return graph(arcs)
++
++
++def test_gbit_bits_are_latches():
++    for inst in ("rx.lat.gbit[0].u", "a.many.stage[1].u.lat.gbit[12].u"):
++        assert tighten.RE_BD_LATCH.search(inst)
++        assert tighten.RE_LATCH_STOP.match(inst.rsplit("rx.", 1)[-1])
++    assert tighten.upstream_bd_links(["rx.lat.gbit[0].u/O6", "q.lat.pair[0].u$LUT5/O5"]) == ("q", "rx")
++    # the frozen bd_latch names match as before
++    assert tighten.RE_BD_LATCH.search("rx.lat.odd.u") and tighten.RE_BD_LATCH.search("rx.lat.pair[3].u$LUT6")
++    assert not tighten.RE_BD_LATCH.search("rx.ctl.u.u")
++
++
++def test_a_gbit_bit_is_not_a_controller():
++    edges, _ = reset_link()
++    assert tighten.latch_enables(edges, "rx.lat.gbit[0].u/O6") == []
++    assert sorted(tighten.latch_enables(edges, "rx.ctl.u.u/O6")) == [("rx.lat.gbit[0].u/A2", 150),
++                                                                     ("rx.lat.gbit[1].u/A2", 900)]
++
++
++def test_the_reset_pin_is_not_data():
++    edges, back = reset_link()
++    en = {p for p, _ in tighten.latch_enables(edges, "rx.ctl.u.u/O6")}
++    insts = {tighten.pin_split(p)[0] for p in en}
++    assert tighten.latch_data_pins(back, insts, en) == {"rx.lat.gbit[0].u/A1", "rx.lat.gbit[1].u/A1"}
++
++
++def test_a_data_pin_from_elsewhere_is_still_data():
++    # a third input driven by something the controller does not read stays a data pin (the exclusion is the reset's
++    # net, found through the link's own controller, not "every extra pin")
++    edges, back = reset_link()
++    back["rx.lat.gbit[1].u/A5"].add("other.u/O6")
++    en = {p for p, _ in tighten.latch_enables(edges, "rx.ctl.u.u/O6")}
++    insts = {tighten.pin_split(p)[0] for p in en}
++    assert "rx.lat.gbit[1].u/A5" in tighten.latch_data_pins(back, insts, en)
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index 103c599908..bb8be737ca 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -1136,8 +1136,11 @@ def request_sites(edges, back, chains):
+ # A bd_link is <link>.ctl.u.u plus <link>.lat.{pair[k],odd}.u; a bd_pipe is
+ # one of those under <pipe>.one.u or <pipe>.many.stage[i].u, and the stage
+ # is the link rule A folds in.
++# bd_latch_rst's bits (rtl/bd_latch.v: one LUT6 per bit, <link>.lat.gbit[i].u, no $LUT5/6 half) are a link's latch
++# too: bdc's bdc_link_rst / bdc_pipe_rst (BDC_SEL_RST, BDC_LINK_RST) put them where bd_latch's pairs are.  No design
++# without a bd_latch_rst has a gbit cell, so on every other design this pattern matches what it matched before.
+ RE_UPSTREAM_BD_LINK = re.compile(
+-    r"^(.*?)\.(?:ctl\.(?:u\.u|ub|ua|uld|ult)|lat\.(?:pair\[\d+\]|odd)\.u\$LUT[56])$")
++    r"^(.*?)\.(?:ctl\.(?:u\.u|ub|ua|uld|ult)|lat\.(?:(?:pair\[\d+\]|odd)\.u\$LUT[56]|gbit\[\d+\]\.u))$")
+ 
+ # bd_link_dc (rtl/bd_link.v, `define BD_LINK_DC): the controller is four LUT6s
+ # under <link>.ctl -- ub (b, the capture node and outgoing request), ua (a,
+@@ -1178,7 +1181,7 @@ def dc_ack_exit(timing, link, tail, confine=None):
+         return 0
+     return t_a + t_t
+ RE_LATCH_STOP = re.compile(
+-    r"^(?:.*\.)?lat\.(?:pair\[\d+\]|odd)\.u\$LUT[56]$")
++    r"^(?:.*\.)?lat\.(?:(?:pair\[\d+\]|odd)\.u\$LUT[56]|gbit\[\d+\]\.u)$")
+ 
+ 
+ def upstream_bd_links(srcs):
+@@ -1254,7 +1257,10 @@ def upstream_data_lag(timing, back, confine, links, srcs):
+ # its enable comes through ucapen from `done`, not from a storage node.  Its real hold race (the RAM's DOADO moves
+ # only on the port's next rising clock edge) is measured by research/tools/caphold.py (>= 17.6 ns on
+ # test_bool_array s1 it 6).  No design without a capture station changes (only bdc/mem.py emits `ucap`).
+-RE_BD_LATCH = re.compile(r"\.(?:lat|ucap)\.(?:pair\[\d+\]|odd)\.u(?:\$LUT[56])?$")
++# lat.gbit[i].u: a bd_latch_rst bit (BDC_SEL_RST / BDC_LINK_RST; see RE_UPSTREAM_BD_LINK).  Unmatched, each would read
++# as a CONTROLLER whose "enables" are the next link's data pins -- the ucap failure above.
++RE_BD_LATCH = re.compile(r"\.(?:lat|ucap)\.(?:pair\[\d+\]|odd|gbit\[\d+\])\.u(?:\$LUT[56])?$")
++RE_RST_LATCH = re.compile(r"^(.*)\.lat\.gbit\[\d+\]\.u$")
+ # The bd_delay a link's ack-fall hold lives on, and the DACK knob it is sized
+ # by: every stage of a bd_pipe has its own line but the pipe has one knob.
+ RE_ACK_CHAIN = re.compile(r"^(.*?)(?:\.(?:one|many\.stage\[\d+\])\.u)?\.uack$")
+@@ -1330,7 +1336,21 @@ def latch_enables(edges, ctl):
+ 
+ 
+ def latch_data_pins(back, insts, en_pins):
+-    """The latches' inputs that are neither the enable nor their own feedback."""
++    """The latches' inputs that are neither the enable nor their own feedback.
++
++    A bd_latch_rst bit (lat.gbit[i].u) has one more input, its reset, which holds still after start-up and is not
++    data: read as data it is an "outside" source rule H would time against the latch's close.  It is the pin whose
++    driver also drives the link's own controller (<link>.ctl.*: req_in, ack_out and rst, nothing the data path
++    drives), so it is found from the graph, not from a pin name the packer may have permuted.  Without a gbit latch
++    among `insts` this is the function it was."""
++    rst_links = {m.group(1) for i in insts for m in [RE_RST_LATCH.match(i)] if m}
++    ctl_drv = defaultdict(set)
++    if rst_links:
++        for pin, drivers in back.items():
++            inst = pin_split(pin)[0]
++            link, sep, _ = inst.rpartition(".ctl.")
++            if sep and link in rst_links and not is_output(pin):
++                ctl_drv[link] |= set(drivers)
+     pins = set()
+     for pin, drivers in back.items():
+         inst = pin_split(pin)[0]
+@@ -1338,6 +1358,9 @@ def latch_data_pins(back, insts, en_pins):
+             continue
+         if all(is_const(s) or pin_split(s)[0] == inst for s in drivers):
+             continue
++        m = RE_RST_LATCH.match(inst) if rst_links else None
++        if m and set(drivers) & ctl_drv.get(m.group(1), set()):
++            continue
+         pins.add(pin)
+     return pins
+ 
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 9f02d454bc..cb5bd8dfc0 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -465,7 +465,7 @@ def rule_a_from_link(T, skew, sdf):
+         # RE_UPSTREAM_BD_LINK does not match: a select link was then never an upstream link, and its latch output
+         # counted as a foreign source (2026-11-16, at every bd_mux).  CA_ODD_LINKS=0: old behaviour.
+         if os.environ.get("CA_ODD_LINKS") != "0":
+-            odd = {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.odd\.u$", T.pin_split(q)[0])] if mm}
++            odd = {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.(?:odd|gbit\[\d+\])\.u$", T.pin_split(q)[0])] if mm}
+             ups = tuple(sorted(set(ups) | odd))
+         region = (parent,) + ups
+         srcs = T.cell_boundary(edges, back, stops, region)
+@@ -810,7 +810,7 @@ def rule_a_joined(T, skew, sdf, aprime):
+         bnd = T.cell_boundary(edges, back, stops, parent)
+         ups = set(T.upstream_bd_links(bnd))
+         if os.environ.get("CA_ODD_LINKS") != "0":
+-            ups |= {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.odd\.u$", T.pin_split(q)[0])] if mm}
++            ups |= {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.(?:odd|gbit\[\d+\])\.u$", T.pin_split(q)[0])] if mm}
+         srcs = [c for link in sorted(ups) for c in (link + ".ctl.u.u/O6", link + ".ctl.ub/O6") if c in stops]
+         reach_tail = T.reaches(edges, tail, stops)
+         rs = sorted(q for q in reach_tail if q in stops)

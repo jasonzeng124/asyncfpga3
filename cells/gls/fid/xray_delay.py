@@ -47,7 +47,13 @@ The SDF written here carries, per arc,
         (FAST_MIN : SLOW_MIN : SLOW_MAX)        in ps,
 so "min" is the fast-corner minimum, "max" the slow-corner maximum, and "typ"
 is NOT a typical value -- it is the slow-corner minimum, the only other
-well-defined column.  The RC term has one value (prjxray has one R and one C
+well-defined column.  The fourth value, FAST_MAX, follows each IOPATH and
+INTERCONNECT as a block comment, "(IOPATH A1 O6 (..) (..)) /* FAST_MAX 140 */"
+(an SDF triple has three places; a comment is invisible to every SDF reader,
+and cells/gls/gen.py, tighten.py, corner_sdf.py read the triples by regex, so
+every number they read is unchanged).  The corner sign-off
+(research/tools/signoff_audit.py) needs it: at the FAST corner the
+must-be-earlier leg is taken at FAST_MAX.  The RC term has one value (prjxray has one R and one C
 per element) and is added to every column.  --arcs writes all four columns.
 prjxray has no rise/fall split for routing or for cell arcs (the two
 parenthesised groups in timings/*.sdf are FAST and SLOW, not rise and fall --
@@ -166,6 +172,84 @@ def add4(a, b):
 
 # ----------------------------------------------------------------- database
 
+NODE_CACHE_FORMAT = b"xray_delay node model cache v1"
+
+
+def node_cache_key(db):
+    """sha256 of everything prjxray's node model is built from: the part's tilegrid / tileconn / node_wires, every
+    tile type's json (its wire list), prjxray's own sources for the model, the part name and this cache's format."""
+    import glob, hashlib
+    import prjxray.connections, prjxray.db, prjxray.grid, prjxray.node_model
+    h = hashlib.sha256(NODE_CACHE_FORMAT + b"|" + db.part.encode() + b"|" + db.fabric.encode())
+    files = [os.path.join(db.db_root, db.fabric, f) for f in ("tilegrid.json", "tileconn.json", "node_wires.json")]
+    files += sorted(glob.glob(os.path.join(db.db_root, "tile_type_*.json")))
+    files += [m.__file__ for m in (prjxray.connections, prjxray.db, prjxray.grid, prjxray.node_model)]
+    for f in files:
+        h.update(b"|" + os.path.basename(f).encode() + b"|")
+        with open(f, "rb") as fp:
+            h.update(fp.read())
+    return h.hexdigest()
+
+
+def node_cache_dir():
+    """XRAY_NODE_CACHE, else <tmp>/afpga_xray_nodes_<uid>; None unless it is a directory of ours that nobody else can
+    write (a pickle runs code when it is loaded)."""
+    import tempfile
+    d = os.environ.get("XRAY_NODE_CACHE") or os.path.join(tempfile.gettempdir(), "afpga_xray_nodes_%d" % os.getuid())
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        st = os.stat(d)
+    except OSError:
+        return None
+    if st.st_uid != os.getuid() or st.st_mode & 0o022:
+        return None
+    return d
+
+
+def node_cache_load(db, log):
+    """The node model (nodes, wire -> node) from the cache, or None.  The model is the same for every route of a part
+    (1.19 M nodes, ~30 s to build, ~2 s to load: 2026-12-07, JOURNAL), and a pickle round trip keeps every dict's and
+    list's order, so the output does not depend on whether it was built or loaded."""
+    import gc, pickle
+    try:
+        d = node_cache_dir()
+        if d is None:
+            return None
+        db.node_cache_key = node_cache_key(db)
+        f = os.path.join(d, "nodes_%s.pickle" % db.node_cache_key)
+        if not os.path.isfile(f) or os.stat(f).st_uid != os.getuid():
+            return None
+        gc.disable()
+        try:
+            with open(f, "rb") as fp:
+                key, nodes, w2n = pickle.load(fp)
+        finally:
+            gc.enable()
+        if key != db.node_cache_key:
+            return None
+        log.write("xray_delay: prjxray node model from %s\n" % f)
+        return nodes, w2n
+    except Exception as e:                       # a cache problem only costs the build
+        log.write("xray_delay: node cache not used (%s: %s)\n" % (type(e).__name__, e))
+        return None
+
+
+def node_cache_store(db, model, log):
+    import pickle
+    try:
+        d = node_cache_dir()
+        key = getattr(db, "node_cache_key", None) or node_cache_key(db)
+        if d is None:
+            return
+        f = os.path.join(d, "nodes_%s.pickle" % key)
+        tmp = "%s.%d.tmp" % (f, os.getpid())
+        with open(tmp, "wb") as fp:
+            pickle.dump((key, model[0], model[1]), fp, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, f)                       # whole files only: two writers at once each write a complete copy
+    except Exception as e:
+        log.write("xray_delay: node cache not written (%s: %s)\n" % (type(e).__name__, e))
+
+
 class XrayDb(object):
     def __init__(self, db_root=DB_ROOT, part=PART, log=sys.stderr):
         t0 = time.time()
@@ -174,11 +258,14 @@ class XrayDb(object):
         self.tt_cache = {}
         self.pipmap_cache = {}
         self.sitepin_cache = {}
-        log.write("xray_delay: building prjxray node model (tileconn) ...\n")
-        nm = self.db.node_model()
-        nm._build_wire_to_node_map()
-        self.nodes = nm.nodes                    # node name -> [(tile, wire)]
-        self.w2n = nm.wire_to_node_map           # (tile, wire) -> node name
+        got = node_cache_load(self.db, log)
+        if got is None:
+            log.write("xray_delay: building prjxray node model (tileconn) ...\n")
+            nm = self.db.node_model()
+            nm._build_wire_to_node_map()
+            got = (nm.nodes, nm.wire_to_node_map)
+            node_cache_store(self.db, got, log)
+        self.nodes, self.w2n = got               # node name -> [(tile, wire)]; (tile, wire) -> node name
         log.write("xray_delay: %d nodes in %.0f s\n" % (len(self.nodes), time.time() - t0))
         self.timing_dir = os.path.join(db_root, "timings")
 
@@ -320,6 +407,7 @@ class CellArcs(object):
     def __init__(self, xdb):
         self.xdb = xdb
         self.cache = {}
+        self.dsp_memo = {}                       # dsp()'s answer per (timing file, configuration, arc group)
 
     def sdf(self, tile_type):
         if tile_type not in self.cache:
@@ -336,6 +424,28 @@ class CellArcs(object):
                 for s, st in gi.sites.items():
                     self._site[s] = (tile, gi.tile_type, st)
         return self._site.get(site)
+
+    def carry4_di(self, bel, a, z, src):
+        """CARRY4 DI<i> -> z (4-tuple ns or None) as prjxray-db files it, by the source of the CY0 mux the route uses
+        (src: "O5" = the site's own x5LUT O5, "X" = the x bypass pin, None = not known).  prjxray-db has one cell
+        variant for O5 (CARRY4_O5) and three for the bypass (CARRY4_<x>X, _<x>X_LFF, _<x>X_LBOTH: the same CY0 source,
+        fuzzers/007-timing/bel/carry4delays.py lists them as alternatives; the database does not record which of them a
+        given configuration is).  Where more than one variant applies the bound is taken column by column: the
+        smallest FAST_MIN / SLOW_MIN, the largest FAST_MAX / SLOW_MAX over the variants that have the arc, so the MIN
+        (must-be-later) and the MAX (must-be-earlier) legs are each the conservative end.  src None: all four."""
+        if "/" not in bel:
+            return None
+        si = self.site_info(bel.split("/")[0])
+        if si is None:
+            return None
+        tile, tt, st = si
+        x = "ABCD"[int(a[2])]
+        names = {"O5": ["CARRY4_O5"], "X": ["CARRY4_%sX" % x, "CARRY4_%sX_LFF" % x, "CARRY4_%sX_LBOTH" % x]}
+        vs = [r for v in names.get(src, names["O5"] + names["X"])
+              for r in [(self.sdf(tt).get((v, st)) or {}).get((a, z))] if r]
+        if not vs:
+            return None
+        return (min(r[0] for r in vs), max(r[1] for r in vs), min(r[2] for r in vs), max(r[3] for r in vs))
 
     def lookup(self, ctype, bel, attrs, params, a, z):
         """-> 4-tuple ns or None."""
@@ -445,6 +555,47 @@ class CellArcs(object):
         self._ramchk[tile_type] = out
         return out
 
+    def ram_checks_b(self, tile_type, mode="WRITE_FIRST"):
+        """-> {pin class: (setup ps, hold ps)} for PORT B as a write port (2026-11-30, rtl/optin/bd_mem2p.v: TDP x18,
+        WRITE_FIRST), the largest end of each window as ram_checks() does, from the same upper-half entries (the
+        database has port B's TDP windows only for the upper half too). Only a RAM with port B on asks; a database
+        without them stops that build, never a port-A-only one.
+        mode (2026-12-23, helper dyntool): the cell's WRITE_MODE_B. The data window DIB is the write mode's
+        (prjxray files it per mode: _WF / _RF / _NC; DIBDIU hold 0.667 / 0.405 / 0.667 ns); READ_FIRST (research/tools/
+        dyn38/wrap38.py's WRAP38_PORTB port) takes _RF. ADDRB / WEB / ENB do not depend on the mode."""
+        if mode not in ("WRITE_FIRST", "READ_FIRST"):
+            sys.exit("xray_delay: port B WRITE_MODE_B=%s: only WRITE_FIRST / READ_FIRST are modelled" % mode)
+        if not hasattr(self, "_ramchkb"):
+            self._ramchkb = {}
+        if (tile_type, mode) in self._ramchkb:
+            return self._ramchkb[(tile_type, mode)]
+        p = os.path.join(self.xdb.timing_dir, tile_type + ".sdf")
+        chk = {}
+        cur = None
+        rx = re.compile(r"\((SETUP|HOLD)\s+(\w+)\s+\(posedge\s+(\w+)\)\s+\(([-\d.]*):[-\d.]*:([-\d.]*)\)\)")
+        for line in open(p):
+            m = re.search(r'\(CELLTYPE "([^"]*)"\)', line)
+            if m:
+                cur = m.group(1)
+                continue
+            m = rx.search(line)
+            if m and cur:
+                chk[(cur, m.group(1), m.group(2), m.group(3))] = max(float(m.group(4) or 0), float(m.group(5) or 0))
+        want = {"ADDRB": ("RAMBFIFO36E1", "ADDRBU", "CLKBWRCLKU"),
+                "WEB": ("RAMBFIFO36E1", "WEBU", "CLKBWRCLKU"),
+                "ENB": ("RAMBFIFO36E1_ISFIFO_FALSE", "ENBWRENU", "CLKBWRCLKU"),
+                "DIB": ("RAMBFIFO36E1RAM_MODE_RAMB18TDP_U_WRITE_MODE_U_%s_EN_ECC_READ_FALSE_EN_ECC_WRITE_FALSE"
+                        % ("RF" if mode == "READ_FIRST" else "WF"), "DIBDIU", "CLKBWRCLKU")}
+        out = {}
+        for k, (ct, pin, clk) in want.items():
+            su, hd = chk.get((ct, "SETUP", pin, clk)), chk.get((ct, "HOLD", pin, clk))
+            if su is None or hd is None:
+                sys.exit("xray_delay: %s has no SETUP/HOLD %s (posedge %s) in %s -- port B's checks cannot be "
+                         "written" % (p, pin, clk, ct))
+            out[k] = (ps(su), ps(hd))
+        self._ramchkb[(tile_type, mode)] = out
+        return out
+
     def dsp(self, S, params, a, z):
         """Combinational DSP48E1 (all *REG=0, USE_MULT=MULTIPLY): pick the
         timings/DSP_*.sdf cell whose name encodes that configuration and take
@@ -457,6 +608,9 @@ class CellArcs(object):
         # timing cells (A -> P through the pre-adder, D -> P), never the
         # USE_DPORT_FALSE ones; every other cell exactly as before
         other_dport = "USE_DPORT_FALSE" if params.get("USE_DPORT", "FALSE") == "TRUE" else "USE_DPORT_TRUE"
+        key = (id(S), g_in, g_out, a_in, b_in, other_dport)   # S: self.cache's dict for one tile type, alive and unchanged
+        if key in self.dsp_memo:                 # every bit of a bus asks the same question (154 k calls on sobel)
+            return self.dsp_memo[key]
         best = None
         for (ct, inst), arcs in S.items():
             if not ct.startswith("DSP48E1"):
@@ -476,6 +630,7 @@ class CellArcs(object):
                 if f0 == g_in and t0 == g_out:
                     if best is None or v[3] > best[3]:
                         best = v
+        self.dsp_memo[key] = best
         return best
 
 
@@ -854,7 +1009,7 @@ RE_INST = re.compile(r"\(INSTANCE\s+(\S*?)\)")
 
 
 def unesc(s):
-    return s.replace("\\", "")
+    return re.sub(r"\\(.)", r"\1", s)   # SDF escape: \c is c; an escaped backslash (\\, yosys abc9 / $flatten\ names) stays one
 
 
 def ps(x):
@@ -906,6 +1061,7 @@ def main():
     # line: the clock-to-out of every port A output, and the setup/hold window
     # of every port A input class (gen.py bakes them; prims.v checks them).
     ram_has_arcs = set()
+    sdf_insts = set()                            # the template's instances (as the loop below matches them)
     _ct = _in = None
     for line in open(args.sdf):
         m = re.search(r'\(CELLTYPE "([^"]*)"\)', line)
@@ -914,12 +1070,70 @@ def main():
         m = RE_INST.search(line)
         if m:
             _in = unesc(m.group(1))
+            sdf_insts.add(_in)
         if _ct == "RAMB18E1_RAMB18E1" and "IOPATH" in line:
             ram_has_arcs.add(_in)
     ram_pins = {"ADDR": ["ADDRARDADDR%d" % i for i in range(14)],
                 "DI": ["DIADI%d" % i for i in range(16)] + ["DIPADIP0", "DIPADIP1"],
                 "WE": ["WEA%d" % i for i in range(4)], "EN": ["ENARDEN"], "RST": ["RSTRAMARSTRAM"]}
+    ram_pins_b = {"ADDRB": ["ADDRBWRADDR%d" % i for i in range(14)],
+                  "DIB": ["DIBDI%d" % i for i in range(16)] + ["DIPBDIP0", "DIPBDIP1"],
+                  "WEB": ["WEBWE%d" % i for i in range(4)], "ENB": ["ENBWREN"]}
     n_ram = 0
+
+    # CARRY4 DI arcs (helpers dyntool / carrydi, 2026-12-23).  nextpnr writes a CARRY4's S / CIN / CYINIT arcs only, so
+    # the template has no arc from a carry chain's generate input DI (the CY0 mux: the site's x5LUT O5 or the x bypass
+    # pin): prims.v kept its 100 ps nominal for them, and an STA on this SDF (tighten.py's parse_sdf builds cell edges
+    # from IOPATHs only) saw no path through DI at all (a Dynamatic route, f20c 489: the GLS's critical path ran
+    # O5 -> DI1 -> CO3, 116 ps later than the STA's longest path).  prjxray-db has them (CARRY4_O5, CARRY4_<x>X[_LFF|
+    # _LBOTH]: DI<i> -> CO<j>, j >= i, and -> O<j>, j > i; e.g. DI1 -> CO3 115:336:443 ps from O5, 147:409:507 ps from
+    # BX).  Inserted after the cell's first IOPATH, for every DI pin a routed non-constant net drives, to every output
+    # the cell connects.  The CY0 source is read from the route (the site pip on SITEWIRE/<site>/<x>CY0_OUT:
+    # .../<x>CY0/<x>5LUT_O5 or .../<x>CY0/<x>X); a route without one takes the bound over every variant (counted).
+    # The O5 -> DI INTERCONNECT is 0 (xCY0 is a SITEPIP_ZERO pip: the mux is in the cell arc), so nothing is charged
+    # twice.  A constant net ($PACKER_GND / VCC, a constant x5LUT's O5 included) carries no event and gets no arc.
+    # Fail-closed: a needed arc the database lacks, a non-constant DI net with no route, or a CARRY4 that needed arcs
+    # and has no IOPATH to put them after, stops the run (exit 2) instead of writing an SDF with a pin the walks cannot
+    # leave.
+    carry_di_done = set()
+    carry_di_need = set()
+
+    def carry_di_lines(iname, c, indent):
+        bel = c["attributes"].get("NEXTPNR_BEL", "")
+        site = bel.split("/")[0]
+        conn = c.get("connections", {})
+        L = []
+        for i in range(4):
+            a = "DI%d" % i
+            bit = (conn.get(a) or [None])[0]
+            if not isinstance(bit, int) or netname.get(bit, "").startswith("$PACKER_"):
+                continue
+            if bit not in routes:
+                stats["carry4_di_nonconst_noroute"] += 1
+                continue
+            x = "ABCD"[i]
+            pip = parse_routing(routes[bit]).get("SITEWIRE/%s/%sCY0_OUT" % (site, x), "")
+            src = {"%s5LUT_O5" % x: "O5", "%sX" % x: "X"}.get(pip.rsplit("/", 1)[-1])
+            stats["carry4_di_pins_from_%s" % (src or "unknown_bound")] += 1
+            for z in ["CO%d" % j for j in range(i, 4)] + ["O%d" % j for j in range(i + 1, 4)]:
+                if not conn.get(z):
+                    continue
+                v = CELLARCS.carry4_di(bel, a, z, src)
+                if v is None:
+                    stats["carry4_di_arc_not_in_db"] += 1
+                    continue
+                stats["carry4_di_arcs"] += 1
+                x_, y, w_ = ps(v[0]), ps(v[2]), ps(v[3])
+                L.append("%s(IOPATH %s %s (%d:%d:%d) (%d:%d:%d)) /* FAST_MAX %d */\n"
+                         % (indent, a, z, x_, y, w_, x_, y, w_, ps(v[1])))
+                arcs_rows.append(("IO", iname + "/" + a, iname + "/" + z, -1) + tuple(ps(q) for q in v)
+                                 + (0, 0, "carry4-di-" + (src or "bound").lower(), "", 0, 0, 0, 0, -1))
+        return L
+
+    for _cn, _c in cells.items():
+        if _c["type"] == "CARRY4" and any(isinstance(b, int) and not netname.get(b, "").startswith("$PACKER_")
+                                          for i in range(4) for b in (_c.get("connections", {}).get("DI%d" % i) or [])[:1]):
+            carry_di_need.add(_cn)
 
     def ram_block(iname, c):
         bel = c["attributes"].get("NEXTPNR_BEL", "")
@@ -933,7 +1147,8 @@ def main():
             if v is None:
                 sys.exit("xray_delay: RAMB18E1 %s: no CLKARDCLK -> %s arc in timings/%s.sdf" % (iname, z, tt))
             x, y, w_ = ps(v[0]), ps(v[2]), ps(v[3])
-            L.append("        (IOPATH CLKARDCLK %s (%d:%d:%d) (%d:%d:%d))" % (z, x, y, w_, x, y, w_))
+            L.append("        (IOPATH CLKARDCLK %s (%d:%d:%d) (%d:%d:%d)) /* FAST_MAX %d */"
+                     % (z, x, y, w_, x, y, w_, ps(v[1])))
             arcs_rows.append(("IO", iname + "/CLKARDCLK", iname + "/" + z, -1) + tuple(ps(q) for q in v)
                              + (0, 0, "ram", "", 0, 0, 0, 0, -1))
         L += ["      )", "    )", "    (TIMINGCHECK"]
@@ -945,6 +1160,17 @@ def main():
                 # an SH row: the setup window in fast_min_ps, the hold window in fast_max_ps
                 arcs_rows.append(("SH", iname + "/" + p, iname + "/CLKARDCLK", -1, su, hd, 0, 0,
                                   0, 0, "ram-" + k, "", 0, 0, 0, 0, -1))
+        wb = c.get("parameters", {}).get("WRITE_WIDTH_B")
+        if wb is not None and int(str(wb), 2 if set(str(wb)) <= set("01") else 10) == 18:
+            # PORT B a write port (bd_mem2p, 2026-11-30): its windows against its own clock
+            wmb = str(c.get("parameters", {}).get("WRITE_MODE_B", "WRITE_FIRST")).strip()
+            for k, (su, hd) in sorted(CELLARCS.ram_checks_b(tt, wmb).items()):
+                for p in ram_pins_b[k]:
+                    for e in ("posedge", "negedge"):
+                        L.append("      (SETUPHOLD (%s %s) (posedge CLKBWRCLK) (%d:%d:%d) (%d:%d:%d))"
+                                 % (e, p, su, su, su, hd, hd, hd))
+                    arcs_rows.append(("SH", iname + "/" + p, iname + "/CLKBWRCLK", -1, su, hd, 0, 0,
+                                      0, 0, "ram-" + k, "", 0, 0, 0, 0, -1))
         L.append("    )")
         return "".join(x + "\n" for x in L)
 
@@ -991,8 +1217,8 @@ def main():
                 extra4 = nt.arrive[w][1]
                 emu = nt.npr_emulated(w)
             a, b_, cc = ps(v4[0]), ps(v4[2]), ps(v4[3])
-            new = "(INTERCONNECT %s %s (%d:%d:%d) (%d:%d:%d))" % (
-                m.group(1), m.group(2), a, b_, cc, a, b_, cc)
+            new = "(INTERCONNECT %s %s (%d:%d:%d) (%d:%d:%d)) /* FAST_MAX %d */" % (
+                m.group(1), m.group(2), a, b_, cc, a, b_, cc, ps(v4[1]))
             out.append(line[:m.start()] + new + line[m.end():])
             arcs_rows.append(("IC", src, dst, npr) + tuple(ps(x) for x in v4) +
                              (ps(rc), npips[0], flag or "ok", nname, ps(inpin4[3]), ps(extra4[3]), npips[1], npips[2], emu))
@@ -1022,13 +1248,27 @@ def main():
                 n_io_x += 1
                 flag = "ok"
             x, y, w_ = ps(v[0]), ps(v[2]), ps(v[3])
-            new = "(IOPATH %s %s (%d:%d:%d) (%d:%d:%d))" % (a, z, x, y, w_, x, y, w_)
+            new = "(IOPATH %s %s (%d:%d:%d) (%d:%d:%d)) /* FAST_MAX %d */" % (a, z, x, y, w_, x, y, w_, ps(v[1]))
             out.append(line[:m.start()] + new + line[m.end():])
             arcs_rows.append(("IO", inst + "/" + a, inst + "/" + z, npr) +
                              tuple(ps(q) for q in v) + (0, 0, flag, "", 0, 0, 0, 0, -1))
+            if c["type"] == "CARRY4" and inst not in carry_di_done:
+                carry_di_done.add(inst)
+                out.extend(carry_di_lines(inst, c, line[:m.start()]))
             continue
         out.append(line.replace('(PROGRAM "nextpnr")',
-                                '(PROGRAM "xray_delay.py (prjxray-db, FAST_MIN:SLOW_MIN:SLOW_MAX)")'))
+                                '(PROGRAM "xray_delay.py (prjxray-db, FAST_MIN:SLOW_MIN:SLOW_MAX; FAST_MAX in a comment)")'))
+    carry_di_missed = sorted(n for n in carry_di_need - carry_di_done if n in sdf_insts)
+    # a CARRY4 the template names in a form the loop does not match (unesc drops every backslash, so a yosys name
+    # "$flatten\\bridge_i...." -- the bench side's -- is not found in the routed json): no prjxray number at all for
+    # it, DI or not (a pre-existing limit of the name match, counted here, not new)
+    stats["carry4_di_cells_unmatched_in_sdf"] = len([n for n in carry_di_need - carry_di_done if n not in sdf_insts])
+    if carry_di_missed or stats["carry4_di_arc_not_in_db"] or stats["carry4_di_nonconst_noroute"]:
+        sys.stderr.write("xray_delay: FAIL -- CARRY4 DI arcs incomplete: %d cell(s) with no IOPATH to put them after "
+                         "(%s), %d arc(s) not in prjxray-db, %d non-constant DI net(s) with no route\n"
+                         % (len(carry_di_missed), " ".join(carry_di_missed[:3]), stats["carry4_di_arc_not_in_db"],
+                            stats["carry4_di_nonconst_noroute"]))
+        sys.exit(2)
     open(args.out, "w").write("".join(out))
     if args.arcs:
         with open(args.arcs, "w") as f:

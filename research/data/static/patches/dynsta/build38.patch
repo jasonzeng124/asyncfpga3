@@ -1,0 +1,29 @@
+diff --git a/research/tools/dyn38/build38.sh b/research/tools/dyn38/build38.sh
+index 469800ace2..5b7baf9a6c 100755
+--- a/research/tools/dyn38/build38.sh
++++ b/research/tools/dyn38/build38.sh
+@@ -10,6 +10,7 @@
+ #   3. zero-delay RTL run of wrapper + export + host, judged by judge38.py: must PASS (the harness itself);
+ #   4. yosys synth_xilinx -flatten -nosrl -nolutram -nobram -noclkbuf, nextpnr-xilinx --ignore-loops --freq 250
+ #      --timing-allow-fail --seed SEED (dyn_route.sh's flags, as build.sh), --sdf / --fasm, fasm_audit.py, bitstream.
++#      DYN38_ABC9=1 (opt-in; unset or 0 = the command above, byte for byte): synth_xilinx -abc9 (23:16 item 3h's sample).
+ # Writes OUT/{v -> FRONT, dynsil_top.v, host/, vec.hex, vec.exp, nwords, tcall.hex, memgeo, mem/, est.txt, rtl/,
+ # route/}. The last line of OUT/route/route.txt is build.sh's (edge38.sh reads it).
+ set -euo pipefail
+@@ -17,6 +18,7 @@ FK=$(cd "$1" && pwd); K=$2; mkdir -p "$3"; W=$(cd "$3" && pwd); SEED=${4:-1}
+ R=$(cd "$(dirname "$0")/../../.." && pwd); D=$R/research/tools/dyn38
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
+ NEXTPNR=${NEXTPNR:-$TC/openxc7/bin/nextpnr-xilinx}
++ABC9_FLAG=""; [ "${DYN38_ABC9:-0}" = 1 ] && ABC9_FLAG=" -abc9"   # only "1" turns it on (0/unset: byte-identical)
+ PRJXRAY_DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7; PRJXRAY_SRC=$TC/openxc7-src/prjxray; PART=xc7z010clg400-1
+ "$R/cells/verify/toolchain.sh" "$NEXTPNR" > "$W/toolchain.check" 2>&1 || { echo "$K: toolchain.sh FAILED"; tail -3 "$W/toolchain.check"; exit 1; }
+ { printf 'nextpnr %s  %s\n' "$(sha256sum "$NEXTPNR" | cut -c1-16)" "$NEXTPNR"; cat "$W/toolchain.check"; } > "$W/toolchain.txt"
+@@ -60,7 +62,7 @@ XDC
+ read_verilog -lib -specify $TC/openxc7/share/yosys/xilinx/cells_sim.v
+ read_verilog -lib $TC/openxc7/share/yosys/xilinx/cells_xtra.v
+ read_verilog $(find "$W/v" -name '*.v' | sort | tr '\n' ' ') $W/dynsil_top.v
+-synth_xilinx -family xc7 -top dynsil_top -flatten -nosrl -nolutram -nobram -noclkbuf
++synth_xilinx -family xc7 -top dynsil_top -flatten -nosrl -nolutram -nobram -noclkbuf$ABC9_FLAG
+ write_json $O/dynsil_top.json
+ stat
+ " > "$O/synth.log" 2>&1 || { echo "$K: SYNTH FAILED"; tail -5 "$O/synth.log"; exit 1; }

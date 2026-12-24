@@ -1,0 +1,15 @@
+fullstack_dump.sh CPU, user+sys s (/usr/bin/time -v of the whole script), 2026-12-22T10:49-11:08Z, q7 (scripts/list_q7.txt, scripts/queue4.sh).
+vvp arm = HEAD's script (vvp2: HW/gls_cache's fid result warm, as after the flow's draws); gen arm = the patched script with HW/gls_cache/gensim_dump removed first (gencold: it compiles).
+Node shared (16 CPUs, load ~70-100): wall times are not comparable; CPU is.
+| route | vvp arm: script (iverilog + vvp) | gen arm: script (gen_sim.py + gcc -O0 + run) | script ratio | sim-phase ratio | maxRSS vvp / gen GB |
+|---|---|---|---|---|---|
+| lfsr_s1 | 69.5 (8.2 + 45.9) | 26.8 (0.6 + 9.8 + 2.0) | 2.6x | 4.3x | 0.98 / 0.98 |
+| mul_s1 | 101.1 (8.6 + 74.1) | 32.0 (0.6 + 10.0 + 3.2) | 3.2x | 5.9x | 1.16 / 1.16 |
+| tm12_d1 | 29.1 (4.8 + 10.7) | 24.4 (0.4 + 9.6 + 0.4) | 1.2x | 1.5x | 0.96 / 0.96 |
+| gather_s4 | 181.3 (10.6 + 154.2) | 32.1 (0.7 + 10.7 + 5.5) | 5.6x | 9.8x | 1.13 / 1.03 |
+| lfsr_s2 | 81.1 (10.8 + 55.5) | 27.7 (0.7 + 9.7 + 1.9) | 2.9x | 5.4x | 1.22 / 0.99 |
+| horner_s2 | 164.1 (49.0 + 84.7) | 45.1 (2.1 + 10.9 + 2.2) | 3.6x | 8.8x | 4.47 / 1.59 |
+| brl_s4 | 102.9 (19.7 + 65.9) | 30.7 (1.0 + 10.7 + 2.0) | 3.4x | 6.3x | 1.97 / 1.04 |
+| all 7 | 729.1 (sim 602.7) | 218.8 (sim 94.8) | 3.3x | 6.4x | |
+
+determinism: gencold vs the earlier gen arm (binary recompiled): run.log and dump.vcd after $date byte-identical on all 7; vvp2 vs vvp: run.log and dump.vcd after $date byte-identical on all 7

@@ -8,8 +8,9 @@
 #            LUT / routing / delay chains x 0.2305 (the LUT-only rings, 0.233 / 0.228), CARRY4 0.365 (0.37 / 0.36),
 #            MUXF7 / F8 0.32, slice FF and RAMB (never measured) at the LUT band;
 #   B:x,c:y,f:z,ff:w,r:v,ch:u   any other (x = LUT / routing, c = CARRY4, f = F7F8, ff, r = RAMB18, ch = chains).
-# Writes WORK/{run.log, eventgraph/check.txt, p.txt}; prints "P=<ps>[ stride=2] corner=<CORNER> <the bands>" and the
-# BENCHRES lines (latency per call, for kernels whose P is a fit of latency on trip count).
+# Writes WORK/{run.log, eventgraph/check.txt, p.txt}; prints "P=<ps>[ stride=2] corner=<CORNER> <the bands> bench_p=<ps>"
+# and the BENCHRES lines (latency per call, for kernels whose P is a fit of latency on trip count). bench_p: the bench
+# clock the run used (fullstack_bands.sh: cells/gls/ps/bench_sta.py's period at this corner; NA when it refused).
 set -uo pipefail
 HW=$(cd "$1" && pwd); K=$2; W=$3; VEC=$(readlink -f "$4"); C=$5
 R=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -41,5 +42,6 @@ rm -f "$W/dump.vcd" "$W/netlist_baked.v"
 P=$(grep -o 'period P = [0-9]*' "$W/eventgraph/check.txt" 2>/dev/null | grep -o '[0-9]*$' || echo NA)
 SW=""; if [ "$ST" = 2 ] && [ "$P" != NA ]; then P=$((P / 2)); SW=" stride=2"; fi
 v=$(grep -o 'VERDICT: [A-Z ]*' "$W/fid/equiv.txt" 2>/dev/null | head -1 || echo "VERDICT ?")
-echo "P=$P$SW corner=$C band=$B cells=$CELL chains=$CH $v" | tee "$W/p.txt"
+BP=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' "$W/bench_sta.txt" 2>/dev/null | tail -1)
+echo "P=$P$SW corner=$C band=$B cells=$CELL chains=$CH bench_p=${BP:-NA} $v" | tee "$W/p.txt"
 grep BENCHRES "$W/run.log" | sed 's/sig=[0-9a-f]* //' | tee -a "$W/p.txt"

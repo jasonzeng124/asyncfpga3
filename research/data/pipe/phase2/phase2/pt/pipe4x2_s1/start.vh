@@ -1,0 +1,1 @@
+`define BD_SZ_UUT_ULINK_N29 6

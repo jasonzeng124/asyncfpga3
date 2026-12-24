@@ -1,0 +1,21 @@
+diff --git a/research/data/v32/v32_route.sh b/research/data/v32/v32_route.sh
+index 8d5533e..0902019 100755
+--- a/research/data/v32/v32_route.sh
++++ b/research/data/v32/v32_route.sh
+@@ -60,6 +60,15 @@ L=$(grep -E "^board_rebuild: " "$OUT/rebuild.log" | tail -1 | cut -c1-200)
+ if grep -q "board_rebuild: $K seed $S OK" "$OUT/rebuild.log" && [ "$GS" = "$WS" ]; then st=SAME-ROUTE
+ elif grep -q "^board_rebuild: sdf [0-9a-f]*, not $WS" "$OUT/rebuild.log"; then st=ROUTE-DIFFERS
+ else st=REBUILD-FAILED; fi
+-echo "status=$st kernel=$K seed=$S form=$F set=$SET arm_sdf=$WS sdf=${GS:-NA} rc=$rc nextpnr=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16) ($L)" > "$OUT/result.txt"
++# shipped bits (helper boardtool 2026-12-23, PROGRAM 2026-12-22 23:16 item 7): a SAME-ROUTE rebuild's bitstream comes back
++# as text (research/tools/suite/ship_bit.sh with SHIP_REBUILT_LOG: no second build; K_sS.bit.xz.b64 + ship.txt, ~150-300 KB),
++# so a board item of v32's routes programs it without re-routing (research/tools/suite/attach_bits.py). ship=BITCFG/8 or
++# ship=FAILED in the line below; it never changes st.
++SH=""
++if [ "$st" = SAME-ROUTE ]; then
++  SHIP_REBUILT_LOG="$OUT/rebuild.log" BQ_RUNS=$BQ research/tools/suite/ship_bit.sh "$SPEC" "$OUT" > /dev/null 2>&1 < /dev/null
++  if grep -q SHIPPED "$OUT/ship_status.txt" 2>/dev/null; then SH=" ship=$(sed -n 's/^BITCFG=//p' "$OUT/ship.txt" | cut -c1-8)"; else SH=" ship=FAILED"; fi
++fi
++echo "status=$st kernel=$K seed=$S form=$F set=$SET arm_sdf=$WS sdf=${GS:-NA} rc=$rc$SH nextpnr=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16) ($L)" > "$OUT/result.txt"
+ cat "$OUT/result.txt" >> "$OUT/task.txt"
+ exit 0

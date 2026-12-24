@@ -1,0 +1,111 @@
+(d) FCLK0 IN THE RING WINDOW -- design (helper boardtool, fork d; 2026-12-23, times from date -u)
+Repo read at /tmp/bot/repo HEAD 50388a0c84 (cells/hw/ro_many_top.v and ro_many_measure.py unchanged since d165cef4ab).
+
+1. HOW THE RING WINDOW IS TIMED TODAY
+- The design (cells/hw/ro_many_top.v; built route research/board/ro_many_aug/, August, nextpnr d216cb36a370f78a) is
+  PL-only: BSCANE2 USER1 + a 48-bit DR, 128 rings, 8 slot counters on 8 BUFGs. It has no PS7 and no clock: nothing on
+  the chip knows the time.
+- cells/hw/ro_many_measure.py's TCL, per window: run=1 scan; `set t0 [clock microseconds]`; POISON read (2 scans);
+  `after 4000`; run=0 scan; `set t1 [clock microseconds]`; `puts "WINDOW g rep [expr {$t1 - $t0}]"`. The analysis takes
+  period_ps = WINDOW_us * 1e6 / count. So the window is the HOST's wall clock (Tcl in xsdb on the desktop), between
+  two JTAG commits. JTAG latency enters both ends alike: August windows were 4.0070-4.0358 s, 11-29's 4.0077-4.0184 s.
+- The kernels time themselves on the chip in FCLK0 cycles (PS IO PLL from the board's 33.33 MHz crystal; IO_PLL_CTRL
+  0x1e008 = FDIV 30 -> 1000 MHz per hw-docs/02-zynq-ebaz4205.md and research/data/dynsil/board/README.md).
+- JOURNAL 2026-11-29 20:50: August's 7.7 % (ring ratio 0.9229 on 11-29) is uniform at every ring length. The
+  on-chip-timed August collatz bitstream did not move that night (item 48: R 1.0005). So "the August host clock ran
+  7.7 % fast" explains both without any change in the die, and this is not provable from August's logs. Since 11-29,
+  every session on the board agent's desktop reads 0.9229-0.9257 (~100 readings on claude/board).
+
+2. OPTIONS
+A. PS global timer (no new route). Read the Cortex-A9 global timer (0xF8F00200/04, 64-bit, CPU_3x2x clock from the
+   crystal) over xsdb at the window's edges. Against:
+   - The GT sits in the A9 private region. Only the cores can reach it, so xsdb must read it through a halted ARM#0.
+     That means debug traffic on the same JTAG chain the ring session holds under `jtag lock` for the whole group.
+     The lock is there because hw_server's background DR shifts corrupt the USER1 control word (ro_many_measure.py's
+     comment). Whether a client's own mrd runs under its own lock is untested. If it does not, the reads fall outside
+     the lock, so outside the window.
+   - Even when it works, each read brackets a JTAG commit with USB latency (~ms) at both ends. That bounds the window
+     the way the host does now, but on the crystal's time base.
+   - It also needs the GT's rate from ARM_PLL_CTRL / ARM_CLK_CTRL and the 621 mode, and the GT enabled (0xF8F00208).
+A'. Host-vs-crystal calibration in the same session, outside the window (no new route): a separate xsdb script reads
+   the GT around a host-timed `after 60000`. It gives the host's rate to ~1e-5, which corrects that session's August
+   ratio. It is cheap and has the same PS-access needs as A, but it is not "inside the same window". B gives it for
+   free in every window.
+B. FCLK0 counted in the PL (RECOMMENDED; a NEW ROUTE). hw/ro_many_fclk_top.v is ro_many_top.v plus a PS7 (FCLKCLK[0]
+   only, on a BUFG) and one 32-bit counter in the FCLK0 domain. The counter uses the same run / clear bits, the same
+   two-flop synchronisers, the same sticky overflow, and the same poison while run is high. It is read over the same
+   DR at ADDRESS 14 (formerly unused; every other address is unchanged). The counter counts exactly the window the run
+   bit opens (the synchroniser skew is a few ns against 4 s). A ring's period becomes
+   (FCLK count / f_FCLK0) / ring count, with no host time in it. Every window also prints host window / FCLK0 window,
+   which is the host clock's rate against the crystal (A' for free).
+   Costs: a new route, so its rings are not the August rings and a ring-for-ring ratio to August is not defined for it.
+   The script must also set up the PS (catch CPU0 in the BootROM, FCLK0 and the level shifters), which ring sessions
+   never did before.
+
+3. RECOMMENDATION: B, with the August route kept unchanged and run beside it in every session, as today.
+- B's thermometer is the median of its own rings' periods in crystal time, compared session to session. It is
+  host-independent from its first session on.
+- B's per-window host / FCLK0 ratio corrects the August route's same-session ratio for the host clock: x host_rate,
+  stable to <~5e-4 over a session even under NTP slewing. So the August series continues and becomes
+  host-independent too.
+- What B cannot do: read AUGUST's host clock. If the owner's August machine still exists, running B once FROM IT gives
+  that machine's host / FCLK0 directly. A value near 1.077 makes the host-clock reading of August likely (not
+  proven: a VM/WSL guest's drift need not reproduce). This is optional step 3 of the item draft.
+
+4. THE CHANGE (files; nothing else)
+- NEW cells/hw/ro_many_fclk_top.v (d_ro_many_fclk.patch). The rings, lengths and rotation, slots, mux, readback word,
+  TAG, constants 8/9/10, sampler 12 and echo 13 are ro_many_top.v's byte for byte. Added: the PS7 + BUFG, fsrun / fsclr
+  / fc / fo, address 14, and is_cnt including 14. cells/rtl/ is not touched. ro_many_top.v is not touched (the August
+  route's source).
+- cells/hw/ro_many_measure.py (same patch), opt-in RO_DESIGN=ro_many_fclk_top. Unset, the TCL it writes is byte for
+  byte the old one and the analysis is the old one. Set:
+  - the first session runs PS_PROG: hw/xsdb_bench_vec.tcl's catch_cpu0_in_bootrom, `fpga -f`, then SLCR unlock,
+    FPGA0_CLK_CTRL = RO_FCLK_CTRL (default 0x00100A00 = IO PLL / 10), LVL_SHFTR_EN = 0xF, lock;
+  - every session reads back IO_PLL_CTRL, FPGA0_CLK_CTRL, PLL_STATUS and LVL_SHFTR_EN (PSCLK line);
+  - every window adds `puts "FCLK g rep [rd 14]"`;
+  - f_FCLK0 = RO_PS_CLK_HZ (33333333.33) x FDIV / (DIVISOR0 x DIVISOR1), refused (exit 1) if the IO PLL is bypassed,
+    reset or powered down, not locked, FCLK0 not from the IO PLL, or the level shifters are off;
+  - an FCLK count that is 0, the poison, misaligned or overflowed is refused (exit 1);
+  - periods are computed from the FCLK0 window (RO_TIMEBASE=fclk, the default for this design; =host to compare);
+  - the per-window host / FCLK0 ratio and its median / range are printed;
+  - measured.tsv keeps its columns (ring_ratio.py and acceptance.py read it unchanged).
+- Build (run here, 2026-12-23 00:37-00:39 UTC; d_ro_many_fclk_route.txt): from cells/,
+    TC=$SHARED/research_tc/npnr_a18 ../cells/verify/toolchain.sh   # must pass
+    TC=... BD_NO_TIGHTEN=1 BD_RLOC=none NEXTPNR_FREQ=200 NEXTPNR_SEED=1 hw/build_hw.sh ro_many_fclk_top
+  NEXTPNR_FREQ=200 because the fastest ring (7 links, ~5.2 ns on this die) clocks its slot counter at ~190 MHz.
+  nextpnr's default 12 MHz would let a slot counter that cannot keep up undercount silently (ro_link_ps.v's header).
+  Read each slot clock's Fmax in pnr.log (here 232-266 MHz). The August build's Fmax is not recorded.
+  Commit the route as research/board/ro_many_fclk/ (bit, sdf, fasm, routed json, toolchain.txt, README with md5s), like
+  ro_many_aug. With deliverable (a) its bit can ship by md5 like any route.
+
+5. CHECKS RUN HERE (no board; logs in d_checks.log)
+- Regression, default design: the patched script writes TCL byte-identical to the old one (group 0 programming,
+  group 5 not). RO_OFFLINE=1 on August's raw logs gives measured.tsv md5 5b0eee1c (= the committed measured.tsv) and
+  stdout identical but for the TSV path.
+- Mock, RO_DESIGN=ro_many_fclk_top: August's raw logs plus synthetic PSCLK (FDIV 30, /10) and FCLK lines, with
+  FCLK = true window x 100 MHz:
+  - host right: measured.tsv 5b0eee1c, host / FCLK0 1.000000;
+  - host 7.7 % fast (WINDOW lines x 1.077), timebase fclk: measured.tsv 5b0eee1c (the host error is removed),
+    host / FCLK0 1.077000 printed;
+  - the same, timebase host (the NEG: the old method): periods x 1.07700 (1.07698-1.07701 over 128 rings).
+  - Refusals, each exit 1: a poisoned FCLK read, an FCLK count of 0, no PSCLK line, IO PLL bypass.
+- RTL simulation of ro_many_fclk_top.v (d_tb_ro_many_fclk.v: iverilog -gspecify with sim/bd_prims_sim.v's LUT arcs
+  and a tb-local BSCANE2 / PS7, driven as the TCL drives the DR: u1 / rd, the sticky control word; groups 3 and 0, two
+  windows each, a 5 us gap between clear and run):
+  - TB_RESULT PASS, 56 / 56 checks. The FCLK0 count equals the run window to 0.00 counts. Every slot's period from the
+    FCLK timebase is within 0.07 % of the ring's true 2 (N + 1) x 124 ps. Constants, echo, address 14's poison while
+    running, tag / addr / overflow are all right.
+  - NEG (+NEG=1, the counter's synchroniser forced high from the clear: ungated): TB_RESULT FAIL, 36 / 56. It
+    overcounts by 551 counts in every window, and all 4 window checks and all 32 period checks fail.
+
+6. NOT SHOWN
+- (Shown since: the route builds. a18, NEXTPNR_FREQ=200, seed 1, ~2 min on 1 core: build_hw.sh PASS, fasm_audit PASS,
+  ffmux clean, 10 BUFG + PS7 + BSCANE2, slot counters' Fmax 232-266 MHz and fclk0's 208 MHz in nextpnr's model. All 128
+  rings walk in its SDF, and a second build is identical in sdf / fasm / json / bit payload. Files and md5s:
+  d_ro_many_fclk_route.txt.) Not shown: that the bitstream configures and FCLK0 reaches the counter on the board.
+- That xsdb accepts the PS block (`rst -system`, mwr / mrd on ARM#0) in the same session before `jtag targets` + `jtag
+  lock`. The bench does those steps, but never in a BSCANE2 session. A board failure there is a script fix, not a
+  measurement.
+- Anything about August's host clock (see 3).
+- The RTL sim proves the counter gating and the arithmetic, not silicon: a 32-bit FCLK0 counter at 100 MHz closes
+  trivially, but nothing here ran on the board.

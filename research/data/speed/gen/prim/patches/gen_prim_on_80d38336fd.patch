@@ -1,0 +1,331 @@
+--- a/research/data/speed/gen/README.md
++++ b/research/data/speed/gen/README.md
+@@ -9,8 +9,9 @@
+ - gen_sim.py turns one baked netlist (cells/gls/gen.py's netlist_split.v) into C, compiled once per route with gcc -O2.
+ - Engine: a timing wheel of 2^16 slots, each with active / inactive / non-blocking-assign queues in vvp's order.
+ - Delays are an int32 table read at run time, keyed by a hash of the structure, so one binary serves every draw of a
+-  route. A table from a different structure is refused at load. By default the wire-then-pin copy is merged into one
+-  scheduled event per pin; -faithful keeps the two steps.
++  route. A table from a different structure is refused at load. By default the wire and the pin copy are two
++  scheduled events, as in vvp. -collapse merges them into one event per pin: faster, but copies that land in the same
++  ps can then run in another order (gen_prim bug 3, prim/REPORT.md). -faithful is accepted and is the default.
+ - The bench (cells/gls/ps/ps7_bench.v + tb_ps.v, v1 vector files) is ported to C (bench.c).
+ - Random draws reuse iverilog's own $dist_normal code with the same seed formulas.
+ 
+--- a/research/data/speed/gen/rt.c
++++ b/research/data/speed/gen/rt.c
+@@ -97,6 +97,11 @@
+     K_RMW, K_RMS, K_RBUSY, K_RMEND,   // runt_mon.v: a sampler woken / after its #1 (a=k), @(bench_busy), the TEND report
+     K_HPART,          // bench_dyn.c: a host reg's .part functor runs (a = part)
+     K_DSPP, K_DSPO,   // DSP48E1: a deferred .part functor runs (a=dsp*256+part), a modpath event fires (a=dsp*256+out bit)
++    K_RAMX,           // RAMB18: the clk / en / rst XOR functor evaluates (a=ram*8+class)
++    K_MUXF,           // SELMUX2_1: FID_MUX2's `s0 ? d1 : d0` MUXZ functor evaluates (a=mux)
++    K_C4N,            // CARRY4: one OR / MUXZ / XOR functor of an output's expression evaluates (a=carry*64+out*8+node)
++    K_LUTFE,          // FID_RESOLVE: one MUXZ of fe's chain evaluates (a=lut*4+node: 1 fe, 2 (fb===0)?f0:m3, 3 (f0===f1)?f0:x)
++    K_LUTM,           // LUT: one functor of FID_LUT6's mux tree evaluates (a=lut*16+node: 0..5 the MUXZ of pin k+1, 8..12 the .part pair of u<k+1>)
+ };
+ 
+ typedef struct { uint32_t next, code, a, b; } ev_t;   // code = kind; c packed in b's top bits for FFTOK
+@@ -147,7 +152,10 @@
+ // ------------------------------------------------------------------------------------------- state
+ // val (global signals) and DLY (the draw's delay table) are declared in net_gen.c
+ static uint8_t *ic_wait;       // ICBUF thread waiting (per net: all ICBUFs of a net wait together)
+-static int faithful = 0;       // -faithful: every ICBUF output and pin thread as its own event (no collapse)
++static int faithful = 1;       // every ICBUF output and pin thread as its own event (vvp's order); -collapse merges an
++                               // ICBUF and its reader's copy into one NBA: faster, but that NBA is queued when the
++                               // wire's driver changes, not D later, so same-ps copies land in another order than
++                               // vvp's (and a copy of delay 0 one NBA round early): gen_prim probes3.py / mkmin2.py
+ static uint8_t *pin_wait;      // pin-copy threads waiting
+ // LUT state
+ typedef struct {
+@@ -164,11 +172,16 @@
+     uint64_t t_last;
+     int32_t seed;
+     int32_t d[6], tloop;
++    uint64_t uv[6], ux[6];     // the mux tree (vvp .functors): MUXZ of pin k+1 -> u<k> (value bits, x bits); [0] = f
++    uint64_t pv[6][2], px[6][2];   // the .part pair of u<k+1>: [k][0] lo half, [k][1] hi half, as last sent
++    uint16_t lp;               // pending tree functors (bit = node)
++    v4 m3t, m3s, m3o, m2t, m2f, m2s, m2o, m1t, m1f, m1s;   // fe's MUXZ chain: inputs as received, outputs
++    uint8_t fep;               // pending fe functors (bit = node 1..3)
+ } lut_s;
+ static lut_s *L;
+-typedef struct { v4 cp[3]; v4 f, fs; uint8_t sw; int32_t d[3]; } mux_s;
++typedef struct { v4 cp[3]; v4 f, fs; uint8_t sw, fp; int32_t d[3]; } mux_s;
+ static mux_s *X;
+-typedef struct { v4 cp[8][10]; v4 f[8], fs[8]; uint8_t sw[8]; } c4_s;
++typedef struct { v4 cp[8][10]; v4 f[8], fs[8]; uint8_t sw[8]; v4 nv[8][6]; uint8_t np[8]; } c4_s;
+ static c4_s *C;
+ typedef struct {
+     // pin copies and threads
+@@ -257,13 +270,47 @@
+ 
+ // ------------------------------------------------------------------------------------------- LUT (FID_LUT6 + FID_SAMPLE + FID_RESOLVE)
+ static inline v4 fsel(v4 b, v4 g0, v4 g1) { return b == V1 ? g1 : b == V0 ? g0 : (g0 == g1 ? g0 : VX); }
+-static void lut_fe_update(uint32_t i) {
++// FID_RESOLVE's `fe = (fb === 1'b1) ? f1 : (fb === 1'b0) ? f0 : ((f0 === f1) ? f0 : 1'bx)` compiles to three vvp MUXZ
++// .functors (M1 = fe, M2, M3, each evaluated as a coalesced ACTIVE event when an input changes) fed by three .cmp/eeq
++// functors (immediate).  Fanout order of a reg = reverse of connection (f0: M2, M3, eeq; f1: M1, eeq; fb: eeq0, eeq1).
++static inline void fe_sched(uint32_t i, int n) {
+     lut_s *l = &L[i];
+-    v4 fe = fsel(l->fb, l->fs0, l->fs1);
+-    if (fe != l->fe) { l->fe = fe; if (l->w_fe) { l->w_fe = 0; push_act(K_RFE, i, 0); } }
++    if (!(l->fep & (1u << n))) { l->fep |= (uint8_t)(1u << n); push_act(K_LUTFE, i * 4 + n, 0); }
++}
++static inline void fe_in(uint32_t i, v4 *slot, v4 v, int n) { if (*slot != v) { *slot = v; fe_sched(i, n); } }
++static void fe_recv_f0(uint32_t i) {
++    lut_s *l = &L[i];
++    fe_in(i, &l->m2t, l->fs0, 2);
++    fe_in(i, &l->m3t, l->fs0, 3);
++    fe_in(i, &l->m3s, l->fs0 == l->fs1 ? V1 : V0, 3);
++}
++static void fe_recv_f1(uint32_t i) {
++    lut_s *l = &L[i];
++    fe_in(i, &l->m1t, l->fs1, 1);
++    fe_in(i, &l->m3s, l->fs0 == l->fs1 ? V1 : V0, 3);
++}
++static void fe_recv_fb(uint32_t i) {
++    lut_s *l = &L[i];
++    fe_in(i, &l->m2s, l->fb == V0 ? V1 : V0, 2);
++    fe_in(i, &l->m1s, l->fb == V1 ? V1 : V0, 1);
++}
++static void fe_run(uint32_t a) {
++    uint32_t i = a >> 2; int n = a & 3;
++    lut_s *l = &L[i];
++    l->fep &= (uint8_t)~(1u << n);
++    if (n == 3) {
++        v4 o = l->m3s == V1 ? l->m3t : VX;
++        if (o != l->m3o) { l->m3o = o; fe_in(i, &l->m2f, o, 2); }
++    } else if (n == 2) {
++        v4 o = l->m2s == V1 ? l->m2t : l->m2f;
++        if (o != l->m2o) { l->m2o = o; fe_in(i, &l->m1f, o, 1); }
++    } else {
++        v4 fe = l->m1s == V1 ? l->m1t : l->m1f;
++        if (fe != l->fe) { l->fe = fe; if (l->w_fe) { l->w_fe = 0; push_act(K_RFE, i, 0); } }
++    }
+ }
+ static inline void lut_set_or(uint32_t i, v4 v) { L[i].o_r = v; set_sig(lut_out[i], v); }
+-static inline void lut_set_fb(uint32_t i, v4 v) { L[i].fb = v; lut_fe_update(i); }
++static inline void lut_set_fb(uint32_t i, v4 v) { if (L[i].fb != v) { L[i].fb = v; fe_recv_fb(i); } }
+ static inline void samp_wake(uint32_t sid) {     // FID_SAMPLE: armed -> #1
+ #ifdef NC_SAMP_INACT   // negative control: FID_SAMPLE's #1 wake put in the INACTIVE region of the next ps
+     sched(now + 1, QI, K_SAMP, sid, 0);
+@@ -271,15 +318,46 @@
+     sched(now + 1, QA, K_SAMP, sid, 0);
+ #endif
+ }
++static inline void lut_tsched(uint32_t i, uint32_t node) {
++    lut_s *l = &L[i];
++    if (!(l->lp & (1u << node))) { l->lp |= (uint16_t)(1u << node); push_act(K_LUTM, i * 16 + node, 0); }
++}
++static void lut_trun(uint32_t a) {
++    uint32_t i = a >> 4, node = a & 15;
++    lut_s *l = &L[i];
++    l->lp &= (uint16_t)~(1u << node);
++    if (node < 8) {                         // MUXZ of pin k+1: u<k> = a<k+1> ? part hi : part lo
++        uint32_t k = node;
++        v4 s = l->cp[k];
++        uint64_t v, x;
++        if (s == V1) { v = l->pv[k][1]; x = l->px[k][1]; }
++        else if (s == V0) { v = l->pv[k][0]; x = l->px[k][0]; }
++        else { x = l->px[k][0] | l->px[k][1] | (l->pv[k][0] ^ l->pv[k][1]); v = l->pv[k][0] & ~x; }
++        if (v == l->uv[k] && x == l->ux[k]) return;
++        l->uv[k] = v; l->ux[k] = x;
++        if (k == 0) {
++            v4 f = (x & 1) ? VX : (v4)(v & 1);
++            if (f != l->f) { l->f = f; if (l->sw[0]) { l->sw[0] = 0; samp_wake(i * 4 + 0); } }
++        } else lut_tsched(i, 8 + k - 1);       // the .part pair of u<k>
++    } else {                                // the .part pair of u<k+1> -> the MUXZ of pin k+1
++        uint32_t k = node - 8, h = 1u << k;  // u<k+1> has 2h bits
++        uint64_t m = (h >= 64) ? ~0ULL : ((1ULL << h) - 1);
++        uint64_t lv0 = l->uv[k + 1] & m, lx0 = l->ux[k + 1] & m, hv = (l->uv[k + 1] >> h) & m, hx = (l->ux[k + 1] >> h) & m;
++        if (lv0 == l->pv[k][0] && lx0 == l->px[k][0] && hv == l->pv[k][1] && hx == l->px[k][1]) return;
++        l->pv[k][0] = lv0; l->px[k][0] = lx0; l->pv[k][1] = hv; l->px[k][1] = hx;
++        lut_tsched(i, k);
++    }
++}
+ static void lut_cp(uint32_t a, v4 v) {
+     uint32_t i = a >> 3, k = a & 7;
+     lut_s *l = &L[i];
+     if (l->cp[k] == v) return;
+     l->cp[k] = v;
+     uint8_t fl = lut_flags[i];
+-    int n = (fl & LF_O5) ? 5 : 6;
+-    v4 f = lut_eval(lut_init[i], l->cp, n);
+-    if (f != l->f) { l->f = f; if (l->sw[0]) { l->sw[0] = 0; samp_wake(i * 4 + 0); } }
++    // f6 / f5 is a chain of vvp .functors (u5 = a6 ? INIT[63:32] : INIT[31:0]; .part halves; one MUXZ per level;
++    // f6 = a1 ? u1[1] : u1[0]), each evaluated as a coalesced ACTIVE event: a copy change on pin k+1 enters at that
++    // level's MUXZ and reaches FID_SAMPLE 2k+1 hops later
++    if (k < ((fl & LF_O5) ? 5 : 6)) lut_tsched(i, k);
+     if ((fl & LF_META) && !((lut_fb[i] >> k) & 1)) {   // an input of the f6_0/f6_1 ufuncs
+         if (!l->uf_pending) { l->uf_pending = 1; push_act(K_UFUNC, i, 0); }
+     }
+@@ -303,9 +381,9 @@
+     if (k == 0) {
+         if (l->fs != l->f) { l->fs = l->f; if (l->w_f) { l->w_f = 0; push_act(K_RF, i, 0); } }
+     } else if (k == 1) {
+-        if (l->fs0 != l->f0) { l->fs0 = l->f0; lut_fe_update(i); }
++        if (l->fs0 != l->f0) { l->fs0 = l->f0; fe_recv_f0(i); }
+     } else {
+-        if (l->fs1 != l->f1) { l->fs1 = l->f1; lut_fe_update(i); }
++        if (l->fs1 != l->f1) { l->fs1 = l->f1; fe_recv_f1(i); }
+     }
+ }
+ static void lut_step(uint32_t i) {
+@@ -367,6 +445,13 @@
+     mux_s *m = &X[i];
+     if (m->cp[k] == v) return;
+     m->cp[k] = v;
++    // `wire f = s0 ? d1 : d0` is a vvp MUXZ .functor: a change of an input schedules its evaluation as an ACTIVE
++    // event (coalesced while pending), so FID_SAMPLE's @(f) wakes one active hop after the copy's NBA
++    if (!m->fp) { m->fp = 1; push_act(K_MUXF, i, 0); }
++}
++static void mux_feval(uint32_t i) {
++    mux_s *m = &X[i];
++    m->fp = 0;
+     v4 f = k_tern(m->cp[2], m->cp[1], m->cp[0]);
+     if (f != m->f) { m->f = f; if (m->sw) { m->sw = 0; samp_wake(SAMP_MUX0 + i); } }
+ }
+@@ -387,13 +472,35 @@
+     if (o == 7) return c3;
+     return k_xor(c[9], c2);
+ }
++static void c4_nsched(uint32_t i, uint32_t o, uint32_t n);
+ static void c4_cp(uint32_t a, v4 v) {
+     uint32_t i = a >> 7, o = (a >> 4) & 7, k = a & 15;
+     c4_s *c = &C[i];
+     if (c->cp[o][k] == v) return;
+     c->cp[o][k] = v;
+-    v4 f = c4_f(c->cp[o], o);
+-    if (f != c->f[o]) { c->f[o] = f; if (c->sw[o]) { c->sw[o] = 0; samp_wake(SAMP_C40 + i * 8 + o); } }
++    // prims.v's f_o<j> / f_co<j> compile to a chain of vvp .functors, each evaluated as an ACTIVE event when an input
++    // changes (coalesced while pending): node 0 = cin | cyinit, node m+1 = s<m> ? node m : di<m> (m <= j; for O<j>
++    // the top node j+1 is s<j> ^ node j instead).  A copy change enters at its node; FID_SAMPLE wakes when the top
++    // node's value changes, i.e. (depth from that node) active hops after the copy's NBA.
++    c4_nsched(i, o, k <= 1 ? 0 : k <= 5 ? k - 1 : k - 5);
++}
++static void c4_nsched(uint32_t i, uint32_t o, uint32_t n) {
++    c4_s *c = &C[i];
++    if (!(c->np[o] & (1u << n))) { c->np[o] |= (uint8_t)(1u << n); push_act(K_C4N, i << 6 | o << 3 | n, 0); }
++}
++static void c4_nrun(uint32_t a) {
++    uint32_t i = a >> 6, o = (a >> 3) & 7, n = a & 7, j = o & 3;
++    c4_s *c = &C[i];
++    const v4 *p = c->cp[o];
++    c->np[o] &= (uint8_t)~(1u << n);
++    v4 v;
++    if (n == 0) v = k_or(p[0], p[1]);
++    else if (o < 4 && n == j + 1) v = k_xor(p[6 + j], c->nv[o][j]);
++    else v = k_tern(p[6 + n - 1], c->nv[o][n - 1], p[2 + n - 1]);
++    if (v == c->nv[o][n]) return;
++    c->nv[o][n] = v;
++    if (n < j + 1) { c4_nsched(i, o, n + 1); return; }
++    if (v != c->f[o]) { c->f[o] = v; if (c->sw[o]) { c->sw[o] = 0; samp_wake(SAMP_C40 + i * 8 + o); } }
+ }
+ 
+ // ------------------------------------------------------------------------------------------- SLICE_FFX (fid)
+@@ -669,6 +776,8 @@
+     case K_ICRUN: ic_wait[a] = 1; nba(DLY[a], K_SIG, ic_out[a], val[ic_in[a]]); break;
+     case K_PINRUN: pin_run(a); break;
+     case K_LUTCP: lut_cp(a, b); break;
++    case K_LUTM: lut_trun(a); break;
++    case K_LUTFE: fe_run(a); break;
+     case K_MUXCP: mux_cp(a, b); break;
+     case K_C4CP: c4_cp(a, b); break;
+     case K_FFCP: ff_cp(a, b); break;
+@@ -715,6 +824,9 @@
+     case K_RMEND: rm_report(-1); break;
+     case K_DSPP: dsp_part_run(a >> 8, a & 255); break;
+     case K_RAMB: ramb_run(a >> 4, (int)(a & 15), b); break;
++    case K_RAMX: RAM[a >> 3].xp[a & 7] = 0; ram_in_now(a >> 3, (int)(a & 7)); break;
++    case K_MUXF: mux_feval(a); break;
++    case K_C4N: c4_nrun(a); break;
+ #ifdef HOST_DYN38
+     case K_HPART: hpart_run(a); break;
+ #endif
+@@ -787,6 +899,27 @@
+         if (l->tloop != 0 && meta_init_on && (lut_flags[i] & LF_META)) { l->o_r = meta_init_v & 1; l->fb = meta_init_v & 1; }
+         // non-feedback cells: f6_0 = f6_1 = 1'b0 constants; their samplers fire once at t=0 (+1): handled in t0
+         if (!(lut_flags[i] & LF_META)) { l->f0 = V0; l->f1 = V0; }
++        {   // the mux tree's functors with every select at x (vvp's time-0 values); the top part pair is INIT's halves
++            int n = (lut_flags[i] & LF_O5) ? 5 : 6;
++            uint64_t init = n == 5 ? (lut_init[i] & 0xffffffffULL) : lut_init[i];
++            uint32_t h = 1u << (n - 1);
++            uint64_t m = (h >= 64) ? ~0ULL : ((1ULL << h) - 1);
++            l->pv[n - 1][0] = init & m; l->pv[n - 1][1] = (init >> h) & m; l->px[n - 1][0] = l->px[n - 1][1] = 0;
++            for (int k = n - 1; k >= 0; k--) {
++                uint64_t x = l->px[k][0] | l->px[k][1] | (l->pv[k][0] ^ l->pv[k][1]);
++                l->ux[k] = x; l->uv[k] = l->pv[k][0] & ~x;
++                if (k > 0) {
++                    uint32_t hh = 1u << (k - 1);
++                    uint64_t mm = (1ULL << hh) - 1;
++                    l->pv[k - 1][0] = l->uv[k] & mm; l->px[k - 1][0] = l->ux[k] & mm;
++                    l->pv[k - 1][1] = (l->uv[k] >> hh) & mm; l->px[k - 1][1] = (l->ux[k] >> hh) & mm;
++                }
++            }
++            l->lp = 0;
++        }
++        // fe's MUXZ chain at time 0: f0 = f1 = x, fb = x (or +META_INIT's value)
++        l->m3t = l->m2t = l->m2f = l->m1t = l->m1f = l->m3o = l->m2o = VX; l->m3s = V1;
++        l->m2s = l->fb == V0 ? V1 : V0; l->m1s = l->fb == V1 ? V1 : V0; l->fep = 0;
+     }
+     X = calloc(N_MUX, sizeof(mux_s));
+     for (uint32_t i = 0; i < N_MUX; i++) {
+@@ -796,7 +929,7 @@
+     C = calloc(N_C4 ? N_C4 : 1, sizeof(c4_s));
+     for (uint32_t i = 0; i < N_C4; i++) {
+         memset(C[i].cp, VX, sizeof(C[i].cp));
+-        for (int o = 0; o < 8; o++) { C[i].f[o] = C[i].fs[o] = VX; C[i].sw[o] = 1; }
++        for (int o = 0; o < 8; o++) { C[i].f[o] = C[i].fs[o] = VX; C[i].sw[o] = 1; for (int n = 0; n < 6; n++) C[i].nv[o][n] = VX; }
+     }
+     F = calloc(N_FF ? N_FF : 1, sizeof(ff_s));
+     for (uint32_t i = 0; i < N_FF; i++) {
+@@ -836,6 +969,7 @@
+         else if (!strcmp(argv[i], "-trace-end") && i + 1 < argc) trace_end = strtoull(argv[++i], NULL, 10);
+         else if (!strcmp(argv[i], "-trace-from") && i + 1 < argc) trace_from = strtoull(argv[++i], NULL, 10);
+         else if (!strcmp(argv[i], "-faithful")) faithful = 1;
++        else if (!strcmp(argv[i], "-collapse")) faithful = 0;
+     }
+     dist_log = getenv("GENSIM_DIST") != NULL;
+     if (!dly) { fprintf(stderr, "usage: %s -d DELAYS.bin [+plusargs ...] [-trace FILE -trace-end PS]\n", argv[0]); return 2; }
+--- a/research/data/speed/gen/rt_ext.c
++++ b/research/data/speed/gen/rt_ext.c
+@@ -19,6 +19,7 @@
+     wv a_now, a_old, e_a;
+     uint8_t e_valid, e_wr, e_en, e_we;
+     v4 ckp, ckdef;
++    uint8_t xp[RC_N];                          // clk / en / rst: the PIN ^ IS_..._INVERTED functor's evaluation is pending
+ } ram_s;
+ static ram_s *RAM;
+ #define RD(r, k) (DLY[DB_RAM + (r) * 12 + (k)])  // TCLK_DO TCLK_DOP TSU_ADDR THD_ADDR TSU_DI THD_DI TSU_WE THD_WE TSU_EN THD_EN TSU_RST THD_RST
+@@ -34,7 +35,20 @@
+     return x;
+ }
+ static void ramb_clk_wake(uint32_t r);
++static void ram_in_now(uint32_t r, int c);
++// clk / en / rst reach their always blocks through `PIN ^ IS_..._INVERTED`, a vvp boolean .functor: vvp does not
++// evaluate it when its input changes but schedules the evaluation as an ACTIVE event (logic.cc vvp_fun_boolean_::
++// recv_vec4 -> schedule_functor, coalesced while pending), so @(clk) wakes after an @(addr) / @(din) / @(we) woken by a
++// change of the same step (their concatenations propagate at once).  The generator woke @(clk) at once.
+ static void ram_in(uint32_t r, int c) {
++    ram_s *m = &RAM[r];
++    if (c == RC_CLK || c == RC_EN || c == RC_RST) {
++        if (!m->xp[c]) { m->xp[c] = 1; push_act(K_RAMX, r * 8 + c, 0); }
++        return;
++    }
++    ram_in_now(r, c);
++}
++static void ram_in_now(uint32_t r, int c) {
+     wv x = ram_cls(r, c);
+     ram_s *m = &RAM[r];
+     if (weq(x, m->cv[c])) return;
+@@ -166,8 +180,8 @@
+ // @(clk) with port A's own edge block into one event whose wait list reverses on each wake (stage 4's ICBUF rule):
+ // on the 1st, 3rd, ... wake the collision block runs first (it still sees port A's previous ckp), on the 2nd, 4th, ...
+ // port A's block runs first (checked on prims.v with vvp 12: stage5/ramb_order.v).  clkb / enb are PIN ^ IS_.._INVERTED
+-// one ACTIVE event late, as vvp evaluates a boolean .functor (port A's clk / en / rst are still evaluated at once here:
+-// gen_prim's fix_vvp_functor_order defers those).
++// one ACTIVE event late, as vvp evaluates a boolean .functor (port A's clk / en / rst likewise, by K_RAMX: gen_prim's
++// fix_vvp_functor_order; ramb_clk_wake runs from ram_in_now, after that deferred XOR, as both @(clk) blocks wait on it).
+ enum { RB_CLK, RB_ADDR, RB_DIN, RB_WE, RB_EN, RB_N };
+ static const int rb_off[RB_N + 1] = {0, 1, 15, 33, 37, 38};
+ typedef struct {

@@ -1,0 +1,11 @@
+# overlap_sim.py --dut emit/straight_pipe<cap>.v --hold 1000 (pre-route, bd_prims_sim placeholder delays; helper pipe 2026-12-23 ~14:55Z)
+# pipe_emit.py cap = fusion cap (BDC_MAX_FUSE_NODES); 128 = today's fusion + the output link only; last line = today's emission
+# With --hold 100 (sink samples 100 ps after the request) every pipe_emit variant read the PREVIOUS call's value in SEQ and
+# PIPE alike: the added output link has DELAY 0 (bdc's default for a link with no select behind it) and its latch output
+# trails its request by more than 100 ps in the sim model; sampling at 1000 ps passes.  A bench that samples out0 on the
+# request must delay it by the measured lag (gls_stream.py reports lag_max_ps per route).
+OVL kernel=straight cap=2   n=12 seq=PASS pipe=PASS t_seq_ps=568684 t_pipe_ps=143468 seq_over_pipe=3.964
+OVL kernel=straight cap=4   n=12 seq=PASS pipe=PASS t_seq_ps=501724 t_pipe_ps=192448 seq_over_pipe=2.607
+OVL kernel=straight cap=8   n=12 seq=PASS pipe=PASS t_seq_ps=410956 t_pipe_ps=223164 seq_over_pipe=1.841
+OVL kernel=straight cap=128 n=12 seq=PASS pipe=PASS t_seq_ps=388636 t_pipe_ps=383620 seq_over_pipe=1.013
+OVL kernel=straight today   n=12 seq=PASS pipe=PASS t_seq_ps=389876 t_pipe_ps=387676 seq_over_pipe=1.006

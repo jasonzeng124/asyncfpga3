@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-52 cores=2 mem=16G time=240
+#CLUSTER array=1-52 cores=2 mem=16G time=720
 # suite13t_s5a_v14st2 (2026-11-29; STAGED in research/data/storetoken/, filed only if the local routed A/Bs (fill s1, mul_example s1)
 # show a gain): flow v14 exactly (its parts' body and environment) + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1 (bdc/emit.py;
 # research/data/storetoken/README.md: a store's completion as a loop-carried token, for store-only and in-place (MC-marked)

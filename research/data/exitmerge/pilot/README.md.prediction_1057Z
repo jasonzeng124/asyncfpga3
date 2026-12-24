@@ -1,0 +1,43 @@
+# exitmerge: one exit steer per trip for a break loop (trace37 binary_search, M7 family, break form; helper exitmerge,
+2026-12-22): PREPARED, NOT applied, nothing filed
+
+fe_exitmerge.patch (adds bdc/fe_exitmerge.py and bdc/frontend.sh step 4h, opt-in FE_EXITMERGE=1 while a candidate;
+FE_EXITMERGE_NEG=exit / =nexti are the negative controls) applies at HEAD 2775b11804.
+
+## The change (bdc/fe_exitmerge.py's docstring is exact)
+`for (i = C0; i < N; i += S) if (a[i] == x) break;` leaves two blocks per trip after step 4: the header H (load, compare,
+the break branch) and the latch T (i += S, i + S < N, the back-edge branch). trace37 measured binary_search's trip as one
+rising chain through both: load -> compare -> break steer -> T's increment + test -> back steer -> control merge -> select
+link -> mux (23.80 / 25.92 ns, loop 1 / 2, against Dynamatic's 3 x 6.38 = 19.14). Step 4h moves T's update and test into
+H (in parallel with the load), ends H in ONE branch `go = f ? <exit> : c` (continue = the break not taken and the bound
+test passed: LLVM's poison-safe logical form), and tells the exits apart after the loop: the exit phis become selects on
+the break test (binary_search: `evenIdx = found ? i : -1`), or an exit block branches on it (ns_search: found -> the
+return path, else the next k).
+
+CONDITION (refuse anything else): a loop of exactly two blocks H -> T -> H; H ends in a conditional branch to T and to an
+exit E1 on a condition H computes (the early exit), and holds no store / call / fence / atomic / volatile access (loads
+are allowed: nothing in H moves); T's only predecessor is H, it ends in a conditional branch to H and an exit E2, and
+holds nothing but (at most) the induction update `%in = add %i, C` (%i a phi of H fed by %in from T) and the bound test
+`%c = icmp %in-or-%i, <constant or a value from outside the loop>` that its branch reads. Every live-out keeps its C
+value at each exit (the phi entry of the exit the C took: i when found, i + S or a constant at the bound; values of H / T
+used after the loop are those of the last trip). The only instructions that run where the C would not run them are T's
+add and icmp, on the trip that leaves by the break: pure, no fault, never chosen (the select's other arm).
+
+ORDER: 4f (ifconv, before 4d) -> 4d -> 4e -> 4g (prefetch, opt-in) -> 4c -> **4h** -> 5. 4d / 4e see the loop as the C has
+it, so their decisions do not change (binary_search's 4d unroll is still made and refused by criterion C, then remade
+rolled; 4h refuses the unrolled shape and rewrites the rolled one). ifconv can only make more loops qualify (a diamond in
+the body becomes one block). If 4g's prefetch took the same loop, T holds only its branch (prefetch moves l + 1 and the
+test into H) and 4h accepts it: the two compose (checked on ns_search, see "Checks").
+
+## PREDICTION (written 2026-12-22 ~11:00 UTC, before the local pilot started)
+Pilot = binary_search s1, arm em, through v30's per-kernel step; ratio = its lat_call_sum_ns / v30's shipped s1 record
+(ours_v30.tsv lat_ship 15624, farm results tripcut_a/1, the ab_judge.py pin).
+- Mechanism: per trip the latch's link (n15, ~0.6), its compute line (ucmpi1, 1.5) and its fork-out link (n25, 1.8) and the
+  second steer leave the cycle; the break test gains an AND (fused into the compare's region, ~0.3-0.5) and its fork
+  feeds 5 steers. ESTIMATE per trip 23.8 -> ~20-21 ns (loop 1), 25.9 -> ~22.5-23 (loop 2: its loop-invariant steer's
+  ack path stays). 544 trips of the 7 calls are ~96 % of the kernel window.
+- RTL bench (crude predictor, not speed): 0.897 at 0 ps/arc, 0.885 at 500 ps/arc (7472 / 8444 cycles).
+- **PREDICTION: 0.88 (range 0.80-0.95)** on the pilot's seed; the same central value per seed for the A/B (4 seeds).
+  Correctness: PASS, bits EQUIVALENT, rule clean. Named risks: (a) the 5-way fork of the merged condition adds a fork
+  stage the old break steer's 3-way fork did not have; (b) sizing / trims are redone for the new graph, so the shipped P
+  may move either way by a seed's scatter (s1-s4 lat_ship 14904-15624, +-2.5 %).

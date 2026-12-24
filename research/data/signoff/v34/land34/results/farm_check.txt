@@ -1,0 +1,17 @@
+Farm requests not "done" on origin/claude/cluster (read 16:1xZ 12-23, branch at ba3f9d3747 2026-12-23T16:08:50Z; 642 request files:
+629 done, 3 rejected, 8 running, 2 submitted; no request file without a results dir). A farm task runs at the commit its request
+was submitted from, so tasks still to come of an already-submitted request do not see the landing; what does is any NEW request
+filed after the landing that resumes or repeats their work (an AUTO_CKPT resume takes the new head: its rck_key / stk_key /
+declare -f rule memo keys all change, so it misses every memo and re-sizes / re-simulates, possibly onto another route).
+request         state (tasks)                        commit       uses landing files?                    AUTO_CKPT
+fofall_a2       running 63/64                        63b6bca298   fofall_ab.sh flow (auto_size/lane2)    YES (fofall_ab.sh exports AUTO_CKPT=1)
+fofall_a8       running 67/72                        63b6bca298   same + corner_audit / suite_one        YES
+fofall_a8l      running 15/16                        63b6bca298   same                                   YES
+dynbuf_f20b     submitted (72-311, 240)              926dc7528f   dyn_ctl.sh / dynsta_route.sh (Dynamatic; cells/gls/fid/xray_delay.py only)  no
+dynbuf_f20c     running 6/240, "to come 364-551"     926dc7528f   same                                   no
+dynbuf_f22a/c/d running 70/71, 236/240, 167/168      ac3573f94f   same                                   no
+kwin_ship_x8r   running 5/6                          f2c1e29f89   kw_task.sh: bench_gate.sh + cells/gls/ps/kwin_sum.py (benchclk changes both)  no
+val_dyn_pr3     submitted (task 19)                  af4df43a76   Dynamatic sweep (resume.log: its own state dir)  no
+=> Hold the landing (or at least any resume of them) until fofall_a2 / a8 / a8l finish: a resume part filed after the landing
+   would miss its memos. kwin_ship_x8r's last task runs at f2c1e29f89 (12 ns bench period); any kwin row re-measured after the
+   landing uses benchclk's period (lat = latmin x P), so old and new kwin rows must not be mixed in one table.

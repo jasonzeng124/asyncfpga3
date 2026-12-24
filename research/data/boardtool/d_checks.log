@@ -1,0 +1,56 @@
+d_checks.log -- checks of (d), run by helper boardtool fork d on 2026-12-23 (date -u at write: 2026-12-23T00:36Z); no board, no build unless noted
+repo HEAD read: 50388a0c84; files: cells/hw/ro_many_measure.py (patched copy), cells/hw/ro_many_fclk_top.v (new) = d_ro_many_fclk.patch
+
+== 1. default design: the TCL the patched script writes vs the old (d_cmp_tcl.py; groups 0 (programs) and 5) ==
+IDENTICAL measure_g00.tcl
+IDENTICAL measure_g05.tcl
+
+== 2. default design, RO_OFFLINE=1 on research/board/ro_many_aug/raw (August) ==
+old script: exit 0, measured.tsv 5b0eee1ca6e9c0d94664b52617924141
+new script: exit 0, measured.tsv 5b0eee1ca6e9c0d94664b52617924141
+stdout diff (old vs new):
+28c28
+< per-ring table written to /tmp/bot/tmp/boardtool/d/base_measured.tsv
+---
+> per-ring table written to /tmp/bot/tmp/boardtool/d/new_measured.tsv
+(committed research/board/ro_many_aug/measured.tsv md5: 5b0eee1ca6e9c0d94664b52617924141)
+
+== 3. RO_DESIGN=ro_many_fclk_top on synthetic raw logs (d_mk_fclk_raw.py: August raw + PSCLK FDIV 30 /10 + FCLK = true window x 100 MHz) ==
+P_hostok_fclk: tsv 5b0eee1c | timebase    fclk: periods from the FCLK0 count (the crystal); host / FCLK0 median 1.000000 (range 1.000000-1.000000) over 32 windows
+N_host7.7_fclk: tsv 5b0eee1c | timebase    fclk: periods from the FCLK0 count (the crystal); host / FCLK0 median 1.077000 (range 1.077000-1.077000) over 32 windows
+N_host7.7_host: tsv 29366670 | timebase    host: periods from the host clock; host / FCLK0 median 1.077000 (range 1.077000-1.077000) over 32 windows
+N_host7.7_host periods / August periods: mean 1.07700, min 1.07698, max 1.07701 over 128 rings (the NEG: the host timebase carries the host error)
+X_poison: exit 1 | group 0 rep 0: FCLK0 count ffffffff (tag a5, addr 14, ovf 0): not a count
+X_nopsclk: exit 1 | group 0: no PSCLK line (the PS clock registers were not read); FCLK0's rate is not known
+X_bypass: exit 1 | group 0: IO PLL in bypass, reset or powered down (io_pll_ctrl 0001e010); FCLK0's rate is not known
+X_zero: exit 1 | group 0 rep 0: FCLK0 count 00000000 (tag a5, addr 14, ovf 0): not a count
+one window line (N_host7.7_fclk): group  3 rep 0: host window 4318661 us, FCLK0 window 4009899.0 us (100.0000 MHz), host / FCLK0 1.077000
+
+== 4. RTL simulation of ro_many_fclk_top.v (d_tb_ro_many_fclk.v; iverilog -gspecify, sim/bd_prims_sim.v + rtl/bd_latch.v; groups 3 and 0, 2 windows of 10 us + the scans each, a 5 us gap between clear and run, TCK 100 MHz, FCLK0 100 MHz) ==
+FCLK 3 0 a50e000004e2   fclk_window_ps=12500000 true_window_ps=12500000 diff_counts=0.00
+COUNT 3 0 0 a50000000314   period_fclk_ps=15862.94 true_ps=15872.0 err=-0.0571%
+COUNT 3 0 1 a5010000189c   period_fclk_ps=1984.13 true_ps=1984.0 err=0.0064%
+COUNT 3 0 2 a50200000c4e   period_fclk_ps=3968.25 true_ps=3968.0 err=0.0064%
+COUNT 3 0 3 a50300000627   period_fclk_ps=7936.51 true_ps=7936.0 err=0.0064%
+COUNT 3 0 4 a50400000314   period_fclk_ps=15862.94 true_ps=15872.0 err=-0.0571%
+COUNT 3 0 5 a5050000189c   period_fclk_ps=1984.13 true_ps=1984.0 err=0.0064%
+COUNT 3 0 6 a50600000c4e   period_fclk_ps=3968.25 true_ps=3968.0 err=0.0064%
+COUNT 3 0 7 a50700000627   period_fclk_ps=7936.51 true_ps=7936.0 err=0.0064%
+FCLK 3 1 a50e000004e2   fclk_window_ps=12500000 true_window_ps=12500000 diff_counts=0.00
+FCLK 0 0 a50e000004e2   fclk_window_ps=12500000 true_window_ps=12500000 diff_counts=0.00
+FCLK 0 1 a50e000004e2   fclk_window_ps=12500000 true_window_ps=12500000 diff_counts=0.00
+TB_RESULT PASS: 0 of 56 checks failed (NEG=0)
+
+== 4b. the same with +NEG=1 (the FCLK0 counter's synchroniser forced high from the clear on: an ungated counter) ==
+FCLK 3 0 a50e00000709   fclk_window_ps=18010000 true_window_ps=12500000 diff_counts=551.00
+FCLK 3 1 a50e00000709   fclk_window_ps=18010000 true_window_ps=12500000 diff_counts=551.00
+FCLK 0 0 a50e00000709   fclk_window_ps=18010000 true_window_ps=12500000 diff_counts=551.00
+FCLK 0 1 a50e00000709   fclk_window_ps=18010000 true_window_ps=12500000 diff_counts=551.00
+TB_RESULT FAIL: 36 of 56 checks failed (NEG=1)
+      4 CHECK FAIL: C1 fclk count = window / TF +-3
+     32 CHECK FAIL: C2 slot period from FCLK within 0.3 %
+(the other 20 checks -- constants, echo, poison, tag / overflow -- do not depend on the gating and pass)
+
+== 5. after adding the PSSTATE readback (final patch): default TCL still IDENTICAL (g00, g05); August offline measured.tsv 5b0eee1c; mock re-run in a second tree: host 7.7 % fast + fclk timebase -> tsv 5b0eee1c, host timebase -> 29366670 (x 1.077), poisoned FCLK -> exit 1 ==
+
+== 6. the route (d_ro_many_fclk_route.txt): built at a18 8eb763d9512916cd (toolchain.sh rc 0), NEXTPNR_FREQ=200 seed 1: build_hw.sh PASS, fasm_audit PASS, ffmux_scan clean; Fmax slots 231.86-266.03, fclk0 207.51 MHz; all 128 rings walked in its SDF; second build identical (sdf d6136b18, fasm 8bd14a8f, json 9babd132, bit payload b18e8252; .bit file md5 differs by header date only) ==

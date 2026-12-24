@@ -21,11 +21,15 @@ SLOW_MAX) at every corner, and every memory port's `uco` line is sized to trail 
    Checked on fill s1 v14's route (the item-51 control): corner SDF at 0.31 with m50 -> rule C "t_co 1491 -> margin
    3146 ps" on both RAMs (head tighten, or the patch without the knob: "t_co 2454 -> margin 2183").
 
-**Why the guard is enough:** formal A79 (RamCo.co_safe, Lean, kappa 1/20, every corner): on A74's seven capture-latch
-routes a T_CO priced at y_r is proved safe while the reads' true y <= y_r + 0.28; A81 the same for the six link-reader
-routes at y 0.35 (one exception at SLOW_MAX, dot2 s1, under the sufficient criterion). Pricing at 0.40 against a
-write-first measurement of 0.30 leaves the read path 0.10 above the write path before the rule's assumption breaks,
-and the proved margins above that.
+**The guard's argument, corrected 2026-11-29 (formal A86):** this section said the guard was backed by formal A79 /
+A81's proved margins ("T_CO priced at y_r is proved safe while the reads' true y <= y_r + 0.28"). That overstated
+them: A79 / A81 prove the routes AS BUILT, with their clock-to-out lines sized for SLOW_MAX, where the read path's y
+does not matter; they prove nothing about a route built under this rule, whose lines are re-sized and whose
+placement and other lines move with them. What stands: pricing at y 0.40 against a write-first measurement of 0.30
+leaves the read path 0.10 above the write path before the rule's assumption breaks -- an engineering guard, not a
+proof. What would prove it, per route: formal's lean_ramco.py / lean_ramopen.py on a route BUILT with the rule, with
+CLK -> DO at the reads' worst plausible y; formal will run them on the first such route (A86). The rule stays staged
+("Later" in the journal: a small lever by the owner's rule) until then.
 
 **The judge to go with it:** `research/tools/corner/bench_gate_m50.sh` (DRAW_MODEL=m50 in suite_one.sh): every class
 the board measured at its band -- item 36's CARRY4 / F7, item 48's one band for chains and logic (chains = the rest

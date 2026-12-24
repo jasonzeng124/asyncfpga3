@@ -1,0 +1,42 @@
+# selab PREDICTION -- written 2026-12-23T11:10:23Z (date -u), BEFORE any routed result of the re-cut A/B or its start-test: no arm or
+# control route of this helper has been built yet (the start-test builds are launched after this file is written).
+# Flow v33 at claude/research 1bc7e86ca7, nextpnr npnr_a21 e5015ac1c00ecc25. Change: BDC_SEL_INIT=1 (keep/selinit_v33.patch).
+# Figure: kwin= (GLS kernel window of the call set, ps) of the route as SHIPPED, arm sel / ctl, same checkout, same seed,
+# same form; per kernel the geomean over seeds 1-4. lat_call_sum_ns is a label only.
+
+## Per kernel (form = the v33 shipped form; ranges are for the 4-seed kwin geomean, center in brackets)
+| kernel (form) | init links (reset) | mechanism (selfork PREDICTION.md, event graphs of v30 x2/x4/p8 routes) | arm / ctl on kwin |
+|---|---|---|---|
+| twoloops (x8, 4 seeds) | 4 (0) | the select chain (steer + link + cmerge + olink, ~4.3 ns) leaves each header execution, +1.0..2.0 ns for the 2-stage init link: -2.3..-3.3 ns per header execution where the counter's control ring is critical (x4 loop 2: yes, 12.05 ns per 4 trips; loop 1: no). x8 has NO event-graph trace: per 8 trips the control ring is a smaller share and the y-chain may be the ring; the remainder loops (<= 7 one-trip executions per loop per call) keep the x2-like control ring. Shifted toward 1 from x4's 0.81-0.91. | 0.84 - 0.97 (0.91) |
+| fill (x2, memory, 4 seeds) | 1 (0) | 41 header executions = 796 of 953 ns per call set (v30 s1 trace); -3.4..-4.4 ns each; flow changes since v30 (sign-off rules) widen the range on the high side | 0.80 - 0.93 (0.86) |
+| collatz64 (p8, round on FALSE, swapped, 4 seeds) | 1 (1) | 42.40 ns per 8 steps, control ring 31 %; -3.2..-4.2 ns per execution | 0.88 - 0.96 (0.92) |
+| binary_search (x2, NEW at v33: 4h merged its breaks, 4 seeds) | 2 (0) | both loops now leave only at the back-edge test (combined condition); the mux waits for the later of select and back-edge data; the select chain is on the address -> load -> compare -> test ring of each search step. RTL (zero delay, crude): sel 1602 / ctl 1710 cycles (-6.3 %). Reviewer -8..-12 %. No routed trace of the v33 netlist. | 0.86 - 0.98 (0.93) |
+| loop_path (x2, memory, 4 seeds) | 1 (0) | v30: store-bound (port 15.13 ns of 29.96; the control merge had the next index ~10 ns early): control ring NOT critical. v32's storeonly changed its netlist (a69aa858): the v30 trace may no longer hold, so the low side is wider | 0.93 - 1.02 (0.99) |
+| countloop (x8, 4 seeds) | 2 (0) | v30 x4: critical ring = the s steer's return through the test's 7-way fork (+ its link's fall); the init link adds one more fork output; x8 no trace | 0.95 - 1.03 (1.00) |
+| start-test only: twoloops x4 s1, fill x2 s1 (1 seed each) | 4 / 1 | as above; one seed is inside the routing scatter (several %), not the A/B figure | twoloops x4 s1 0.78 - 0.95; fill x2 s1 0.78 - 0.95 |
+Refused (byte-identical emission, not tasked, their routes stay): iterative_sqrt (all forms) and lfsrfind (all forms): exits
+on another condition (breaks 4h did not merge); validation crcu8 / modul64 / usqrt (a single-block loop whose exit the plan's
+block graph does not see: refused as "0 exit edges", conservative); ns_search 3 of its 4 headers (one converts).
+
+What would falsify the mechanism: twoloops, fill or collatz64 geomean >= 0.97 (no gain where the control ring was measured
+critical on the v30 forms); countloop or loop_path above 1.03 (the extra test-fork output costs more than estimated). A gain
+above 3 % on countloop or loop_path would mean the control ring was second-critical there (not traced).
+
+## Start-test (local, before filing): predicted outcome
+- Both arm routes (fill x2 s1, twoloops x4 s1) PASS at SLOW_MAX and FAST_MIN in routed GLS (bench_gate GATE_ANNOTATE=1),
+  ANNOTATE_DONE with 0 SDF warnings / errors, bits EQUIVALENT; init links in the routed netlist 1 / 4, 0 in the controls.
+- NEG (the arm's own route, only the init links' latch reset bits inverted, wrong_bits.py): FAIL at both corners on both kernels.
+- Both controls PASS (the shipped flow's own verdict).
+
+## Decision rule (README section 8 of research/data/selfork, restated for flow v33 on kwin, fixed before any arm result)
+BDC_SEL_INIT becomes the default (knob removed, research/data/selfork/README.md section 9) iff
+ (1) no (kernel, seed) loses PASS, EQUIVALENT or a clean rule against its ctl (same seed, form, checkout);
+ (2) no kernel's 4-seed geomean of kwin arm / ctl is above 1.03. A kernel with fewer than 4 kwin pairs (a TIMEOUT, NA,
+     FLOW-FAILED on either side) is UNDECIDED for (2) until its pairs are rerun, and is not counted as a pass (fofall's rule);
+ (3) the request built what it says: every sel task's emission check passed and its routed netlist has the census's count
+     of init links (twoloops x8 4, countloop x8 2, binary_search 2, fill / collatz64 / loop_path 1), every ctl 0; a pair that
+     fails (3) is void and rerun, never read.
+A gain is not required (PROGRAM 2 "Right in principle"). Changes from section 8, all decided before any result: the figure
+is kwin at ship (not lat_call_sum_ns); forms are v33's shipped forms (twoloops and countloop ship x8 since v32);
+binary_search is no longer the built-in null (v33's 4h merged its breaks: it converts) -- its "must be 1.000" check is
+replaced by (3), which every pair must pass. The threshold 1.03 is not widened.

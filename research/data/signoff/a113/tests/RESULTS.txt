@@ -1,0 +1,73 @@
+# A113 tests, final code (worktree at 2f37ab3f5d + a113.patch + keep/xray_fastmax.patch); HEAD = git archive 2f37ab3f5d
+## qs1 (gather_s4; HEAD and the lfsr_s1 / brl_s4 runs from earlier in the round, same tests)
+[qs1 gather HEAD]
+FAIL I: 13 row(s), 13 wrong: I bridge_i.udut.ulink_n11__2.many.stage[1].u.ctl.u.u = 278; I bridge_i.udut.ulink_n19__1.many.stage[1].u.ctl.u.u = 361; I bridge_i.udut.ulink_n7.many.stage[1].u.ctl.u.u = 321
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+FAIL C: 4 row(s), 4 wrong: C bridge_i.udut.umem_controller3_uport.umem0.uco = 0; C bridge_i.udut.umem_controller2_uport.umem1.uco = 0; C bridge_i.udut.umem_controller3_uport.umem1.uco = 0
+FAIL A'j: 3 row(s), 2 wrong: A'j bridge_i.udut.uaddi1 = 56; A'j bridge_i.udut.uandi0 = 56
+[qs1 gather patched, final]
+PASS I: 13 row(s), 0 wrong
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+PASS C: 4 row(s), 0 wrong
+PASS A'j: 3 row(s), 0 wrong
+exit 0
+[qs1 gather NEG, final]
+FAIL I: 13 row(s), 13 wrong: I bridge_i.udut.ulink_n11__2.many.stage[1].u.ctl.u.u = 278; I bridge_i.udut.ulink_n19__1.many.stage[1].u.ctl.u.u = 361; I bridge_i.udut.ulink_n7.many.stage[1].u.ctl.u.u = 321
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+PASS C: 4 row(s), 0 wrong
+FAIL A'j: 3 row(s), 2 wrong: A'j bridge_i.udut.uaddi1 = 56; A'j bridge_i.udut.uandi0 = 56
+exit 1
+[qs1 lfsr_s1 patched, before the C-credit / pwalk edits; re-run final below]
+PASS I: 11 row(s), 0 wrong
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+SKIP C: no rows on this route
+PASS A'j: 5 row(s), 0 wrong
+[qs1 lfsr_s1 neg, before the C-credit / pwalk edits]
+FAIL I: 11 row(s), 11 wrong: I bridge_i.udut.ulink_n13.many.stage[1].u.ctl.u.u = 235; I bridge_i.udut.ulink_n14.many.stage[1].u.ctl.u.u = 359; I bridge_i.udut.ulink_n25.many.stage[1].u.ctl.u.u = 273
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+SKIP C: no rows on this route
+FAIL A'j: 5 row(s), 4 wrong: A'j bridge_i.udut.uaddi0 = 56; A'j bridge_i.udut.ucmpi2 = 56; A'j bridge_i.udut.ucmpi4 = 56
+[qs1 brl_s4 patched, before the C-credit / pwalk edits; re-run final below]
+PASS I: 12 row(s), 0 wrong
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+SKIP C: no rows on this route
+PASS A'j: 7 row(s), 0 wrong
+[qs1 brl_s4 neg, before the C-credit / pwalk edits]
+FAIL I: 12 row(s), 12 wrong: I bridge_i.udut.ulink_n149__0.many.stage[1].u.ctl.u.u = 342; I bridge_i.udut.ulink_n14__1.many.stage[1].u.ctl.u.u = 363; I bridge_i.udut.ulink_n154.ctl.u.u = 253
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+SKIP C: no rows on this route
+FAIL A'j: 7 row(s), 3 wrong: A'j bridge_i.udut.uaddi8 = 56; A'j bridge_i.udut.uaddi9 = 56; A'j bridge_i.udut.uandi16 = 56
+## qs2 / qs4 / qs5 (final code)
+[qs4 head] FAIL Q-S4 return at MIN / loop at MAX: parse_sdf keeps (100, 300) for c I0 -> O6 (want FAST_MAX 250 among four values); AttributeError: module 'ce_return' has no attribute 'CORNER_IDX'
+[qs4 patched] PASS Q-S4 return at MIN / loop at MAX (loop 310, return 240, margin -70; today's guarded one-column reading: +12)
+[qs4 neg] FAIL Q-S4 return at MIN / loop at MAX: fast corner: loop 150 return 240 margin 90 (want 310 / 240 / -70)
+[qs5 head] FAIL Q-S5 join dip: no join bound in this tree (the row passes at +10 / +10; true minimum -90)
+[qs5 patched] PASS Q-S5 join dip: corners +10 / +10, tool dip 100, b - dip -90, verdict FAIL (true minimum over t -90)
+[qs5 neg] FAIL Q-S5 join dip: corners +10 / +10, tool dip 0, b - dip 10, verdict pass (true minimum over t -90)
+[qs2 head] FAIL Q-S2 critical-pair credit: twin margin +50 vs true worst over the box -40 (no-CRPR -50); must not exceed it
+[qs2 --bridge head] PASS Q-S2 bridge kept (s->x on every path): twin margin +50 vs true worst over the box +50 (no-CRPR -50); must equal it
+[qs2 patched] PASS Q-S2 critical-pair credit: twin margin -50 vs true worst over the box -40 (no-CRPR -50); must not exceed it
+[qs2 --bridge patched] PASS Q-S2 bridge kept (s->x on every path): twin margin +50 vs true worst over the box +50 (no-CRPR -50); must equal it
+[qs2 neg] FAIL Q-S2 critical-pair credit: twin margin +50 vs true worst over the box -40 (no-CRPR -50); must not exceed it
+[qs2 --bridge neg] PASS Q-S2 bridge kept (s->x on every path): twin margin +50 vs true worst over the box +50 (no-CRPR -50); must equal it
+[qs1 lfsr_s1 patched, final]
+PASS I: 11 row(s), 0 wrong
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+SKIP C: no rows on this route
+PASS A'j: 5 row(s), 0 wrong
+exit 0
+[qs1 brl_s4 patched, final]
+PASS I: 12 row(s), 0 wrong
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+SKIP C: no rows on this route
+PASS A'j: 7 row(s), 0 wrong
+exit 0

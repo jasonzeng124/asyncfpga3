@@ -1,0 +1,780 @@
+diff --git a/research/tools/suite/attach_bits.py b/research/tools/suite/attach_bits.py
+new file mode 100755
+index 0000000..bd4c8e0
+--- /dev/null
++++ b/research/tools/suite/attach_bits.py
+@@ -0,0 +1,100 @@
++#!/usr/bin/env python3
++"""attach_bits.py OUTSPECDIR BITSDIR SHIPDIR... -- research's half of shipping judged bits to the board: each SHIPDIR is
++one farm task's OUT (research/tools/suite/ship_bit.sh: ship.txt + K_sS.bit.xz.b64; e.g. `git archive origin/claude/cluster
++results/NAME | tar -x`, then results/NAME/*). For each one:
++  - the spec it names (ship.txt SPEC, a repo path) must have ship.txt's SDF, and its FASM must be ship.txt's or the
++    placeholder 00000000 (then ship.txt's trimmed fasm md5 is written in: the rebuild that made the bits hit the sdf and
++    applied every recorded trim, as mk_board_specs.py --fill does after a local rebuild);
++  - the text must be the text the task wrote (FILE_MD5: a transport check), it must decode (base64, xz with its CRC64)
++    and its configuration payload must be ship.txt's BITCFG (research/tools/suite/bitcfg.py);
++  - then BITSDIR/K_sS.bit.xz (binary xz, ~100-220 KB; git stores it as is) and OUTSPECDIR/K_sS.spec = the spec with
++    FASM filled, plus BIT=<BITSDIR/K_sS.bit.xz as a repo path> and BITCFG=<md5>, which board_suite.sh programs without a
++    rebuild (and board_rebuild.sh checks on its one rebuild sample). SIZES / TRIMS / MLIR stay the spec's repo paths.
++--bit-ref git:REF:DIR (first argument; recommended): BIT=git:REF:DIR/K_sS.bit.xz, the bits kept on their own branch (BITSDIR
++is that branch's DIR, checked out), so no checkout of claude/research carries them; board_suite.sh reads them by git show.
++OUTSPECDIR/SHIPPED.tsv gets one row per route (appended). Nothing is written for a route that fails a check; one line
++per route on stdout ("K_sS: ATTACHED ..." / "K_sS: REFUSED (why)"); exit 1 if any was refused."""
++import base64
++import hashlib
++import lzma
++import os
++import re
++import sys
++
++R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."))
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import bitcfg  # noqa: E402
++
++
++def kv(path):
++    d = {}
++    for line in open(path):
++        if line.startswith("#") or "=" not in line:
++            continue
++        k, v = line.rstrip("\n").split("=", 1)
++        d.setdefault(k, v)
++    return d
++
++
++def main(a):
++    ref = None
++    if a[:1] == ["--bit-ref"]:   # --bit-ref git:REF:DIR -- BIT= names git:REF:DIR/K_sS.bit.xz (BITSDIR is a checkout of REF's DIR)
++        ref, a = a[1].rstrip("/"), a[2:]
++    if len(a) < 3:
++        print(__doc__); return 2
++    out, bits, ships = a[0], a[1], a[2:]
++    os.makedirs(out, exist_ok=True); os.makedirs(bits, exist_ok=True)
++    bad = 0
++    tsv = open(os.path.join(out, "SHIPPED.tsv"), "a")
++    for sd in ships:
++        st = os.path.join(sd, "ship.txt")
++        if not os.path.exists(st):
++            print("%s: REFUSED (no ship.txt)" % sd); bad += 1; continue
++        s = kv(st)
++        name = "%s_s%s" % (s.get("K", "?"), s.get("SEED", "?"))
++        why = []
++        try:
++            spec = os.path.join(R, s["SPEC"])
++            sp = kv(spec)
++            if sp.get("K") != s["K"] or sp.get("SEED") != s["SEED"]:
++                why.append("spec %s is K=%s SEED=%s" % (s["SPEC"], sp.get("K"), sp.get("SEED")))
++            if sp.get("SDF") != s["SDF"]:
++                why.append("ship.txt sdf %s, the spec's %s" % (s["SDF"], sp.get("SDF")))
++            if sp.get("FASM") not in ("00000000", s["FASM"][:8]):
++                why.append("ship.txt trimmed fasm %s, the spec's %s" % (s["FASM"][:8], sp.get("FASM")))
++            if "BITCFG" in sp:
++                why.append("the spec already names BITCFG %s" % sp["BITCFG"])
++            txt = open(os.path.join(sd, s["FILE"]), "rb").read()
++            if hashlib.md5(txt).hexdigest() != s["FILE_MD5"]:
++                why.append("the text's md5 %s is not the task's %s (changed in transport)" % (hashlib.md5(txt).hexdigest(), s["FILE_MD5"]))
++            xz = base64.b64decode(b"".join(txt.split()), validate=True)
++            f, p = bitcfg.parse(lzma.decompress(xz))
++            got = hashlib.md5(p).hexdigest()
++            if got != s["BITCFG"]:
++                why.append("decoded BITCFG %s, ship.txt's %s" % (got, s["BITCFG"]))
++        except Exception as e:  # noqa: BLE001 -- a missing key, file or a decode error is a refusal with its reason
++            why.append("%s: %s" % (type(e).__name__, e))
++        if why:
++            print("%s: REFUSED (%s)" % (name, "; ".join(why))); bad += 1; continue
++        bx = os.path.join(bits, name + ".bit.xz")
++        open(bx, "wb").write(xz)
++        rel = "%s/%s.bit.xz" % (ref, name) if ref else os.path.relpath(os.path.abspath(bx), R)
++        lines = open(spec).read().splitlines()
++        new = []
++        for line in lines:
++            if line.startswith("FASM=") and line == "FASM=00000000":
++                line = "FASM=%s" % s["FASM"][:8]
++            new.append(line)
++        new.insert(1, "# shipped bits (attach_bits.py): %s from %s (ship.txt: tree %s, nextpnr %s, prjxray segbits %s; fasm %s)"
++                   % (rel, os.path.relpath(os.path.abspath(sd), R) if os.path.abspath(sd).startswith(R) else sd,
++                      s.get("TREE", "?")[:10], s.get("NEXTPNR", "?"), s.get("PRJXRAY_SEGBITS", "?"),
++                      "filled from the ship's rebuild" if sp.get("FASM") == "00000000" else "= the spec's"))
++        new += ["BIT=%s" % rel, "BITCFG=%s" % s["BITCFG"]]
++        open(os.path.join(out, name + ".spec"), "w").write("\n".join(new) + "\n")
++        tsv.write("\t".join([name, s["SDF"], s["FASM"][:8], s["BITCFG"], str(len(xz)), rel, s["SPEC"], s.get("NEXTPNR", "?")]) + "\n")
++        print("%s: ATTACHED %s (%d bytes xz) BITCFG %s" % (name, rel, len(xz), s["BITCFG"]))
++    return 1 if bad else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv[1:]))
+diff --git a/research/tools/suite/bitcfg.py b/research/tools/suite/bitcfg.py
+new file mode 100755
+index 0000000..a05e47e
+--- /dev/null
++++ b/research/tools/suite/bitcfg.py
+@@ -0,0 +1,111 @@
++#!/usr/bin/env python3
++"""bitcfg.py -- the identity of a shipped bitstream, and its packing for the trip farm -> git -> board.
++
++A .bit file's md5 is NOT the identity of its bits: xc7frames2bit's header carries the frames file's path (field 'a') and
++the date and time it ran (fields 'c', 'd'), so two rebuilds of the same route give different file md5s (board items 74
++and 75, collatz_s1: sdf 1fbb40b9 and trimmed fasm b2c0e2e5 both times, bit 07be2240 vs 48a0fb87). The identity used
++here, BITCFG, is the md5 of the configuration payload (field 'e': every byte the FPGA is sent), with the header parsed
++field by field and its length checked against the file, so a truncated or padded file is refused, not hashed.
++
++  bitcfg.py md5 FILE              print "BITCFG=<32 hex> bytes=<payload bytes> part=<field b>"; FILE is a .bit, a .bit.xz
++                                  or a .bit.xz.b64 (by its name); exit 1 when FILE is not a well-formed bitstream
++  bitcfg.py check FILE MD5        exit 0 only when FILE's BITCFG is MD5 (a prefix of >= 8 hex digits is accepted);
++                                  prints one line either way
++  bitcfg.py pack BIT OUT          OUT = xz -9e of BIT (.bit.xz), or base64 of that (76-column lines) when OUT ends in
++                                  .b64 (the farm returns text only, research/cluster/README.md); then unpacks OUT again
++                                  and checks its BITCFG equals BIT's; prints "BITCFG=... xz=<bytes> out=<bytes>"
++  bitcfg.py unpack IN OUT         IN (.bit.xz or .bit.xz.b64) -> OUT (.bit.xz when OUT ends in .xz, else the .bit)
++
++Only the Python standard library (lzma, base64, hashlib): runs on the farm, the research node and the board's desk alike.
++"""
++import base64
++import hashlib
++import lzma
++import sys
++
++
++
++def load(path):
++    """the raw .bit bytes of FILE (.bit / .bit.xz / .bit.xz.b64 by name)"""
++    data = open(path, "rb").read()
++    if path.endswith(".b64"):
++        data = base64.b64decode(b"".join(data.split()), validate=True)
++        return lzma.decompress(data)
++    if path.endswith(".xz"):
++        return lzma.decompress(data)
++    return data
++
++
++def parse(b):
++    """(fields, payload) of a Xilinx .bit: a 2-byte length + 9-byte magic, 2-byte 0x0001, then keyed fields 'a'..'d'
++    (1-byte key, 2-byte length, value) and 'e' (1-byte key, 4-byte length, the configuration payload to the end)"""
++    if len(b) < 16 or b[0:2] != b"\x00\x09":
++        raise ValueError("not a .bit (no 0x0009 header length)")
++    i = 2 + 9
++    if b[i:i + 2] != b"\x00\x01":
++        raise ValueError("not a .bit (no 0x0001 after the magic)")
++    i += 2
++    fields = {}
++    while True:
++        if i >= len(b):
++            raise ValueError("header ends before field 'e'")
++        key = chr(b[i]); i += 1
++        if key == "e":
++            n = int.from_bytes(b[i:i + 4], "big"); i += 4
++            payload = b[i:]
++            if len(payload) != n:
++                raise ValueError("field 'e' says %d payload bytes, the file has %d (truncated or padded)" % (n, len(payload)))
++            if b"\xaa\x99\x55\x66" not in payload[:256]:
++                raise ValueError("no sync word 0xAA995566 at the payload's start")
++            return fields, payload
++        if key not in "abcd":
++            raise ValueError("unexpected header field %r" % key)
++        n = int.from_bytes(b[i:i + 2], "big"); i += 2
++        fields[key] = b[i:i + n].rstrip(b"\x00").decode("ascii", "replace"); i += n
++
++
++def cfg(path):
++    f, p = parse(load(path))
++    return hashlib.md5(p).hexdigest(), len(p), f.get("b", "?")
++
++
++def main(a):
++    if len(a) >= 2 and a[0] == "md5":
++        try:
++            m, n, part = cfg(a[1])
++        except Exception as e:  # noqa: BLE001 -- any decode / parse error is a refusal with its reason
++            print("bitcfg: %s: REFUSED (%s)" % (a[1], e)); return 1
++        print("BITCFG=%s bytes=%d part=%s" % (m, n, part)); return 0
++    if len(a) >= 3 and a[0] == "check":
++        want = a[2].lower()
++        if len(want) < 8:
++            print("bitcfg: want >= 8 hex digits, got %r" % want); return 2
++        try:
++            m, n, part = cfg(a[1])
++        except Exception as e:  # noqa: BLE001
++            print("bitcfg: %s: REFUSED (%s)" % (a[1], e)); return 1
++        if not m.startswith(want):
++            print("bitcfg: %s: REFUSED (BITCFG %s, not the spec's %s)" % (a[1], m, want)); return 1
++        print("bitcfg: %s: BITCFG %s OK (%d bytes, %s)" % (a[1], m, n, part)); return 0
++    if len(a) >= 3 and a[0] == "pack":
++        raw = open(a[1], "rb").read()
++        m0 = hashlib.md5(parse(raw)[1]).hexdigest()
++        xz = lzma.compress(raw, preset=9 | lzma.PRESET_EXTREME, check=lzma.CHECK_CRC64)
++        out = base64.encodebytes(xz) if a[2].endswith(".b64") else xz
++        open(a[2], "wb").write(out)
++        m1, _, _ = cfg(a[2])
++        if m1 != m0:
++            print("bitcfg: pack %s: the packed file's BITCFG %s is not the input's %s" % (a[1], m1, m0)); return 1
++        print("BITCFG=%s xz=%d out=%d" % (m0, len(xz), len(out))); return 0
++    if len(a) >= 3 and a[0] == "unpack":
++        data = open(a[1], "rb").read()
++        if a[1].endswith(".b64"):
++            data = base64.b64decode(b"".join(data.split()), validate=True)
++        if not a[2].endswith(".xz"):
++            data = lzma.decompress(data)
++        open(a[2], "wb").write(data); return 0
++    print(__doc__); return 2
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv[1:]))
+diff --git a/research/tools/suite/board_rebuild.sh b/research/tools/suite/board_rebuild.sh
+index 066247f..dc7a0de 100755
+--- a/research/tools/suite/board_rebuild.sh
++++ b/research/tools/suite/board_rebuild.sh
+@@ -10,6 +10,10 @@
+ #   ENV    the build's bdc knobs besides BDC_AUTO=1 (the loop's search structure, e.g. BDC_FORK_OUT_LINK=...), and
+ #          the trim step's naming (TRIM_STAGEFIX=1 / BD_DEFINES=-DBD_SYMTRIM for a route of flows v11 on)
+ #   SDF    md5 (first 8) of the route's SDF   FASM   md5 (first 8) of the trimmed FASM (the bits the flow judged)
++#   BIT / BITCFG (optional, 2026-12-23; research/tools/suite/attach_bits.py) the route's SHIPPED bitstream (repo path of
++#          a .bit.xz) and the md5 of its configuration payload (research/tools/suite/bitcfg.py: the .bit file's own md5
++#          changes with the path and date in its header). board_suite.sh programs BIT without a rebuild; here, a spec
++#          with BITCFG is a rebuild SAMPLE: the rebuilt bits' BITCFG must equal it, or nothing is copied (exit 1).
+ #   INPLACE (optional, 2026-12-05; mk_board_specs.py --inplace) 1 for a route of flow v17t8 on, sized INSIDE nextpnr:
+ #          SIZES is the iteration's start_I.vh and the build runs nextpnr's sizer (NEXTPNR_SIZER=research/tools/inplace/
+ #          size_step.sh, a fresh NEXTPNR_SIZER_DIR, SZ_R, SZ_START), exactly as research/tools/auto/auto_size.sh's build()
+@@ -26,7 +30,7 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); SPEC=$(readlink -f "$1")
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; export TC
+ get() { sed -n "s/^$1=//p" "$SPEC" | head -1; }
+ K=$(get K); S=$(get SEED); Z=$(get SIZES); TR=$(get TRIMS); M=$(get MLIR); XE=$(get ENV); WS=$(get SDF); WF=$(get FASM)
+-IP=$(get INPLACE)
++IP=$(get INPLACE); WB=$(get BITCFG)
+ [ -n "$K" ] && [ -n "$S" ] && [ -n "$Z" ] && [ -n "$WS" ] && [ -n "$WF" ] || { echo "board_rebuild: $SPEC lacks a key"; exit 2; }
+ "$R/cells/verify/toolchain.sh" > /dev/null 2>&1 || { echo "board_rebuild: cells/verify/toolchain.sh FAILED: nothing built here is the route"; exit 1; }
+ export RUNS=${BQ_RUNS:-$HOME/runs/bq}; N=bq_${K}_$S; D=${K}_bench_gen; H=$RUNS/hw/$N
+@@ -82,7 +86,14 @@ PYTHONPATH="$PX:$TC/openxc7/lib/python" python3 "$PX/utils/fasm2frames.py" --db-
+ "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$H/$D.frames" \
+   --output_file "$H/$D.bit" > "$H/bit.log" 2>&1 || { echo "board_rebuild: bitstream FAILED (see $H/frames.log, bit.log)"; exit 1; }
+ python3 research/tools/ffmux_scan.py "$H/$D.fasm" > "$H/ffmux_trimmed.txt" 2>&1 || { echo "board_rebuild: ffmux_scan flags the trimmed fasm (see $H/ffmux_trimmed.txt)"; exit 1; }
++# a spec that ships its bits (BITCFG): this rebuild is the reproducibility sample, and its bits must be the shipped ones
++# (bitcfg.py: the configuration payload, not the header with its path and date). A mismatch is a different toolchain,
++# prjxray database or fasm2frames on one side: neither file is the bits judged until research knows which.
++bc=$(python3 research/tools/suite/bitcfg.py md5 "$H/$D.bit" | sed -n 's/^BITCFG=\([0-9a-f]*\).*/\1/p')
++if [ -n "$WB" ]; then
++  case $bc in "$WB"*) ;; *) echo "board_rebuild: bits BITCFG ${bc:-unreadable}, not the shipped $WB: the shipped bits are NOT this rebuild's (use neither)"; exit 1;; esac
++fi
+ O=$R/cells/build/hw/$D; mkdir -p "$O"
+ [ -f "$O/$D.bit" ] && cp "$O/$D.bit" "$O/$D.bit.before_bq"
+ cp "$H/$D.bit" "$H/$D.sdf" "$H/$D.fasm" "$O/"
+-echo "board_rebuild: $K seed $S OK -- sdf $sdf, trimmed fasm $fa, bit $(md5sum < "$O/$D.bit" | cut -c1-8) in cells/build/hw/$D/ (an older bit there: $D.bit.before_bq)"
++echo "board_rebuild: $K seed $S OK -- sdf $sdf, trimmed fasm $fa, bit $(md5sum < "$O/$D.bit" | cut -c1-8) BITCFG ${bc:0:8}${WB:+ = the shipped} in cells/build/hw/$D/ (an older bit there: $D.bit.before_bq)"
+diff --git a/research/tools/suite/board_suite.sh b/research/tools/suite/board_suite.sh
+index 276a3b9..809b63f 100755
+--- a/research/tools/suite/board_suite.sh
++++ b/research/tools/suite/board_suite.sh
+@@ -13,10 +13,23 @@
+ # A spec named K_sS.spec (mk_board_specs.py --all: one per seed; 2026-11-30) is run the same way: K (the name without
+ # its _sS) chooses the vectors, the oracle and the bit's directory; K_sS names the spec, the work directory and the line.
+ # Exit 0 only if every kernel named passed. Work files: ${BQ_OUT:-$HOME/runs/bq_suite}/K/ (rebuild.txt, exp.txt,
+-# memexp.txt, board.log, judge.txt); routes built under ${BQ_RUNS:-$HOME/runs/bq}.
++# memexp.txt, board.log, judge.txt, time.txt: the bench's wall seconds; bitcheck.txt for shipped bits); routes built
++# under ${BQ_RUNS:-$HOME/runs/bq}.
+ # Needs: $TC (cells/verify/toolchain.sh passing), gcc (the oracles), xsdb ($XSDB) and the board.
+ # BQ_MOCK=1 (no board; cells/hw/test_bench_vec.sh's mock bench answers with the oracle's own values) and
+ # BQ_SKIP_REBUILD=1 test the loop's plumbing without a board or a toolchain.
++# SHIPPED BITS (2026-12-23, PROGRAM 2026-12-22 23:16 item 7): a spec with BIT= (the route's .bit.xz: a repo path, an
++# absolute path or git:REF:PATH; the bits the farm judged, research/tools/suite/attach_bits.py) and BITCFG= (bitcfg.py: the md5 of the bits' configuration
++# payload) is NOT rebuilt: the shipped file is checked against BITCFG (a file that does not decode, or whose payload is
++# not BITCFG, is refused: "NOT RUN (shipped bits ...)") and programmed. One route per run is rebuilt anyway, as the
++# item's reproducibility sample: board_rebuild.sh as before, which then also requires the rebuilt bits' BITCFG to be the
++# shipped one (a refusal is that route's NOT RUN, so the run cannot pass). BQ_SAMPLE names the sample(s) (K_sS words;
++# default: the first spec run that ships bits; BQ_SAMPLE=none: no sample, for dry runs only -- the line before the
++# last says so). BQ_SHIPPED=0 rebuilds every route as before. A spec without BIT= is rebuilt as before.
++# BQ_NRUNS (default 2) transactions per call (xsdb_bench_vec.tcl's nruns; a memory kernel's oracle runs the same count).
++# BQ_VEC_DIR=DIR (default unset: suite_one.sh's vector file) reads the vectors from DIR/K.hex instead (random vectors,
++# research/tools/suite/randvec.py), with the same oracle, and DIR/K.nruns (if present) overrides BQ_NRUNS for K; a
++# missing DIR/K.hex is that route's NOT RUN.
+ set -uo pipefail
+ R=$(cd "$(dirname "$0")/../../.." && pwd)
+ SD=$(readlink -f "${1:?usage: board_suite.sh SPECDIR [K...]}"); shift
+@@ -25,26 +38,65 @@ OUT=${BQ_OUT:-$HOME/runs/bq_suite}; mkdir -p "$OUT"
+ if [ $# -gt 0 ]; then KS=("$@"); else KS=($(ls "$SD"/*.spec | xargs -n1 basename | sed 's/\.spec$//')); fi
+ CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")
+ [ -n "$CASE" ] || { echo "board_suite: no vector / oracle block in suite_one.sh"; exit 2; }
+-np=0; n=0
++np=0; n=0; SAMPLE=${BQ_SAMPLE:-auto}; NR=${BQ_NRUNS:-2}; smp_ok=""; smp_bad=""
++case $NR in ''|*[!0-9]*) echo "board_suite: BQ_NRUNS=$NR is not a count"; exit 2;; esac
+ for KN in "${KS[@]}"; do
+   if [[ $KN =~ ^(.+)_s[0-9]+$ ]]; then K=${BASH_REMATCH[1]}; else K=$KN; fi
+   n=$((n + 1)); O=$OUT/$KN; rm -rf "$O"; mkdir -p "$O"
+   if [ ! -f "$SD/$KN.spec" ]; then echo "$KN: NOT RUN (no spec $SD/$KN.spec)"; continue; fi
+-  if [ "${BQ_SKIP_REBUILD:-0}" != 1 ]; then
++  SB=$(sed -n 's/^BIT=//p' "$SD/$KN.spec" | head -1); SC=$(sed -n 's/^BITCFG=//p' "$SD/$KN.spec" | head -1)
++  D=${K}_bench_gen
++  if [ -n "$SB" ] && [ "${BQ_SHIPPED:-1}" = 1 ]; then
++    # BIT is a repo path, an absolute path, or git:REF:PATH (the bits kept on their own branch, e.g.
++    # git:origin/claude/bits:ITEM/K_sS.bit.xz: research's and the farm's checkouts never carry them; fetch REF first)
++    case $SB in
++      git:*) BF=$O/shipped_$(basename "${SB##*:}"); git -C "$R" show "${SB#git:}" > "$BF" 2> "$O/bitcheck.txt" ||
++               { echo "$KN: NOT RUN (shipped bits: git show ${SB#git:} failed: $(head -1 "$O/bitcheck.txt"))"; continue; };;
++      /*) BF=$SB;; *) BF=$R/$SB;;
++    esac
++    [ -n "$SC" ] || { echo "$KN: NOT RUN (shipped bits: the spec names BIT but no BITCFG)"; continue; }
++    python3 "$R/research/tools/suite/bitcfg.py" check "$BF" "$SC" > "$O/bitcheck.txt" 2>&1 ||
++      { echo "$KN: NOT RUN (shipped bits refused: $(tail -1 "$O/bitcheck.txt"))"; continue; }
++    smp=0
++    if [ "$SAMPLE" = auto ]; then SAMPLE=$KN; fi
++    for w in $SAMPLE; do [ "$w" = "$KN" ] && smp=1; done
++    if [ "$smp" = 1 ] && [ "${BQ_SKIP_REBUILD:-0}" != 1 ]; then
++      # the reproducibility sample: rebuilt byte for byte as before, and board_rebuild.sh requires its BITCFG
++      if ! "$R/research/tools/suite/board_rebuild.sh" "$SD/$KN.spec" > "$O/rebuild.txt" 2>&1; then
++        smp_bad="$smp_bad $KN"; echo "$KN: NOT RUN (rebuild sample: $(tail -1 "$O/rebuild.txt"))"; continue
++      fi
++      smp_ok="$smp_ok $KN"
++    fi
++    # the shipped file is what runs (the sample's rebuilt bits have the same BITCFG), checked again where xsdb reads it
++    mkdir -p "$R/cells/build/hw/$D"
++    [ -f "$R/cells/build/hw/$D/$D.bit" ] && [ "$smp" != 1 ] && cp "$R/cells/build/hw/$D/$D.bit" "$R/cells/build/hw/$D/$D.bit.before_bq"
++    python3 "$R/research/tools/suite/bitcfg.py" unpack "$BF" "$R/cells/build/hw/$D/$D.bit" &&
++      python3 "$R/research/tools/suite/bitcfg.py" check "$R/cells/build/hw/$D/$D.bit" "$SC" >> "$O/bitcheck.txt" 2>&1 ||
++      { rm -f "$R/cells/build/hw/$D/$D.bit"; echo "$KN: NOT RUN (shipped bits: the installed copy fails its check)"; continue; }
++    how="not rebuilt"; [ "$smp" = 1 ] && how="the rebuild sample, $(grep -qs '^board_rebuild: .* OK' "$O/rebuild.txt" && echo "rebuilt to the same BITCFG" || echo "NOT rebuilt (BQ_SKIP_REBUILD)")"
++    echo "board_suite: $KN runs the SHIPPED bits $SB (BITCFG ${SC:0:8} checked; $how)" >> "$O/rebuild.txt"
++  elif [ "${BQ_SKIP_REBUILD:-0}" != 1 ]; then
+     "$R/research/tools/suite/board_rebuild.sh" "$SD/$KN.spec" > "$O/rebuild.txt" 2>&1 ||
+       { echo "$KN: NOT RUN (rebuild: $(tail -1 "$O/rebuild.txt"))"; continue; }
+   fi
+   V=""; OR=""; PV=""; eval "$CASE"
++  NRK=$NR
++  if [ -n "${BQ_VEC_DIR:-}" ]; then
++    V=$(realpath --relative-to="$R" "$BQ_VEC_DIR/$K.hex" 2>/dev/null || echo "$BQ_VEC_DIR/$K.hex")
++    # randvec.py's per-kernel count (a memory kernel whose arrays return to the fill at BQ_NRUNS gets the next count)
++    [ -f "$BQ_VEC_DIR/$K.nruns" ] && NRK=$(tr -dc 0-9 < "$BQ_VEC_DIR/$K.nruns")
++  fi
+   [ -n "$V" ] && [ -f "$R/$V" ] || { echo "$KN: NOT RUN (no vector file '$V')"; continue; }
+   MEMV=0; head -1 "$R/$V" | grep -q '^// benchvec' && MEMV=1
+   if [ "$MEMV" = 1 ]; then
+-    ( cd "$R" && ORACLE_RUNS=2 ORACLE_MEMOUT="$O/memexp.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
++    ( cd "$R" && ORACLE_RUNS=$NRK ORACLE_MEMOUT="$O/memexp.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
+       > "$O/exp.txt" 2> "$O/oracle.err" || { echo "$KN: NOT RUN (oracle: $(head -1 "$O/oracle.err"))"; continue; }
+   else
+     ( cd "$R" && $OR < "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" || { echo "$KN: NOT RUN (oracle: $(head -1 "$O/oracle.err"))"; continue; }
+     [ "$(grep -c . "$O/exp.txt")" = "$(grep -c . "$R/$V")" ] || { echo "$KN: NOT RUN (oracle: line count)"; continue; }
+   fi
+   BIT=build/hw/${K}_bench_gen/${K}_bench_gen.bit
++  tb0=$(date -u +%s)
+   if [ "${BQ_MOCK:-0}" = 1 ]; then
+     lay=0; mi=""
+     if [ "$MEMV" = 1 ]; then   # the mock bench describes itself from the file's header (words, mems) and comment
+@@ -53,15 +105,23 @@ for KN in "${KS[@]}"; do
+       mi=$(sed -n '2s/.*memories \(.*\); seed.*/\1/p' "$R/$V" | grep -o '\[[0-9]*\] [iu][0-9]*' | sed 's/\[\([0-9]*\)\] [iu]\([0-9]*\)/\1:\2/' | paste -sd,)
+     fi
+     ( cd "$R/cells" && MOCK_EXP="$O/exp.txt" MOCK_LAYOUT=$lay MOCK_MEMINFO="$mi" MOCK_MEMEXP="$O/memexp.txt" \
+-        tclsh hw/mock_xsdb_vec.tcl hw/xsdb_bench_vec.tcl "$BIT" "$R/$V" 2 0x00100C00 "$MEMV" 0 ) > "$O/board.log" 2>&1
++        tclsh hw/mock_xsdb_vec.tcl hw/xsdb_bench_vec.tcl "$BIT" "$R/$V" "$NRK" 0x00100C00 "$MEMV" 0 ) > "$O/board.log" 2>&1
+   else
+-    ( cd "$R/cells" && hw/board.sh "$XSDB" hw/xsdb_bench_vec.tcl "$BIT" "$R/$V" 2 0x00100C00 "$MEMV" 0 ) > "$O/board.log" 2>&1
++    ( cd "$R/cells" && hw/board.sh "$XSDB" hw/xsdb_bench_vec.tcl "$BIT" "$R/$V" "$NRK" 0x00100C00 "$MEMV" 0 ) > "$O/board.log" 2>&1
+   fi
++  # the bench's wall time (program + calls; JTAG-bound): what the next item's time estimate is made from
++  echo "$KN: $(( $(date -u +%s) - tb0 )) s from programming to the last call, $(grep -c . "$O/exp.txt") calls x $NRK runs" > "$O/time.txt"
+   python3 "$R/research/tools/suite/board_vec_judge.py" "$O/exp.txt" "$O/board.log" \
+     $([ "$MEMV" = 1 ] && echo "$O/memexp.txt") > "$O/judge.txt" 2>&1
+   rc=$?
+   echo "$KN: $(head -1 "$O/judge.txt")"
+   [ "$rc" = 0 ] && np=$((np + 1))
+ done
++# the item's reproducibility sample (shipped bits only): which route was rebuilt and whether its bits were the shipped ones
++if [ -n "$smp_ok$smp_bad" ]; then
++  echo "board_suite: rebuild sample:${smp_ok:+ REPRODUCED$smp_ok}${smp_bad:+ NOT REPRODUCED$smp_bad}"
++elif grep -qs '^BIT=' $(printf "$SD/%s.spec " "${KS[@]}") && [ "${BQ_SHIPPED:-1}" = 1 ]; then
++  echo "board_suite: rebuild sample: NONE (BQ_SAMPLE=$SAMPLE${BQ_SKIP_REBUILD:+, BQ_SKIP_REBUILD=$BQ_SKIP_REBUILD}): not an item's run"
++fi
+ echo "board_suite: $np of $n kernels PASS"
+ [ "$np" = "$n" ]
+diff --git a/research/tools/suite/randvec.py b/research/tools/suite/randvec.py
+new file mode 100755
+index 0000000..350c3a3
+--- /dev/null
++++ b/research/tools/suite/randvec.py
+@@ -0,0 +1,328 @@
++#!/usr/bin/env python3
++"""randvec.py K OUTDIR [--n N] [--seed S] [--nruns R] [--no-edges] [--maxwords W] -- random input vectors for one suite
++kernel's board / GLS / RTL bench, inside the kernel's declared input domain, with the kernel's own vectors (the hand-picked
++edges of its domain) first. PROGRAM 2026-12-22 23:16 item 7: item 75's 35 PASSes were 277 calls at 2 transactions each
++(12 routes on 1-3 calls), while every silicon failure so far was a loop-exit race seen 1 in 17-34 transactions.
++
++Writes OUTDIR/K.hex (the bench's format: two hex words per line for a scalar kernel, the v2 "// benchvec" format of
++research/tools/suite/memvec.py for a memory kernel), OUTDIR/K.nruns (the transactions per call for board_suite.sh's
++BQ_VEC_DIR) and OUTDIR/K.exp + OUTDIR/K.why (what the generator checked). Expected values are NEVER taken from here by a
++judge: board_suite.sh / suite_one.sh / rtl_bench.sh compute them again from the C. K.exp is the C's answer, used here only
++to refuse degenerate vectors.
++
++  scalar kernel  the operand words are drawn from DOMAIN[K] below, written from the kernel's own C header ("INPUT RANGE")
++                 or kernels/SUITE.md and, for collatz / collatz64 / xorshift, the bench's input masks
++                 (cells/hw/gen_bench.py DOMAIN_RESTRICTIONS); a kernel without an entry is REFUSED (no guessed domain).
++                 Expected values: the kernel's oracle as suite_one.sh picks it (its case block, read at run time).
++                 Rules (research/tools/suite/veclint.py's, applied while drawing, then veclint.py itself): no two
++                 consecutive answers equal (a result stream one call behind must not pass); at most a quarter of the
++                 answers 0 and at most a quarter equal to the first operand word (the values a dead datapath or a loop
++                 that never ran returns), and at most a quarter equal to the most common answer; <= 256 vectors.
++  memory kernel  the kernel's own vector file's calls first; then each random call is one of its RANDOM calls (its
++                 operand words and per-array specs, memvec.py; random = some array rand:LO,HI or left to memvec.py's
++                 default rand over the file's range), chosen at random, every random array drawn afresh (memvec.py
++                 --seed): the domain is the one the file's author wrote for that call. A file with no random call takes
++                 MEMDOMAIN[K] below (the random calls its author wrote, since dropped for gate speed), else REFUSED. Expected arrays:
++                 research/tools/suite/oracle_mem.sh at R runs; the file is refused unless research/tools/suite/runstable.sh
++                 holds at R (a call whose return changes between runs fails a right route) and no call is degenerate
++                 at R (its arrays after R runs equal the fill although one run changes them: R goes up by one, as
++                 suite_one.sh's SUITE_NRUNS_NONDEGEN does); calls are capped so the file fits the GLS / RTL bench's
++                 vector memory (cells/gls/ps/ps7_bench.v VBIG = 262144 words; --maxwords).
++--n (default 100) random calls after the edges (--no-edges: random only); --seed (default 1); --nruns (default 64)."""
++import argparse
++import collections
++import os
++import random
++import re
++import subprocess
++import sys
++
++R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."))
++M32 = 0xFFFFFFFF
++EDGE32 = [0, 1, 2, 0x7FFFFFFF, 0x80000000, 0x80000001, 0xFFFFFFFE, 0xFFFFFFFF]
++
++
++def any32(g):
++    return g.choice(EDGE32) if g.random() < 0.1 else g.getrandbits(32)
++
++
++def trips(lo, hi, edges):
++    """a trip-count argument: n in [lo, hi] (85 %), one of its edges (10 %), a negative n = 0 trips (5 %)"""
++    def f(g):
++        u = g.random()
++        if u < 0.10:
++            return g.choice(edges) & M32
++        if u < 0.15:
++            return g.randint(-(1 << 31), -1) & M32
++        return g.randint(lo, hi)
++    return f
++
++
++def lfsr_key(g, seed):
++    """lfsrfind's key: the state k steps after seed (kernels/lfsrfind/lfsrfind.c's step, taps 0xB400), k in 0..255, so
++    the search is FOUND at k (the loop's break exit); 20 % a random key (almost always the LIMIT exit)"""
++    if g.random() < 0.2:
++        return g.getrandbits(32)
++    x = seed & 0xFFFF
++    for _ in range(g.randint(0, 255)):
++        x = (x >> 1) ^ ((-(x & 1)) & 0xB400)
++    return (g.getrandbits(16) << 16) | x   # the high half is not used by the C (& 0xFFFF): random
++
++
++def idiv(g):
++    """iterative_division (SUITE.md): divisor != INT_MIN, dividend != INT_MIN, |dividend| / |divisor| <= 256 (the trips);
++    divisor 0 (the early return) 3 %"""
++    if g.random() < 0.03:
++        return any32(g) if g.random() < 0.5 else g.randint(0, 1000), 0
++    while True:
++        dv = g.randint(1, (1 << 31) - 1) if g.random() < 0.5 else g.randint(1, 1 << 16)
++        q = g.randint(0, 256)
++        dd = dv * q + g.randint(0, dv - 1)
++        if dd <= (1 << 31) - 1:
++            break
++    sd, sv = g.choice((1, -1)), g.choice((1, -1))
++    return (sd * dd) & M32, (sv * dv) & M32
++
++
++def isqrt_n(g):
++    """iterative_sqrt (SUITE.md): n <= 92681 (mid * mid overflows above); n < 0 is 0 trips and returns n"""
++    u = g.random()
++    if u < 0.05:
++        return g.randint(-(1 << 31), -1) & M32
++    if u < 0.15:
++        r = g.randint(0, 304)
++        return min(r * r + g.choice((-1, 0, 0, 1)), 92681) & M32   # exact squares and their neighbours: the early exit
++    return g.randint(0, 92681)
++
++
++def base(g):
++    """digitsum / digitdiv base: b < 2 means 10; small bases give many digits (trips <= 32), any32 mostly one digit"""
++    u = g.random()
++    return g.randint(0, 1) if u < 0.1 else g.randint(2, 36) if u < 0.7 else g.randint(37, 1 << 16) if u < 0.85 else any32(g)
++
++
++# DOMAIN[K] = a function g -> (word0, word1): from each kernel's own C header "INPUT RANGE" (kernels/K/K.c) or
++# kernels/SUITE.md's table (Dynamatic's tests), and the bench masks for collatz / collatz64 / xorshift.
++T256 = trips(0, 256, [0, 1, 2, 255, 256])
++DOMAIN = {
++    "branchloop": lambda g: (any32(g), 0),                                   # n any int32 (<= ~64 steps)
++    "collatz": lambda g: (g.randint(1, 0xFFFF), 0),                          # n & 0xFFFF, positive (bench mask)
++    "collatz64": lambda g: (g.randint(1, M32), 0),                           # n < 2^32, positive (high word masked 0)
++    "countloop": lambda g: (any32(g), T256(g)),                              # a any; n <= 256
++    "digitdiv": lambda g: (any32(g), base(g)),                               # x, base any (b < 2 -> 10)
++    "digitsum": lambda g: (any32(g), base(g)),
++    "fold64": lambda g: (any32(g), any32(g)),                                # v any int64 (low, high)
++    "horner": lambda g: (any32(g), T256(g)),                                 # x any; n <= 256
++    "ipow": lambda g: (g.randint(-16, 16) & M32 if g.random() < 0.5 else any32(g),
++                       g.randint(0, 64) if g.random() < 0.5 else any32(g)),  # (b, e) any int32
++    "iterative_division": idiv,
++    "iterative_sqrt": lambda g: (isqrt_n(g), 0),
++    "lfsrfind": lambda g: (lambda s: (s, lfsr_key(g, s)))(any32(g)),       # seed, key any (low 16 bits); trips <= 256
++    "quadrec": lambda g: (any32(g), T256(g)),                                # x any; n <= 256
++    "sqrtsub": lambda g: (trips(0, 65536, [0, 1, 2, 3, 4, 65535, 65536])(g), 0),  # n <= 65536
++    "twoloops": lambda g: (any32(g), trips(0, 128, [0, 1, 127, 128])(g)),   # a any; n <= 128
++    "varshift": lambda g: (any32(g), T256(g)),                               # x any; n <= 256
++    "xorshift": lambda g: (g.randint(1, M32) if g.random() < 0.95 else 0,
++                           g.randint(0, 1023) if g.random() < 0.95 else g.randint(1024, 0xFFF)),  # rounds & 0xFFF
++}
++
++
++def suite_case(k):
++    """(V, OR) exactly as suite_one.sh picks them: its case block, evaluated by bash"""
++    blk = re.search(r"^case \$K in$.*?^esac$", open(os.path.join(R, "research/tools/suite/suite_one.sh")).read(), re.S | re.M)
++    out = subprocess.run(["bash", "-c", 'K=$1; R=$2; V=""; OR=""; PV=""\n' + blk.group(0) + '\necho "$V"; echo "$OR"', "x", k, R],
++                         capture_output=True, text=True).stdout.splitlines()
++    return out[0], out[1]
++
++
++def oracle(orc, lines, tmp):
++    open(tmp, "w").write("\n".join(lines) + "\n")
++    p = subprocess.run("%s < %s" % (orc, tmp), shell=True, cwd=R, capture_output=True, text=True)
++    if p.returncode != 0:
++        sys.exit("randvec.py: oracle failed: %s" % p.stderr.strip()[:300])
++    e = p.stdout.split()
++    if len(e) != len(lines):
++        sys.exit("randvec.py: oracle gave %d answers for %d vectors" % (len(e), len(lines)))
++    return e
++
++
++def scalar(k, a, V, orc, g):
++    why = []
++    edges = [] if a.no_edges else [" ".join("%08x" % (int(w, 16) & M32) for w in l.split()[:2])
++                                   for l in open(os.path.join(R, V)) if l.strip() and not l.startswith("//")]
++    vec, exp = list(edges), oracle(orc, edges, os.path.join(a.out, k + ".tmp")) if edges else []
++    if k not in DOMAIN:
++        sys.exit("randvec.py: %s has no declared domain here (DOMAIN): refused, not guessed" % k)
++    want = len(edges) + a.n
++    if want > 256:
++        sys.exit("randvec.py: %d vectors: the bench reads at most 256" % want)
++    tries = 0
++    while len(vec) < want:
++        cand = ["%08x %08x" % (x & M32, y & M32) for x, y in (DOMAIN[k](g) for _ in range(64))]
++        ce = oracle(orc, cand, os.path.join(a.out, k + ".tmp"))
++        for v, e in zip(cand, ce):
++            if len(vec) >= want:
++                break
++            n = len(vec) + 1
++            cnt = collections.Counter(exp)
++            if exp and e == exp[-1]:
++                continue
++            if e == "00000000" and 4 * (cnt["00000000"] + 1) > want:
++                continue
++            if e == v.split()[0] and 4 * (sum(1 for vv, ee in zip(vec, exp) if ee == vv.split()[0]) + 1) > want:
++                continue
++            if cnt and 4 * (cnt[e] + 1) > want:
++                continue
++            vec.append(v); exp.append(e)
++        tries += 1
++        if tries > 200:
++            sys.exit("randvec.py: %s: no non-degenerate set in 200 rounds (%d of %d)" % (k, len(vec), want))
++    open(os.path.join(a.out, k + ".hex"), "w").write("\n".join(vec) + "\n")
++    open(os.path.join(a.out, k + ".exp"), "w").write("\n".join(exp) + "\n")
++    os.remove(os.path.join(a.out, k + ".tmp"))
++    c = collections.Counter(exp)
++    why.append("scalar: %d edges (%s) + %d random (seed %d), %d distinct answers, most common %s x%d, zeros %d, = op0 %d"
++               % (len(edges), V, a.n, a.seed, len(c), c.most_common(1)[0][0], c.most_common(1)[0][1], c["00000000"],
++                  sum(1 for v, e in zip(vec, exp) if e == v.split()[0])))
++    p = subprocess.run([sys.executable, os.path.join(R, "research/tools/suite/veclint.py"),
++                        os.path.join(a.out, k + ".hex"), os.path.join(a.out, k + ".exp")], capture_output=True, text=True)
++    why.append(p.stdout.strip())
++    if p.returncode != 0:
++        sys.exit("randvec.py: veclint refuses %s: %s" % (k, p.stdout.strip()))
++    return why, a.nruns
++
++
++# Memory kernels whose vector file has NO random template (every call const / list / seq): the random calls the file's
++# author wrote for it, at the edges of the range in which the C is defined (e387b26841, research/data/suite/vec; dropped
++# in 19254a66db only because 1000-element fills are slow in the decoded-netlist gate): fir's dot product of 1000 terms
++# stays in int32 with |di|, |idx| <= 1465 (1465^2 x 1000 < 2^31); sumi3_mem's sum of 1000 cubes with |a| <= 129.
++MEMDOMAIN = {
++    "fir": ("e387b26841 fir.hex call 0", ["di=rand:-1465,1465 idx=rand:-1465,1465"]),
++    "sumi3_mem": ("e387b26841 sumi3_mem.hex calls 0 and 4", ["a=rand:-129,129", "a=rand:0,9"]),
++}
++
++
++def memory(k, a, V, g):
++    why = []
++    L = open(os.path.join(R, V)).read().splitlines()
++    m = re.match(r"// benchvec words=(\d+) mems=(\d+)", L[0])
++    words, nm = int(m.group(1)), int(m.group(2))
++    rng = re.search(r"range (-?\d+),(-?\d+)", L[1]).group(0).split()[1]
++    mdecl = re.search(r"memories (.*?); seed", L[1]).group(1)
++    depth = sum(int(d) for d in re.findall(r"\[(\d+)\]", mdecl))   # 1-D arrays only (every suite file's)
++    names = re.findall(r"(\w+)\[\d+\]", mdecl)
++    tpl, i = [], 2
++    while i < len(L):   # "// call J spec spec [| note]", then the words line (if words), then the arrays
++        c = re.match(r"// call (\d+)(.*)", L[i])
++        if c:
++            specs = [s for s in c.group(2).split("|")[0].split() if "=" in s]
++            ws = L[i + 1].split() if words else []
++            tpl.append((ws[:words], specs))
++        i += 1
++    per = words + depth
++    nmax = min(a.n + (0 if a.no_edges else len(tpl)), a.maxwords // max(per, 1))
++    calls = [] if a.no_edges else list(tpl)
++    # the random calls are drawn from the RANDOM templates only: a call with a rand:LO,HI array, or with an array it gives
++    # no spec (memvec.py fills that one with rand over the file's range). A const / list / seq template drawn again is the
++    # same call again (fir's file is const + seq only: 102 calls were 2 distinct ones). A kernel whose file has no random
++    # template takes MEMDOMAIN's (the random calls its file's author wrote), else it is refused.
++    pool = [t for t in tpl if any(s.startswith(tuple(n + "=rand:" for n in names)) for s in t[1])
++            or len([s for s in t[1] if s.split("=")[0] in names]) < len(names)]
++    src = "the file's %d random template(s)" % len(pool)
++    if not pool:
++        if k not in MEMDOMAIN:
++            sys.exit("randvec.py: %s's vector file has no random template and MEMDOMAIN has no entry: refused, not guessed" % k)
++        pool = [([], sp.split()) for sp in MEMDOMAIN[k][1]]
++        src = "MEMDOMAIN (%s)" % MEMDOMAIN[k][0]
++    while len(calls) < nmax:
++        calls.append(g.choice(pool))
++    calls = calls[:nmax]
++    args = [sys.executable, os.path.join(R, "research/tools/suite/memvec.py"), k, "--seed", str(a.seed),
++            "--range=" + rng, "-o", os.path.join(a.out, k + ".hex")]
++    for ws, sp in calls:
++        args += ["--call", " ".join("0x" + w for w in ws) + "".join(";" + s for s in sp)]
++    p = subprocess.run(args, cwd=R, capture_output=True, text=True)
++    if p.returncode != 0:
++        sys.exit("randvec.py: memvec.py: %s" % (p.stderr or p.stdout).strip()[:300])
++    why.append("memory: %d call(s) (%d of the file's %d templates first%s, then drawn from %s), %d words per call, range %s,"
++               " seed %d; %s" % (len(calls), 0 if a.no_edges else len(tpl), len(tpl), ", capped by --maxwords" if nmax < a.n else "",
++                                 src, per, rng, a.seed, p.stdout.strip()))
++    hexf = os.path.relpath(os.path.join(a.out, k + ".hex"), R)
++
++    def omem(r, memout):
++        q = subprocess.run(["bash", "research/tools/suite/oracle_mem.sh", k, hexf], cwd=R, capture_output=True, text=True,
++                           env=dict(os.environ, ORACLE_RUNS=str(r), ORACLE_MEMOUT=memout))
++        if q.returncode != 0:
++            sys.exit("randvec.py: oracle_mem.sh at %d runs: %s" % (r, q.stderr.strip()[:300]))
++        return q.stdout
++
++    def calls_of(p):
++        c = {}
++        for l in open(p):
++            w = l.split()
++            if w:
++                c.setdefault(w[0], []).append(l.strip())
++        return c
++    m0, m1 = os.path.join(a.out, k + ".mem_r0"), os.path.join(a.out, k + ".mem_r1")
++    omem(0, m0); omem(1, m1)
++    f0, f1 = calls_of(m0), calls_of(m1)
++    nr = a.nruns
++    while True:
++        mr = os.path.join(a.out, k + ".mem_rN")
++        e = omem(nr, mr)
++        fr = calls_of(mr)
++        if not any(f1.get(c) != f0[c] and fr.get(c) == f0[c] for c in f0):
++            break
++        why.append("nondegen: some call's arrays after %d runs are its fill (one run changes them): %d -> %d" % (nr, nr, nr + 1))
++        nr += 1
++        if nr > a.nruns + 4:
++            sys.exit("randvec.py: every count %d..%d returns some call's fill" % (a.nruns, nr - 1))
++    open(os.path.join(a.out, k + ".exp"), "w").write(e)
++    # runstable.sh compiles the C once per run count (64 compiles at 64 runs). A call whose arrays after ONE run are its
++    # fill again (every array; a kernel that does not write them) starts every later run from the same state, so (the C
++    # being a function of its arguments and arrays) every run returns the same word: no need to run it. Only when some
++    # call's arrays change is runstable.sh run, at the file's count.
++    moved = [c for c in f0 if f1.get(c) != f0[c]]
++    if not moved:
++        why.append("runstable at %d runs: holds without running it (no call's arrays change in one run: every run of a call"
++                   " starts from its fill)" % nr)
++    else:
++        q = subprocess.run(["bash", "research/tools/suite/runstable.sh", k, hexf, str(nr)], cwd=R, capture_output=True, text=True)
++        why.append("runstable at %d runs (%d of %d calls write their arrays): %s" % (nr, len(moved), len(f0),
++                   (q.stdout.strip().splitlines() or ["(no output)"])[-1][:200]))
++        if q.returncode != 0:
++            sys.exit("randvec.py: runstable.sh refuses %s at %d runs: %s" % (k, nr, q.stdout.strip()[:300]))
++    rets = e.split()
++    if rets and rets[0] != "void":
++        rc = collections.Counter(rets)
++        why.append("returns: %d distinct of %d, zeros %d, consecutive equal %d, most common %s x%d (reported, not refused:"
++                   " a const-array template repeats its answer)" % (len(rc), len(rets), rc.get("00000000", 0),
++                   sum(1 for i in range(1, len(rets)) if rets[i] == rets[i - 1]), rc.most_common(1)[0][0], rc.most_common(1)[0][1]))
++    else:
++        why.append("returns: void (judged on its arrays only)")
++    for f in (m0, m1, mr):
++        os.remove(f)
++    return why, nr
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    ap.add_argument("kernel"); ap.add_argument("out")
++    ap.add_argument("--n", type=int, default=100); ap.add_argument("--seed", type=int, default=1)
++    ap.add_argument("--nruns", type=int, default=64); ap.add_argument("--no-edges", action="store_true")
++    ap.add_argument("--maxwords", type=int, default=262144)
++    a = ap.parse_args()
++    os.makedirs(a.out, exist_ok=True)
++    V, orc = suite_case(a.kernel)
++    if not V or not os.path.exists(os.path.join(R, V)):
++        sys.exit("randvec.py: no vector file for %s (suite_one.sh's case block gives %r)" % (a.kernel, V))
++    g = random.Random("%s:%d" % (a.kernel, a.seed))
++    mem = open(os.path.join(R, V)).readline().startswith("// benchvec")
++    why, nr = memory(a.kernel, a, V, g) if mem else scalar(a.kernel, a, V, orc, g)
++    open(os.path.join(a.out, a.kernel + ".nruns"), "w").write("%d\n" % nr)
++    open(os.path.join(a.out, a.kernel + ".why"), "w").write("\n".join(why) + "\n")
++    print("randvec: %s -> %s (%s, nruns %d)" % (a.kernel, os.path.join(a.out, a.kernel + ".hex"), why[0], nr))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/research/tools/suite/ship_bit.sh b/research/tools/suite/ship_bit.sh
+new file mode 100755
+index 0000000..b2b0538
+--- /dev/null
++++ b/research/tools/suite/ship_bit.sh
+@@ -0,0 +1,53 @@
++#!/usr/bin/env bash
++# ship_bit.sh SPEC OUTDIR -- the farm's half of shipping a judged route's bits to the board (PROGRAM 2026-12-22 23:16
++# item 7: ~98 % of a board item's wall time was the desk re-routing routes the farm had already built).
++#   1. research/tools/suite/board_rebuild.sh SPEC: the route rebuilt byte for byte exactly as the board rebuilds it (sdf
++#      checked; every recorded trim applied; the trimmed fasm md5 checked, or REPORTED when the spec names no judged fasm
++#      (FASM=00000000: BQ_FASM_REPORT=1 is set here only then); the bitstream made from the checked trimmed fasm);
++#   2. research/tools/suite/bitcfg.py pack: that bitstream as OUTDIR/K_sS.bit.xz.b64 (xz -9e, then base64: a farm task
++#      returns text only, research/cluster/README.md), unpacked again and checked;
++#   3. OUTDIR/ship.txt: KEY=VALUE lines research/tools/suite/attach_bits.py reads (SPEC, K, SEED, SDF, FASM, BITCFG, the
++#      file's name and the md5 of its text, xz bytes, and what made the bits: tree, nextpnr sha256/16, prjxray segbits md5).
++# Prints one line: "ship_bit: K sS SHIPPED BITCFG <md5> (<xz bytes> xz)" or "ship_bit: K sS NOT SHIPPED (<why>)"; exit 0 /
++# 1. Work: ${BQ_RUNS:-$RUNS/bq} (RUNS from the farm), lane ${BQ_LANE:-ship}. SHIP_REBUILT_LOG=FILE skips step 1 for a caller
++# that already rebuilt SPEC with the same BQ_RUNS (FILE = that board_rebuild.sh output; its OK line is required). Needs what board_rebuild.sh needs ($TC with
++# cells/verify/toolchain.sh passing, XRAY_DB). A request body runs it once per task, e.g. after its own rebuild checks:
++#   research/tools/suite/ship_bit.sh "$SPEC" "$OUT"
++set -uo pipefail
++R=$(cd "$(dirname "$0")/../../.." && pwd); SPEC=$(readlink -f "${1:?usage: ship_bit.sh SPEC OUTDIR}"); OUT=${2:?usage: ship_bit.sh SPEC OUTDIR}
++mkdir -p "$OUT"
++get() { sed -n "s/^$1=//p" "$SPEC" | head -1; }
++K=$(get K); S=$(get SEED); WS=$(get SDF); WF=$(get FASM)
++no() { echo "ship_bit: $K s$S NOT SHIPPED ($*)" | tee "$OUT/ship_status.txt"; exit 1; }
++[ -n "$K" ] && [ -n "$S" ] && [ -n "$WS" ] || no "spec $SPEC lacks K / SEED / SDF"
++grep -q '^BITCFG=' "$SPEC" && no "the spec already ships bits (BITCFG): ship from the spec it was made from"
++BQ=${BQ_RUNS:-${RUNS:-$HOME/runs}/bq}; mkdir -p "$BQ"
++FR=0; [ "$WF" = 00000000 ] && FR=1
++RL=$OUT/rebuild.txt
++if [ -n "${SHIP_REBUILT_LOG:-}" ]; then
++  # SHIP_REBUILT_LOG=FILE: the caller already ran board_rebuild.sh on SPEC with this BQ_RUNS (e.g. v32_route.sh); FILE is
++  # its output, and only its OK line is taken: the files it left in $BQ/hw/bq_K_S are checked below as after a rebuild here
++  RL=$SHIP_REBUILT_LOG
++else
++  BQ_FASM_REPORT=$FR BQ_RUNS=$BQ BQ_LANE=${BQ_LANE:-ship} "$R/research/tools/suite/board_rebuild.sh" "$SPEC" > "$RL" 2>&1 < /dev/null
++fi
++grep -q "^board_rebuild: $K seed $S OK" "$RL" || no "rebuild: $(grep '^board_rebuild: ' "$RL" | tail -1 | cut -c1-200)"
++D=${K}_bench_gen; H=$BQ/hw/bq_${K}_$S
++sdf=$(md5sum < "$H/$D.sdf" | cut -c1-8); fa=$(md5sum < "$H/$D.fasm" | cut -c1-32)
++[ "$sdf" = "$WS" ] || no "rebuilt sdf $sdf, not the spec's $WS"
++[ "$FR" = 1 ] || [ "${fa:0:8}" = "$WF" ] || no "trimmed fasm ${fa:0:8}, not the spec's $WF"
++F=${K}_s$S.bit.xz.b64
++P=$(python3 "$R/research/tools/suite/bitcfg.py" pack "$H/$D.bit" "$OUT/$F") || no "pack: $P"
++BC=$(echo "$P" | sed -n 's/^BITCFG=\([0-9a-f]*\) .*/\1/p'); XZ=$(echo "$P" | sed -n 's/.* xz=\([0-9]*\).*/\1/p')
++DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7
++{
++  echo "# ship_bit.sh $(date -u +%FT%TZ): the bits of $K seed $S as board_rebuild.sh made them from the spec below"
++  echo "SPEC=$(realpath --relative-to="$R" "$SPEC")"
++  echo "K=$K"; echo "SEED=$S"; echo "SDF=$sdf"; echo "FASM=$fa"
++  echo "FASM_CHECKED=$([ "$FR" = 1 ] && echo "no (the spec names no judged fasm; reported)" || echo "yes (= the spec's $WF)")"
++  echo "BITCFG=$BC"; echo "FILE=$F"; echo "FILE_MD5=$(md5sum < "$OUT/$F" | cut -c1-32)"; echo "XZ_BYTES=$XZ"
++  echo "TREE=$(git -C "$R" rev-parse HEAD 2>/dev/null)"
++  echo "NEXTPNR=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16)"
++  echo "PRJXRAY_SEGBITS=$(find "$DB" -maxdepth 1 -name 'segbits*.db' | sort | xargs cat | md5sum | cut -c1-16)"
++} > "$OUT/ship.txt"
++echo "ship_bit: $K s$S SHIPPED BITCFG $BC ($XZ bytes xz; sdf $sdf, trimmed fasm ${fa:0:8})" | tee "$OUT/ship_status.txt"

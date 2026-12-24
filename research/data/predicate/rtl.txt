@@ -1,0 +1,26 @@
+# RTL against the C (research/tools/unrw/rtl_check.sh: rtl_bench.sh, the cells' models, zero wire delay; suite_one.sh's vectors and oracles;
+# expected values compiled from the C at run time). Run 2026-12-04 in /tmp/bot/wt_pred (15a7d69e9d + counted_only.patch + predicate.patch).
+## x4: bdc/frontend.sh with step 4e at K = 4 (before const_split)
+collatz rtl PASS 17/17 cycles 7228 RTL (route 0 ps/arc)
+collatz64 rtl PASS 18/18 cycles 28018 RTL (route 0 ps/arc)
+gcd rtl PASS 8/8 cycles 780 RTL (route 0 ps/arc)
+ipow rtl PASS 17/17 cycles 836 RTL (route 0 ps/arc)
+isprime rtl PASS 18/18 cycles 9088 RTL (route 0 ps/arc)
+iterative_division rtl PASS 15/15 cycles 2800 RTL (route 0 ps/arc)
+sqrtsub rtl PASS 13/13 cycles 1250 RTL (route 0 ps/arc)
+branchloop rtl PASS 14/14 cycles 1166 RTL (route 0 ps/arc)
+(while_loop_3 at x4 has no source-fired constant: const_split leaves it byte-identical, so the row below is both)
+## x4 + const_split: the A/B's fixtures (fixtures/K/handshake_transformed.mlir)
+branchloop rtl PASS 14/14 cycles 1158 RTL (route 0 ps/arc)
+collatz rtl PASS 17/17 cycles 7186 RTL (route 0 ps/arc)
+collatz64 rtl PASS 18/18 cycles 27912 RTL (route 0 ps/arc)
+gcd rtl PASS 8/8 cycles 774 RTL (route 0 ps/arc)
+ipow rtl PASS 17/17 cycles 834 RTL (route 0 ps/arc)
+isprime rtl PASS 18/18 cycles 9034 RTL (route 0 ps/arc)
+iterative_division rtl PASS 15/15 cycles 2792 RTL (route 0 ps/arc)
+sqrtsub rtl PASS 13/13 cycles 1248 RTL (route 0 ps/arc)
+while_loop_3 rtl PASS 7/7 cycles 314 RTL (route 0 ps/arc) | void: arrays only  [without BDC_MEM_FASTFALL: rtl_bench.sh has no bd_mem_ff model]
+## while_loop_3's default fixture, the same way (control of the harness change)
+while_loop_3 rtl PASS 7/7 cycles 306 RTL (route 0 ps/arc) | void: arrays only
+## negative control: fe_predicate with the hold removed (H_k = V_k), collatz, then const_split
+collatz rtl FAIL 4/17 cycles 7196 RTL (route 0 ps/arc)

@@ -330,6 +330,17 @@ simcheck, each
    (matrix `ulink_n26`, stencil_2d `ulink_n45`); every other fixture's output is byte-identical; BDC_AUTO already had
    rule M's link there. `BDC_TOKEN_FLOOR_PASS=0` = the old output (the negative control, deadlocks).
 
+## The validation set joins the suite (owner, PROGRAM 2026-12-22 02:05 UTC)
+
+The 21 kernels of the held-out validation set are suite kernels since the merge (research/tools/suite/kernels.txt, last
+section). Each is described where it was chosen and built, not here: research/data/validation/README.md ("The list": kind,
+source, why; "Port of the 12 public kernels" and port.md: every change to a public source; "The 21 on today's flow": what
+the frontend and bdc do with each) and kernels/<name>/ for the 12 public ones. Their vectors and expected values come from
+the C as for every kernel here (research/data/validation/README.md, "Inputs" under the list). Six are refusals, kept as rows with their reasons
+(research/tools/headline38/suite_full.txt): expint (P&R), matrix (the harness's batch bound), matvec (over 1024 words),
+test_constant_array (no handshake.ram in bdc), complexdiv and external_integration (Dynamatic's frontend); modul64 has our
+routes only (Dynamatic refuses it). Each refusal is work for the compiler, like the rows of the table above.
+
 ## Waiting for the bench ABI
 
 The bench (`cells/hw/gen_bench.py`, `cells/gls/ps/`) drives at most two 32-bit operand words and returns one 32-bit

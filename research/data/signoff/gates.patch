@@ -1,0 +1,1003 @@
+diff --git a/research/data/signoff/tests/ceret_test.py b/research/data/signoff/tests/ceret_test.py
+new file mode 100644
+index 0000000000..ab09e63286
+--- /dev/null
++++ b/research/data/signoff/tests/ceret_test.py
+@@ -0,0 +1,26 @@
++#!/usr/bin/env python3
++"""ceret_test.py TREE -- ceret_gate.py must call a route NEG when only the SLOW_MAX corner has an internal C-element
++return below 0 guarded (PROGRAM 2026-12-22 23:16 item 4). ce_return.run is replaced by a stub: at fast_min one cell
++returns 900 ps against a 300 ps loop (guarded +). at slow_max the same cell returns 400 against 500 (guarded -).
++HEAD (FAST_MIN only) prints ok and exits 0: FAIL. With gates.patch: NEG, exit 1: PASS."""
++import contextlib, io, os, sys
++tree = sys.argv[1]
++sys.path.insert(0, os.path.join(tree, "research", "tools"))
++sys.argv = ["ceret_gate.py", "routed.json", "xray.sdf"]
++import ce_return  # noqa: E402
++
++
++def stub(routed_json, sdf, corner, *a, **k):
++    ret, loop = (900, 300) if corner == "fast_min" else (400, 500)
++    return {"n_ce": 1, "n_q": 0, "per": {"bridge_i.udut.uinjected.ctl.u.u": ("INTERNAL", ret - loop, "A1", loop, ret, [])}}
++
++
++ce_return.run = stub
++import ceret_gate  # noqa: E402
++buf = io.StringIO()
++with contextlib.redirect_stdout(buf):
++    rc = ceret_gate.main()
++out = buf.getvalue().strip()
++ok = rc == 1 and out.startswith("CERET_GATE NEG")
++print("%s ceret slow-only negative: rc %s, %s" % ("PASS" if ok else "FAIL", rc, out[:160]))
++sys.exit(0 if ok else 1)
+diff --git a/research/data/signoff/tests/ch_test.sh b/research/data/signoff/tests/ch_test.sh
+new file mode 100755
+index 0000000000..94ecd3245a
+--- /dev/null
++++ b/research/data/signoff/tests/ch_test.sh
+@@ -0,0 +1,14 @@
++#!/usr/bin/env bash
++# ch_test.sh TREE ROUTE_DIR OUT -- rule C's printed RAM hold bound made short (100 ps vs the route's own need) must
++# become a gating row Ch (NOT CLEAN); on HEAD the bound is prose and the route stays CLEAN. Needs a route with a RAM.
++set -uo pipefail
++TREE=$1 RD=$2 OUT=$3; H=$(cd "$(dirname "$0")" && pwd); mkdir -p "$OUT"
++export TMPDIR=${TMPDIR:-/tmp/bot/tmp/signoff} PYTHONDONTWRITEBYTECODE=1
++BD_SKEW_MUXN=1 PYTHONHASHSEED=1 BD_RAM_GUARD_PS=400 BD_SKEW_STEER_SELF=1 CA_JOINAWARE=1 BD_SKEW_AND_JOIN=1 \
++CA_SIZERULE=1 CA_BENCHCAP=1 CA_CELL_BAND=m36 CA_PAD_STALL_PS=10 CA_JOBS=1 \
++  python3 "$H/inject_ca.py" "$TREE" ch_short "$RD/seed1" --prefix bridge_i.udut. --band 0.20 \
++    --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' --guard-lo 0.90 --guard-hi 1.10 --no-size --out "$OUT/ch_short" > "$OUT/ch_short.txt" 2>&1
++grep -q 'TOO SHORT' "$OUT/ch_short/tighten.log" || { echo "FAIL ch_short: injection did not apply (no hold bound line)"; exit 1; }
++if tail -n +2 "$OUT/ch_short/negative_sized.tsv" | grep -qE '^Ch	-[0-9]+	Ch bridge_i'; then
++  echo "PASS ch_short: $(tail -n +2 "$OUT/ch_short/negative_sized.tsv" | grep -E '^Ch' | head -1 | cut -c1-140)"
++else echo "FAIL ch_short: no Ch row ($(tail -n +2 "$OUT/ch_short/negative_sized.tsv" | wc -l) rows)"; exit 1; fi
+diff --git a/research/data/signoff/tests/gates_test.sh b/research/data/signoff/tests/gates_test.sh
+new file mode 100755
+index 0000000000..184902e792
+--- /dev/null
++++ b/research/data/signoff/tests/gates_test.sh
+@@ -0,0 +1,28 @@
++#!/usr/bin/env bash
++# gates_test.sh TREE ROUTE_DIR OUT -- the verdict's fault-injection tests on one real route (one band, 0.20, the
++# shipped flow's environment, --no-size). Each FAULT must make negative_sized.tsv carry the named row (NOT CLEAN);
++# "none" is the control (the route's own verdict, printed). PASS / FAIL per fault; exit 1 if any FAIL.
++# On HEAD (f9123e6980) every fault FAILS (the route reads CLEAN under each); with gates.patch every fault PASSES.
++set -uo pipefail
++TREE=$1 RD=$2 OUT=$3; H=$(cd "$(dirname "$0")" && pwd); mkdir -p "$OUT"; bad=0
++export TMPDIR=${TMPDIR:-/tmp/bot/tmp/signoff} PYTHONDONTWRITEBYTECODE=1
++run() {  # run FAULT
++  BD_SKEW_MUXN=1 PYTHONHASHSEED=1 BD_RAM_GUARD_PS=400 BD_SKEW_STEER_SELF=1 CA_JOINAWARE=1 BD_SKEW_AND_JOIN=1 \
++  CA_SIZERULE=1 CA_BENCHCAP=1 CA_CELL_BAND=m36 CA_PAD_STALL_PS=10 CA_JOBS=1 \
++    python3 "$H/inject_ca.py" "$TREE" "$1" "$RD/seed1" --prefix bridge_i.udut. --band 0.20 \
++      --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' --guard-lo 0.90 --guard-hi 1.10 --no-size --out "$OUT/$1" > "$OUT/$1.txt" 2>&1
++}
++check() {  # check FAULT REGEX: a row of negative_sized.tsv must match REGEX
++  run "$1"
++  if tail -n +2 "$OUT/$1/negative_sized.tsv" 2>/dev/null | grep -qE "$2"; then echo "PASS $1: $(tail -n +2 "$OUT/$1/negative_sized.tsv" | grep -E "$2" | head -1 | cut -c1-140)"
++  else echo "FAIL $1: no row /$2/ (rows: $(tail -n +2 "$OUT/$1/negative_sized.tsv" 2>/dev/null | wc -l); $(grep -m1 'audits exit' "$OUT/$1.txt"))"; bad=1; fi
++}
++run none; echo "control: $(tail -n +2 "$OUT/none/negative_sized.tsv" | wc -l) row(s); $(grep -m1 'audits exit' "$OUT/none.txt"); $(grep -m1 'verdict:' "$OUT/none.txt")"
++check skew_rc2 '^X	-1	X skew exit 2	unfixable'
++check arb_raise '^X	-1	X arb_fork exit 2	unfixable'
++check j_neg '^J	-5	J bridge_i.udut.injected_merge.uarb1 c1	unfixable'
++check j_unres '^G	-1	G J-unresolved bridge_i.udut.injected_merge.uarb1	unfixable'
++check f_gap '^G	-1	G F-unmeasured bridge_i.udut.injected_fastfall.udly	unfixable'
++check unknown_rule '^U	-7	U Z Z bridge_i.udut.injected_cell	unfixable'
++[ "${CH:-0}" = 1 ] && check ch_short '^Ch	-[0-9]+	Ch bridge_i.udut.*	unfixable'
++exit $bad
+diff --git a/research/data/signoff/tests/inject_ca.py b/research/data/signoff/tests/inject_ca.py
+new file mode 100755
+index 0000000000..3476f1e1e4
+--- /dev/null
++++ b/research/data/signoff/tests/inject_ca.py
+@@ -0,0 +1,81 @@
++#!/usr/bin/env python3
++"""inject_ca.py TREE FAULT corner_audit-args... -- run TREE's research/tools/corner_audit.py main() in this process
++(CA_FAST=1: its base run is in-process) with one audit defect injected, for the verdict tests (gates_test.sh).
++FAULT:
++  skew_rc2      skew.main prints its "Rule E did not run" abort and returns 2 (no E row at all)
++  arb_raise     arb_fork.main raises (corner_audit records rc 2)
++  j_neg         arb_fork prints one extra VIOLATED client row, guarded -5, and returns 1
++  j_unres       arb_fork prints one NOT RESOLVED client and returns 1 (a violation's rc 1 hides arb_fork's gap rc 2)
++  f_gap         tighten's log gets a rule F line "-- not audited" (a sized rule not measured)
++  unknown_rule  tighten's log gets a section "Z." with one row at margin -7 (a rule letter nobody placed)
++  ch_short      tighten's rule C hold bound reads 100 ps vs 667 ps needed (TOO SHORT)
++  none          nothing injected (the control)"""
++import contextlib, io, os, re, sys
++tree, fault = sys.argv[1], sys.argv[2]
++sys.argv = [sys.argv[0]] + sys.argv[3:]
++os.environ["CA_FAST"] = "1"
++sys.path.insert(0, os.path.join(tree, "research", "tools"))
++sys.path.insert(0, os.path.join(tree, "cells", "verify"))
++import corner_audit as CA                                   # noqa: E402
++sdf_arg = None
++_orig_worker = CA.worker
++
++
++def worker(sdf, spec):
++    # the audits are imported inside worker(); wrap them on first use
++    sys.path.insert(0, str(CA.VERIFY))
++    saved = sys.argv
++    sys.argv = [sys.argv[0], str(sdf)]
++    import skew, tighten as T, arb_fork                     # noqa: E401
++    sys.argv = saved
++    if not getattr(T, "_inj", False):
++        T._inj = True
++        om_t, om_s, om_a = T.main, skew.main, arb_fork.main
++
++        def t_main():
++            b = io.StringIO()
++            with contextlib.redirect_stdout(b):
++                rc = om_t()
++            t = b.getvalue()
++            if fault == "f_gap":
++                t += "\nF. a fast-fall line is flushed before its input can rise again\n" \
++                     "  bridge_i.udut.injected_fastfall.udly       1234 -- not audited\n"
++                rc = 1
++            elif fault == "unknown_rule":
++                t += "\nZ. an injected rule nobody placed\n  bridge_i.udut.injected_cell  margin -7\n"
++                rc = 1
++            elif fault == "ch_short":
++                t = re.sub(r"hold is bounded below by 2x that: \d+ ps vs (\d+) ps needed  ok",
++                           r"hold is bounded below by 2x that: 100 ps vs \1 ps needed  TOO SHORT", t, count=1)
++                rc = 1
++            sys.stdout.write(t)
++            return rc
++
++        def s_main():
++            if fault == "skew_rc2":
++                print("rule E       injected")
++                print("\n  ABORT: the walk from injected did not settle.")
++                print("         Rule E did not run.  This is a gap, not a pass.")
++                return 2
++            return om_s()
++
++        def a_main(argv):
++            if fault == "arb_raise":
++                raise KeyError("injected: no arbiter JSON")
++            rc = om_a(argv)
++            if fault == "j_neg":
++                print("  VIOLATED bridge_i.udut.injected_merge.uarb1 client 1: A0 late 900 ps, grant early 800 ps, "
++                      "shared 0 ps, raw -100, guarded -5")
++                return 1
++            if fault == "j_unres":
++                print("  bridge_i.udut.injected_merge.uarb1 client 2: NOT RESOLVED (KeyError injected) -- a gap, not a pass")
++                print("  VIOLATED bridge_i.udut.injected_merge.uarb1 client 1: A0 late 900 ps, grant early 950 ps, "
++                      "shared 0 ps, raw +50, guarded +0")
++                return 1
++            return rc
++        T.main, skew.main, arb_fork.main = t_main, s_main, a_main
++    return _orig_worker(sdf, spec)
++
++
++CA.worker = worker
++CA.main()
+diff --git a/research/data/signoff/tests/q_row_test.sh b/research/data/signoff/tests/q_row_test.sh
+new file mode 100755
+index 0000000000..503f5bb5e9
+--- /dev/null
++++ b/research/data/signoff/tests/q_row_test.sh
+@@ -0,0 +1,16 @@
++#!/usr/bin/env bash
++# q_row_test.sh TREE -- auto_size.sh rule(): a route build() kept with a C-element return below 0 (ceret_neg_I.txt)
++# must get the gating row Q in the merged negative_sized.tsv. The test runs rule()'s own lines (cut from TREE's
++# auto_size.sh between "local cq=" and the printf's ">> ...negative_sized.tsv") on a stub; HEAD has no such lines: FAIL.
++set -uo pipefail
++TREE=$1; D=$(mktemp -d "${TMPDIR:-/tmp}/qrow.XXXX"); O=$D/o; CA=$D/ca; mkdir -p "$O" "$CA/rule"
++printf 'rule\tmargin\tkey\tfix\tcorner\n' > "$CA/rule/negative_sized.tsv"
++echo "CERET_GATE NEG n_ce=78 worst_raw=-70 worst_guarded=-1258 n_neg_guarded=3 cell=bridge_i.udut.x loop=900 return=830" > "$O/ceret_neg_3.txt"
++snip=$(sed -n '/local cq=\$O\/ceret_neg_/,/>> "\$CA\/rule\/negative_sized.tsv"/p' "$TREE/research/tools/auto/auto_size.sh")
++if [ -z "$snip" ]; then echo "FAIL q_row: auto_size.sh has no Q-row lines"; rm -rf "$D"; exit 1; fi
++f() { local i=$1; eval "$snip"; }
++f 3t1    # route 3 re-timed by a trim step (I tK): the gate's file is route 3's
++if grep -qP '^Q\t-1258\tQ C-element return below 0 guarded: CERET_GATE NEG' "$CA/rule/negative_sized.tsv"; then
++  echo "PASS q_row: $(tail -1 "$CA/rule/negative_sized.tsv" | cut -c1-120)"; r=0
++else echo "FAIL q_row: $(cat "$CA/rule/negative_sized.tsv" | tail -n +2)"; r=1; fi
++rm -rf "$D"; exit $r
+diff --git a/research/data/signoff/tests/race_pad_test.sh b/research/data/signoff/tests/race_pad_test.sh
+new file mode 100755
+index 0000000000..03f531abda
+--- /dev/null
++++ b/research/data/signoff/tests/race_pad_test.sh
+@@ -0,0 +1,33 @@
++#!/usr/bin/env bash
++# race_pad_test.sh TREE -- race_pad.py's verdict rows on synthetic race_find / race_kappa outputs. Each case must add
++# the named gating row to NEG.tsv; on HEAD every case FAILS (nothing parsed or the step's failure is not seen: the
++# route reads as a pass), with gates.patch every case PASSES. The control (one parsed race at 19 sd) adds no row.
++set -uo pipefail
++TREE=$1; D=$(mktemp -d "${TMPDIR:-/tmp}/rptest.XXXX"); bad=0
++RP=$TREE/research/tools/auto/race_pad.py
++OK='ucond_br8.u$LUT6 (O6 cond A5, req A1) link ulink_n35_folink: corners 1581 ps / 1607 ps / 1798 ps / 1824 ps | margin F - S mean 1701 ps, sd 86 ps (mean / sd 19.86); quantiles 1e-4 1416 | below   0 ps: 0 of 20000 (0)'
++SHORT='ucond_br9.u$LUT6 (O6 cond A5, req A1) link ulink_nolink: corners 81 ps / 107 ps / 98 ps / 124 ps | margin F - S mean 101 ps, sd 86 ps (mean / sd 1.17); quantiles 1e-4 -16 | below   0 ps: 1 of 20000 (0)'
++K_OK='ucond_br8.u$LUT6 link ulink_n35_folink: kappa 0.432 (fast 0.432: F 1709 / S 678 ps; slow 0.432: F 3992 / S 1583 ps) | target 0.13: +0 (element 215 / 512 ps)'
++printf '`define BD_SZ_BRIDGE_I_UDUT_ULINK_N35_FOLINK 3\n' > "$D/cur.vh"
++case_() {  # case_ NAME REGEX RACE_TXT_CONTENT [extra args...]
++  local n=$1 rx=$2 body=$3; shift 3
++  printf '%s\n' "$body" > "$D/$n.race"; cp "$D/cur.vh" "$D/$n.prop"; printf 'rule\tmargin\tkey\tfix\n' > "$D/$n.neg"
++  python3 "$RP" "$D/$n.race" 4.5 "$D/cur.vh" "$D/$n.prop" "$D/$n.neg" "$@" > "$D/$n.out" 2>&1
++  if [ -z "$rx" ]; then
++    if [ "$(tail -n +2 "$D/$n.neg" | grep -c .)" = 0 ]; then echo "PASS $n (control): no row; $(cat "$D/$n.out")"; else echo "FAIL $n (control): $(tail -n +2 "$D/$n.neg")"; bad=1; fi
++  elif tail -n +2 "$D/$n.neg" | grep -qE "$rx"; then echo "PASS $n: $(tail -n +2 "$D/$n.neg" | grep -E "$rx" | head -1 | cut -c1-150)"
++  else echo "FAIL $n: no row /$rx/; out: $(cut -c1-150 "$D/$n.out")"; bad=1; fi
++}
++printf '%s\n' "$K_OK" > "$D/k_ok.txt"; : > "$D/k_empty.txt"
++case_ control "" "$OK" --kappa "$D/k_ok.txt" 0.13
++case_ skipped '^R!	-1	R! unparsed race_find line: ucond_br3.u\$LUT6 bridge_i.udut.ulink_n4: skipped' "$OK
++ucond_br3.u\$LUT6 bridge_i.udut.ulink_n4: skipped (enable pins 2, request-line entries 1)" --kappa "$D/k_ok.txt" 0.13
++case_ mc_failed '^R!	-1	R! unparsed race_find line: ucond_br4' "$OK
++ucond_br4.u\$LUT6 (O6 cond A5, req A1) link ulink_n35_folink: corners  | Traceback (most recent call last): ZeroDivisionError | " --kappa "$D/k_ok.txt" 0.13
++case_ all_skipped '^R!	-1	R! unparsed race_find line' "ucond_br3.u\$LUT6 bridge_i.udut.ulink_n4: skipped (request line not traced)"
++case_ find_failed '^R!	-1	R! race_find failed' "" --failed race_find
++case_ kappa_failed '^R!	-1	R! race_kappa failed' "$OK" --failed race_kappa
++case_ kappa_missing '^R!	-1	R! race_kappa gave 0 line\(s\) for 1 race' "$OK" --kappa "$D/k_empty.txt" 0.13
++case_ no_line '^R!	-?[0-9]+	R! ucond_br9.u\$LUT6 \(latch ulink_nolink: 1.17 sd, below 4.5\) has no line' "$OK
++$SHORT"
++rm -rf "$D"; exit $bad
+diff --git a/research/tools/auto/auto_size.sh b/research/tools/auto/auto_size.sh
+index f7c1a3c492..1fb99eca0d 100755
+--- a/research/tools/auto/auto_size.sh
++++ b/research/tools/auto/auto_size.sh
+@@ -186,6 +186,12 @@ rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built w
+     [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || return 1; dirs+=("$CA/rule_$c"); done
+   python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" && grep -h '^proposal' "$O/ca_${i}_"*.txt > "$O/ca_$i.txt"
+   [ -f "$CA/rule/sizes.vh" ] && [ -f "$CA/rule/negative_sized.tsv" ] || return 1
++  # a route the C-element return gate KEPT with a return below 0 guarded (build()) is NOT CLEAN: one gating row Q
++  # (PROGRAM 2026-12-22 23:16 item 4; the route a trim step re-times, I tK, is route I)
++  local cq=$O/ceret_neg_${i%%t*}.txt
++  [ -s "$cq" ] && printf 'Q\t%s\tQ C-element return below 0 guarded: %s\tunfixable\tceret\n' \
++    "$(sed -n 's/.*worst_guarded=\(-*[0-9]*\).*/\1/p' "$cq" | head -1 | grep . || echo -1)" "$(head -c 200 "$cq")" \
++    >> "$CA/rule/negative_sized.tsv"
+   cp "$CA/rule/sizes.vh" "$O/rule_$i.vh"; cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"   # for AUTO_RESUME
+   for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
+ }
+@@ -294,7 +300,9 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
+         gl=$(ceret_line "$i"); echo "it $i: seed $s: ${gl:-CERET_GATE ERROR (no output)}" >> "$O/log.txt"
+         case $gl in "CERET_GATE NEG "*)
+           if [ "$cg" -lt "$cgmax" ]; then cg=$((cg + 1)); tfg=0; negs=${negs:-$s}; echo "it $i: seed $s: a C-element return below 0 guarded; next seed" >> "$O/log.txt"; continue; fi
+-          echo "it $i: seed $s kept with a C-element return below 0 guarded ($cgmax re-seeds spent)" >> "$O/log.txt";;
++          echo "it $i: seed $s kept with a C-element return below 0 guarded ($cgmax re-seeds spent)" >> "$O/log.txt"
++          echo "$gl" > "$O/ceret_neg_$i.txt";;   # rule() adds its Q row: the route is NOT CLEAN (PROGRAM 23:16 item 4)
++        *) rm -f "$O/ceret_neg_$i.txt";;
+         esac
+       fi
+       echo "$s" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
+@@ -326,6 +334,7 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
+     tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
+     if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
+       echo "it $i: the gate's re-seeds built no route; seed $negs built again and kept with its negative C-element return" >> "$O/log.txt"
++      gl=$(ceret_line "$i"); echo "${gl:-CERET_GATE NEG (seed $negs, refused before)}" > "$O/ceret_neg_$i.txt"
+       echo "$negs" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
+       inplace_done "$i" "$Z0" || return 1
+       return 0
+@@ -680,9 +689,16 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
+   # ratchet.py pins the raise), and records the raised lines in race_padded.txt so the trim step leaves them alone.
+   local i=$1 HW=$RUNS/hw/${N}_$1 CA=$RUNS/ca/${N}_$1 RC=$O/race_$1 tc=${TC:-$HOME/dev2/lib/fpgatoolchain}
+   mkdir -p "$RC"
+-  PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$HW/${D}_routed.json" \
+-    --sdf "$HW/$D.sdf" --out "$RC/xray.sdf" --arcs "$RC/arcs.tsv" > "$RC/xray.log" 2>&1 || { echo "race: it $i: xray_delay FAILED" >> "$O/log.txt"; return 0; }
+-  python3 "$R/research/tools/race_find.py" "$HW/${D}_routed.json" "$RC/arcs.tsv" "$RC/specs" 20000 > "$O/race_$i.txt" 2>&1
++  # PROGRAM 2026-12-22 23:16 item 4: a step that fails is a gating row (race_pad.py --failed), never a pass
++  local FL=""
++  if ! PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$HW/${D}_routed.json" \
++    --sdf "$HW/$D.sdf" --out "$RC/xray.sdf" --arcs "$RC/arcs.tsv" > "$RC/xray.log" 2>&1; then
++    echo "race: it $i: xray_delay FAILED" >> "$O/log.txt"
++    printf 'R!\t-1\tR! xray_delay failed (the race check did not run)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
++    cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"; return 0
++  fi
++  python3 "$R/research/tools/race_find.py" "$HW/${D}_routed.json" "$RC/arcs.tsv" "$RC/specs" 20000 > "$O/race_$i.txt" 2>&1 \
++    || FL="--failed race_find"
+   # AUTO_RACE_KAPPA=K (opt-in, 2026-11-21; formal B32 / B36; with AUTO_RACE_Z): the same races at formal's split corners
+   # (research/tools/race_kappa.py: the request at its arcs' minima, the condition at their maxima, one prjxray corner at
+   # a time); one below K pads its link by race_kappa's element estimate (>= 1) and adds an R row, as a race below Z does.
+@@ -690,12 +706,12 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
+   local KP=""
+   if [ -n "${AUTO_RACE_KAPPA:-}" ]; then
+     python3 "$R/research/tools/race_kappa.py" "$RC/arcs.tsv" "$RC/specs" "$AUTO_RACE_KAPPA" > "$O/racek_$i.txt" 2>&1 \
+-      || echo "race: it $i: race_kappa FAILED" >> "$O/log.txt"
++      || { echo "race: it $i: race_kappa FAILED" >> "$O/log.txt"; FL="$FL --failed race_kappa"; }
+     KP="--kappa $O/racek_$i.txt $AUTO_RACE_KAPPA"
+   fi
+   # the sizes route I was built with: sizes_I.vh, or the second argument (an AUTO_FINISH_SEEDS alternate route IsJ is
+   # built from sizes_I.vh and has no sizes file of its own)
+-  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP)
++  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP $FL)
+   echo "it $i $s" >> "$O/log.txt"
+   echo "$s" | grep -o 'BD_SZ_[A-Z0-9_]* [0-9]*->' | awk '{print $1}' >> "$O/race_padded.txt"
+   if [ "${AUTO_RACE_KEEP:-0}" = 1 ]; then   # every race link's request line, short or not (trim_route leaves them alone)
+diff --git a/research/tools/auto/race_pad.py b/research/tools/auto/race_pad.py
+index 666ba95a48..a6cc105c7a 100755
+--- a/research/tools/auto/race_pad.py
++++ b/research/tools/auto/race_pad.py
+@@ -10,6 +10,7 @@ Why (formal B21 / B28, research/data/ssta/README.md): the rule measures this pai
+ deviation of the draw model's scatter on two ~1.1 ns paths; on suite13t xorshift s1 (rule CLEAN) the race at ucond_br9
+ was 140 +- 48 ps, 0.2 % of the model's points below zero. One more element on the link's request line adds ~150-250 ps
+ to the request side only. Prints one summary line."""
++import os
+ import re
+ import sys
+ 
+@@ -34,37 +35,64 @@ def main():
+         i = sys.argv.index("--kappa")
+         kap = (sys.argv[i + 1], float(sys.argv[i + 2]))
+         del sys.argv[i:i + 3]
++    # --failed WHAT (repeatable; PROGRAM 2026-12-22 23:16 item 4): a step of the race check that did not run to the end
++    # (race_find, race_kappa, xray_delay: the caller passes the ones whose exit code was not 0). Each is a gating row.
++    failed = []
++    while "--failed" in sys.argv:
++        i = sys.argv.index("--failed")
++        failed.append(sys.argv[i + 1])
++        del sys.argv[i:i + 2]
+     rt, zmin, curp, propp, negp = sys.argv[1:6]
+     pre = "BD_SZ_" + (sys.argv[6] if len(sys.argv) > 6 else "BRIDGE_I_UDUT_")
+     zmin = float(zmin)
+     re_line = re.compile(r"^(\S+) \(\S+ cond \S+, req \S+\) link (\S+): .*margin F - S mean (-?\d+) ps, sd (\d+) ps "
+                          r"\(mean / sd (-?[\d.]+|inf)\)")
+     races = []
+-    for ln in open(rt):
++    # THE VERDICT: every line of race_find's output is a parsed race or a gating row ("R!": fix "unfixable") -- a
++    # skipped race, a race_mc that failed (its stderr in place of the distribution), anything else it printed
++    gaps = ["R!\t-1\tR! %s failed (the race check did not run to the end)\tunfixable\n" % w for w in failed]
++    for ln in open(rt) if os.path.exists(rt) else []:
+         m = re_line.match(ln)
+         if m:
+             z = float(m.group(5)) if m.group(5) != "inf" else 1e9
+             races.append((z, m.group(1), m.group(2), int(m.group(3)), int(m.group(4))))
++        elif ln.strip():
++            gaps.append("R!\t-1\tR! unparsed race_find line: %s\tunfixable\n"
++                        % re.sub(r"\s+", " ", ln.strip())[:200])
++    if not os.path.exists(rt):
++        gaps.append("R!\t-1\tR! no race_find output (%s)\tunfixable\n" % rt)
++    if gaps:
++        with open(negp, "a") as f:
++            f.writelines(gaps)
+     if not races:
+-        print("race: no latch-fed steer race found")
++        print("race: no latch-fed steer race found%s" % ("; %d gating row(s): %s" % (
++            len(gaps), "; ".join(g.split("\t")[2] for g in gaps)[:300]) if gaps else ""))
+         return
+     cur, _, _ = rd(curp)
+     prop, porder, plines = rd(propp)
+     short = [r for r in races if r[0] < zmin]
+     padded = {}
++    noline = []                                     # a short race whose link has no line to pad: a gating row
+     for z, steer, link, mean, sd in short:
+         mac = pre + link.upper()
+         if mac not in cur:
++            noline.append("R!\t%d\tR! %s (latch %s: %.2f sd, below %.1f) has no line %s to pad\tunfixable\n"
++                          % (mean - int(round(zmin * sd)), steer, link, z, zmin, mac))
+             continue
+         want = max(prop.get(mac, cur[mac]), cur[mac] + 1)
+         padded[mac] = max(padded.get(mac, 0), want)
+     kshort, kmin = [], None
+     if kap is not None:
+         re_k = re.compile(r"^(\S+) link (\S+): kappa (-?[\d.]+) .*\| target [\d.]+: \+(\d+) .*?(?:, short (\d+) ps)?$")
+-        for ln in open(kap[0]):
++        nk = 0
++        for ln in (open(kap[0]) if os.path.exists(kap[0]) else []):
+             m = re_k.match(ln.rstrip("\n"))
+             if not m:
++                if ln.strip():
++                    noline.append("R!\t-1\tR! unparsed race_kappa line: %s\tunfixable\n"
++                                  % re.sub(r"\s+", " ", ln.strip())[:200])
+                 continue
++            nk += 1
+             k = float(m.group(3))
+             if kmin is None or k < kmin[0]:
+                 kmin = (k, m.group(1), m.group(2))
+@@ -73,9 +101,16 @@ def main():
+             kshort.append((k, m.group(1), m.group(2), int(m.group(4)), int(m.group(5) or 0)))
+             mac = pre + m.group(2).upper()
+             if mac not in cur:
++                noline.append("R!\t%d\tR! %s (latch %s: split kappa %.3f < %.2f) has no line %s to pad\tunfixable\n"
++                              % (-max(1, int(m.group(5) or 0)), m.group(1), m.group(2), k, kap[1], mac))
+                 continue
+             want = max(prop.get(mac, cur[mac]), cur[mac] + max(1, int(m.group(4))))
+             padded[mac] = max(padded.get(mac, 0), want)
++        if nk != len(races):                        # every race race_find timed must have its split-corner line
++            noline.append("R!\t-1\tR! race_kappa gave %d line(s) for %d race(s)\tunfixable\n" % (nk, len(races)))
++    if noline:
++        with open(negp, "a") as f:
++            f.writelines(noline)
+     zmacs = set(pre + r[2].upper() for r in short)
+ 
+     def why(mac):   # the proposal's comment: a z pad keeps its text from before --kappa existed
+@@ -94,17 +129,23 @@ def main():
+         open(propp, "w").write("".join(out))
+         with open(negp, "a") as f:
+             for z, steer, link, mean, sd in short:
++                if pre + link.upper() not in cur:   # its R! row above: no line to pad
++                    continue
+                 f.write("R\t%d\tR %s (latch %s: %d +- %d ps, %.2f sd)\tline\n" % (mean - int(round(zmin * sd)), steer,
+                                                                                 link, mean, sd, z))
+             for k, steer, link, n, sh in kshort:
++                if pre + link.upper() not in cur:
++                    continue
+                 f.write("R\t%d\tR %s (latch %s: split kappa %.3f < %.2f, +%d)\tline\n" % (-max(1, sh), steer, link, k,
+                                                                                          kap[1], max(1, n)))
+     w = min(races)
+     ks = ("; split kappa weakest %s (%s) %.3f, below %.2f: %d" % (kmin[1], kmin[2], kmin[0], kap[1], len(kshort))
+           if kap is not None and kmin is not None else (
+           "; split kappa: no line read" if kap is not None else ""))
+-    print("race: %d latch-fed steer race(s), weakest %s (%s) %.2f sd; below %.1f sd: %d%s%s" % (
++    gx = len(gaps) + len(noline)
++    print("race: %d latch-fed steer race(s), weakest %s (%s) %.2f sd; below %.1f sd: %d%s%s%s" % (
+         len(races), w[1], w[2], w[0], zmin, len(short), ks,
++        ("; %d gating row(s) (R!: not checked, or no line to pad)" % gx) if gx else "",
+         (" -> padded " + ", ".join("%s %d->%d" % (m, cur[m], v) for m, v in sorted(padded.items()))) if padded else ""))
+ 
+ 
+diff --git a/research/tools/ceret_gate.py b/research/tools/ceret_gate.py
+index d0c78fa4e3..86fb777791 100644
+--- a/research/tools/ceret_gate.py
++++ b/research/tools/ceret_gate.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env python3
+ """ceret_gate.py ROUTED_JSON XRAY_SDF [--tsv OUT] [--dut-prefix P] -- the C-element return gate (auto_size.sh build()).
+ 
+-research/tools/ce_return.py at FAST_MIN, then for every C-element its worst INTERNAL data input with the guardband of
++research/tools/ce_return.py at FAST_MIN and at SLOW_MAX, then for every C-element its worst INTERNAL data input with the guardband of
+ cells/verify/skew.py applied the way a race is guarded there:
+     guarded = GUARD_LO * return - GUARD_HI * loop
+ (the return is the path that must be late, so it may run GUARD_LO of its predicted delay; the cell's own feedback loop
+@@ -39,28 +39,41 @@ def main():
+     ap.add_argument("--tsv")
+     ap.add_argument("--dut-prefix", default="bridge_i.udut.")
+     a = ap.parse_args()
+-    try:
+-        s = ce_return.run(a.routed_json, a.sdf, "fast_min", dut_prefix=a.dut_prefix, out=io.StringIO(), tsv=a.tsv,
+-                          quiet=True)
+-    except Exception as e:  # noqa: BLE001
+-        print("CERET_GATE ERROR %s: %s" % (type(e).__name__, str(e)[:200]))
+-        return 2
+-    rows = [(n, v) for n, v in s["per"].items() if v[0] == "INTERNAL"]
+-    if not rows and s["n_ce"]:
+-        # With the INIT-dead arcs cut (ce_return.dead_lut_arcs), a small design can have no internal return within loop + cap
+-        # at all (test_divui: its join's only short return was the dead uhold$LUT6 arc).  That is the gate passing, not
+-        # "nothing analysed"; the flow never refused either (exit 2 is not refused), this only says which it was.
++    # Both corners (PROGRAM 2026-12-22 23:16 item 4: "the return gate checks the slow corner too"): ce_return at
++    # fast_min (every arc FAST_MIN, as before; --tsv OUT) and at slow_max (every arc SLOW_MAX; OUT with _slow_max).
++    # The line reports the worse corner; NEG when either has an internal return below 0 guarded.
++    res, n_ce, n_q = [], 0, 0
++    for corner in ("fast_min", "slow_max"):
++        tsv = a.tsv if (corner == "fast_min" or not a.tsv) else re.sub(r"(\.tsv)?$", "_slow_max.tsv", a.tsv, count=1)
++        try:
++            s = ce_return.run(a.routed_json, a.sdf, corner, dut_prefix=a.dut_prefix, out=io.StringIO(), tsv=tsv,
++                              quiet=True)
++        except Exception as e:  # noqa: BLE001
++            print("CERET_GATE ERROR %s at %s: %s" % (type(e).__name__, corner, str(e)[:200]))
++            return 2
++        n_ce, n_q = s["n_ce"], s.get("n_q", 0)
++        rows = [(n, v) for n, v in s["per"].items() if v[0] == "INTERNAL"]
++        if not rows and s["n_ce"]:
++            # With the INIT-dead arcs cut (ce_return.dead_lut_arcs), a small design can have no internal return within
++            # loop + cap at all (test_divui: its join's only short return was the dead uhold$LUT6 arc).  That is the
++            # gate passing at this corner, not "nothing analysed".
++            continue
++        if not rows:
++            print("CERET_GATE ERROR n_ce=%d at %s: no internal C-element return found" % (s["n_ce"], corner))
++            return 2
++        g = lambda v: GUARD_LO * v[4] - GUARD_HI * v[3]   # v = (cls, margin, pin, loop, return, path)
++        name, w = min(rows, key=lambda t: g(t[1]))
++        res.append((g(w), corner, s, rows, name, w, sum(1 for _, v in rows if g(v) < 0)))
++    if not res:
+         print("CERET_GATE ok n_ce=%d worst_raw=- worst_guarded=- n_neg_guarded=0 cell=- (no internal return within loop + "
+-              "cap) q_halves=%d" % (s["n_ce"], s.get("n_q", 0)))
++              "cap) q_halves=%d" % (n_ce, n_q))
+         return 0
+-    if not rows:
+-        print("CERET_GATE ERROR n_ce=%d: no internal C-element return found" % s["n_ce"])
+-        return 2
+-    g = lambda v: GUARD_LO * v[4] - GUARD_HI * v[3]   # v = (cls, margin, pin, loop, return, path)
+-    name, w = min(rows, key=lambda t: g(t[1]))
+-    nneg = sum(1 for _, v in rows if g(v) < 0)
+-    print("CERET_GATE %s n_ce=%d worst_raw=%d worst_guarded=%.0f n_neg_guarded=%d cell=%s loop=%d return=%d q_halves=%d" % (
+-        "NEG" if nneg else "ok", s["n_ce"], min(v[1] for _, v in rows), g(w), nneg, name, w[3], w[4], s.get("n_q", 0)))
++    gw, corner, s, rows, name, w, nneg = min(res, key=lambda r: r[0])
++    nneg = max(r[6] for r in res)
++    print("CERET_GATE %s n_ce=%d worst_raw=%d worst_guarded=%.0f n_neg_guarded=%d cell=%s loop=%d return=%d q_halves=%d "
++          "corner=%s (%s)" % (
++              "NEG" if nneg else "ok", s["n_ce"], min(v[1] for _, v in rows), gw, nneg, name, w[3], w[4], s.get("n_q", 0),
++              corner, ", ".join("%s %.0f / %d neg" % (r[1], r[0], r[6]) for r in res)))
+     return 1 if nneg else 0
+ 
+ 
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index c8e79d9064..187ea2fdae 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -188,6 +188,26 @@ _ORIG = {}                     # the functions worker() wraps, as first imported
+ BASE_ARB = []                  # CA_FAST: the base run's (arb_rc, arb_log); rule J reads no scaled arc
+ NOMINAL = {"E": None}          # rule E: the request leg is guarded at GUARD_LO; set from args
+ SIZED_RULES = set("AEFHIKLBC")  # D is a screen; J has no delay line
++# THE VERDICT (PROGRAM 2026-12-22 23:16 item 4: "CLEAN can mean a check did not run"; research/data/signoff/README.md).
++# A route is CLEAN iff negative_sized.tsv has no row.  Beside the sized rows (SIZED_RULES below --slack) it gets these,
++# each with fix "unfixable" (no delay line is padded for them; they gate):
++#   X   an audit that did not run: tighten / skew / arb_fork exit code not 0 or 1 ("a gap, not a pass"; arb_fork
++#       raising).  Exit 1 is decided by the rows: tighten exits 1 on D rows, on its own A rows and on F / L / K gaps;
++#       skew on an E row whose guarded margin is in (-1, 1) ("VIOLATED +0"); arb_fork on a J row <= 0.
++#   J   a rule J row below --slack (an arbiter's A0 fall), or an arbiter rule J could not resolve ("NOT RESOLVED").
++#   Ch  rule C's hold bound (2 x the clock-to-out line vs the RAM's hold), below --slack: a row, no longer prose.
++#   U   a row below --slack whose rule is in none of SIZED_RULES, GATE_ONLY, SUPERSEDED (fail closed: a rule letter
++#       this file does not know gates until it is placed).
++#   G   a gap an audit reports ("not audited", "not checked", "cannot pair", "no path", "no common source", "NOT
++#       RESOLVED", ...) that GAP triage (gap_triage()) does not find covered by another measured row.
++# Superseded rows (SUPERSEDED: rule -> what measures it instead) and covered gaps are written to verdict.tsv with the
++# reason, never dropped silently; a margin of -1 on a gating row means "not measured".
++GATE_ONLY = {"J", "Ch"}
++SUPERSEDED = {
++    "D": "rule E (skew.py) measures the same select gates from the divergence point with guards; D is tighten's screen",
++    "a": "the cell is re-measured by A' / A'm / A'j (rule A, sized)",
++    "j": "the cell keeps its A' row (rule A, sized); this row only says why A'j did not apply",
++}
+ 
+ 
+ # ============================================================== worker (one audit run, fresh process)
+@@ -195,6 +215,50 @@ SIZED_RULES = set("AEFHIKLBC")  # D is a screen; J has no delay line
+ _LINK_BASE = {}     # instance -> the base of the delay line it is an element of (RE_LINK), None for any other
+ 
+ 
++def verdict_rows(base, cons, kernel_con, slack, prefix):
++    """-> (gate, vrows): gate = [(rule, margin, key, why)] the gating rows beyond the sized ones (negative_sized.tsv,
++    fix "unfixable"); vrows = [(status, rule, margin, key, why)] for verdict.tsv: those rows (GATE), the superseded rows
++    below slack (SUPERSEDED), every gap (GATE / COVERED) and each audit's exit code."""
++    gate, vrows = [], []
++
++    def g(rule, margin, key, why):
++        gate.append((rule, margin, key, why))
++        vrows.append(("GATE", rule, margin, key, why))
++    for name, rc in (("tighten", base.get("tighten_rc")), ("skew", base.get("skew_rc")), ("arb_fork", base.get("arb_rc"))):
++        rc = 0 if rc is None else rc
++        if rc in (0, 1):
++            vrows.append(("RC", "-", "-", "%s exit %s" % (name, rc), "decided by the rows" if rc else "ok"))
++        else:
++            last = [l.strip() for l in base.get({"tighten": "tighten_log", "skew": "skew_log",
++                                                  "arb_fork": "arb_log"}[name], "").splitlines() if l.strip()]
++            g("X", -1, "X %s exit %s" % (name, rc), "the audit did not run to the end (a gap, not a pass): %s"
++              % (last[-1][:150] if last else "no output"))
++    for k, c in sorted(cons.items(), key=lambda kv: kv[1]["margin"]):
++        if c["margin"] >= slack or c["rule"] in SIZED_RULES or not kernel_con(k):
++            continue
++        if c["rule"] in GATE_ONLY:
++            g(c["rule"], c["margin"], k, "gated, not sized (no delay line is attributed to it)")
++        elif c["rule"] in SUPERSEDED:
++            vrows.append(("SUPERSEDED", c["rule"], c["margin"], k, SUPERSEDED[c["rule"]]))
++        else:
++            g("U", c["margin"], "U %s %s" % (c["rule"], k), "rule %s is not placed (sized, gated or superseded): "
++              "fail closed" % c["rule"])
++    for gp in base.get("gaps") or []:
++        if prefix and gp["label"] not in ("skew",) and not gp["label"].startswith(prefix):
++            continue                                   # a harness gap (upipe / uspin), as kernel_con for rows
++        key = "G %s %s" % (gp["kind"], gp["label"])
++        if gp["disp"] == "MEASURED":                   # a gap measured here (rule Ix): gates below slack like a row
++            if gp["margin"] < slack:
++                g("Ix", gp["margin"], "Ix %s" % gp["label"], gp["why"])
++            else:
++                vrows.append(("COVERED", "Ix", gp["margin"], key, gp["why"]))
++        elif gp["disp"] == "GATE":
++            g("G", -1, key, gp["why"])
++        else:
++            vrows.append(("COVERED", "G", "-", key, gp["why"]))
++    return gate, vrows
++
++
+ def link_base(inst):
+     b = _LINK_BASE.get(inst, 0)
+     if b == 0:
+@@ -421,17 +485,266 @@ def worker(sdf, spec):
+                 jr = rule_a_joined(T, skew, sdf, aprime)
+             for parent, d in jr.items():
+                 sized = d.pop("sized")
++                caps = d.pop("caps", [])
++                if sized:                                  # the verdict's gap triage (gap_triage)
++                    out.setdefault("aj_caps", {})[parent] = caps
+                 out["constraints"]["A'j %s" % parent] = d
+                 if sized:
+                     out["constraints"]["A' %s" % parent]["rule"] = "a"   # reported; A'j is what is sized on
+     if spec.get("chains"):
+         out["chains"] = chain_geometry(T, sdf)
++        out["gaps"] = gap_triage(T, sdf, out, spec.get("prefix") or "bridge_i.udut.")   # the base run: the verdict
+     for k in ("tighten_log", "skew_log", "arb_log"):
+         if not spec.get("keep_logs"):
+             out.pop(k)
+     return out
+ 
+ 
++# ------------------------------------------------------------------ the verdict's gap triage (see GATE_ONLY above)
++# Every gap line an audit prints, by kind: (section, regex, kind tag).  A gap line that matches none is kind "?" and
++# gates (fail closed).  The disposition of each kind is decided in gap_triage(); research/data/signoff/README.md has the
++# argument for each.
++GAP_KINDS = [
++    ("A", r"nothing outside \S+ reaches its request -- not audited", "A-noreq"),
++    ("H", r"no path from this node back to its own data -- not audited", "H-nodata"),
++    ("I", r"data enters from outside the design, or from no link stage that also requests -- not audited", "I-noup"),
++    ("I", r"no upstream node both requests and feeds this latch -- not audited", "I-notime"),
++    ("F", r"-- not audited", "F-unmeasured"),
++    ("L", r"controller incomplete in the SDF -- not audited", "L-incomplete"),
++    ("L", r"lt -> ld -> b path not routed -- not audited", "L-unrouted"),
++    ("K", r"-- not audited", "K-unmeasured"),
++    ("B", r"clock pin not driven\?", "B-noclock"),
++    ("B", r"no common source between the clock and the payload", "B-nosource"),
++    ("C", r"RAMs inside \S+ -- cannot tell", "C-ambiguous"),
++    ("C", r"cannot pair with a RAM in its own instance", "C-cannotpair"),
++    ("C", r"no path from the RAM clock to the acknowledge", "C-nopath"),
++    ("D", r"-- not audited", "D-unmeasured"),
++]
++GAP_GATE_WHY = {
++    "F-unmeasured": "a fast-fall line's flush (rule F, sized) was not measured",
++    "L-incomplete": "rule L (sized) could not find the decoupled controller's nodes",
++    "L-unrouted": "rule L (sized) found no routed lt -> ld -> b path",
++    "K-unmeasured": "rule K (sized) was not measured here",
++    "B-noclock": "rule B (RAM setup) found no driven clock: setup not measured",
++    "B-nosource": "rule B (RAM setup): no common source of clock and payload, setup not measured",
++    "C-ambiguous": "rule C (clock-to-out) cannot tell which RAM the line serves: not measured",
++    "C-cannotpair": "rule C (clock-to-out) cannot pair the line with a RAM: not measured",
++    "C-nopath": "rule C (clock-to-out): no path from the RAM clock to the acknowledge: not measured",
++    "E-orphan": "rule E (skew.py): select gates sharing no launch with their own select within K crossings: not checked",
++    "J-unresolved": "rule J (arb_fork.py) could not resolve the arbiter: A0's fall not checked",
++    "?": "a gap line of a kind this triage does not know (fail closed)",
++}
++
++
++def _latch_starts(T, edges, back, stops, label, prefix):
++    """The latches a controller (instance `label`) enables and the storage / source pins that reach their data pins,
++    classified: own (the latches themselves), kernel (under `prefix`), outside (the bench / harness).  None when the
++    walk hit starts_reaching's limit (incomplete: the caller gates)."""
++    ctl = [s for s in stops if T.pin_split(s)[0] == label and T.latch_enables(edges, s)]
++    if len(ctl) != 1:
++        return None
++    en_pins = {p for p, _ in T.latch_enables(edges, ctl[0])}
++    insts = {T.pin_split(p)[0] for p in en_pins}
++    starts = set()
++    d_pins = T.latch_data_pins(back, insts, en_pins)
++    for dp in d_pins:
++        st = T.starts_reaching(back, dp, stops)
++        if len(st) >= 20000:
++            return None
++        starts |= st
++    kinds = collections.defaultdict(set)
++    for s in starts:
++        i = T.pin_split(s)[0]
++        kinds["own" if i in insts else "kernel" if i.startswith(prefix) else "outside"].add(s)
++    return insts, kinds, ctl[0], d_pins
++
++
++def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl):
++    """Rule I where tighten's own walk cannot pair the stage (its request crosses a join / steer C-element on the way):
++    the same arithmetic (tighten.py rule I: close = rise + ack + fall + the nearest bit's close; data = the upstream
++    node -> its latch -> this latch's D, the farthest bit, its arc and loop wire; guard req_guard), with the three
++    request-side legs taken by earliest_disturbance() -- through any storage node, each firing the moment it is
++    reached, a LOWER bound on the close (the must-be-later side) -- and the data leg by the same longest walk rule I
++    uses (no storage on it).  -> (margin, guard, t_close, t_data, up) for the worst upstream stage, or None."""
++    enables = T.latch_enables(edges, ctl)
++    t_close_rel = min(d + min((a for _, a in edges.get(p, ())), default=0) for p, d in enables)
++    ups = {}
++    for f in kernel_starts:
++        c = lat_ctl.get(T.pin_split(f)[0])
++        if c is not None and c != ctl:
++            ups.setdefault(c, set()).add(f)
++    dc = T.dc_link_of(ctl)
++    worst = None
++    for up, feeders in sorted(ups.items()):
++        _, b1 = T.earliest_disturbance(timing, up, set(), lambda p: False, falls=False)
++        t_rise = b1.get(ctl)
++        if t_rise is None:
++            continue
++        if dc is not None:
++            t_close = t_rise + t_close_rel
++        else:
++            _, b2 = T.earliest_disturbance(timing, ctl, set(), lambda p: False, falls=False)
++            _, b3 = T.earliest_disturbance(timing, up, set(), lambda p: False, falls=True)
++            if b2.get(up) is None or b3.get(ctl) is None:
++                continue
++            t_close = t_rise + b2[up] + b3[ctl] + t_close_rel
++        l_up = timing.late(up)
++        arrivals = []
++        for f in feeders:
++            if f not in l_up:
++                continue
++            l_f = timing.late(f)
++            arrivals += [l_up[f] + l_f[dp] + max((a for _, a in edges.get(dp, ())), default=0)
++                         + T.loop_wire(edges, T.pin_split(dp)[0]) for dp in d_pins if dp in l_f]
++        if not arrivals:
++            continue
++        t_data = max(arrivals)
++        guard = T.req_guard(None, t_data)
++        m = t_close - t_data - guard
++        if worst is None or m < worst[0]:
++            worst = (m, guard, t_close, t_data, up)
++    return worst
++
++
++def gap_triage(T, sdf, out, prefix):
++    """Every gap the base run's audits printed, as a row: {kind, rule, label, text, disp (COVERED / GATE), why}.
++    COVERED only where another measured row (or the bench's clocked protocol) times what the gap left out."""
++    edges, back, stops = T.routed_graph(pathlib.Path(sdf))
++    cons = out["constraints"]
++    caps = set().union(*out.get("aj_caps", {}).values()) if out.get("aj_caps") else set()
++    e_parents = {c["text"].split()[1] for k, c in cons.items() if c["rule"] == "E" and len(c["text"].split()) > 1}
++    rows = []
++    X = {}
++    a_rows = [k for k, c in cons.items() if c["rule"] == "A" and k.split(" ", 1)[0] in ("A", "A'", "A'm", "A'j")]
++    lat_ctl = {}                                       # latch instance -> the controller node that enables it
++    for c in stops:
++        for p, _ in T.latch_enables(edges, c):
++            lat_ctl.setdefault(T.pin_split(p)[0], c)
++    # a load's capture latch `ucap` has no controller driving it directly: its enable comes through ucapen from its
++    # station's done (tighten.py RE_BD_LATCH's comment; bdc/mem.py CAPTURE), so the station's udone node opens it
++    udone = {T.pin_split(c)[0].rsplit(".udone", 1)[0]: c for c in stops if ".udone" in T.pin_split(c)[0]}
++    for c in stops:
++        i_ = T.pin_split(c)[0]
++        if ".ucap." in i_ and i_ not in lat_ctl and i_.split(".ucap.", 1)[0] in udone:
++            lat_ctl[i_] = udone[i_.split(".ucap.", 1)[0]]
++
++    def add(kind, sec, label, text, disp, why):
++        rows.append({"kind": kind, "rule": sec, "label": label, "text": text.strip(), "disp": disp, "why": why})
++    sec = None
++    for ln in out["tighten_log"].splitlines():
++        m = re.match(r"^([A-Z])\. ", ln)
++        if m:
++            sec = m.group(1)
++            continue
++        if sec is None or not ln.startswith("  "):
++            continue
++        kind = None
++        for s_, rx, k_ in GAP_KINDS:
++            if s_ == sec and re.search(rx, ln):
++                kind = k_
++                break
++        if kind is None:
++            if "not audited" in ln or "not checked" in ln:
++                kind = "?"
++            else:
++                continue
++        label = ln.split()[0].rstrip(":")
++        if kind == "A-noreq":
++            row = next((k for k in ("A'j " + label, "A' " + label, "A'm " + label)
++                        if k in cons and cons[k]["rule"] == "A"), None)
++            if row:
++                add(kind, sec, label, ln, "COVERED", "by %s (rule A, sized): the cell is measured from its upstream "
++                    "links' C nodes" % row.split()[0])
++            else:
++                add(kind, sec, label, ln, "GATE", "rule A not measured at this cell and no A' / A'm / A'j row")
++        elif kind in ("H-nodata", "I-noup", "I-notime"):
++            r = _latch_starts(T, edges, back, stops, label, prefix)
++            if r is None:
++                add(kind, sec, label, ln, "GATE", "its latches' data sources could not be enumerated")
++                continue
++            insts, ks, ctl, d_pins = r
++            if kind != "H-nodata" and insts and insts <= caps:
++                add(kind, sec, label, ln, "COVERED", "by A'j (rule A, sized): every latch it enables is a measured "
++                    "capture of a sized A'j row (setup of the operator's data at this latch's enable)")
++            elif not ks.get("kernel"):
++                add(kind, sec, label, ln, "COVERED", "only %s reach its data: %s" % (
++                    "/".join(sorted(ks)) or "nothing",
++                    "nothing but its own latch LUTs drives the data: nothing on the kernel side can move it"
++                    if not ks.get("outside") else
++                    "the clocked bench changes a call's data only after the whole handshake, seen through its "
++                    "2-flop synchronisers (>= 2 bench cycles; gen_bench.py)" if kind == "H-nodata" else
++                    "the clocked bench registers a call's operands >= 1 bench cycle before S_ISSUE raises the request "
++                    "(gen_bench.py)"))
++            else:
++                ix = None
++                if kind != "H-nodata":
++                    if "timing" not in X:
++                        X["timing"] = T.Timing(edges, stops)
++                    ix = rule_i_cross(T, X["timing"], edges, stops, ctl, d_pins, ks["kernel"], lat_ctl)
++                st_ = sorted(st for st in ks["kernel"] if ".ucap." in T.pin_split(st)[0]
++                             or ".udone" in T.pin_split(st)[0])
++                if kind != "H-nodata" and st_ and (ix is None or ix[0] < 0):
++                    # data from a load station (its capture latch, or the RAM output its done selects): the crossing
++                    # bound is not causal through the station (each node "fires when reached", but the station's
++                    # response waits for its clock-to-out line, rule C), so it is not a measurement either way
++                    add("I-capture", sec, label, ln, "GATE", "data from a load station (%s): not measured; %s; needs "
++                        "a station-aware row (research/data/signoff/README.md)" % (", ".join(st_[:2]),
++                        "the crossing bound (rule_i_cross, not causal through the station) gives close >= %d ps vs "
++                        "data <= %d ps from %s" % (ix[2], ix[3], ix[4]) if ix is not None else
++                        "no crossing bound either (rule_i_cross found no timed upstream stage)"))
++                    continue
++                if ix is not None:
++                    m_, g_, tc_, td_, up_ = ix
++                    rows.append({"kind": kind, "rule": "Ix", "label": label, "text": ln.strip(), "margin": int(m_),
++                                 "disp": "MEASURED",
++                                 "why": "rule I across the request's storage crossings (rule_i_cross): from %s, close "
++                                        ">= %d ps, data <= %d ps, guard %d, margin %d" % (up_, tc_, td_, g_, m_)})
++                    continue
++                # the data is a cell's own output (a bdc_amerge's index from its arbiter): covered where that cell
++                # has a sized rule-A row, whose peers include those nodes (its request tail leaves after them)
++                cells_ = {k for k in a_rows for st in ks["kernel"]
++                          if T.pin_split(st)[0].startswith(k.split(" ", 1)[1] + ".")}
++                own_ = None
++                for k in sorted(cells_):
++                    P = k.split(" ", 1)[1]
++                    bnd = set(T.cell_boundary(edges, back, stops, P))
++                    if all(T.pin_split(st)[0].startswith(P + ".") or st in bnd for st in ks["kernel"]):
++                        own_ = k
++                        break
++                if kind != "H-nodata" and own_:
++                    add(kind, sec, label, ln, "COVERED", "by %s (rule A, sized): every kernel node reaching its data "
++                        "(%s) is inside that cell or on its boundary, so the data is the cell's output, measured against "
++                        "its request tail; NOT measured: the wire from the cell's output to this latch's D against tail "
++                        "-> this controller -> its enable" % (own_, ", ".join(sorted(ks["kernel"])[:3])))
++                    continue
++                add(kind, sec, label, ln, "GATE", "%d kernel storage node(s) reach its data (e.g. %s); %s" % (
++                    len(ks["kernel"]), sorted(ks["kernel"])[0],
++                    "no timed path from this node's fall to them (rule H)" if kind == "H-nodata" else
++                    "not every latch is a measured A'j capture (missing: %s)" % ", ".join(sorted(insts - caps)[:2])))
++        elif kind == "D-unmeasured":
++            if label in e_parents:
++                add(kind, sec, label, ln, "COVERED", "by rule E (sized): the select gate has an E row")
++            else:
++                add(kind, sec, label, ln, "GATE", "rule D (the screen) not measured and no E row at this gate")
++        else:
++            add(kind, sec, label, ln, "GATE", GAP_GATE_WHY.get(kind, GAP_GATE_WHY["?"]))
++    for ln in out["skew_log"].splitlines():
++        if "not checked" in ln:
++            mo = re.search(r"(\d+) gate\(s\) share no launch", ln)
++            add("E-orphan" if mo else "?", "E", "skew", ln, "GATE",
++                GAP_GATE_WHY["E-orphan" if mo else "?"] + (" (%s gate(s); skew.py does not name them)" % mo.group(1)
++                                                           if mo else ""))
++        elif "no knob is attributable" in ln:
++            add("E-noknob", "E", ln.split()[0].rstrip(":"), ln, "COVERED",
++                "an attribution note, not a gap: the E row itself is measured and gates below slack (rule E, sized)")
++    for ln in out["arb_log"].splitlines():
++        if "NOT RESOLVED" in ln:
++            add("J-unresolved", "J", ln.split()[0], ln, "GATE", GAP_GATE_WHY["J-unresolved"])
++        elif "raised" in ln and ln.startswith("arb_fork raised"):
++            pass                                    # arb_rc 2: an X row (the verdict)
++    return rows
++
++
+ def rule_a_from_link(T, skew, sdf):
+     """Rule A at a cell tighten.py can only pair as a BUNDLED CHANNEL (request and data on different nets, every
+     boundary net launched at t=0: its own docstring calls that strictly more pessimistic than a common start, "a
+@@ -851,6 +1164,7 @@ def rule_a_joined(T, skew, sdf, aprime):
+         rs = sorted(q for q in reach_tail if q in stops)
+         J = rs[0] if len(rs) == 1 and rs[0] in and_nodes else None
+         worst, notes = None, []
++        meas = set()                                  # the verdict's gap triage: latches this row measured as captures
+         for S in srcs:
+             lo, _ = wk(S, True)
+             dat = {p: r for p in caps for r in [at(lo, p, 3)] if r}
+@@ -916,6 +1230,8 @@ def rule_a_joined(T, skew, sdf, aprime):
+                 if res is None:
+                     odd.add(p)
+                     continue
++                if kind == "latch":
++                    meas.add(label)
+                 # guard: without a binding credit this is A' moved to the capture, with A''s guard (the data leg); when
+                 # the credit binds the capture leg runs through another cell's request, so both legs are guarded (as
+                 # rule E's 0.97 / 1.03), and the credit's l(L0 -> S) leg twice (s fast, l slow)
+@@ -941,7 +1257,7 @@ def rule_a_joined(T, skew, sdf, aprime):
+             return {"rule": "j", "margin": aprime[parent], "knob": None, "sized": False,
+                     "text": "%s joined: not applied, keeps A': %s%s" % (parent, why, btext())}
+         m, g, S, p, t_d, k_d, e, t_e, k_e, kind, label, dpath, cpath, ctext, m_own = worst
+-        return {"rule": "A", "margin": int(m), "sized": True,
++        return {"rule": "A", "margin": int(m), "sized": True, "caps": sorted(meas),
+                 "knob": parent if (not ctext or m_own == m) else None,
+                 "text": "%s %d links joined: %d capture(s); worst %s %s  launch %s: data %d (%dx: %s) at %s  "
+                         "capture %d (%dx: %s) at %s%s  guard %d  margin %d  (own-request bound %d)%s"
+@@ -1007,6 +1323,16 @@ def parse_logs(out, f_rows, T):
+                 d["knob"] = k[0] if k else None
+                 d["text"] += "  [from %s]" % mf.group(1)
+         put("%s %s" % (sec, label), d)
++        if sec == "C":                      # the hold bound printed under it: a row (rule Ch, gated, not sized)
++            for nx in lines[i + 1:i + 4]:
++                if re.match(r"^  \S", nx) or not nx.strip():   # the next row, or the section's end
++                    break
++                mh = re.search(r"hold is bounded below by 2x that: (-?\d+) ps vs (-?\d+) ps needed", nx)
++                if mh:
++                    put("Ch %s" % label, {"rule": "Ch", "margin": int(mh.group(1)) - int(mh.group(2)), "knob": None,
++                                          "text": "%s RAM hold: bound %s ps vs %s ps needed (2 x the clock-to-out "
++                                                  "line; tighten.py rule C)" % (label, mh.group(1), mh.group(2))})
++                    break
+     for base, n, t_flush, t_reuse, guard, margin in f_rows:
+         if margin is None:
+             continue
+@@ -1362,7 +1688,7 @@ def main():
+         (out / "toolchain.txt").write_text((pnr / "toolchain.txt").read_text())
+     sdf = out / "soak.sdf"
+     spec = {"a_frac": a.a_frac, "a_min": a.a_min, "glo": a.guard_lo, "ghi": a.guard_hi,
+-            "drop_const": not a.keep_const_launch, "rule_a_link": not a.rule_a_tighten, "osc": a.osc, "cut": a.cut, "drop": a.drop_inst}
++            "drop_const": not a.keep_const_launch, "rule_a_link": not a.rule_a_tighten, "osc": a.osc, "cut": a.cut, "drop": a.drop_inst, "prefix": a.prefix}
+     nominal = lambda rule: a.guard_lo if rule == "E" else 1.0
+ 
+     base = run_worker(sdf, {**spec, "chains": True, "keep_logs": True}, log=out)
+@@ -1683,11 +2009,29 @@ def main():
+     # route AS BUILT, and whether the proposal could pad a line for it.  research/tools/auto/auto_size.sh's convergence
+     # test: a route is clean under the rule when this file has no rows.
+     unf = set(why.get("_unfixable", [])) if not a.no_size else set()
++    # THE VERDICT (GATE_ONLY above): the sized rows as before, then every other gating row, fix "unfixable"
++    gate, vrows = verdict_rows(base, cons, kernel_con, a.slack, a.prefix if not a.all_lines else "")
+     with open(out / "negative_sized.tsv", "w") as f:
+         f.write("rule\tmargin\tkey\tfix\n")
+         for k, c in sorted(cons.items(), key=lambda kv: kv[1]["margin"]):
+             if c["rule"] in SIZED_RULES and kernel_con(k) and c["margin"] < a.slack:
+                 f.write("%s\t%d\t%s\t%s\n" % (c["rule"], c["margin"], k, "unfixable" if k in unf else "line"))
++        for r_, m_, k_, _ in gate:
++            f.write("%s\t%d\t%s\tunfixable\n" % (r_, m_, k_))
++    nsized = sum(1 for k, c in cons.items() if c["rule"] in SIZED_RULES and kernel_con(k) and c["margin"] < a.slack)
++    verdict = "CLEAN" if not nsized and not gate else "NOT CLEAN"
++    vc = collections.Counter(r[0] for r in vrows)
++    with open(out / "verdict.tsv", "w") as f:
++        f.write("# verdict %s: %d sized row(s) below slack, %d other gating row(s) (%s); %d superseded, %d covered\n"
++                % (verdict, nsized, len(gate), ", ".join("%s %d" % kv for kv in
++                                                         sorted(collections.Counter(g[0] for g in gate).items())) or "-",
++                   vc["SUPERSEDED"], vc["COVERED"]))
++        f.write("status\trule\tmargin\tkey\twhy\n")
++        for k, c in sorted(cons.items(), key=lambda kv: kv[1]["margin"]):
++            if c["rule"] in SIZED_RULES and kernel_con(k) and c["margin"] < a.slack:
++                f.write("GATE\t%s\t%d\t%s\tsized rule below slack\n" % (c["rule"], c["margin"], k))
++        for st, r_, m_, k_, w_ in vrows:
++            f.write("%s\t%s\t%s\t%s\t%s\n" % (st, r_, m_, k_, w_))
+     # CA_ALLCONS=1 (opt-in, 2026-11-20; research/tools/ssta_draws.sh): also every sized kernel constraint, short or not,
+     # with its margin at this corner and guard (all_constraints.tsv) -- the margin of each race under one draw of the
+     # delay model (research/tools/draw_sdf.py), collected over many draws.  Unset: no file, every output unchanged.
+@@ -1712,6 +2056,10 @@ def main():
+         rep.append("  rule A peers: BD_PEERS_CELL=0, the OLD test: a request's downstream followed outside its cell "
+                    "(hid test_divui's divider behind its consumer's acknowledge)")
+     rep.append("  audits exit: tighten %s, skew %s, arb_fork %s" % (base["tighten_rc"], base["skew_rc"], base["arb_rc"]))
++    rep.append("  verdict: %s -- %d sized row(s) below slack, %d other gating row(s)%s; %d superseded / %d covered "
++               "(verdict.tsv)" % (verdict, nsized, len(gate), (" (" + ", ".join(
++                   "%s %d" % kv for kv in sorted(collections.Counter(g[0] for g in gate).items())) + ")") if gate else "",
++                                  vc["SUPERSEDED"], vc["COVERED"]))
+     rep.append("  per-link cost at this corner: c_lo %s ps (cheapest link-to-link step on the route), lut_lo %d ps; "
+                "chain mean steps %s-%s ps" % (c_lo, lut_lo, int(min(means.values())) if means else "-",
+                                                int(max(means.values())) if means else "-"))
+@@ -1758,12 +2106,14 @@ def main():
+                          for mac in sorted(sens) if k in sens[mac])
+         rep.append("  %-2s %+6d  %s%s" % (c["rule"], c["margin"], c["text"],
+                                          ("\n             depends on: " + deps) if deps else ""))
+-    gaps = [l.strip() for l in base["tighten_log"].splitlines() if "not audited" in l]
+-    gaps += [l.strip() for l in base["skew_log"].splitlines() if "not checked" in l or "no knob" in l]
++    gaps = base.get("gaps") or []
+     if gaps:
+         rep.append("")
+-        rep.append("gaps the audits report (not measured, not a pass):")
+-        rep += ["  " + g for g in gaps]
++        rep.append("gaps the audits report, triaged (%d: %d gate, %d covered by a measured row; verdict.tsv):"
++                   % (len(gaps), sum(g["disp"] == "GATE" or (g["disp"] == "MEASURED" and g["margin"] < a.slack)
++                                     for g in gaps),
++                      sum(g["disp"] == "COVERED" or (g["disp"] == "MEASURED" and g["margin"] >= a.slack) for g in gaps)))
++        rep += ["  %-8s %-12s %s\n            %s" % (g["disp"], g["kind"], g["text"], g["why"]) for g in gaps]
+     (out / "report.txt").write_text("\n".join(rep) + "\n")
+ 
+     tsv = ["macro\tsize\tproposed\tD_ps\tD_new_ps\tc_rm_ps\tconstraints\twhy"]
+diff --git a/research/tools/inplace/size_step.sh b/research/tools/inplace/size_step.sh
+index 81379781a2..55cecef3db 100755
+--- a/research/tools/inplace/size_step.sh
++++ b/research/tools/inplace/size_step.sh
+@@ -36,14 +36,17 @@ python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" || exit 1
+ neg() { tail -n +2 "$CA/rule/negative_sized.tsv" | grep -c . ; }
+ n=$(neg)
+ if { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route; from round 3 (raise only) in every round, so its pads join the rule's raises
+-  python3 "$R/research/tools/race_find.py" "$DIR/routed.json" "$DIR/arcs.tsv" "$DIR/specs" 20000 > "$DIR/race.txt" 2>&1
++  # a race step that fails is a gating row (race_pad.py --failed; PROGRAM 2026-12-22 23:16 item 4), never a pass
++  FL=""
++  python3 "$R/research/tools/race_find.py" "$DIR/routed.json" "$DIR/arcs.tsv" "$DIR/specs" 20000 > "$DIR/race.txt" 2>&1 \
++    || FL="--failed race_find"
+   KP=""
+   if [ -n "${AUTO_RACE_KAPPA:-}" ]; then
+-    python3 "$R/research/tools/race_kappa.py" "$DIR/arcs.tsv" "$DIR/specs" "$AUTO_RACE_KAPPA" > "$DIR/racek.txt" 2>&1 \
+-      && KP="--kappa $DIR/racek.txt $AUTO_RACE_KAPPA"
++    if python3 "$R/research/tools/race_kappa.py" "$DIR/arcs.tsv" "$DIR/specs" "$AUTO_RACE_KAPPA" > "$DIR/racek.txt" 2>&1
++    then KP="--kappa $DIR/racek.txt $AUTO_RACE_KAPPA"; else FL="$FL --failed race_kappa"; fi
+   fi
+   python3 "$T/race_pad.py" "$DIR/race.txt" "$AUTO_RACE_Z" "$DIR/sizes.vh" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" \
+-    $KP > "$DIR/race_pad.txt" 2>&1
++    $KP $FL > "$DIR/race_pad.txt" 2>&1 || echo "R!	-1	R! race_pad.py failed	unfixable" >> "$CA/rule/negative_sized.tsv"
+   if [ "${AUTO_RACE_KEEP:-0}" = 1 ]; then
+     { cat "$ST/race_lines.txt" 2>/dev/null
+       grep -oE ' link [A-Za-z0-9_]+:' "$DIR/race.txt" | awk '{sub(":", "", $2); print "BD_SZ_BRIDGE_I_UDUT_" toupper($2)}' || true
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index ec26c442fb..d6731ffea3 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -320,6 +320,9 @@ for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); cat "$O/draw_$k.txt" >>
+ gr=$(grep -h ':: GENSIM-' "$O"/draw_*.txt 2>/dev/null | head -1)
+ [ -z "$gr" ] || fin "status=GENSIM-REFUSED ($(echo "$gr" | sed 's/.*:: //' | cut -c1-200); draw $(echo "$gr" | awk '{print $2}'))"
+ st=PASS; [ "$pass" = "$ND" ] || st=FAIL
++# PROGRAM 2026-12-22 23:16 item 4: a route the rule did not find CLEAN (auto_size.sh shipped it NOT CLEAN: the least
++# short route, or one kept with a C-element return below 0) is never a PASS; its draws stay in the line as a diagnostic
++[ "$RULE" = clean ] || st=NOT-CLEAN
+ # latency per call under the draws: per vector the median over draws of latmin (host cycles of 12 ns), then the median
+ # and the sum over the vectors
+ lat=$(python3 - "$O" <<'PY'

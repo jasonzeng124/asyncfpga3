@@ -1,0 +1,19 @@
+diff --git a/cells/hw/build_bench.sh b/cells/hw/build_bench.sh
+index 37a4381b05..2de575e99d 100755
+--- a/cells/hw/build_bench.sh
++++ b/cells/hw/build_bench.sh
+@@ -177,7 +177,14 @@ if [ "${BDC_AUTO:-0}" = 1 ]; then
+ fi
+ # --host-mem: every memory gets a host port (bdc/emit.py HOST_MEM), which gen_bench.py drives through its MEM*
+ # registers.  A no-op for a kernel without a memref argument: its emitted Verilog is byte-identical either way.
++# BD_KERNEL_V=FILE (opt-in; unset, nothing changes): a hand-written kernel in place of bdc/emit.py's (the module, ports
++# and DELAY_* parameters must be bdc's: research/data/single_loop/collatz_single.v).
++if [ -n "${BD_KERNEL_V:-}" ]; then
++    cp "$BD_KERNEL_V" "build/gen/${KERNEL}_kernel_bench.v"
++    echo "build_bench.sh: BD_KERNEL_V=$BD_KERNEL_V -- hand-written kernel, not bdc/emit.py's" >&2
++else
+ python3 ../bdc/emit.py "$MLIR" --no-top --host-mem -o "build/gen/${KERNEL}_kernel_bench.v"
++fi
+ 
+ # TOP itself was computed above, before the default-tighten dispatch; this is
+ # just the gen_bench.py call the dispatch had no reason to duplicate.

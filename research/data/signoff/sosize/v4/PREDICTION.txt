@@ -1,0 +1,19 @@
+sosize v4 PREDICTION -- written 2026-12-23T15:00:05Z (date -u), before reading walk_derive / walk_floor or any data for this question.
+Question: on lfsr_s1's in-place round-2 route, signoff_joindip failed closed on A'j bridge_i.udut.ucmpi2:
+"walk_derive: bridge_i.udut.ulink_n52__0_folink.ctl.u.u/O6 at level 3 is 7074, its inputs give 7007 (m)".
+
+Which side is right, and why they differ (probabilities sum to 1):
+  A  an in-edge set mismatch: the recorded walk's value at that C-element output includes an input that the record's
+     in-edge list leaves out (a later lap through the ring, a storage stop, or a req_only filter dropping the
+     latest input). The recorded 7074 is right; the re-derivation misses one input.                     P 0.40
+  B  one arc read at a different corner/column on the two sides (tighten.arc_later MIN vs MAX, or the CRPR /
+     bridge arc credit applied in the walk and not in the derivation, or the reverse); 67 ps is one arc's
+     MAX-MIN or one credit.                                                                              P 0.30
+  C  the floor (walk_floor) applied on one side only: the walk clamps a node up to a floor, the derivation
+     recomputes from inputs without it.                                                                  P 0.20
+  D  something else (rounding/ordering, a net-split pin delay, a stale record from another route).      P 0.10
+Is it a bug (the derivation, or the record, is wrong on a real circuit) rather than a fragile-but-correct check?
+  bug P 0.65; if a bug, the fix is in the record (it should carry the in-edge / term it used) P 0.6, in walk_derive P 0.4.
+Shipped lfsr_s1 and mul_s1 dips stay 0 after a fix: P 0.9. The fix removes the r2 fail-closed: P 0.6 (conditional on bug).
+Practical: the v3 route files were deleted in v3's cleanup (as briefed); I expect to rebuild lfsr's in-place run at
+the v3 tree to regenerate the round-2 route, and to get the same route (same joindip line, b +293 / 1010): P 0.85.

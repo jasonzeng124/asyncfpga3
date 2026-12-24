@@ -337,3 +337,72 @@ with no missed sink the routed JSON, SDF and FASM are byte-identical (5 routes: 
 su_xorshift_8_7, su_collatz64_1_4); on defect routes only the FASM gains the missing bits and their GND pips (7 pins
 on 6 routes + su_xorshift_2_7's CFF: ffmux FLAG -> clean, the same SDF); route 19 11/17 -> 17/17. Fingerprint:
 "Constant sinks routeVcc left unrouted" (cells/verify/toolchain.sh fails on the old binary, checked).
+
+## nextpnr-xilinx-async-timing.patch (adopted 2026-11-30 from the npnr bot's READY; since 2026-12-05 its a18, which is the flow's nextpnr from flow v18 on and is NOT inert: see "a18" below)
+
+**a18 (adopted 2026-12-05; npnr READY 2026-12-03 19:38 UTC; sha256 `f3cce985b48df28a`, npnr-dev c5000ecf).** This file is
+now `claude/npnr`'s `npnr/patches/a18/npnr-async-timing.patch`, byte for byte. It is a16 (in-place line sizing inside
+nextpnr, `NEXTPNR_SIZER=<size_step.sh>`) + router2's crash fix + the re-place in process when the bench clock misses
+`--freq` (at most 8 attempts, seeds S + 100 k) + the five flow knobs as constants (LUT pin delays, the critical input on
+A6 at min 0.05, template-free DPATH k = 1 on every line, handshake criticality 0.95), with the pin-inclusive final STA
+(a15) as the default. NEXTPNR_SIZER_REPLACE / _FMIN / _ROUNDS / LUT_PIN_STA are gone. Unlike a13 / a15 it changes routes
+with no knob set (npnr: v14_1b binary_search built without knobs routes to 27c6fabb), so flows v14 and older reproduce only
+on their own research_tc copies. Flow v18 runs it as `$SHARED/research_tc/npnr_a18` (binary sha256 `8eb763d9512916cd`,
+toolchain.sh 10 ok). **Checked fingerprint (npnr 2026-12-04 22:55, re-checked here 2026-12-05):** the literal
+`MHz (--freq) after the first route: re-place` (strings -a | grep -cF): 1 in npnr_a18 8eb763d9512916cd; 0 in the installed
+image binary 6e5d224472232d5d, in npnr_a16 8ea1dd8ebae975ea and in npnr_a15 6c6bfd3cddc05cfc. It goes into toolchain.sh's
+CHECKS with the image that carries a18 (ASK: image): added before, it would fail every build that uses the image's binary.
+
+### The history of this patch (a13, a15)
+
+Base: `nextpnr-xilinx` at `bfdeaf7c` + every other patch here (written against them; it applies cleanly before or after
+`const-sinks`, with the same tree -- checked on a pristine bfdeaf7c, so setup-toolchain.sh's glob order is fine).
+Copied byte for byte from `claude/npnr`'s `npnr/patches/npnr-async-timing.patch`: first its a13 (sha256
+`007a56666e53a509`, 2026-11-30), **now its a15 (sha256 `db832116dc330abe`, 2026-12-02, npnr READY 23:15 UTC)**. Touches
+`common/{async_timing.cc,async_timing.h,placer1.cc,router2.cc,timing.cc}` and `xilinx/{arch.cc,arch.h,arch_place.cc}`.
+
+**What it does** (environment knobs, every one off by default; with none set the binary rebuilds today's routes byte for
+byte -- npnr's np_build_a13 rebuilt flow v14's binary_search s1 to sdf 49bac850 / trimmed fasm 810f90ab on the farm
+image):
+- `NEXTPNR_LUT_PIN_DELAY=1`: each LUT input pin priced at its own prjxray site-pin delay (A1 271 .. A6 3 ps at the
+  flow's band), so the router chooses pins knowing their cost (stock nextpnr charges none);
+- `NEXTPNR_LUT_A6=1`: before routing, each LUT's most critical input goes on its fastest pin (A6);
+- `NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1`: each matched-delay line's data-path cone (latches, RAM and DSP
+  outputs forward to the next latch) found from the netlist; its connections made critical in proportion to how close
+  they are to the cone's longest path, so placement and routing shorten what sets the line's size;
+- `NEXTPNR_ASYNC_CTRL=0.95`: handshake connections get criticality 0.95.
+
+**Evidence (npnr/FOR-RESEARCH.md 17:18 UTC, arm TFC = flow v14 to the letter on its 46 judged seed-1 kernels plus these
+five knobs):** 31 kernels finished, 31 PASS (v14: 31 on them), bits EQUIVALENT, rule clean; same seed against v14: P
+geomean 0.936 over 19 kernels, call latency 0.920 over 12. One seed; seeds 2-4 (np_v14ab_tfc4) are running.
+
+**a15 (2026-12-02): nextpnr's final timing report charges every LUT input pin's site-pin delay by default** (the
+owner, PROGRAM 2026-12-02: "just fix the report"; NEXTPNR_LUT_PIN_STA=0 gives the old pin-blind report). Only the
+report changes: the route, the SDF and the fasm are a13's. cells/hw/build_bench.sh's 83 MHz bench-clock check reads the
+last "Max frequency" lines, so it now checks the bench on the model the judge's SDF and the silicon charge. npnr's
+measurement over 437 judged routes (npnr/data/benchclock/rebuild_v15_v16.txt): pin-inclusive bench clock median 79.8
+MHz for flow v15 (160 of 219 below 83) and 90.1 for v16 (22 of 218); with a15 those routes would have gone to the next
+placer seed. A flow without the LUT knobs would miss about 3 builds in 4: a15 belongs with NEXTPNR_LUT_PIN_DELAY /
+NEXTPNR_LUT_A6. Extra fingerprint literal for a15: `NEXTPNR_LUT_PIN_STA`.
+
+**Fingerprint, NOT yet in cells/verify/toolchain.sh:** the literal `NEXTPNR_ASYNC_DPATH` (strings -a: 0 in the installed
+binary 6e5d224472232d5d, 5 in npnr's tc/a13 binary d1eac53c4368a52a, which passes every existing fingerprint). It goes
+into toolchain.sh when the farm image carries the patch (ASK: image, research/JOURNAL.md 2026-11-30): added before, it
+would fail every build on today's image, flow v15's farm tasks included.
+
+## nextpnr-xilinx-async-timing-a21.patch (adopted 2026-12-23 00:09 UTC for flow v32 only; a18 stays the flow's nextpnr elsewhere)
+
+**a21: sha256 `5d2a2f956ffb4977`**, byte for byte `claude/npnr`'s `npnr/patches/a21/npnr-async-timing.patch`. It is a18
+plus the npnr bot's DSP legaliser fix: DSP48E1 cascades that the strict legaliser gave up on ("Unable to find legal
+placement" on x8 iterative_sqrt s1 / s3) are placed by scan / column compaction. Binary: npnr's farm build
+(np_build_a21), installed as `$SHARED/research_tc/npnr_a21` (nextpnr-xilinx sha256 `e5015ac1c00ecc25`, the same file as
+`$SHARED/npnr/tc/a21`).
+- Who runs it: flow v32's requests (research/data/v32/v32_code.sh pins it and exports `BD_NPNR_REQUIRE=a21`). Every
+  other flow keeps a18 (`8eb763d9512916cd`); the file `nextpnr-xilinx-async-timing.patch` above stays a18's.
+- Fingerprint: `chains of type %s column by column` (strings -a | grep -cF): 1 in e5015ac1c00ecc25, 0 in a18
+  8eb763d9512916cd and in the image's 6e5d224472232d5d. Like a18's, it cannot sit in toolchain.sh's CHECKS
+  unconditionally (the image's binary and every a18 flow would fail), so toolchain.sh checks it when a flow sets
+  `BD_NPNR_REQUIRE=a21`. CHECKED here: a18 with BD_NPNR_REQUIRE=a21 gives rc=1 (MISSING); a21 gives rc=0; the image
+  with it gives rc=1; unset, all three give rc=0 as before; an unknown name gives rc=2.
+- Route identity: helper x8land rebuilt if_convert s1 on a21. Its sdf, fasm and frames are byte-identical to a18's
+  (research/data/v32/landing_u8/recut_20261222/).

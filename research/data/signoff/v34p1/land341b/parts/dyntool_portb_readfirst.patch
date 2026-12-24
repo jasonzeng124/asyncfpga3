@@ -1,0 +1,162 @@
+diff --git a/cells/gls/fid/fasm2net.py b/cells/gls/fid/fasm2net.py
+index c341b3bf9a4..a4fc9ab62c0 100644
+--- a/cells/gls/fid/fasm2net.py
++++ b/cells/gls/fid/fasm2net.py
+@@ -1165,7 +1165,7 @@ class Design:
+     # checked in check_bram), and the all-zero encodings bit2fasm prints for
+     # an UNUSED half and for the tile (the defaults: nothing configured)
+     BRAM_USED_OK = {"IN_USE", "READ_WIDTH_A_18", "WRITE_WIDTH_A_18", "READ_WIDTH_B_1", "WRITE_WIDTH_B_1",
+-                    "READ_WIDTH_B_18", "WRITE_WIDTH_B_18",
++                    "READ_WIDTH_B_18", "WRITE_WIDTH_B_18", "WRITE_MODE_B_READ_FIRST",
+                     "RDADDR_COLLISION_HWCONFIG_DELAYED_WRITE", "RSTREG_PRIORITY_A_RSTREG",
+                     "RSTREG_PRIORITY_B_RSTREG", "ZINIT_A", "ZINIT_B", "ZSRVAL_A", "ZSRVAL_B"} | \
+         {"ZINV_" + p for p in BRAM_INV}
+@@ -1271,6 +1271,13 @@ class Design:
+                 for p in ("ADDRBTIEHIGH0", "ADDRBTIEHIGH1"):
+                     if eff(p) != 1:
+                         why.append("%s is %s (nextpnr ties it high; anything else is not modelled)" % (p, eff(p)))
++            # port B's write mode (2026-12-23, helper dyntool; research/tools/dyn38/wrap38.py's WRAP38_PORTB port): WRITE_FIRST
++            # (no feature, the default) or READ_FIRST (feature WRITE_MODE_B_READ_FIRST), the latter only on a WRITE port B
++            # whose outputs nothing reads (checked below): the mode then changes only DIBDI's timing window, which
++            # xray_delay.py writes from the routed JSON's WRITE_MODE_B, and fasm_equiv.py compares the two.
++            wmb = "READ_FIRST" if has("WRITE_MODE_B_READ_FIRST") else "WRITE_FIRST"
++            if wmb == "READ_FIRST" and not portb:
++                why.append("WRITE_MODE_B_READ_FIRST on a RAM whose port B is not a write port")
+             for o in [o for o in c.outs if re.match(r"^DOP?BDOP?\d+$", o)]:
+                 if readers.get((c.name, o)):
+                     why.append("port B output %s is read (%s)" % (o, readers[(c.name, o)][0]))
+@@ -1285,7 +1292,7 @@ class Design:
+                 "RAM_MODE": "TDP", "READ_WIDTH_A": format(18, "032b"), "WRITE_WIDTH_A": format(18, "032b"),
+                 "READ_WIDTH_B": format(18 if portb else 0, "032b"), "WRITE_WIDTH_B": format(18 if portb else 0, "032b"),
+                 "DOA_REG": format(0, "032b"), "DOB_REG": format(0, "032b"),
+-                "WRITE_MODE_A": "WRITE_FIRST", "WRITE_MODE_B": "WRITE_FIRST",
++                "WRITE_MODE_A": "WRITE_FIRST", "WRITE_MODE_B": wmb,
+                 "INIT_A": format(~zi & 0x3FFFF, "018b"), "SRVAL_A": format(~zs & 0x3FFFF, "018b")})
+             for p in self.BRAM_INV:
+                 if inv[p]:
+@@ -1295,7 +1302,8 @@ class Design:
+             c.attrs["FASM2NET_RAM"] = "x18 TDP WRITE_FIRST DOA_REG=0 EN=%s RST=%s ENB=%s CLK%s" % (
+                 eff("ENARDEN"), eff("RSTRAMARSTRAM"), eff("ENBWREN"), " inverted" if inv["CLKARDCLK"] else "")
+             if portb:
+-                c.attrs["FASM2NET_RAM"] += " PORTB=write x18 CLKB%s" % (" inverted" if inv["CLKBWRCLK"] else "")
++                c.attrs["FASM2NET_RAM"] += " PORTB=write x18%s CLKB%s" % (" READ_FIRST" if wmb == "READ_FIRST" else "",
++                                                                         " inverted" if inv["CLKBWRCLK"] else "")
+             if why:
+                 self.problem("REFUSED: RAMB18E1 outside bd_mem's configuration", "%s: %s" % (c.name, "; ".join(why)))
+                 c.attrs["FASM2NET_REFUSED"] = "; ".join(why)
+diff --git a/cells/gls/fid/xray_delay.py b/cells/gls/fid/xray_delay.py
+index dde3513035f..1622819328b 100644
+--- a/cells/gls/fid/xray_delay.py
++++ b/cells/gls/fid/xray_delay.py
+@@ -533,15 +533,20 @@ class CellArcs(object):
+         self._ramchk[tile_type] = out
+         return out
+ 
+-    def ram_checks_b(self, tile_type):
++    def ram_checks_b(self, tile_type, mode="WRITE_FIRST"):
+         """-> {pin class: (setup ps, hold ps)} for PORT B as a write port (2026-11-30, rtl/optin/bd_mem2p.v: TDP x18,
+         WRITE_FIRST), the largest end of each window as ram_checks() does, from the same upper-half entries (the
+         database has port B's TDP windows only for the upper half too). Only a RAM with port B on asks; a database
+-        without them stops that build, never a port-A-only one."""
++        without them stops that build, never a port-A-only one.
++        mode (2026-12-23, helper dyntool): the cell's WRITE_MODE_B. The data window DIB is the write mode's
++        (prjxray files it per mode: _WF / _RF / _NC; DIBDIU hold 0.667 / 0.405 / 0.667 ns); READ_FIRST (research/tools/
++        dyn38/wrap38.py's WRAP38_PORTB port) takes _RF. ADDRB / WEB / ENB do not depend on the mode."""
++        if mode not in ("WRITE_FIRST", "READ_FIRST"):
++            sys.exit("xray_delay: port B WRITE_MODE_B=%s: only WRITE_FIRST / READ_FIRST are modelled" % mode)
+         if not hasattr(self, "_ramchkb"):
+             self._ramchkb = {}
+-        if tile_type in self._ramchkb:
+-            return self._ramchkb[tile_type]
++        if (tile_type, mode) in self._ramchkb:
++            return self._ramchkb[(tile_type, mode)]
+         p = os.path.join(self.xdb.timing_dir, tile_type + ".sdf")
+         chk = {}
+         cur = None
+@@ -557,8 +562,8 @@ class CellArcs(object):
+         want = {"ADDRB": ("RAMBFIFO36E1", "ADDRBU", "CLKBWRCLKU"),
+                 "WEB": ("RAMBFIFO36E1", "WEBU", "CLKBWRCLKU"),
+                 "ENB": ("RAMBFIFO36E1_ISFIFO_FALSE", "ENBWRENU", "CLKBWRCLKU"),
+-                "DIB": ("RAMBFIFO36E1RAM_MODE_RAMB18TDP_U_WRITE_MODE_U_WF_EN_ECC_READ_FALSE_EN_ECC_WRITE_FALSE",
+-                        "DIBDIU", "CLKBWRCLKU")}
++                "DIB": ("RAMBFIFO36E1RAM_MODE_RAMB18TDP_U_WRITE_MODE_U_%s_EN_ECC_READ_FALSE_EN_ECC_WRITE_FALSE"
++                        % ("RF" if mode == "READ_FIRST" else "WF"), "DIBDIU", "CLKBWRCLKU")}
+         out = {}
+         for k, (ct, pin, clk) in want.items():
+             su, hd = chk.get((ct, "SETUP", pin, clk)), chk.get((ct, "HOLD", pin, clk))
+@@ -566,7 +571,7 @@ class CellArcs(object):
+                 sys.exit("xray_delay: %s has no SETUP/HOLD %s (posedge %s) in %s -- port B's checks cannot be "
+                          "written" % (p, pin, clk, ct))
+             out[k] = (ps(su), ps(hd))
+-        self._ramchkb[tile_type] = out
++        self._ramchkb[(tile_type, mode)] = out
+         return out
+ 
+     def dsp(self, S, params, a, z):
+@@ -1080,7 +1085,8 @@ def main():
+         wb = c.get("parameters", {}).get("WRITE_WIDTH_B")
+         if wb is not None and int(str(wb), 2 if set(str(wb)) <= set("01") else 10) == 18:
+             # PORT B a write port (bd_mem2p, 2026-11-30): its windows against its own clock
+-            for k, (su, hd) in sorted(CELLARCS.ram_checks_b(tt).items()):
++            wmb = str(c.get("parameters", {}).get("WRITE_MODE_B", "WRITE_FIRST")).strip()
++            for k, (su, hd) in sorted(CELLARCS.ram_checks_b(tt, wmb).items()):
+                 for p in ram_pins_b[k]:
+                     for e in ("posedge", "negedge"):
+                         L.append("      (SETUPHOLD (%s %s) (posedge CLKBWRCLK) (%d:%d:%d) (%d:%d:%d))"
+diff --git a/cells/gls/gen.py b/cells/gls/gen.py
+index 09e5ddee305..2e3b385a443 100644
+--- a/cells/gls/gen.py
++++ b/cells/gls/gen.py
+@@ -347,7 +347,7 @@ PORT_ORDER[RAM_T] = (["CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "WEA0", "WEA1", "
+ # (1) to the same 0 once it has proved ENBWREN is a constant 0.
+ RAM_PARAMS = {"RAM_MODE": "TDP", "READ_WIDTH_A": 18, "WRITE_WIDTH_A": 18, "READ_WIDTH_B": None,
+               "WRITE_WIDTH_B": None, "DOA_REG": 0, "DOB_REG": 0, "WRITE_MODE_A": "WRITE_FIRST",
+-              "WRITE_MODE_B": "WRITE_FIRST", "SIM_DEVICE": None, "INIT_A": None, "SRVAL_A": None,
++              "WRITE_MODE_B": None, "SIM_DEVICE": None, "INIT_A": None, "SRVAL_A": None,
+               "INIT_B": None, "SRVAL_B": None, "RDADDR_COLLISION_HWCONFIG": "DELAYED_WRITE",
+               "RSTREG_PRIORITY_A": None, "RSTREG_PRIORITY_B": None}
+ RAM_INV = ("CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "CLKBWRCLK", "ENBWREN", "RSTRAMB",
+@@ -399,6 +399,13 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
+     wb = (val(params.get("READ_WIDTH_B", 0)), val(params.get("WRITE_WIDTH_B", 0)))
+     if wb not in ((0, 0), (18, 18)):
+         refuse("READ/WRITE_WIDTH_B=%s/%s (modelled: 0/0, port B off, or 18/18, port B a write port)" % wb)
++    # WRITE_MODE_B (2026-12-23, helper dyntool): WRITE_FIRST, or READ_FIRST on a WRITE port B (research/tools/dyn38/
++    # wrap38.py's WRAP38_PORTB port). prims.v's PORTB block only writes (DOBDO is not a port of the model, and a read of
++    # it is refused below), so the mode changes nothing it simulates but DIBDI's window, which the SDF carries
++    # (fid/xray_delay.py writes the mode's).
++    wmb = str(params.get("WRITE_MODE_B", "WRITE_FIRST")).strip()
++    if wmb not in ("WRITE_FIRST", "READ_FIRST") or (wmb == "READ_FIRST" and not portb):
++        refuse("WRITE_MODE_B=%s (modelled: WRITE_FIRST, or READ_FIRST on a write port B)" % wmb)
+ 
+     def const_of(pin):
+         # by the net's DRIVER (PSEUDO_VCC/GND) or its packer name: fasm2net's
+diff --git a/research/tools/dyn38/wrap38.py b/research/tools/dyn38/wrap38.py
+index 0abbfa66688..d73f186614a 100644
+--- a/research/tools/dyn38/wrap38.py
++++ b/research/tools/dyn38/wrap38.py
+@@ -22,7 +22,8 @@ $readmemh / $writememh on the routed RAMB18 cells' arrays while the kernel is he
+ the kernel's address pins; a board version would need one (README.md).
+ WRAP38_PORTB=1 (opt-in, 2026-12-07; unset, the output is byte for byte as before): loads on port A (EN = loadEn, WE 0,
+ ADDR = loadAddr) and stores on port B (TDP x18 as cells/rtl/optin/bd_mem2p.v's, the port-B configuration the GLS and
+-fasm2net.py model since flow v19: EN a constant 1 as there, WE = storeEn, ADDR = storeAddr, DI = storeData), so a cycle with a load and a store
++fasm2net.py model since flow v19: EN a constant 1 as there, WE = storeEn, ADDR = storeAddr, DI = storeData; port B
++READ_FIRST since 2026-12-23, helper dyntool: DIBDI hold 405 ps, not WRITE_FIRST's 667), so a cycle with a load and a store
+ on one memref is served as Dynamatic's own two-port BRAM serves it. COLLISION (STATUS bit 8) then means a load and a store
+ to the SAME word in one cycle, which a RAMB18 does not define across ports. Used where the shared port collides
+ (image_resize's unrolled in-place form, dynedge38_v22s: 450 / 900 elements wrong); it also removes the address mux and the
+@@ -189,7 +190,14 @@ def main():
+                 # together with the kernel's whole store path (seen: mul_example lost both RAMB18 and its multiplier)
+                 if PORTB:
+                     e("  (* keep *) RAMB18E1 #(.RAM_MODE(\"TDP\"), .READ_WIDTH_A(18), .WRITE_WIDTH_A(18), .READ_WIDTH_B(18), .WRITE_WIDTH_B(18),")
+-                    e("             .DOA_REG(0), .DOB_REG(0), .WRITE_MODE_A(\"WRITE_FIRST\"), .WRITE_MODE_B(\"WRITE_FIRST\"),")
++                    # port B READ_FIRST (helper dyntool, 2026-12-23): port B only writes and nothing reads DOBDO, so its
++                    # write mode changes no stored word and no value the kernel sees; what it changes is the data
++                    # window: prjxray (and DS187) give DIBDI hold 667 ps under WRITE_FIRST / NO_CHANGE, 405 ps under
++                    # READ_FIRST, and a store's data changing 647-652 ps after the write edge (dynbuf4: every
++                    # video_filter row) poisoned words under WRITE_FIRST. Across ports, READ_FIRST on the writing port
++                    # is also what Dynamatic's own two-port BRAM does (a load of the word being stored reads the old
++                    # word); the COLLISION flag still counts that case as a wrong call.
++                    e("             .DOA_REG(0), .DOB_REG(0), .WRITE_MODE_A(\"WRITE_FIRST\"), .WRITE_MODE_B(\"READ_FIRST\"),")
+                     e("             .SIM_DEVICE(\"7SERIES\"))")
+                     e("    mem_%s_%d (.CLKARDCLK(clk), .CLKBWRCLK(clk), .ENARDEN(%s_le), .ENBWREN(1'b1)," % (m, k, m))
+                     e("      .REGCEAREGCE(1'b0), .REGCEB(1'b0), .RSTRAMARSTRAM(1'b0), .RSTRAMB(1'b0), .RSTREGARSTREG(1'b0),")

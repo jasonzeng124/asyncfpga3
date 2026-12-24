@@ -1,0 +1,17 @@
+sosize v2 PREDICTION (formal A117 fixes: pair minimum in b_value; the join dip in the sizer), written before any v2 result.
+Code: origin/claude/research f3a4c34af4 + sosize.patch (bffc68cf) + v2. Routes: lfsr s1 (sdf 8043dca9), mul_example s1 (c0c21080),
+collatz s1 p8 (a7e75fa9) from research's rcache; gather s4 = the judged ad7b05d2 (formal_a/qs6's md5-matched rebuild). npnr_a18
+8eb763d9512916cd. No new routing.
+1. Rows whose (b) changes, pair minimum vs post-hoc, per corner (slow / fast):
+   lfsr 0/0, mul 0/0, collatz 0/0 (formal measured 0 with every pair, CAP 3000; mine prunes at CAP 500, which formal's largest
+   in-net credit 149 ps does not reach). gather: 0-2 rows per corner, each down by <= 300 ps, and the count of gating rows
+   below 0 unchanged (gather has 5 A rows with check() credit per corner). Rows flagged for in-net credit > CAP: 0 on all 4.
+   Decision: any change on lfsr / mul / collatz contradicts formal's measurement and is traced (census vs check_pairs.py).
+2. test_equal (sizer base run vs verdict, every gating row): PASS on lfsr (non-RAM) and mul (RAM), both corners.
+3. Constructed tests: posthoc_overstates: head +200, fixed -50 (head FAIL, fixed PASS, NEG FAIL); sizer_ships_negative: head
+   stops at L = 100 where the sound value is -290 (FAIL), fixed stops at L = 390, sound 0 (PASS), NEG FAIL. By construction.
+4. CPU of one base run (signoff_size --no-size, one corner): +5..+60 % on mul, +5..+40 % on lfsr against head (formal's
+   unpruned replay: +90 % mul, +30 % lfsr; the prune replays fewer pairs).
+5. The join dip: 0 on all four routes at both corners (a114 / a115: 0 on gather, mul, lfsr by structure; collatz predicted 0).
+   If the dip fits the sizer's stop rule cheaply it goes in; otherwise a written spec.
+written 2026-12-23T13:33:58Z

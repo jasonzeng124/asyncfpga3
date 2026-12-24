@@ -1,0 +1,51 @@
+== expint: source /tmp/bot/tmp/vfx/expint_x2/kernels/expint/expint.c ==
+== expint: 0/8 copy source ==
+== expint: 1/8 source-rewriter (disable short-circuit) ==
+/tmp/bot/tmp/vfx/expint_x2/build/frontend/expint/comp/expint.c:35:13: warning: operator '<<' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+   35 |   return x*x+(8*x)<<4-x;
+      |          ~~~^~~~~~~~
+/tmp/bot/tmp/vfx/expint_x2/build/frontend/expint/comp/expint.c:35:13: note: place parentheses around the '+' expression to silence this warning
+   35 |   return x*x+(8*x)<<4-x;
+      |             ^     
+      |          (        )
+/tmp/bot/tmp/vfx/expint_x2/build/frontend/expint/comp/expint.c:35:22: warning: operator '<<' has lower precedence than '-'; '-' will be evaluated first [-Wshift-op-parentheses]
+   35 |   return x*x+(8*x)<<4-x;
+      |                   ~~~^~
+/tmp/bot/tmp/vfx/expint_x2/build/frontend/expint/comp/expint.c:35:22: note: place parentheses around the '-' expression to silence this warning
+   35 |   return x*x+(8*x)<<4-x;
+      |                      ^ 
+      |                     (  )
+2 warnings generated.
+== expint: 2/8 clang -> LLVM IR ==
+build/frontend/expint/comp/expint.c:35:13: warning: operator '<<' has lower precedence than '+'; '+' will be evaluated first [-Wshift-op-parentheses]
+   35 |   return x*x+(8*x)<<4-x;
+      |          ~~~^~~~~~~~
+build/frontend/expint/comp/expint.c:35:13: note: place parentheses around the '+' expression to silence this warning
+   35 |   return x*x+(8*x)<<4-x;
+      |             ^     
+      |          (        )
+build/frontend/expint/comp/expint.c:35:22: warning: operator '<<' has lower precedence than '-'; '-' will be evaluated first [-Wshift-op-parentheses]
+   35 |   return x*x+(8*x)<<4-x;
+      |                   ~~~^~
+build/frontend/expint/comp/expint.c:35:22: note: place parentheses around the '-' expression to silence this warning
+   35 |   return x*x+(8*x)<<4-x;
+      |                      ^ 
+      |                     (  )
+2 warnings generated.
+== expint: 3/8 sed cleanups on .ll ==
+== expint: 4/8 opt canonicalization passes ==
+== expint: 4f/8 if-conversion of safe diamonds ==
+fe_ifconv: expint nothing converted; unchanged
+== expint: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: expint NOT unrolled (a new divider (a runtime trip count with a step other than 1)); 92 instructions as before
+== expint: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: expint no loop predicated (0 data-dependent single-block innermost loop(s)); unchanged
+== expint: 4g/8 prefetch the next trip's load ==
+fe_prefetch: expint nothing rewritten (loop bdcp.10/bdcp.8: the latch's increment is not add l, 1); unchanged
+== expint: 4h/8 one exit steer per trip for break loops ==
+fe_exitmerge: expint 1 loop(s) given one exit: bdcm.10/bdcm.8 exits bdcm.26 / .loopexit (exit block X: dispatch on the break test); latch widened: 5 one-entry phi(s), icmp; 92 -> 88 instructions
+== expint: 5/8 mem-dep-analysis ==
+== expint: 6/8 translate-llvm-to-std -> cf.mlir ==
+== expint: 7/8 cf transformations + lower-cf-to-handshake ==
+== expint: 8/8 handshake transformations -> handshake_transformed.mlir ==
+== expint: done -> build/frontend/expint/comp/handshake_transformed.mlir ==

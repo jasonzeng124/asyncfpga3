@@ -1,0 +1,339 @@
+diff --git a/research/tools/auto/auto_size.sh b/research/tools/auto/auto_size.sh
+index e475324783e..7abecd4c797 100755
+--- a/research/tools/auto/auto_size.sh
++++ b/research/tools/auto/auto_size.sh
+@@ -255,8 +255,10 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
+   # never run -- until it runs, the conservative reading.
+   local cgmax=0 cg=0 gl negs="" tfg=0
+   [ ! -f "$O/seed_$i.txt" ] && cgmax=2
++  # both forms (band and corner, v34.1b ceret_both; audit T273 V-14): NEG when either is; the line's forms_failed= names
++  # which, and it reaches rule()'s Q row through ceret_neg_I.txt
+   ceret_line() { python3 "$R/research/tools/ceret_gate.py" "$RUNS/hw/${N}_$1/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" \
+-    --tsv "$O/ceret_$1.tsv" 2>&1 | grep '^CERET_GATE' | tail -1; return 0; }   # NEG exits 1: the line decides
++    --form both --tsv "$O/ceret_$1.tsv" 2>&1 | grep '^CERET_GATE' | tail -1; return 0; }   # NEG exits 1: the line decides
+   if [ -f "$O/start_$i.vh" ]; then echo "it $i: synthesised from start_$i.vh (kept from its first build)" >> "$O/log.txt"
+   else sed -E 's/^(`define BD_SZ_BRIDGE_I_UDUT_[A-Za-z0-9_]+[[:space:]]+)1([[:space:]]|$)/\12\2/' "$Z" > "$O/start_$i.vh"; fi
+   Z=$O/start_$i.vh
+@@ -463,7 +465,8 @@ pm_lower() {  # pm_lower NEWTAG BASETAG PNEW PBASE WHAT: 0 if the new route is l
+ }
+ rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N_I with SIZES
+   local H=$RUNS/hw/${N}_$1
+-  { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
++  # ceret_neg_I.txt: the C-element return gate's NEG line, which rule() turns into its Q row (v34.1b ceret_both)
++  { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" "$O/ceret_neg_${1%%t*}.txt" 2>/dev/null
+     env | grep -E '^(CA_|BD_|PYTHONHASHSEED=)' | sort
+     ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify \
+       research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py \
+diff --git a/research/tools/ceret_gate.py b/research/tools/ceret_gate.py
+index 046eb802883..b73d4aaf699 100644
+--- a/research/tools/ceret_gate.py
++++ b/research/tools/ceret_gate.py
+@@ -1,5 +1,6 @@
+ #!/usr/bin/env python3
+-"""ceret_gate.py ROUTED_JSON XRAY_SDF [--tsv OUT] [--dut-prefix P] -- the C-element return gate (auto_size.sh build()).
++"""ceret_gate.py ROUTED_JSON XRAY_SDF --form band|corner|both [--tsv OUT] [--dut-prefix P] -- the C-element return gate
++(auto_size.sh build(), rejudge_rule.sh: --form both).
+ 
+ research/tools/ce_return.py at FAST_MIN and at SLOW_MAX, then for every C-element its worst INTERNAL data input with the guardband of
+ cells/verify/skew.py applied the way a race is guarded there:
+@@ -12,8 +13,11 @@ Why a gate (adopted 2026-12-09, auto_size.sh build(), unconditional): a negative
+ GLS's metastability model absorbs it, silicon's answer is board item 2, H_RUNT, never run).  research/data/ceret/
+ srcfork/README.md: after the literal-link fix, 3 of 32 routes still had a negative guarded internal return, every one a
+ pipe stage's C-element driving its latch array (long loop) whose consumer answers through two LUTs.
+-Prints one line
+-    CERET_GATE ok|NEG n_ce=.. worst_raw=.. worst_guarded=.. n_neg_guarded=.. cell=.. loop=.. return=..
++That is the BAND form (--form band).  --form corner is the corner sign-off (formal A113 Q-S4: at FAST and SLOW the
++return at the corner's MIN, the loop at its MAX, guards 1.0); --form both runs the two and is NEG when either is (FORMS
++below).  Prints one line
++    CERET_GATE ok|NEG n_ce=.. worst_raw=.. worst_guarded=.. n_neg_guarded=.. cell=.. loop=.. return=..        (one form)
++    CERET_GATE ok|NEG forms_failed=band|corner|band+corner|- [band: ...] [corner: ...] worst_guarded=..      (both)
+ and exits 0 (no internal C-element below 0 guarded), 1 (one or more), 2 (ce_return failed / nothing analysed)."""
+ import argparse, io, os, re, sys
+ 
+@@ -32,31 +36,32 @@ def guards():
+ GUARD_LO, GUARD_HI = guards()
+ 
+ 
+-def main():
+-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+-    ap.add_argument("routed_json")
+-    ap.add_argument("sdf")
+-    ap.add_argument("--tsv")
+-    ap.add_argument("--dut-prefix", default="bridge_i.udut.")
+-    ap.add_argument("--signoff", action="store_true", default=os.environ.get("CERET_SIGNOFF") == "1",
+-                    help="the corner sign-off (formal A113 Q-S4; CERET_SIGNOFF=1): at FAST and SLOW the return at the "
+-                         "corner's MIN and the loop at its MAX (ce_return corners fast / slow), no guard. Default: "
+-                         "today's gate (both legs at FAST_MIN and at SLOW_MAX, guards GUARD_LO / GUARD_HI)")
+-    a = ap.parse_args()
+-    corners = ("fast", "slow") if a.signoff else ("fast_min", "slow_max")
+-    glo, ghi = (1.0, 1.0) if a.signoff else (GUARD_LO, GUARD_HI)
++# The two forms (ceret_both, v34.1b; audit T273 V-14): BAND = today's gate, both legs at FAST_MIN and at SLOW_MAX with
++# GUARD_LO / GUARD_HI; CORNER = the corner sign-off (formal A113 Q-S4), at FAST and at SLOW the return (must be LATER) at
++# the corner's MIN and the loop (must be EARLIER) at its MAX (ce_return corners fast / slow), guards 1.0.  The flow runs
++# BOTH (--form both: auto_size.sh build(), rejudge_rule.sh) and a route gates if EITHER has an internal return below 0:
++# which form is stricter on real routes is a measurement (v34.1b ceret_both), and keeping the band form makes the gate
++# no weaker than before.  The form is the caller's argument; no environment variable selects it.
++FORMS = {"band": ("fast_min", "slow_max"), "corner": ("fast", "slow")}
++
++
++def judge(a, form, plain_first):
++    """-> (rc, line, worst guarded or None) of ONE form: the line and rc this script printed / returned for it alone
++    (rc 0 ok, 1 NEG, 2 ERROR).  plain_first: --tsv OUT is the first corner's table (the others OUT_<corner>.tsv)."""
++    corners = FORMS[form]
++    glo, ghi = (GUARD_LO, GUARD_HI) if form == "band" else (1.0, 1.0)
+     # Both corners (PROGRAM 2026-12-22 23:16 item 4: "the return gate checks the slow corner too"): ce_return at
+     # fast_min (every arc FAST_MIN, as before; --tsv OUT) and at slow_max (every arc SLOW_MAX; OUT with _slow_max).
+     # The line reports the worse corner; NEG when either has an internal return below 0 guarded.
+     res, n_ce, n_q = [], 0, 0
+     for corner in corners:
+-        tsv = a.tsv if (corner == corners[0] or not a.tsv) else re.sub(r"(\.tsv)?$", "_%s.tsv" % corner, a.tsv, count=1)
++        first = corner == corners[0] and plain_first
++        tsv = a.tsv if (first or not a.tsv) else re.sub(r"(\.tsv)?$", "_%s.tsv" % corner, a.tsv, count=1)
+         try:
+             s = ce_return.run(a.routed_json, a.sdf, corner, dut_prefix=a.dut_prefix, out=io.StringIO(), tsv=tsv,
+                               quiet=True)
+         except Exception as e:  # noqa: BLE001
+-            print("CERET_GATE ERROR %s at %s: %s" % (type(e).__name__, corner, str(e)[:200]))
+-            return 2
++            return 2, "CERET_GATE ERROR %s at %s: %s" % (type(e).__name__, corner, str(e)[:200]), None
+         n_ce, n_q = s["n_ce"], s.get("n_q", 0)
+         rows = [(n, v) for n, v in s["per"].items() if v[0] == "INTERNAL"]
+         if not rows and s["n_ce"]:
+@@ -65,22 +70,53 @@ def main():
+             # gate passing at this corner, not "nothing analysed".
+             continue
+         if not rows:
+-            print("CERET_GATE ERROR n_ce=%d at %s: no internal C-element return found" % (s["n_ce"], corner))
+-            return 2
++            return 2, "CERET_GATE ERROR n_ce=%d at %s: no internal C-element return found" % (s["n_ce"], corner), None
+         g = lambda v: glo * v[4] - ghi * v[3]   # v = (cls, margin, pin, loop, return, path)
+         name, w = min(rows, key=lambda t: g(t[1]))
+         res.append((g(w), corner, s, rows, name, w, sum(1 for _, v in rows if g(v) < 0)))
+     if not res:
+-        print("CERET_GATE ok n_ce=%d worst_raw=- worst_guarded=- n_neg_guarded=0 cell=- (no internal return within loop + "
+-              "cap) q_halves=%d" % (n_ce, n_q))
+-        return 0
++        return 0, ("CERET_GATE ok n_ce=%d worst_raw=- worst_guarded=- n_neg_guarded=0 cell=- (no internal return within "
++                   "loop + cap) q_halves=%d" % (n_ce, n_q)), None
+     gw, corner, s, rows, name, w, nneg = min(res, key=lambda r: r[0])
+     nneg = max(r[6] for r in res)
+-    print("CERET_GATE %s n_ce=%d worst_raw=%d worst_guarded=%.0f n_neg_guarded=%d cell=%s loop=%d return=%d q_halves=%d "
+-          "corner=%s (%s)" % (
+-              "NEG" if nneg else "ok", s["n_ce"], min(v[1] for _, v in rows), gw, nneg, name, w[3], w[4], s.get("n_q", 0),
+-              corner, ", ".join("%s %.0f / %d neg" % (r[1], r[0], r[6]) for r in res)))
+-    return 1 if nneg else 0
++    return (1 if nneg else 0), ("CERET_GATE %s n_ce=%d worst_raw=%d worst_guarded=%.0f n_neg_guarded=%d cell=%s loop=%d "
++                                "return=%d q_halves=%d corner=%s (%s)" % (
++                                    "NEG" if nneg else "ok", s["n_ce"], min(v[1] for _, v in rows), gw, nneg, name, w[3],
++                                    w[4], s.get("n_q", 0), corner,
++                                    ", ".join("%s %.0f / %d neg" % (r[1], r[0], r[6]) for r in res))), gw
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
++    ap.add_argument("routed_json")
++    ap.add_argument("sdf")
++    ap.add_argument("--tsv")
++    ap.add_argument("--dut-prefix", default="bridge_i.udut.")
++    ap.add_argument("--form", required=True, choices=("band", "corner", "both"),
++                    help="band: both legs at FAST_MIN and at SLOW_MAX, guards GUARD_LO / GUARD_HI (the gate before v34.1b); "
++                         "corner: the corner sign-off (formal A113 Q-S4: at FAST and SLOW the return at the corner's MIN, "
++                         "the loop at its MAX, no guard); both: the flow's gate, NEG when either form is NEG")
++    a = ap.parse_args()
++    if a.form != "both":
++        rc, line, _ = judge(a, a.form, True)
++        print(line)
++        return rc
++    # both: the band form keeps --tsv OUT (and OUT_slow_max.tsv), the corner form writes OUT_fast.tsv / OUT_slow.tsv.
++    # Either form failing to run is the gate failing to run (rc 2, its ERROR line, fail closed); the line names the
++    # forms that are NEG (forms_failed=band / corner / band+corner, or -) and carries each form's own line, with the
++    # worst guarded margin of the failing forms LAST (rule()'s Q row reads the last worst_guarded=).
++    r = {f: judge(a, f, f == "band") for f in ("band", "corner")}
++    for f in ("band", "corner"):
++        if r[f][0] == 2:
++            print("%s (form %s of both)" % (r[f][1], f))
++            return 2
++    failed = [f for f in ("band", "corner") if r[f][0] == 1]
++    gws = [r[f][2] for f in (failed or ("band", "corner")) if r[f][2] is not None]
++    seg = lambda f: r[f][1][len("CERET_GATE "):].replace("worst_guarded=", "guarded=")
++    print("CERET_GATE %s forms_failed=%s [band: %s] [corner: %s] worst_guarded=%s" % (
++        "NEG" if failed else "ok", "+".join(failed) or "-", seg("band"), seg("corner"),
++        "%.0f" % min(gws) if gws else "-"))
++    return 1 if failed else 0
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/research/tools/static/rejudge_rule.sh b/research/tools/static/rejudge_rule.sh
+index f01c4ec2f34..67205e32a06 100755
+--- a/research/tools/static/rejudge_rule.sh
++++ b/research/tools/static/rejudge_rule.sh
+@@ -24,7 +24,7 @@
+ #      raised; NOT-CLEAN = rows (gating.tsv); RULE-FAILED = a step did not run (never CLEAN: PROGRAM 4.3).
+ # result.txt, one line: status=CLEAN|NOT-CLEAN|RULE-FAILED kernel= seed= [TOKENS] gating=<rows> rows=<letter:count,..>
+ #   worst=<ps> v<corner>=... exits<corner>=<tighten/skew/arb>... (one per RULE_CORNERS entry, its dots dropped: vslow=
+-#   vfast= exitsslow= exitsfast=; v020= v031= under the old bands) ceret=ok|NEG|none|FAILED race_rows= race= ch_rows=
++#   vfast= exitsslow= exitsfast=; v020= v031= under the old bands) ceret=ok|NEG|none|FAILED ceret_forms=band|corner|band+corner|- race_rows= race= ch_rows=
+ #   reason= rule_code= code_head= code_dirty= nextpnr= rj=v1 wall_s=
+ # Files: gating.tsv, verdict_<band>.tsv, report_<band>.txt, negative_<band>.tsv, ca_<band>.txt, race.txt, racek.txt,
+ # ceret.txt, code.txt (rule_code.sh --detail), sizes_judged.vh, rule_log.txt.
+@@ -83,7 +83,8 @@ cp "$Z" "$O/sizes_judged.vh"
+ unset NEXTPNR_ASYNC_GRAPH
+ 
+ # 2. the C-element return gate on the judged route (auto_size.sh build()'s ceret_line; NEG -> rule()'s Q row)
+-gl=$(python3 "$R/research/tools/ceret_gate.py" "$HW/${D}_routed.json" "$RDX/xray.sdf" --tsv "$O/ceret.tsv" 2>&1 | tee "$O/ceret.txt" | grep '^CERET_GATE' | tail -1)
++# both forms (band and corner, v34.1b ceret_both; audit T273 V-14): NEG when either is, forms_failed= names which
++gl=$(python3 "$R/research/tools/ceret_gate.py" "$HW/${D}_routed.json" "$RDX/xray.sdf" --form both --tsv "$O/ceret.tsv" 2>&1 | tee "$O/ceret.txt" | grep '^CERET_GATE' | tail -1)
+ CER=FAILED
+ case $gl in
+   "CERET_GATE NEG "*) echo "$gl" > "$A/ceret_neg_$i.txt"; CER=NEG;;
+@@ -133,7 +134,8 @@ ex() { sed -n 's/^  audits exit: tighten \([0-9-]*\), skew \([0-9-]*\), arb_fork
+ RACE=not-set
+ [ -n "${AUTO_RACE_Z:-}" ] && RACE=$(grep -h '^it [0-9]* race' "$O/rule_log.txt" 2>/dev/null | tail -1 | cut -d' ' -f3- | tr -s ' \t' '__' | cut -c1-140 | grep . || echo none)
+ VT=""; ET=""; for c in $RULE_CORNERS; do VT="$VT v${c//./}=$(vv "$c")"; ET="$ET exits${c//./}=$(ex "$c")"; done
+-TOK="gating=$NG rows=${ROWS:--} worst=${WORST:--}$VT$ET ceret=$CER race_rows=$NRR race=$RACE ch_rows=$CH"
++CERF=$(sed -n 's/^CERET_GATE [a-zA-Z]* forms_failed=\([^ ]*\).*/\1/p' <<< "$gl"); [ "$CER" = NEG ] || CERF=-
++TOK="gating=$NG rows=${ROWS:--} worst=${WORST:--}$VT$ET ceret=$CER ceret_forms=${CERF:--} race_rows=$NRR race=$RACE ch_rows=$CH"
+ why=""
+ for c in $RULE_CORNERS; do
+   [ -s "$O/verdict_$c.tsv" ] || why="$why no-verdict.tsv-at-$c"
+diff --git a/research/tools/static/test_ceret_both.py b/research/tools/static/test_ceret_both.py
+new file mode 100644
+index 00000000000..4993834df85
+--- /dev/null
++++ b/research/tools/static/test_ceret_both.py
+@@ -0,0 +1,135 @@
++#!/usr/bin/env python3
++"""test_ceret_both.py [TREE] -- v34.1b part ceret_both (audit T273 V-14): the C-element return gate runs BOTH forms and a
++route gates if EITHER fails (TREE: a checkout, default this script's).
++
++research/tools/ceret_gate.py is run on constructed ce_return results (ce_return.run replaced by a stub that returns one
++internal C-element per corner, (loop, return) chosen per case), so each case isolates the gate's own logic:
++  BANDONLY    NEG in the band form only (FAST_MIN: GUARD_LO x 140 - GUARD_HI x 100 < 0; every corner-form margin > 0):
++              --form both must be NEG with forms_failed=band, rc 1;
++  CORNERONLY  NEG in the corner form only (SLOW: return at SLOW_MIN 190 - loop at SLOW_MAX 200 = -10; every band margin
++              > 0): --form both must be NEG with forms_failed=corner, rc 1;  [HEAD's gate, band only, passes it: FAIL there]
++  BOTH        NEG in both: forms_failed=band+corner, and the line's LAST worst_guarded= (what rule()'s Q row reads with
++              its sed) is the more negative failing form's;
++  CLEAN       both forms ok: --form both ok, forms_failed=-, rc 0;
++  ERROR       ce_return raises at the corner form's SLOW: --form both rc 2 with a "CERET_GATE ERROR " line (the callers'
++              FAILED case: a Q row "did not run", fail closed);
++  NOFORM      no --form: refused (argparse, rc 2), never a default form;
++  NOKNOB      CERET_SIGNOFF=1 in the environment changes nothing (--form band on BANDONLY still NEG, same line);
++  SINGLE      --form band / --form corner alone give the one-form line (the form's verdict) on BANDONLY / CORNERONLY;
++  CALLERS     research/tools/static/rejudge_rule.sh and research/tools/auto/auto_size.sh call ceret_gate.py with --form both,
++              and their case patterns ("CERET_GATE NEG "*, "CERET_GATE ok "*, "CERET_GATE ERROR n_ce="*) match the lines.
++Prints one line per check and TEST PASS / TEST FAIL; exit 0 only on PASS."""
++import contextlib, io, os, re, subprocess, sys
++
++TREE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)),
++                                                                          "..", "..", ".."))
++sys.path.insert(0, os.path.join(TREE, "research", "tools"))
++os.environ.pop("CERET_SIGNOFF", None)
++import ceret_gate as CG  # noqa: E402
++
++# per case: corner -> (loop, return) of the one internal C-element; ce_return's corners: fast_min / slow_max (band),
++# fast / slow (corner form: return at the corner's MIN, loop at its MAX)
++CASES = {
++    "BANDONLY": {"fast_min": (100, 140), "slow_max": (200, 400), "fast": (120, 140), "slow": (200, 300)},
++    "CORNERONLY": {"fast_min": (100, 200), "slow_max": (200, 400), "fast": (150, 200), "slow": (200, 190)},
++    "BOTH": {"fast_min": (100, 140), "slow_max": (200, 400), "fast": (150, 200), "slow": (200, 150)},
++    "CLEAN": {"fast_min": (100, 200), "slow_max": (200, 400), "fast": (120, 200), "slow": (200, 300)},
++    "ERROR": {"fast_min": (100, 200), "slow_max": (200, 400), "fast": (120, 200), "slow": None},
++}
++case = None
++
++
++def stub(routed_json, sdf, corner, dut_prefix=None, out=None, tsv=None, quiet=True):
++    v = CASES[case][corner]
++    if v is None:
++        raise RuntimeError("constructed failure at %s" % corner)
++    loop, ret = v
++    return {"n_ce": 1, "n_q": 0, "per": {"c_x": ("INTERNAL", ret - loop, "I1", loop, ret, "p")}}
++
++
++CG.ce_return.run = stub
++
++
++def run(c, *args):
++    global case
++    case = c
++    sys.argv = ["ceret_gate.py", "r.json", "x.sdf"] + list(args)
++    o, e = io.StringIO(), io.StringIO()
++    with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
++        try:
++            rc = CG.main()
++        except SystemExit as x:
++            rc = x.code
++    return rc, o.getvalue().strip()
++
++
++ok = True
++
++
++def check(name, cond, msg):
++    global ok
++    ok = ok and bool(cond)
++    print("%-10s %s: %s" % (name, "ok" if cond else "FAIL", msg[:230]))
++
++
++def qrow_wg(line):  # rule()'s sed: s/.*worst_guarded=\(-*[0-9]*\).*/\1/p
++    m = re.match(r".*worst_guarded=(-*[0-9]*)", line)
++    return m.group(1) if m else None
++
++
++g_lo, g_hi = CG.GUARD_LO, CG.GUARD_HI
++band = lambda lr: g_lo * lr[1] - g_hi * lr[0]
++for c in ("BANDONLY", "CORNERONLY", "BOTH", "CLEAN"):   # the constructed margins are what each case says
++    bw = min(band(CASES[c][k]) for k in ("fast_min", "slow_max"))
++    cw = min(CASES[c][k][1] - CASES[c][k][0] for k in ("fast", "slow"))
++    want = {"BANDONLY": (bw < 0, cw >= 0), "CORNERONLY": (bw >= 0, cw < 0), "BOTH": (bw < 0, cw < 0),
++            "CLEAN": (bw >= 0, cw >= 0)}[c]
++    assert all(want), (c, bw, cw)
++
++try:
++    rc, l = run("BANDONLY", "--form", "both")
++    check("BANDONLY", rc == 1 and l.startswith("CERET_GATE NEG forms_failed=band "), "rc %s: %s" % (rc, l))
++    rc, l = run("CORNERONLY", "--form", "both")
++    check("CORNERONLY", rc == 1 and l.startswith("CERET_GATE NEG forms_failed=corner "), "rc %s: %s" % (rc, l))
++    rc, l = run("BOTH", "--form", "both")
++    wb = band(CASES["BOTH"]["fast_min"]); wc = CASES["BOTH"]["slow"][1] - CASES["BOTH"]["slow"][0]
++    check("BOTH", rc == 1 and l.startswith("CERET_GATE NEG forms_failed=band+corner ") and qrow_wg(l) == "%.0f" % min(wb, wc),
++          "rc %s, Q row worst %s (want %.0f): %s" % (rc, qrow_wg(l), min(wb, wc), l))
++    rc, l = run("CLEAN", "--form", "both")
++    check("CLEAN", rc == 0 and l.startswith("CERET_GATE ok forms_failed=- "), "rc %s: %s" % (rc, l))
++    rc, l = run("ERROR", "--form", "both")
++    check("ERROR", rc == 2 and l.startswith("CERET_GATE ERROR ") and not l.startswith("CERET_GATE ERROR n_ce="),
++          "rc %s: %s" % (rc, l))
++    rc, l = run("BANDONLY")
++    check("NOFORM", rc == 2 and not l, "rc %s, stdout %r" % (rc, l))
++    rc0, l0 = run("BANDONLY", "--form", "band")
++    os.environ["CERET_SIGNOFF"] = "1"
++    rc1, l1 = run("BANDONLY", "--form", "band")
++    os.environ.pop("CERET_SIGNOFF")
++    check("NOKNOB", rc0 == rc1 == 1 and l0 == l1, "CERET_SIGNOFF unset %s / set %s, lines equal %s" % (rc0, rc1, l0 == l1))
++    r = [run("BANDONLY", "--form", "band"), run("BANDONLY", "--form", "corner"), run("CORNERONLY", "--form", "band"),
++         run("CORNERONLY", "--form", "corner")]
++    check("SINGLE", [x[0] for x in r] == [1, 0, 0, 1] and all(" worst_guarded=" in x[1] and "forms_failed" not in x[1] for x in r),
++          "rc band/corner on BANDONLY %s %s, on CORNERONLY %s %s" % (r[0][0], r[1][0], r[2][0], r[3][0]))
++except Exception as e:  # noqa: BLE001 -- a tree without --form (HEAD) lands here: the test FAILS
++    check("RUN", False, "%s: %s" % (type(e).__name__, e))
++
++calls = {}
++for f in ("research/tools/static/rejudge_rule.sh", "research/tools/auto/auto_size.sh"):
++    t = open(os.path.join(TREE, f)).read()
++    n_all = len(re.findall(r"ceret_gate\.py\"", t))
++    j = t.replace("\\\n", " ")
++    n_both = len(re.findall(r"ceret_gate\.py\"[^\n]*--form both", j))
++    calls[f] = (n_all, n_both)
++check("CALLERS", all(a >= 1 and a == b for a, b in calls.values()),
++      "; ".join("%s: %d call(s), %d with --form both" % (os.path.basename(f), a, b) for f, (a, b) in calls.items()))
++pat = lambda line: subprocess.run(["bash", "-c", 'case $1 in "CERET_GATE NEG "*) echo NEG;; "CERET_GATE ERROR n_ce="*) echo none;; '
++                                   '"CERET_GATE ok "*) echo ok;; *) echo FAILED;; esac', "x", line],
++                                  capture_output=True, text=True).stdout.strip()
++try:
++    got = [pat(run(c, "--form", "both")[1]) for c in ("BANDONLY", "CORNERONLY", "CLEAN", "ERROR")]
++except Exception as e:  # noqa: BLE001
++    got = ["%s" % type(e).__name__]
++check("PATTERNS", got == ["NEG", "NEG", "ok", "FAILED"], "the callers' case on BANDONLY/CORNERONLY/CLEAN/ERROR: %s" % got)
++print("TEST PASS" if ok else "TEST FAIL")
++sys.exit(0 if ok else 1)

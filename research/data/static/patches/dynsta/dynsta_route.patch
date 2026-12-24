@@ -1,0 +1,143 @@
+diff --git a/research/tools/static/dynsta_route.sh b/research/tools/static/dynsta_route.sh
+index 872da52154..818d09b36a 100755
+--- a/research/tools/static/dynsta_route.sh
++++ b/research/tools/static/dynsta_route.sh
+@@ -3,8 +3,10 @@
+ # dyn/dg_task.sh's step 1 rebuilds it (build38.sh from the staged export $SHARED/dyn38/FRONT/K, manifest checked; ENV '-',
+ # 'WRAP38_PORTB=1' or 'VAL' = research/data/validation/vdyn.sh's set-up exactly as dg_task.sh does it; gls38.sh; the
+ # image's nextpnr 6e5d224472232d5d, never npnr_a18), then research/tools/static/dynsta_cols.sh on it (the static columns).
+-# ROUTE CHECK: dyn_sta.py --dsp off at the GLS band (edge38.sh's sta_ps) must equal REF_STA_PS (the row the tables use),
+-# else status=ROUTE-DIFFERS (the columns are still written, and not used).
++# ROUTE CHECK: dyn_sta.py --dsp off at the GLS band (edge38.sh's sta_ps) on the SDF the RECORDED flow wrote (XRAY_DSP_REG=0
++# XRAY_DB_ORDER=0; see ROUTE IDENTITY below) must equal REF_STA_PS (the row the tables use), else status=ROUTE-DIFFERS
++# (the columns are still written, and not used). XRAY_DB_ORDER=1 (xray_delay.py's ORDER rule) reaches gls38.sh's
++# xray_delay.py and is recorded in arm=.
+ # gls38.sh is run only up to its gates (sanitize_names, xray_delay.py, fasm2net + fasm_equiv EQUIVALENT, no nocell / lost
+ # arcs: the files dynsta_cols.sh reads, gls/xray.sdf + gls/san_routed.json, and their provenance): the gate-level image and
+ # its annotate run (gen.py, iverilog, vvp: ~10 min on digitdiv) time nothing here. DYNSTA_FULL_GLS=1 runs all of gls38.sh.
+@@ -20,12 +22,13 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); D38=$R/research/tools/dyn38
+ mkdir -p "$O"; O=$(cd "$O" && pwd)
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; export TC
+ NP=$(sha256sum "${NEXTPNR:-$TC/openxc7/bin/nextpnr-xilinx}" 2>/dev/null | cut -c1-16); NPW=${NP_WANT:-6e5d224472232d5d}
+-ARM="critw=${NEXTPNR_ROUTER_CRITW:-default},predict=${NEXTPNR_ASYNC_PREDICT:-default},abc9=${DYN38_ABC9:-0}"
++ARM="critw=${NEXTPNR_ROUTER_CRITW:-default},predict=${NEXTPNR_ASYNC_PREDICT:-default},abc9=${DYN38_ABC9:-0},order=${XRAY_DB_ORDER:-0}"
+ note() { echo "$*" >> "$O/notes.txt"; }
+ fin() { echo "status=$1 kernel=$K seed=$S form=$F front=$FR nextpnr=$NP arm=$ARM tree=$(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) $2" > "$O/result.txt"
+   [ "${KEEP_BUILD:-0}" = 1 ] || { find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' \
+-    -o -name '*.fasm' -o -name '*.bit' -o -name '*.frames' \) -delete 2>/dev/null
+-    find "$O" -type d \( -name fid -o -name rtl -o -name v \) -prune -exec rm -rf {} + 2>/dev/null; }
++    -o -name '*.fasm' -o -name '*.bit' -o -name '*.frames' -o -name '*.vcd' -o -name '*.trace' -o -name '*.bin' -o -name 'gensim' \
++    -o -name 'net_gen.c' -o -name 'names.map' -o -name 'nets.map' \) -delete 2>/dev/null
++    find "$O" -type d \( -name fid -o -name rtl -o -name v -o -name gensim_cache -o -name 'mem_p*' \) -prune -exec rm -rf {} + 2>/dev/null; }
+   exit 0; }
+ [ "$NP" = "$NPW" ] || fin NO-CHECK "reason=nextpnr-$NP-is-not-$NPW(TC=$TC)"
+ FK=$SHARED/dyn38/$FR/$K
+@@ -58,29 +61,60 @@ else   # gls38.sh up to its gates (the line `cd "$WORK"`), with R pinned to this
+   sed -n '1,/^cd "\$WORK"$/p' "$D38/gls38.sh" | sed "s|^R=\$(cd \"\$(dirname \"\$0\")/../../..\" \&\& pwd); G=|R=$R; G=|" > "$G38"
+   grep -qFx "R=$R; G=\$R/cells/gls" "$G38" && tail -1 "$G38" | grep -qFx 'cd "$WORK"' || fin NO-CHECK "reason=gls38-sdf-only-cut-failed"
+ fi
+-bash "$G38" "$B" "$B/gls" > "$O/gls.log" 2>&1 || fin NO-CHECK "reason=GLS-FAILED"
++# TWO SDFs on a full GLS (audit T270 ST24): the GLS image's SDF is written with XRAY_DSP_REG=iopath (DSP clock-to-out and
++# combinational arcs, NO DSP setup / hold: the simulators' DSP48E1 model has no check, and gls38.sh's gate,
++# research/data/speed/gen/annot_gate.py, refuses a SETUPHOLD it cannot place); the STA / hold SDF ($B/gls/xray_sta.sdf,
++# below) is written with the default and must equal the image's SDF once its DSP TIMINGCHECK blocks are stripped
++# (strip_dsp_checks.py; cmp). Without the full GLS, gls38.sh stops before the gate and one SDF serves both.
++DSPREG=${XRAY_DSP_REG:-1}; GLSDSP=$DSPREG
++[ "${DYNSTA_FULL_GLS:-0}" = 1 ] && [ "$DSPREG" != 0 ] && GLSDSP=iopath
++XRAY_DSP_REG=$GLSDSP bash "$G38" "$B" "$B/gls" > "$O/gls.log" 2>&1 || fin NO-CHECK "reason=GLS-FAILED"
+ cp "$B/route/route.txt" "$O/route.txt"; cp "$B/gls/provenance.txt" "$O/gls_provenance.txt" 2>/dev/null
+-"$R/research/tools/static/dynsta_cols.sh" "$B" "$O" || fin NO-CHECK "reason=STA-FAILED"
+-python3 "$R/research/tools/static/area.py" --header --side dyn --label "${K}_s${S}_$F" "$B/gls/san_routed.json" > "$O/area.tsv" 2>&1 \
+-  || note "area.py failed: $(tail -1 "$O/area.tsv")"
+-# hold at the fast corner (owner 22:47; research/tools/static/hold_fast.py): xray_delay.py once more with --arcs (the
+-# FAST_MAX the SDF drops), same arguments as gls38.sh; its SDF must equal gls38's xray.sdf byte for byte, else no hold.
+-# Then clock_crpr.py (the clock net's prjxray tree per clock pin; its totals must equal the --arcs TSV's, else no
+-# exact figure) and hold_fast.py --crpr: common-path removal per (launch, capture) pair.
++PXP=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray
++# ROUTE IDENTITY (audit T270 ST20). The recorded routes carry no fasm / SDF md5 (only the .bit's, whose header holds a
++# build time), so the route check stays a period check, made the way the RECORDED flow made it: dyn_sta.py --dsp off at
++# the GLS band on the SDF xray_delay.py writes with XRAY_DSP_REG=0 XRAY_DB_ORDER=0 -- byte-identical to the unpatched
++# xray_delay.py's output (checked: cmp on share_test_2 s3) -- so the patches cannot move it. Before this fix the check
++# read gls/xray.sdf, which with xray_delay_dspreg.patch already carries the registered-DSP arcs, and every 6e5d DSP route
++# reported ROUTE-DIFFERS although its route was the same (nextpnr's own period equal to the record on all 7 local
++# rebuilds). From now on result.txt also carries fasm_md5 / npsdf_md5 (nextpnr's fasm and SDF), so later checks can
++# compare routes by md5. Made only when there is a REF to check against.
++XOLD=$B/gls/xray.sdf
++if [ -n "$REF" ] && { grep -q "registered DSP48E1 cell(s) given" "$B/gls/xray.log" 2>/dev/null || [ "${XRAY_DB_ORDER:-0}" = 1 ]; }; then
++  ( export PYTHONPATH=$PXP XRAY_DSP_REG=0 XRAY_DB_ORDER=0
++    python3 "$R/cells/gls/fid/xray_delay.py" --routed "$B/gls/san_routed.json" --sdf "$B/gls/san.sdf" \
++      --out "$B/gls/xray_rec.sdf" ) > "$O/xray_rec.log" 2>&1 && XOLD=$B/gls/xray_rec.sdf || fin NO-CHECK "reason=xray_rec-failed"
++fi
++# npsdf_md5: nextpnr's SDF with this task's OUT path replaced by "OUT" (yosys cell names carry the source path, so the raw
++# file differs between any two task directories; the fasm carries no path)
++MD5="fasm_md5=$(md5sum < "$B/route/dynsil_top.fasm" 2>/dev/null | cut -c1-12) npsdf_md5=$(python3 -c "import sys; sys.stdout.write(open(sys.argv[1]).read().replace(sys.argv[2], 'OUT'))" "$B/route/dynsil_top.sdf" "$O" 2>/dev/null | md5sum | cut -c1-12)"
++# hold at the fast corner and common-path removal (owner 22:47; audit T270 ST12-ST17): xray_delay.py once more with
++# --arcs (the FAST_MAX the SDF drops), same arguments and environment as gls38.sh (XRAY_DB_ORDER included); its SDF must
++# equal gls38's xray.sdf byte for byte. Then clock_crpr.py (the clock net's prjxray tree per clock pin, 4 corners; its
++# totals must equal the --arcs TSV's) and hold_fast.py --crpr (hold, exact common-path removal). The same crpr.json
++# gives dynsta_cols.sh's sta_so_crpr (setup sign-off with exact common-path removal).
+ # U for hold: DYNSTA_HOLD_U_PS (default 0). The fields: hold (PASS / FAIL from the exact figure; UNDECIDED / FAIL from
+ # the bounds when clock_crpr.py failed; - with the reason in notes.txt), hold_exact_ps / hold_same_ps / hold_crpr_ps
+ # (worst slack), hold_nfail_exact / hold_nfail_crpr (checks < 0).
+ HOLD="hold=- hold_exact_ps=- hold_same_ps=- hold_crpr_ps=- hold_nfail_exact=- hold_nfail_crpr=-"
+-if ( export PYTHONPATH=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray
++CRPRJ=; XSTA=$B/gls/xray.sdf
++if ( export PYTHONPATH=$PXP XRAY_DSP_REG=$DSPREG
+      python3 "$R/cells/gls/fid/xray_delay.py" --routed "$B/gls/san_routed.json" --sdf "$B/gls/san.sdf" \
+        --out "$O/xray_arcs.sdf" --arcs "$O/arcs.tsv" ) > "$O/xray_arcs.log" 2>&1; then
+-  if cmp -s "$O/xray_arcs.sdf" "$B/gls/xray.sdf"; then
++  SAME=0
++  if [ "$GLSDSP" = "$DSPREG" ]; then cmp -s "$O/xray_arcs.sdf" "$B/gls/xray.sdf" && SAME=1
++  else python3 "$R/research/tools/static/strip_dsp_checks.py" "$O/xray_arcs.sdf" "$O/xray_strip.sdf" \
++         && cmp -s "$O/xray_strip.sdf" "$B/gls/xray.sdf" && SAME=1 && cp "$O/xray_arcs.sdf" "$B/gls/xray_sta.sdf" \
++         && XSTA=$B/gls/xray_sta.sdf; rm -f "$O/xray_strip.sdf"
++    [ "$SAME" = 1 ] || fin NO-CHECK "reason=STA-SDF-is-not-the-GLS-SDF-plus-DSP-checks"
++  fi
++  if [ "$SAME" = 1 ]; then
+     CRPR=()
+-    if ( export PYTHONPATH=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray
++    if ( export PYTHONPATH=$PXP
+          python3 "$R/research/tools/static/clock_crpr.py" "$B/gls/san_routed.json" --out "$O/crpr.json" \
+-           --arcs "$O/arcs.tsv" ) > "$O/crpr.log" 2>&1; then CRPR=(--crpr "$O/crpr.json")
++           --arcs "$O/arcs.tsv" ) > "$O/crpr.log" 2>&1; then CRPR=(--crpr "$O/crpr.json"); CRPRJ=$O/crpr.json
+     else note "hold: clock_crpr.py failed (no exact figure): $(tail -1 "$O/crpr.log")"; fi
+-    if python3 "$R/research/tools/static/hold_fast.py" "$B/gls/xray.sdf" --arcs "$O/arcs.tsv" ${CRPR[@]+"${CRPR[@]}"} \
++    if python3 "$R/research/tools/static/hold_fast.py" "$XSTA" --arcs "$O/arcs.tsv" ${CRPR[@]+"${CRPR[@]}"} \
+          --uncertainty "${DYNSTA_HOLD_U_PS:-0}" --json "$O/hold.json" > "$O/hold.txt" 2>&1; then
+       HOLD=$(python3 -c "
+ import json; d=json.load(open('$O/hold.json')); e=d.get('exact')
+@@ -91,7 +125,32 @@ print('hold=%s hold_exact_ps=%s hold_same_ps=%.1f hold_crpr_ps=%.1f hold_nfail_e
+     else note "hold_fast.py failed: $(tail -1 "$O/hold.txt")"; fi
+   else note "hold: xray_delay.py --arcs gave a different SDF from gls38's xray.sdf"; fi
+ else note "hold: xray_delay.py --arcs failed: $(tail -1 "$O/xray_arcs.log")"; fi
+-rm -f "$O/xray_arcs.sdf" "$O/arcs.tsv" "$O/crpr.json"
++[ "$GLSDSP" = "$DSPREG" ] || [ "$XSTA" = "$B/gls/xray_sta.sdf" ] || fin NO-CHECK "reason=no-STA-SDF-with-the-DSP-checks"
++[ -n "$REF" ] || XOLD=$XSTA   # a new route: no recorded flow, the old columns are the STA SDF's (unused)
++DYNSTA_XSDF=$XSTA "$R/research/tools/static/dynsta_cols.sh" "$B" "$O" "$XOLD" "$CRPRJ" || fin NO-CHECK "reason=STA-FAILED($(tail -1 "$O/cols.err" 2>/dev/null))"
++python3 "$R/research/tools/static/area.py" --header --side dyn --label "${K}_s${S}_$F" "$B/gls/san_routed.json" > "$O/area.tsv" 2>&1 \
++  || note "area.py failed: $(tail -1 "$O/area.tsv")"
++# ST9 correctness GLS (audit T270: "a GLS of a18-routed Dynamatic designs at their static period"), opt-in
++# DYNSTA_GLS_CHECK=1 (needs DYNSTA_FULL_GLS=1: the run image): research/tools/dyn38/sweep38.sh at P = the static period at
++# the GLS band (sta_meas, rounded up to 10 ps: must PASS, correct answers) and at P/2 (negative control: must FAIL, so
++# the harness can fail on this route). Fields gls_p_ps / gls_at_p / gls_neg_ps / gls_at_neg. The GLS cannot check a
++# registered DSP's timing (audit ST24: nominal clock-to-out, no setup check), so on DSP routes this is a correctness
++# check of everything else; the static figure is the sufficient check there.
++GLSF="gls_p_ps=- gls_at_p=- gls_neg_ps=- gls_at_neg=- gls_dsp=$GLSDSP"
++if [ "${DYNSTA_GLS_CHECK:-0}" = 1 ]; then
++  P=$(python3 -c "import math; print(int(math.ceil(float('$(tail -1 "$O/cols.tsv" | cut -f4)') / 10.0) * 10))" 2>/dev/null)
++  if [ "${DYNSTA_FULL_GLS:-0}" = 1 ] && [ -n "$P" ]; then
++    PN=$(( P / 2 / 10 * 10 ))
++    DYN38_J=${DYN38_J:-2} "$D38/sweep38.sh" "$B" "$O/sweep" "$P" "$PN" > "$O/sweep.log" 2>&1 || note "sweep38.sh rc $?"
++    v() { awk -F'\t' -v p="$1" '$1==p {print $3}' "$O/sweep/sweep.tsv" 2>/dev/null | head -1; }
++    GLSF="gls_p_ps=$P gls_at_p=$(v $P) gls_neg_ps=$PN gls_at_neg=$(v $PN) gls_dsp=$GLSDSP"
++  else note "DYNSTA_GLS_CHECK=1 needs DYNSTA_FULL_GLS=1 and a period"; GLSF="gls_p_ps=- gls_at_p=NOT-RUN gls_neg_ps=- gls_at_neg=NOT-RUN gls_dsp=$GLSDSP"; fi
++fi
++rm -f "$O/xray_arcs.sdf" "$O/arcs.tsv"
++[ "${KEEP_BUILD:-0}" = 1 ] || rm -f "$O/crpr.json"
+ old=$(tail -1 "$O/cols.tsv" | cut -f3)
+ st=OK; [ -n "$REF" ] && ! python3 -c "import sys; sys.exit(abs(float('$old') - float('$REF')) > 0.05)" && st=ROUTE-DIFFERS
+-fin $st "ref_sta_ps=${REF:--} $(tail -1 "$O/cols.tsv" | cut -f3- | awk -F'\t' '{printf "sta_meas_old=%s sta_meas=%s sta_meas_dmax=%s sta_rule=%s sta_smax_old=%s sta_smax=%s untimed=%s sta_so_slow=%s so_u_ps=%s", $1,$2,$3,$4,$5,$6,$7,$8,$9}') $HOLD"
++fin $st "ref_sta_ps=${REF:--} $(python3 -c "
++import sys
++h, r = [l.rstrip('\n').split('\t') for l in open('$O/cols.tsv')][:2]
++print(' '.join('%s=%s' % (k, v) for k, v in zip(h[2:], r[2:])))") $HOLD $MD5 $GLSF"

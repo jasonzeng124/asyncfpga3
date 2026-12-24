@@ -1,0 +1,148 @@
+sofast v2 RESULTS -- is rule S's (and rule C's) static row a lower bound on the GLS at the sign-off's own vertex? Written 2026-12-23T16:36:55Z (date -u).
+
+ANSWER
+  Yes, on everything run here. Three routes (p_mul_example_1 and p_gather_4 = after arm, h_mul_example_1 = before), the vertex
+  GLS at SLOW and at FAST (6 runs, all PASS) and 13 NEG vertex runs: no rule S term and no rule C row is ever above its GLS
+  counterpart in a passing run, in column (a) or (b). The smallest distances below the GLS, at the shipped vertices:
+    (b) FAST +540 ps (p_mul L-open uload2), SLOW +1250 ps (h_mul cap uload0)   (a) FAST +1326 ps, SLOW +2851 ps.
+  NEG (p_mul, port-A uco chains scaled by f in the four-value SDF, the sign-off re-run on the same SDF): the GLS PASSES with
+  S(b) at -342..-450 (FAST f=0.5) and -927..-1300 (SLOW f=0.4), i.e. S(b) <= -300 does not make the vertex fail. It fails
+  between f=0.375 (PASS) and f=0.3 (FAIL) at FAST, and between f=0.25 (PASS) and f=0.225 (FAIL) at SLOW. At the station that
+  fails (uload2) the bound is conservative there by
+    FAST: S(b) -583 (pass) / -725 (fail)    S(a) -1358 / -1500
+    SLOW: S(b) -1592 (pass) / -1706 (fail)  S(a) -3486 / -3600
+  i.e. (b) by ~0.6-0.7 ns at FAST and ~1.6-1.7 ns at SLOW; (a) by ~1.4-1.5 ns and ~3.5-3.6 ns. The distance is constant in f
+  (the bound moves with the line, 1:1): it is structure, not luck of one size. One placer seed per route: no scatter is in any
+  of these numbers.
+  Not quite rule S's own monitor: the GLS monitor's pin-level CAP CLMIN is NOT S's cap condition. S asks for the new D back
+  round the latch LUT's feedback loop (D->O + loop wire) when the enable closes; the GLS fails where that "latch-true"
+  margin crosses ~+40..+90 ps, while the pin CLMIN is still +0.4..+1.1 ns. Comparing S cap with the pin CLMIN would overstate
+  the bound's slack by D->O + loop - EN->O (pin CLMIN - latch-true at the station: 330-476 ps FAST, 898-1065 ps SLOW on the
+  v1 vertices; loop wires 387-580 / 914-1360 ps). All "cap" gaps below are against latch-true.
+
+1. SETUP (all as v1, one placer seed per route)
+  nextpnr npnr_a18 sha256 8eb763d9512916cd; cells/verify/toolchain.sh rc 0 (results/toolchain_a18.txt, rerun for v2).
+  Routes rebuilt in place from e755f19a1d (h) and e755f19a1d + sosize.patch bffc68cf (p); every md5 equals v1's:
+    h_mul_example_1  sdf 0943fdf4 fasm e5c6dd39 routed.json 9c162706   (563 s)
+    p_mul_example_1  sdf 93cf9ff3 fasm 0081ff86 routed.json b09633b0   (2739 s, sizer 4 rounds)
+    p_gather_4       sdf 465020f4 fasm f53663d6 routed.json f05efc0e   (3207 s, 5 rounds)
+  Four-value prjxray SDF (gls_xray_sdf, FAST_MAX in comments): xray h 4f239194, p_mul 709abf37, p_gather 64369e75.
+  Sign-off: research/tools/signoff_audit.py of the p tree (e755f19a1d + sosize.patch), run as size_step.sh / signoff_verdict.sh
+  do (tools/so.sh: BD_SKEW_MUXN=1 BD_SKEW_E_JOIN_DEPTH=1 PYTHONHASHSEED=1 CA_FAST=1 BD_SKEW_STEER_SELF=1 CA_JOINAWARE=1
+  BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 + the spec's ENV), one corner per call, the route's four-value SDF as --xray. One report-only
+  field added to research/tools/station_row.py (station_row_report.patch: "parts_terms", each RAM's three terms, so the
+  min over RAMs of each S term is exact). It changes no number: h_mul's TSVs with / without it are identical (cols 1-13), and
+  my p_mul FAST rows equal the sizer's own round-4 rule_fast rows.
+  GLS: capmon.sh (capmon.patch 783ac755, v1) = bench_gate.sh COL=env with gen_cap_mon.py's monitor (every link / pipe first
+  stage + the load capture latches <load>.ucap as CAP stages), GATE_ANNOTATE=1, GATE_STOP_FIRST=1. Monitored runs simulate
+  with vvp (gensim refuses PS_MON_GEN); every run ANNOTATE DONE, 0 SDF warnings/errors, no hold_fallback.
+
+2. CAN suite_one's vtx DO FAST?  No, not as written.
+  sosize v3's suite_one.sh (B_v34.patch, research/tools/suite/suite_one.sh) builds ONE corner file, slow.sdf
+  (corner_tri.py "$XS" slow.sdf slow), and vtx() copies it ("cp slow.sdf $W/xray.sdf", label "vertex slow"): there is no
+  corner argument. And corner_tri.py fast REFUSES these routes: prjxray's FAST_MIN exceeds FAST_MAX on 24 arcs of h_mul
+  and p_mul (one high-fanout $abc net, by 4-5 ps) and 5 of p_gather (by up to 52 ps), and corner_tri.py exits on MIN > MAX.
+  So I built the FAST vertex the same way: tools/corner_tri2.py = corner_tri.py verbatim (blob 1d34237f = the patch's)
+  except that a MIN > MAX arc is kept as written and counted (its SLOW output is byte-identical to corner_tri.py's: cmp);
+  then bench_gate band 1 (the corner's MAX) with the chains (band_inst_list '\.chain\.g\[\d+\]\.u$') at band 0 (its MIN).
+  Arc check (tools/vcheck.py, fr2.py's method: vertex annot.sdf vs a control run with every arc at band 1, same corner file):
+    EXACT on all 6 -- they differ on exactly the chain arcs with LO != HI, the vertex at their LO sum, the control at HI:
+    h_mul 904 arcs (SLOW LO/HI 334851/399209, FAST 164960/191360); p_mul 1042 (397804/473789, 198027/229222);
+    p_gather 878 (281046/337465, 133677/156711). gen.py: "275/279/309 instances listed, all in the SDF".
+  Controls reproduce v1's corner runs exactly: SLOW control = v1's SLOW_MAX run (h_mul 1104 cycles kwin 6272075, p_mul 1206 /
+  6889502, p_gather 2134 / 11846012); FAST controls (all FAST_MAX) PASS (h 516, p_mul 558, p_gather 1024 cycles).
+
+3. MATCHING (what in the GLS corresponds to each static term)
+  S cap     data at the ucap latch pins + D->O + loop vs the latch close   <-> latch-true = CAP CLMIN + EN->O - D->O - loop
+            (cap_static3.py at the vertex's own arcs: reproduces the monitor's CAP CLMIN EXACTLY on all 17 mul vertex runs)
+  S L-open  data at L vs L's enable rising                                 <-> ENMIN at L (-OPENMAX if OPEN > 0)
+  S L-close data at L vs L's close                                         <-> CLMIN at L
+  rule C    ack at its earliest vs RAM CLK latest + T_CO (RAM pins)        <-> CAP MIN (word stable at the latch pins when the
+            ack reached udone; -LATEMAX when LATE > 0)
+  p_gather has no CAP stage (gen_cap_mon: 0 load capture latches; its S row is L-open / L-close only).
+
+4. STATIC ROWS vs THE VERTEX GLS (ps; (b) = (a) + CRPR credit; "min over RAMs" exact via parts_terms)
+  route/corner  station   S(a)   S(b)  | cap(a) latch-true gap(a) gap(b) | L-open(a) ENMIN gap(a) gap(b) | L-close(a) CLMIN gap(a) gap(b)
+  h_mul SLOW    uload0     857   2458  |  1833   4684  2851 1250 |   857  4000  3143 1542 |  5943 10767 4824 3223
+  (990 cyc)     uload2    1604   3213  |  1604   5204  3600 1991 |  1939  5409  3470 1861 |  5696 11428 5732 4123
+  h_mul FAST    uload0     237   1010  |   745   2071  1326  553 |   237  1661  1424  651 |  2628  4752 2124 1351
+  (468)         uload2     630   1302  |   630   2052  1422  750 |   818  2159  1341  669 |  2568  4840 2272 1600
+  p_mul SLOW    uload0    -703   1212  |   273   3587  3314 1399 |  -703  2903  3606 1691 |  4383  9670 5287 3372
+  (1074)        uload2    -269   1726  |  -269   3315  3584 1589 |    54  3390  3336 1341 |  4043  9546 5503 3508
+  p_mul FAST    uload0    -422    479  |    86   1635  1549  648 |  -422  1225  1647  746 |  1969  4316 2347 1446
+  (504)         uload2    -208    638  |  -208   1258  1466  620 |   -54  1332  1386  540 |  1872  4095 2223 1377
+  p_gather SLOW uload1   -1423   1566  |     -      -     -    - | -1423  3137  4560 1571 |  2944  9218 6274 3285
+  (1900)
+  p_gather FAST uload1    -919    492  |     -      -     -    - |  -919  1140  2059  648 |  1068  3843 2775 1364
+  (928)
+  Every gap >= 0: no S term is optimistic at any of the 6 vertices. (Against the pin CAP CLMIN the cap gaps are larger by
+  the loop: e.g. p_mul FAST 1879 / 1942 (a).) Sign-off summaries (gating rows below 0, (a) / (b)): h_mul SLOW 3 / 2 (worst
+  (b) -228), FAST 9 / 8 (-2046: other rules; h_mul's S and C rows are all > 0 in (b)); p_mul SLOW 6 / 0 (worst (b) 59), FAST 7 / 0
+  (38); p_gather SLOW 8 / 0 (116), FAST 10 / 0 (3).
+  Where the gap comes from (h_mul SLOW, uload2 / umem2 cap, gap(a) 3600): the shared start -> usetup -> ubuf segment that (a)
+  takes at MIN on the request leg and MAX on the data leg (= the (b) credit, 1609); the gang's ack C-element (S fires the join
+  on this RAM's ack, the C-element waits for the gang's last: 10759 - 9726 = 1033); the rest of the request leg's non-chain
+  arcs (slot logic, udone, ucapen, their wires) at MIN in S and MAX at the vertex: ~958 by difference. (b)'s gap = the last two.
+
+5. RULE C vs CAP MIN (min over the station's RAMs)
+  route corner station  C(a)  C(b)  GLS  gap(a) gap(b)
+  h_mul SLOW uload0      444  1956  3378  2934  1422      uload2  297 1906 4554 4257 2648
+  h_mul FAST uload0       22   728  1295  1273   567      uload2   16  688 1709 1693 1021
+  p_mul SLOW uload0    -1323   592  2281  3604  1689      uload2 -1323  663 2630 3953 1967
+  p_mul FAST uload0     -735   166   859  1594   693      uload2 -679  137  882 1561  745
+  p_gather: controller2 -309/883, -315/891; controller3 -2195/1530, -1648/1341 (SLOW); -413/253, -550/125, -1193/503, -997/414
+  (FAST) -- no CAP stage to compare with. On every NEG run C is below the GLS too (gap(b) +588..+2126, constant in f per station).
+  C's condition (ack after the word at the station) is stricter than what the latch needs: the GLS shows LATE > 0 (the ack
+  led the word at the latch pins by up to 690 ps FAST (h_mul f=0.2), 959 ps SLOW (p_mul f=0.25)) in passing runs (p_mul FAST
+  f=0.375/0.5, SLOW f=0.4..0.25; h_mul FAST f=0.2). So C < 0 does not mean a failure; it is a conservative row, never an optimistic one here.
+
+6. NEG AT THE VERTEX (p_mul; tools/scale.py: all four values of the 72 IOPATH + 72 INTERCONNECT arcs of the 4 port-A uco
+  chains scaled by f; sign-off re-run on the scaled SDF; vertex GLS on the same SDF; values uload0 / uload2)
+  FAST   f     S(a)          S(b)         GLS                 CAP CLMIN    latch-true
+         1.0   -422 / -208   479 / 638    PASS 504 cyc        1965 / 1734  1635 / 1258
+         0.8   -791 / -572   110 / 247    PASS 504            1525 / 1370  1195 / 894
+         0.5  -1351 / -1122  -450 / -342  PASS 492             965 / 820    635 / 344
+         0.375 -1577 / -1358 -676 / -583  PASS 492             739 / 596    409 / 120
+         0.3  -1712 / -1500  -811 / -725  FAIL 0/3 MEMORY wrong 604 / 467    274 / -9
+         0.25 -1811 / -1604  -910 / -829  FAIL 0/3 MEMORY wrong 505 / 368    175 / -108
+  SLOW   1.0   -703 / -269   1212 / 1726  PASS 1074           4485 / 4380  3587 / 3315
+         0.6  -2380 / -1957  -465 / -43   PASS 1050           2711 / 2692  1813 / 1627
+         0.4  -3215 / -2821 -1300 / -927  PASS 1044           1876 / 1845   978 / 780
+         0.3  -3635 / -3264 -1720 / -1370 PASS 1038           1456 / 1425   558 / 360
+         0.25 -3846 / -3486 -1931 / -1592 PASS 1032           1245 / 1212   347 / 147
+         0.225 -3956 / -3600 -2041 / -1706 FAIL 0/3 MEMORY wrong 1135 / 1103  237 / 38
+         0.2  -4053 / -3706 -2138 / -1812 FAIL 0/3 MEMORY wrong 1038 / 1001  140 / -64
+  (sign-off only: FAST f=0.7/0.6/0.4/0.1/0.0, SLOW none other.)  Pilot on h_mul FAST: f=0.5 S(b) -235 / 21 PASS; f=0.2 S(b)
+  -975 / -739 PASS (latch-true 86 / 88).
+  Reading: the vertex GLS fails where latch-true at the station falls below ~+40..+90 ps (passes at >= 86, 120, 147; fails at
+  <= 38, -9, -64, -108), with the pin CAP CLMIN still +368..+1135 ps. The sign-off's S row, the gating (b) column included, is
+  ~0.6-0.7 ns (FAST) / ~1.6-1.7 ns (SLOW) below zero there. So the NEG CAN fail (it does, at f <= 0.3 / 0.225), and the bound
+  is loose by about the gap of section 4, not optimistic anywhere.
+  In the two FAILED FAST runs, cmp.py flags L-open at uload2 "(b) above GLS" (GLS ENMIN -749 / -1128 vs S(b) -546 / -645):
+  that link is downstream of the capture latch that failed, so its data timing is the corrupted capture's, not S's model --
+  not a bound violation (no passing run has one).
+
+7. PREDICTIONS (PREDICTION.txt, base 15:13:38Z + 6 addenda, each before the runs it predicts) vs outcomes
+  Q1 6 vertices PASS (P 0.9): right.  Q2 S(a) <= GLS everywhere (P 0.85), (b) too (P 0.75): right.  Q3 C(a) <= CAP MIN (P 0.8):
+  right.  Q4 gap(a) SLOW +1..+4 ns / FAST +0.5..+3: right on the latch-true basis except p_gather L-open SLOW +4.56 and the L-close
+  terms (+4.8..+6.3): outside, my structural model undercounted the close side.  Q5 after-arm (a) gaps SLOW +2..+4 / FAST
+  +0.8..+1.8 on cap/L-open: right on p_mul (3.3-3.6 / 1.39-1.65), p_gather just outside (4.56 / 2.06); "p_mul's gaps smaller
+  than h_mul's": WRONG (p_mul uload0 3314 vs h_mul 2851 SLOW, 1549 vs 1326 FAST).
+  NEG: f=0.8 / 0.5 FAST PASS (P 0.95 / 0.8): right; f=0.25 FAST 50/50: FAIL; f=0.375 PASS (0.75) and f=0.3 FAIL (0.5): right;
+  h_mul f=0.2 FAIL (P 0.6): WRONG (passed); SLOW f=0.6 / 0.4 PASS, 0.2 FAIL (0.55): right; f=0.3 / 0.25 PASS: right; f=0.225 PASS
+  (P 0.5): WRONG (failed at latch-true +38). Conservatism at the failure point: FAST predicted (b) 0.8..1.3 / (a) 1.7..2.2 ns,
+  measured 0.6-0.7 / 1.4-1.5 (wrong: less loose than I thought); SLOW predicted (b) 1.5..2.2 / (a) 3.5..4, measured 1.6-1.7 /
+  3.5-3.6 (right).  Correction recorded in Addendum 6: cap_static3's latch-true first took the data at the max over both halves of
+  a pair cell's DO pins (up to +180 ps late, conservative); now the bit's own latch pin (pair rule, = S's own data leg, checked
+  bit by bit with tools/datacheck.py on p_mul FAST umem3: 2538 = S's data leg). Addenda 2-5 quote the old numbers.
+
+8. WHAT THIS DOES NOT SHOW
+  - One placer seed per route, three routes, one kernel family per arm (mul) + gather. No routing scatter in any number; the
+    0.6-1.7 ns conservatism is one route's. Not the board.
+  - Only suite_one's v1 vertex (chains MIN, everything else MAX). The side-assigned vertex (each leg's own arcs at its own end,
+    which is S's exact assumption) was not run; on the request leg's non-chain arcs it would sit ~0.9 ns closer to S (section 4's
+    residual). It would test the residual; the join and credit terms would stay.
+  - The GLS is nominal prjxray corner delays, no glitch / metastability model (research/PROGRAM.md's board-fidelity GLS is not this).
+  - The latch-true threshold (+40..+90 ps) is where THIS simulator's LUT latch fails; it says nothing about silicon.
+  - sosize v2's sizer patch was not tested; rule S was taken from e755f19a1d + sosize.patch (bffc68cf) only.
+  - L-close terms are compared with CLMIN at L, which no NEG drove near 0 (smallest +2.8 ns in a passing run).

@@ -1,0 +1,69 @@
+# (a) dry run R2: board_suite.sh (patched, uncommitted) with BQ_MOCK=1 on 6 item-75 routes whose bits are SHIPPED
+# (research/data/suite/board/dryship specs: BIT=research/board/ship/dryship/K_s1.bit.xz + BITCFG, made by attach_bits.py from
+# ship dirs of other helpers' local rebuilds of the v29 specs); one real rebuild sample (BQ_SAMPLE=mul_example_s1).
+# Toolchain: TC=$SHARED/research_tc/npnr_a18 (cells/verify/toolchain.sh rc 0, nextpnr sha256/16 8eb763d9512916cd). Tree 0d4af59b0d.
+# What it shows: shipped files are checked by BITCFG and unpacked; the sample's rebuild reproduces the shipped BITCFG.
+# NOT shown: anything on silicon (mock bench answers from the C oracle; it does not read the bits).
+
+## run.sh
+#!/bin/bash
+# R2: board_suite.sh dry run (BQ_MOCK=1: the mock bench answers with the C's values) on 6 item-75 routes whose bits are
+# SHIPPED (research/data/suite/board/dryship, from other helpers' local rebuilds), with ONE real rebuild sample
+# (mul_example_s1: board_rebuild.sh, then its BITCFG must equal the shipped file's)
+cd /tmp/bot/tmp/boardtool/wt || exit 1
+export TC=/orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18 TMPDIR=/tmp/bot/tmp/boardtool/tmp
+export XRAY_DB=/home/afpga/dev2/lib/xray/prjxray-db/zynq7
+unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL PART
+t0=$(date -u +%s); echo "start $(date -u +%FT%TZ) tree $(git rev-parse --short HEAD) + the patch (uncommitted)"
+BQ_MOCK=1 BQ_SAMPLE=mul_example_s1 BQ_OUT=/tmp/bot/tmp/boardtool/r2/out BQ_RUNS=/tmp/bot/tmp/boardtool/r2/bq BQ_LANE=r2 \
+  research/tools/suite/board_suite.sh research/data/suite/board/dryship
+echo "exit $? end $(date -u +%FT%TZ) $(( $(date -u +%s) - t0 )) s"
+
+## run.log
+start 2026-12-23T00:26:49Z tree 0d4af59b0d + the patch (uncommitted)
+countloop_s1: PASS 10/10
+fold64_s1: PASS 10/10
+lfsrfind_s1: PASS 10/10
+mul_example_s1: PASS 3/3
+quadrec_s1: PASS 10/10
+varshift_s1: PASS 10/10
+board_suite: rebuild sample: REPRODUCED mul_example_s1
+board_suite: 6 of 6 kernels PASS
+exit 0 end 2026-12-23T00:44:38Z 1069 s
+
+## countloop_s1 rebuild.txt + bitcheck.txt + judge.txt (tail)
+board_suite: countloop_s1 runs the SHIPPED bits research/board/ship/dryship/countloop_s1.bit.xz (BITCFG 00f678d8 checked; not rebuilt)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/countloop_s1.bit.xz: BITCFG 00f678d87c2832a0497c3b1c707bd605 OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/countloop_bench_gen/countloop_bench_gen.bit: BITCFG 00f678d87c2832a0497c3b1c707bd605 OK (2083740 bytes, xc7z010clg400-1)
+PASS 10/10
+
+## fold64_s1 rebuild.txt + bitcheck.txt + judge.txt (tail)
+board_suite: fold64_s1 runs the SHIPPED bits research/board/ship/dryship/fold64_s1.bit.xz (BITCFG 2e9a5c1b checked; not rebuilt)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/fold64_s1.bit.xz: BITCFG 2e9a5c1bac8f3cf59d7eecffce6e4457 OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/fold64_bench_gen/fold64_bench_gen.bit: BITCFG 2e9a5c1bac8f3cf59d7eecffce6e4457 OK (2083740 bytes, xc7z010clg400-1)
+PASS 10/10
+
+## lfsrfind_s1 rebuild.txt + bitcheck.txt + judge.txt (tail)
+board_suite: lfsrfind_s1 runs the SHIPPED bits research/board/ship/dryship/lfsrfind_s1.bit.xz (BITCFG d7778778 checked; not rebuilt)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/lfsrfind_s1.bit.xz: BITCFG d7778778b94fda70f783207ede9d1558 OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/lfsrfind_bench_gen/lfsrfind_bench_gen.bit: BITCFG d7778778b94fda70f783207ede9d1558 OK (2083740 bytes, xc7z010clg400-1)
+PASS 10/10
+
+## mul_example_s1 rebuild.txt + bitcheck.txt + judge.txt (tail)
+board_rebuild: mul_example seed 1 OK -- sdf c0c21080, trimmed fasm 3dd3e300, bit bac40866 BITCFG 244d1cdb = the shipped in cells/build/hw/mul_example_bench_gen/ (an older bit there: mul_example_bench_gen.bit.before_bq)
+board_suite: mul_example_s1 runs the SHIPPED bits research/board/ship/dryship/mul_example_s1.bit.xz (BITCFG 244d1cdb checked; the rebuild sample, rebuilt to the same BITCFG)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/mul_example_s1.bit.xz: BITCFG 244d1cdb289927ae8cb440d1d62cd8aa OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/mul_example_bench_gen/mul_example_bench_gen.bit: BITCFG 244d1cdb289927ae8cb440d1d62cd8aa OK (2083740 bytes, xc7z010clg400-1)
+PASS 3/3
+
+## quadrec_s1 rebuild.txt + bitcheck.txt + judge.txt (tail)
+board_suite: quadrec_s1 runs the SHIPPED bits research/board/ship/dryship/quadrec_s1.bit.xz (BITCFG 637bd8af checked; not rebuilt)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/quadrec_s1.bit.xz: BITCFG 637bd8af63182e7df39fce55b074c263 OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/quadrec_bench_gen/quadrec_bench_gen.bit: BITCFG 637bd8af63182e7df39fce55b074c263 OK (2083740 bytes, xc7z010clg400-1)
+PASS 10/10
+
+## varshift_s1 rebuild.txt + bitcheck.txt + judge.txt (tail)
+board_suite: varshift_s1 runs the SHIPPED bits research/board/ship/dryship/varshift_s1.bit.xz (BITCFG 8f41dae9 checked; not rebuilt)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/varshift_s1.bit.xz: BITCFG 8f41dae9315de921a389461126a36409 OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/varshift_bench_gen/varshift_bench_gen.bit: BITCFG 8f41dae9315de921a389461126a36409 OK (2083740 bytes, xc7z010clg400-1)
+PASS 10/10

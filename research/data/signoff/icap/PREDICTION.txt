@@ -1,0 +1,25 @@
+icap PREDICTION file. Part 1 (route choice), written before any route is rebuilt and before any row result exists.
+Routes (shipped, research/data/tripfuse/board_cutall specs, nextpnr npnr_a18 8eb763d9512916cd, rebuilt byte for byte):
+  gather_s4        the README's memory route (two load-only memories, mem_controller2/3; one load each)
+  mul_s1           the README's memory route (mul_example s1: one memory with 2 loads + 2 stores, arbitrated + host)
+  memsum_s1        CHOSEN BY KIND: one memory, ONE load (lone station on its port: no capture latch expected, z_data is
+                   the RAM output through the port, "the RAM output its done selects")
+  binary_search_s1 CHOSEN BY KIND: one memory, TWO loads on one port (arbitrated: both loads get a capture latch ucap)
+Chosen from the frontend MLIR (build/frontend/<k>/comp/handshake_transformed.mlir: mem_controller / load / store counts)
+only; no audit, row or verdict of these routes has been looked at by this helper.
+written 2026-12-23T06:48:28Z
+
+Part 2 (the numbers), written after the row's code and its synthetic unit test, BEFORE the row has been run on any real
+route (the only route data seen so far: gather_s4's rebuild is still in nextpnr).
+Row S (research/tools/station_row.py): S = rule C's best + (tail -> done -> close) - (T_CO + DO -> capture -> L's D) - guard,
+i.e. rule C's margin plus a one-stage difference I expect to lie in -1000..+1000 ps.
+TODAY (corner_audit --no-size, bands 0.20 and 0.31, shipped env): every S row positive, range +300..+3500 ps (rule C's
+today margins are 665-3194 ps per cells' bench README); predicted verdicts: gather_s4 and mul_s1 NOT CLEAN -> CLEAN (their
+only gating rows were G I-capture); memsum_s1 and binary_search_s1 the same (NOT CLEAN -> CLEAN), unless they carry
+another gating row; so 4 of 4 routes CLEAN at both bands (decision rule: a route is CLEAN iff its verdict.tsv says so).
+SIGN-OFF (signoff_audit, column (b), the one the sign-off would publish): S inherits rule C's sign-off reading, which A113
+found negative on gather_s4's umem_controller3 lines (-338 SLOW / -439 FAST), so: gather_s4's S rows paired with
+umem_controller3 negative at both corners (-1500..-100); the other routes' S rows in -800..+2500 at SLOW and
+-1000..+1200 at FAST; at least one S row negative at FAST on 2 or more of the 4 routes.
+Runtime added: < 10 s per corner_audit base run on x2 routes (walks from ~20 DO pins + a few bounded Dijkstras).
+part 2 written 2026-12-23T07:01:11Z

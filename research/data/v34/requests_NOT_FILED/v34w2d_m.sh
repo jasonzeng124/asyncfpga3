@@ -1,0 +1,16 @@
+#!/bin/bash
+#CLUSTER array=1-4 cores=2 mem=16G time=420
+# v34w2d_m (research, NOT FILED; drafted by helper v34flow 2026-12-23): flow v34's refresh (research/data/v34/README.md), wave 2 (the picked forms' seeds 2-5):
+# 4 tasks (u4 4), task i = line ROWS[i] of research/data/v34/tasks_v34.txt ("n kernel seed form wave expect").
+# Body research/data/v34/v34_build.sh: refuses (FLOW-FAILED, at once) a checkout whose rule code / flow code are not the ones
+# research/data/v34/v34_code.sh pins, any nextpnr but npnr m11 2dc4edc13efbf58f (wave 1: npnr_a21 e5015ac1c00ecc25), and a fixture that does not emit the line's
+# netlist.  Each task: the corner sizer (auto_size.sh rule() at RULE_CORNERS="slow fast", in place), suite_one.sh's verdict
+# (sign-off at both corners, the two SLOW vertex runs, the controls), rj/ (rejudge_rule.sh, same rule code), the kernel
+# window at SLOW_MAX and at the measured band (bench_sta.py's period), area (reported, never gated).  One result line.
+# Time 420 = 3 x the longest farm build of these (kernel, form)s x 1.43 (the corner sizer's mean slowdown from the start-tests),
+# max 720 (research/data/v34/mk_requests_v34.py; hist/hist_a18a21.tsv).  
+# READ: research/data/v34/collect_v34.py (mk_kernel_table.sh does it); a row is CLEAN only as collect_v34.py re-derives it.
+RQ=v34w2d_m
+ROWS="259,260,261,262"
+export RQ ROWS
+exec bash research/data/v34/v34_build.sh

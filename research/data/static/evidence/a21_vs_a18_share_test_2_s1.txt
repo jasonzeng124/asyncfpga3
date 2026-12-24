@@ -1,0 +1,40 @@
+# npnr_a21 vs npnr_a18 on a clocked (Dynamatic) netlist, and the async-specific mechanisms (PROGRAM.md 675f4b3f95 4.2).
+# helper sta, 2026-12-23 02:13-02:19Z. Task 174 of research/data/static/dyn_routes.tsv (share_test_2 s1 x2, front; 9 registered DSP48E1
+# ), tree 675f4b3f95 + research/data/static/patches/dynsta (9 patches), the request body's environment
+# (XRAY_DB_ORDER=1, GLS sample), KEEP_BUILD=1 so the files stay: a21 = dynsta_a21.sh's body (TC=npnr_a21 e5015ac1c00ecc25,
+# BD_NPNR_REQUIRE=a21, toolchain.sh ok incl. the a21 fingerprint); a18 = the same env with TC=npnr_a18 8eb763d9512916cd.
+#
+# ROUTE: identical.
+#   route/dynsil_top.fasm               cmp: identical (md5 b5eb1f6247fe; = the two earlier a18 builds of this task)
+#   route/dynsil_top.sdf (nextpnr)      identical once the task directory is replaced by "OUT" (md5 e4fb5c8d1ef6 both);
+#                                       raw files differ ONLY in yosys cell names that embed the source path
+#                                       ($mul$<OUT>/dyn38/.../v/muli.v:21$...), 7 lines from line 1362
+#   route/dynsil_top.json (synth)       identical, path-normalised (4d00e6a01472)
+#   route/dynsil_top_routed.json        identical, path-normalised (54fa96b83bb2)
+#   gls/xray.sdf, gls/xray_sta.sdf, gls/san_routed.json, gls/netlist_baked.v: identical path-normalised; gls/delays.bin cmp identical
+#   results: sta_meas 8324.9, sta_rule 10230.1, sta_so_crpr_u 15433.0, hold PASS (exact +2 ps), GLS PASS at 8330 / FAIL at
+#   4160 -- the same on both.  pnr.log has no "chains of type" line: a21's only change (the DSP-cascade fallback when the
+#   strict legaliser fails) did not run on this route; routes where it does (x8 iterative_sqrt s1 / s3 on ours) can differ.
+#   So on this clocked netlist a21 acts exactly like a18.  (Fixed on the way: dynsta_route.sh's npsdf_md5 is now taken on
+#   the path-normalised SDF, else it differs between any two task directories.)
+#
+# ASYNC-SPECIFIC MECHANISMS and what they key on (patches/README.md; nextpnr-xilinx-async-timing-a21.patch):
+#   RLOC_GROUP / RLOC_SLOT / RLOC_COL  cell attributes (rloc-group patch: our cells' relative placement)
+#   PLACE_WEIGHT                      net attribute (place-weight patch; flow.sh BD_PLACE_WEIGHT)
+#   in-place sizer + its re-place     NEXTPNR_SIZER=<size_step.sh> (log lines "sizer: ...")
+#   DPATH data cones, handshake crit  cell names: kernel prefix "bridge_i.udut.", delay-line elements ".chain.g[",
+#     0.95, delay-line sizing         latches ".lat." (log line "async-dpath: ... N units with a delay line ...")
+#   NEXTPNR_ASYNC_GRAPH template      env var
+# Dynamatic's netlist (/tmp/bot/tmp/sta/lc/async_attrs.py, copied to research/tools/static/async_attrs.py: cell attributes, net attributes, cell names; a21 build):
+#   dynsil_top.json        cells=2155 nets=2003 RLOC_GROUP=0 RLOC_SLOT=0 RLOC_COL=0 PLACE_WEIGHT=0 bridge_i.udut.=0 .chain.g[=0 .lat.=0
+#   dynsil_top_routed.json cells=2271 nets=3488 RLOC_GROUP=0 RLOC_SLOT=0 RLOC_COL=0 PLACE_WEIGHT=0 bridge_i.udut.=0 .chain.g[=0 .lat.=0
+#   control (ours, horner_s2 routed json): RLOC_GROUP=691 bridge_i.udut.=7067 .chain.g[=692 .lat.=3879 (the count can fire;
+#   PLACE_WEIGHT is 0 there too: no positive control for it)
+#   pnr.log: 0 lines with RLOC / PLACE_WEIGHT / "sizer:"; every async-dpath call: "0 units with a delay line, data closure
+#   0 cells, 0 data-path connections, 0 handshake connections"; build38.sh and the body set no NEXTPNR_* variable.
+#   => none of the async-specific mechanisms fires on Dynamatic's netlist.
+# WHAT DOES ACT (a18's always-on, generic parts, from pnr.log): per-pin LUT input delays ("LUT pin delays: 192 LUT input
+#   pin wires ..."), the most critical LUT input moved to A6 ("LUT A6: ... moved to A6 on 338"), router2's crit_weight
+#   ("critical arcs route for delay"), and the placer's prjxray delay estimate (NEXTPNR_ASYNC_PREDICT, on by default).
+#   They are timing-model / cost changes that act on any netlist, not our cells' rules or pads; they are why a18 / a21
+#   route Dynamatic differently from the image's 6e5d (evidence/ab_a18.tsv: a18 / 6e5d 0.944 and 0.957 on 2 kernels).

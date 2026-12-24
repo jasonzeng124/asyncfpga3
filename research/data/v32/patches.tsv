@@ -1,0 +1,16 @@
+# research/data/v32/patches.tsv -- the candidate changes flow v32 may carry, in LANDING ORDER (research/data/v32/README.md).
+# Which are adopted is the one-line file research/data/v32/ADOPTED; research/data/v32/mk_v32.py reads both and the scan table
+# (scan/table16.tsv) and writes every list the campaign files from. A name not scanned (column missing in table16.tsv) is
+# refused by mk_v32.py: scan it first (scan/README in research/data/v32/README.md "The combination check").
+# kind: fe   = a frontend step (bdc/frontend.sh): changes the fixture, hence Dynamatic's input too (form-matched rule);
+#       bdc  = bdc's emission only (Dynamatic's input unchanged);
+#       rule = the sizing / audit rule (research/tools/corner_audit.py): no emission change; route-affecting where it applies.
+# files: the patches in order (repo paths); fe_env: what the frontend needs set to run the step (empty = on by default).
+# key: the column tag in scan/table16.tsv.
+name	key	kind	files	fe_env	status_2026-12-22T14Z	changes (emission scan, scan/)
+ifconv	if	fe	research/data/ifconv/ifconv.patch,research/data/v32/ifconv_fix.patch		LANDED at 72f125bf83 (helper iflanding's ba000541 unchanged; HEAD 2283f552a7; adopted 14:0x)	countnegative, xbingcd (val); brhash, cmpchain, test_loop_free (suite only)
+divack	dv	bdc+rule	research/data/divack/divack.patch		NOT adopted as is (research b00493ce9b ~14:50: if_loop_3 s3 rule A not clean, test_divui 1.049, CERET NEG; helper divack3)	digitdiv, digitsum (h37); if_loop_3, prime (val); expint (val, refused at P&R: no row); divmods, divmodu, test_divui (suite only)
+exitmerge	em	fe	research/data/exitmerge/fe_exitmerge.patch	FE_EXITMERGE=1	undecided (b00493ce9b: formal A107 sound; loopexit_ab binary_search 4/4 0.831, ns_search not back); its landing adds A107's 2 refusal checks and helper exitwide works on a v2: RESCAN with the landing patch	binary_search (h37); ns_search (val)
+storeonly	so	bdc	research/data/storeonly/storeonly.patch		undecided (so_ab waiting, formal asked)	loop_path, single_loop, nested_loop, if_convert (h37)
+fofall	fof	bdc	(helper fofall: keep/fofall.patch, not in the repo)		NOT SCANNED here (helper working)	17 of the 37 + 7 val at HEAD (its census); overlaps divack on digitdiv / digitsum / prime
+prefetch	pf	fe	research/data/prefetch/fe_prefetch.patch	FE_PREFETCH=1	NOT SCANNED in table16 (in the repo since c19292fa1c; pf_ab submitted 14:34Z at c19292fa1c, 8 tasks; scan/pf/ checks it against exitmerge)	ns_search (val) only at HEAD (its scan); with exitmerge on ns_search: README section 1 (two-candidate kernel)

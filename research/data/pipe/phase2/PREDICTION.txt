@@ -1,0 +1,51 @@
+PREDICTION (helper pipe, written 2026-12-23T15:08:44Z, before any routed GLS of a sized route; the only routed GLS run so far is the
+plumbing run of the today-form PLACEHOLDER route (UADDI3 240 links): SEQ = PIPE = 189.9 ns per call at SLOW_MAX, 48/48 PASS).
+
+A. Census (ask 1, per-call overlap; model in census_gain.py's docstring, ranges lo/mid/hi):
+   headline geomean 1.02 / 1.07 / 1.12; validation 1.03 / 1.12 / 1.25.  Kernels predicted >= 10% (mid): while_loop_3 1.76,
+   crcu8 1.54, test_memory_12 1.45, ipow 1.23, fill 1.23, fibcall 1.19, bit_count 1.17, countloop / twoloops / sqrtsub /
+   iterative_sqrt / quadrec ~1.10.  ALL of these need the admission change (K2): without it overlapped calls deadlock (5/5
+   loop kernels ours pre-route, 6/6 Dynamatic model).  Long-window memory kernels: 1.00.
+B. Straight-line (ask 2): today every loop-free kernel holds one call (pre-route 1.00-1.03; Dynamatic 1 call/cycle).
+   With slack matching + an output stage + fusion cap k (pipe_emit.py), routed:
+B1 prototype = straight (suite kernel; 2 x i32 -> i32; adds, subs, shifts, xors), 48 calls (kernels/straight/vec.hex's 12 +
+   36 seeded random), npnr_a21 e5015ac1c00ecc25, seed 1, sizes from the route (tighten.py proposal + pad-only rounds,
+   every audit without VIOLATION), routed GLS with prjxray delays:
+   - today's form, SEQ order: per call ~25 ns at SLOW_MAX (18-32), FAST ~0.75x of that;
+   - today's form, PIPE order / SEQ order = 1.00 (0.98-1.03): it holds one call;
+   - cap-4 form, PIPE order: steady interval ~9 ns at SLOW_MAX (6.5-13); per call (RTZ charged) within 10% of it;
+   - THE A/B: today-form SEQ per call / cap-4-form PIPE per call = 2.6 (1.8-3.5) at SLOW_MAX, and within 15% of that at FAST;
+   - cap-2 form: 3.2 (2.0-4.2);  cap-4 form's latency (SEQ order) 1.2-1.6x today's;
+   - all 48 calls PASS in every run at both corners; checker control (one expected value flipped) WRONG1; design control
+     (the largest region delay of the cap-4 form cut to 1 element) WRONG >= 1 or WEDGE at SLOW_MAX;
+   - area: cap-4 form >= 2x today's LUT sites (argument FIFOs of 8 stages x 32 bits for the slack).
+C. Decision rule.
+   - Straight-line pipelining is worth a bdc option (K3+K4) and the bench define (B1-B4) iff the A/B >= 1.5 at both corners
+     with every call PASS and both controls failing as they must; 1.1-1.5: report with the area cost, no recommendation;
+     < 1.1: the census's straight-line prediction is falsified.  It moves NO headline number (no headline kernel is
+     straight-line): it is a suite / validation result and an interface result.
+   - Loop admission (K2) is worth building iff >= 3 headline kernels keep mid >= 1.15 after a sample: ipow (1.23),
+     fill (1.23), while_loop_3 (1.76) qualify today on the model; headline geomean <= 1.12 at best, so K2 is a minor
+     headline lever unless it lands anyway with deterministic loop headers (PROGRAM item 10).
+   - One seed is plumbing: the farm draft (4 seeds x 2 forms + controls) decides; quote mean and range.
+
+ADDENDUM 1 (helper pipe, 2026-12-23T15:29:50Z, after the seed-1 routed results of today / pipe4 / pipe2, before any run of the x2 forms).
+Seed-1 results (npnr_a21, routed GLS, 48/48 PASS everywhere): per call today SEQ 34.7 ns SLOW_MAX / 13.0 FAST; pipe4 PIPE
+27.7 / 10.9 (A/B 1.25 / 1.19); pipe2 PIPE 24.6 / 9.3 (1.41 / 1.41); SEQ-order latency 84 / 92 ns vs 29 ns today.  B1's
+2.6 (1.8-3.5) and 3.2 (2.0-4.2) are FALSIFIED on seed 1.  The design control (largest region delay cut to 1) PASSED on
+pipe4 / pipe2: a control that cannot fail; replaced by every region delay cut to 1.
+Hypothesis: bd_link is a half buffer (N stages hold N/2 tokens), so with one link between two regions a token advances
+only when the stage after next is empty and the steady cycle spans two regions' matched delays plus the handshakes.
+Prediction for pipeKxM (every inter-region channel M = 2 links deep, pipe_emit mult): PIPE interval at SLOW_MAX
+pipe4x2 ~16 ns (12-21), pipe2x2 ~13 ns (10-18); A/B vs today SEQ pipe4x2 ~2.1 (1.6-2.8), pipe2x2 ~2.5 (1.9-3.3); FAST
+within 15% of the same ratios; SEQ latency +15-40% over the x1 forms; area +40-70% over the x1 forms.  If the x2 forms
+gain < 15% over x1, the hypothesis is wrong and the limit is elsewhere (source / sink handshake, input FIFOs).
+
+ADDENDUM 2 (helper pipe, 2026-12-23T16:04:26Z, after pipe4x2 / pipe2x2 seed 1 and before any routed run of cmpchain).
+x2 forms: no shorter cycle (pipe4x2 PIPE interval 26.4 ns vs 26.4 x1; pipe2x2 26.0 vs 23.0, SLOW_MAX) -- ADDENDUM 1's
+half-buffer hypothesis is FALSIFIED; GLS probe (cap 4 seed 1): a region stage's four-phase cycle = its matched delay
+rising (12-14 ns for one 32-bit add / sub at SLOW_MAX) + return to zero and its input links' re-arming (~12-13 ns).
+Model now: per call ~ max over stages of (D_stage + h), h ~ 13 ns at SLOW_MAX; gain ~ (D_total + h) / (D_maxstage + h).
+Second loop-free kernel, cmpchain (compares, a select chain, one subtract; research/data/... kernels/cmpchain 17 vectors +
+31 seeded random), seed 1, same flow: pipe2 PIPE / today SEQ per call = 1.3 (1.1-1.5) at SLOW_MAX, FAST within 10%;
+today PIPE / SEQ = 1.00 (0.98-1.03); all calls PASS; controls fail as they must.

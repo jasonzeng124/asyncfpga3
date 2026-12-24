@@ -1,0 +1,27 @@
+sofast v2 REPORT -- rule S / C's static bound vs the GLS at the sign-off's own vertex. Written 2026-12-23T16:38:19Z (date -u).
+Details: RESULTS.txt. Predictions: PREDICTION.txt (base 15:13:38Z + 6 addenda, each before the runs it predicts).
+npnr_a18 8eb763d9512916cd, toolchain.sh rc 0. Routes rebuilt in place, sdf/fasm md5 = v1's. ONE placer seed per route.
+
+1. The vertex. suite_one's vtx() cannot do FAST as written: it builds and copies slow.sdf only, and corner_tri.py exits on
+   prjxray's FAST_MIN > FAST_MAX arcs (24 on h_mul/p_mul, 5 on p_gather). corner_tri2.py (corner_tri.py + keep such arcs as
+   written) + bench_gate band 1 with the chains at band 0. vcheck.py (fr2.py's method, vs an all-MAX control): EXACT on all 6
+   (only the chain arcs differ, at their LO sums). SLOW controls reproduce v1's SLOW_MAX runs exactly (cycles, kwin).
+2. All 6 vertex GLS PASS (h_mul, p_mul, p_gather x SLOW, FAST; ANNOTATE DONE, 0 SDF warnings, capmon.patch monitor, vvp).
+3. No rule S term and no rule C row is above its GLS counterpart in any passing run, (a) or (b). Smallest distance below the
+   GLS at the shipped vertices: (b) +540 ps FAST / +1250 ps SLOW; (a) +1326 / +2851. Rule C vs CAP MIN: (b) +567 / +1422.
+   Sources of the distance (h_mul SLOW umem2, 3600 in (a)): CRPR credit on the shared ubuf segment 1609 ((a) only), the gang
+   ack C-element waiting for the last RAM 1033, the request leg's other arcs at MIN in S and MAX at the vertex ~958 (by difference).
+4. Matching caveat: the monitor's pin-level CAP CLMIN is not S's cap condition. S needs D back round the latch LUT's loop
+   (D->O + loop wire; pin CLMIN - latch-true = 330-476 ps FAST, 898-1065 ps SLOW). cap_static3.py reproduces CAP CLMIN exactly on all 17 mul vertex runs
+   and gives "latch-true"; the GLS fails where latch-true at the station drops below ~+40..+90 ps, with the pin CLMIN still
+   +0.37..+1.1 ns. Gaps above are against latch-true.
+5. NEG (p_mul, port-A uco chains x f in the four-value SDF, sign-off re-run on the same SDF): S(b) <= -300 does NOT fail the
+   GLS (FAST f=0.5 S(b) -450/-342 PASS; SLOW f=0.4 -1300/-927 PASS). It fails at FAST between f=0.375 PASS and 0.3 FAIL, at
+   SLOW between f=0.25 PASS and 0.225 FAIL (MEMORY wrong, 0/3). At the failing station the bound is conservative by
+   S(b) -583/-725 FAST and -1592/-1706 SLOW (pass/fail); S(a) -1358/-1500 and -3486/-3600. The distance is constant in f.
+   h_mul pilot: FAST f=0.2 S(b) -975/-739 PASS.
+6. Predictions: Q1-Q3 right; Q4 gap bands missed on the L-close terms and p_gather; "p_mul gaps smaller than h_mul's" wrong;
+   h_mul f=0.2 FAIL wrong (passed); SLOW f=0.225 50/50 came out FAIL; FAST conservatism predicted 0.8-1.3 ns, measured 0.6-0.7.
+   Correction (Addendum 6): cap_static3's first latch-true took a pair cell's latest DO pin (both halves); now the bit's own pin.
+Not shown: scatter (one seed, 3 routes), the side-assigned vertex (each leg's arcs at its own end), board behaviour, sosize v2.
+Delivered: station_row_report.patch (1 line, report-only parts_terms field; no number changes: h_mul TSVs identical with/without).

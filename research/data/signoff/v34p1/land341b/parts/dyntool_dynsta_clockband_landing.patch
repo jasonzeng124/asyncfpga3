@@ -1,0 +1,370 @@
+diff --git a/research/data/static/patches/dynsta/dyn_sta.patch b/research/data/static/patches/dynsta/dyn_sta.patch
+index 75baa94aab7..b9b257d6e1b 100644
+--- a/research/data/static/patches/dynsta/dyn_sta.patch
++++ b/research/data/static/patches/dynsta/dyn_sta.patch
+@@ -1,5 +1,5 @@
+ diff --git a/research/tools/suite/dyn_sta.py b/research/tools/suite/dyn_sta.py
+-index e5e65212a3..4392f45d4c 100644
++index e5e65212a3a..b3ffc88633e 100644
+ --- a/research/tools/suite/dyn_sta.py
+ +++ b/research/tools/suite/dyn_sta.py
+ @@ -25,12 +25,44 @@ What it computes (nextpnr's method, timing.cc, posedge -> posedge on the one clo
+@@ -47,7 +47,7 @@ index e5e65212a3..4392f45d4c 100644
+  import re
+  import sys
+  
+-@@ -93,12 +125,52 @@ def tri_value(lst, band):
++@@ -93,12 +125,75 @@ def tri_value(lst, band):
+      return a + band * (c - a)
+  
+  
+@@ -88,6 +88,29 @@ index e5e65212a3..4392f45d4c 100644
+ +                stack.append((d_, lo2, hi2))
+ +    return arr, roots
+ +
+++
+++def clock_arrivals_band(clk, ctypes):
+++    """--clock band: the clock network's arrival at every clock pin it reaches, as clock_arrivals() walks it (PS7
+++    FCLKCLK -> INTERCONNECT -> BUFGCTRL -> INTERCONNECT -> pin), with every arc at the SAME band (and cell band) as the
+++    data arcs: {node: ps}.  The GLS clocks the route through this network at its band; the latest arrival over the
+++    network's paths (one BUFG: one path per pin)."""
+++    succ = collections.defaultdict(list)
+++    for s_, d_, t in clk.get("band", []):
+++        succ[s_].append((d_, t))
+++    roots = [n for n in succ if ctypes.get(n[0]) == "PS7_PS7" and n[1].startswith("FCLKCLK")]
+++    arr = {}
+++    stack = [(r, 0.0) for r in roots]
+++    while stack:
+++        n, t0 = stack.pop()
+++        for d_, w in succ[n]:
+++            t = t0 + w
+++            if d_ in arr and arr[d_] >= t:
+++                continue
+++            arr[d_] = t
+++            if ctypes.get(d_[0]) == "BUFGCTRL":
+++                stack.append((d_, t))
+++    return arr, roots
+++
+ +
+  def maxv(vals):
+      vals = [v for v in vals if v is not None]
+@@ -101,7 +124,7 @@ index e5e65212a3..4392f45d4c 100644
+      tree = tokenize(open(path).read())
+      df = tree[0]
+      assert df[0] == "DELAYFILE", "not an SDF"
+-@@ -106,6 +178,7 @@ def parse_sdf(path, band, cell_band):
++@@ -106,6 +201,7 @@ def parse_sdf(path, band, cell_band):
+      launch = {}        # node -> clk->Q delay (max over clock pins)
+      setup = {}         # node -> setup (max over edges)
+      ctypes = {}
+@@ -109,7 +132,7 @@ index e5e65212a3..4392f45d4c 100644
+      for item in df[1:]:
+          if not isinstance(item, list) or not item or item[0] != "CELL":
+              continue
+-@@ -117,6 +190,12 @@ def parse_sdf(path, band, cell_band):
++@@ -117,6 +213,12 @@ def parse_sdf(path, band, cell_band):
+                  inst = sub[1] if len(sub) > 1 else ""
+          if inst:
+              ctypes[inst] = ctype
+@@ -122,12 +145,13 @@ index e5e65212a3..4392f45d4c 100644
+          for sub in item[1:]:
+              if sub[0] == "DELAY":
+                  for ab in sub[1:]:
+-@@ -127,15 +206,21 @@ def parse_sdf(path, band, cell_band):
++@@ -127,15 +229,23 @@ def parse_sdf(path, band, cell_band):
+                              src, dst = a[1], a[2]
+                              d = maxv(tri_value(x, band) for x in a[3:5])
+                              arcs.append((split_pin(src), split_pin(dst), d, "net"))
+ +                            if clk is not None:
+ +                                clk.setdefault("raw", []).append((split_pin(src), split_pin(dst), raw3(a[3:5])))
+++                                clk.setdefault("band", []).append((split_pin(src), split_pin(dst), d))
+                          elif a[0] == "IOPATH":
+                              pin_in, pin_out = a[1], a[2]
+                              if isinstance(pin_in, list):         # (posedge CK)
+@@ -136,6 +160,7 @@ index e5e65212a3..4392f45d4c 100644
+                              d = maxv(tri_value(x, b) for x in a[3:5])
+ +                            if clk is not None and ctype == "BUFGCTRL":
+ +                                clk.setdefault("raw", []).append(((inst, pin_in), (inst, pin_out), raw3(a[3:5])))
+++                                clk.setdefault("band", []).append(((inst, pin_in), (inst, pin_out), d))
+                              if CLOCK_PINS.match(pin_in):
+                                  node = (inst, pin_out)
+                                  launch[node] = max(launch.get(node, -1e18), d)
+@@ -144,7 +169,7 @@ index e5e65212a3..4392f45d4c 100644
+                              else:
+                                  arcs.append(((inst, pin_in), (inst, pin_out), d, "cell"))
+              elif sub[0] == "TIMINGCHECK":
+-@@ -146,13 +231,259 @@ def parse_sdf(path, band, cell_band):
++@@ -146,13 +256,259 @@ def parse_sdf(path, band, cell_band):
+                      cpin = t[2][-1] if isinstance(t[2], list) else t[2]
+                      if not CLOCK_PINS.match(cpin):
+                          continue
+@@ -223,8 +248,9 @@ index e5e65212a3..4392f45d4c 100644
+ +        if m:
+ +            cur[2][(m.group(1), m.group(2))] = (float(m.group(3)), float(m.group(4)))
+ +    return cells, path
+-+
+-+
++ 
++ 
++-def sta(arcs, launch, setup):
+ +def dsp_config(params):
+ +    cfg = {}
+ +    for a in DSP_ATTRS:
+@@ -236,9 +262,8 @@ index e5e65212a3..4392f45d4c 100644
+ +            v = str(int(v, 2))
+ +        cfg[a] = v
+ +    return cfg
+- 
+- 
+--def sta(arcs, launch, setup):
+++
+++
+ +def dsp_arcs_for(cfg, cells):
+ +    """The union of every timing cell consistent with cfg: ({(from, to): 4-tuple}, {(pin, clk): (lo, hi)})."""
+ +    io, su = {}, {}
+@@ -407,7 +432,7 @@ index e5e65212a3..4392f45d4c 100644
+      succ = collections.defaultdict(list)
+      indeg = collections.Counter()
+      nodes = set(launch) | set(setup)
+-@@ -189,6 +520,8 @@ def sta(arcs, launch, setup):
++@@ -189,6 +545,8 @@ def sta(arcs, launch, setup):
+                          pred.pop(v, None)
+                  q.append(v)
+      unsorted = len(nodes) - done
+@@ -416,7 +441,7 @@ index e5e65212a3..4392f45d4c 100644
+      best, bend = None, None
+      n_cap = 0
+      sorted_nodes = set(order)
+-@@ -213,6 +546,138 @@ def sta(arcs, launch, setup):
++@@ -213,6 +571,138 @@ def sta(arcs, launch, setup):
+      return best, path, unsorted, n_cap
+  
+  
+@@ -555,7 +580,7 @@ index e5e65212a3..4392f45d4c 100644
+  def main():
+      ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+      ap.add_argument("sdf")
+-@@ -220,15 +685,115 @@ def main():
++@@ -220,15 +710,153 @@ def main():
+      ap.add_argument("--cell", default="", help="CELLTYPE=b[,CELLTYPE=b...] (IOPATH only)")
+      ap.add_argument("--json", default=None)
+      ap.add_argument("--paths", type=int, default=1)
+@@ -574,6 +599,10 @@ index e5e65212a3..4392f45d4c 100644
+ +                    "same route; adds the line 'period_crpr_ps' (exact common-path pessimism removal, audit T270 ST17)")
+ +    ap.add_argument("--uncertainty", type=float, default=0.0, help="clock uncertainty, ps, added to every setup "
+ +                    "(--signoff slow; the value and its source must be stated with the result)")
+++    ap.add_argument("--clock", choices=("ideal", "band"), default="ideal",
+++                    help="band (helper dyntool 2026-12-23): propagate the clock network at the data arcs' own band -- "
+++                         "every launch at its clock pin's arrival, every capture at its own (PS7 FCLK -> BUFG -> pin), "
+++                         "as the GLS clocks the route; ideal (default): no clock network (nextpnr's report)")
+ +    ap.add_argument("--census", action="store_true", help="print the untimed-cell census on stdout too (always on stderr)")
+ +    ap.add_argument("--setup-add", default="", help="CELLTYPE=ps[,...]: add ps to every setup check of that cell type "
+ +                                                     "(an additive guard, e.g. the sizing rule's RAM guard: "
+@@ -586,8 +615,12 @@ index e5e65212a3..4392f45d4c 100644
+ -    arcs, launch, setup, ctypes = parse_sdf(a.sdf, a.band, cb)
+ -    period, path, unsorted, n_cap = sta(arcs, launch, setup)
+ +    clk = None
+++    if a.signoff == "slow" and a.clock != "ideal":
+++        sys.exit("dyn_sta: --clock %s and --signoff slow: the sign-off has its own clock rule" % a.clock)
+ +    if a.signoff == "slow":
+ +        a.band, a.cell, cb, clk = 1.0, "", {}, {}
+++    elif a.clock == "band":
+++        clk = {}
+ +    a.dsp_setup = "max"
+ +    arcs, launch, setup, ctypes, has_arc = parse_sdf(a.sdf, a.band, cb, a.dsp_setup, clk)
+ +    netlist = a.netlist or os.path.join(os.path.dirname(os.path.abspath(a.sdf)), "san_routed.json")
+@@ -606,7 +639,37 @@ index e5e65212a3..4392f45d4c 100644
+ +            if ctypes.get(node[0]) == ct:
+ +                setup[node] += float(v)
+ +    so_line = None
+-+    if clk is not None:
+++    if a.clock == "band":
+++        barr, roots = clock_arrivals_band(clk, ctypes)
+++        if not barr:
+++            sys.exit("dyn_sta: --clock band: no clock network found in %s (no PS7 FCLKCLK -> BUFG -> clock pins "
+++                     "INTERCONNECT): refusing to assume an ideal clock" % a.sdf)
+++        miss = 0
+++        for node in list(launch):
+++            cp = clk.get("lpin", {}).get(node) or ("CLK" if ctypes.get(node[0]) == "DSP48E1_DSP48E1" else None)
+++            ca = barr.get((node[0], cp)) if cp else None
+++            if ca is None:
+++                miss += 1
+++                continue
+++            launch[node] += ca
+++        for node in list(setup):
+++            cp = clk.get("cpin", {}).get(node) or ("CLK" if ctypes.get(node[0]) == "DSP48E1_DSP48E1" else None)
+++            ca = barr.get((node[0], cp)) if cp else None
+++            if ca is None:
+++                miss += 1
+++                continue
+++            setup[node] -= ca
+++        sinks = collections.defaultdict(list)
+++        for k, v in barr.items():
+++            if CLOCK_PINS.match(k[1]):
+++                sinks[ctypes.get(k[0], "?")].append(v)
+++        so_line = ("clock band: launch and capture at their clock pins' arrival, the clock network at the data band "
+++                   "(%.4f, cells %s); clock from %s to %d clock pins: %s; %d launch/capture pins with no clock arrival "
+++                   "(left at the ideal clock)" % (
+++                       a.band, a.cell or "-", ",".join("%s/%s" % (r[0][-20:], r[1]) for r in roots),
+++                       sum(len(v) for v in sinks.values()),
+++                       ", ".join("%s %.1f..%.1f ps" % (t, min(v), max(v)) for t, v in sorted(sinks.items())), miss))
+++    if a.signoff == "slow":
+ +        carr, roots = clock_arrivals(clk, ctypes)
+ +        if not carr:
+ +            sys.exit("dyn_sta: --signoff slow: no clock network found in %s (no PS7 FCLKCLK -> BUFG -> clock pins "
+@@ -643,8 +706,8 @@ index e5e65212a3..4392f45d4c 100644
+ +                                 "%s/%s -> %s/%s" % (unescape(x[0])[-40:], x[1], unescape(y[0])[-40:], y[1])
+ +                                 for x, y in loops[:3])))
+ +            sys.exit(4)
+-+    keep = {} if (a.crpr and clk is not None) else None
+-+    if a.crpr and clk is None:
+++    keep = {} if (a.crpr and a.signoff == "slow") else None
+++    if a.crpr and a.signoff != "slow":
+ +        sys.exit("dyn_sta: --crpr needs --signoff slow")
+ +    period, path, unsorted, n_cap = sta(arcs, launch, setup, keep)
+      print("period_ps %.1f  (band %.4f, cells %s)  launch %d  capture analysed %d of %d  unsorted pins %d" % (
+@@ -673,7 +736,7 @@ index e5e65212a3..4392f45d4c 100644
+      if a.paths and path:
+          tot = 0.0
+          for (inst, pin), w, k in path:
+-@@ -236,8 +801,10 @@ def main():
++@@ -236,8 +864,10 @@ def main():
+              print("  %8.1f %8.1f  %-6s %s/%s  [%s]" % (w, tot, k, inst[-70:], pin, ctypes.get(inst, "?")))
+      if a.json:
+          json.dump({"period_ps": period, "n_launch": len(launch), "n_capture": n_cap, "n_setup": len(setup),
+diff --git a/research/data/static/patches/dynsta/dynsta_cols.patch b/research/data/static/patches/dynsta/dynsta_cols.patch
+index 60af8f2f4fa..0c706565e46 100644
+--- a/research/data/static/patches/dynsta/dynsta_cols.patch
++++ b/research/data/static/patches/dynsta/dynsta_cols.patch
+@@ -1,8 +1,8 @@
+ diff --git a/research/tools/static/dynsta_cols.sh b/research/tools/static/dynsta_cols.sh
+-index c786a9f93d..74cc29631a 100755
++index c786a9f93df..8318fd29aa3 100755
+ --- a/research/tools/static/dynsta_cols.sh
+ +++ b/research/tools/static/dynsta_cols.sh
+-@@ -1,32 +1,44 @@
++@@ -1,32 +1,48 @@
+  #!/bin/bash
+ -# dynsta_cols.sh BUILD OUT -- the static columns of one Dynamatic route (research/tools/suite/dyn_sta.py on BUILD/gls/xray.sdf):
+ -#   sta_meas_old   --dsp off at the GLS band (edge38.sh's sta_ps: must equal the route's recorded sta_ps -- the route check)
+@@ -13,7 +13,11 @@ index c786a9f93d..74cc29631a 100755
+ +#   sta_meas_old   --dsp off at the GLS band on XRAY_REC_SDF (default gls/xray.sdf): the SDF the RECORDED flow wrote
+ +#                  (dynsta_route.sh makes it with XRAY_DSP_REG=0 XRAY_DB_ORDER=0); edge38.sh's sta_ps -- the route check
+ +#   sta_meas       the DSP fill at the GLS band (DSP setups at their max, the only behaviour since audit T270 ST21; the
+-+#                  old sta_meas_dmax column, the same figure now, is gone) -> the static period at the measured band
+++#                  old sta_meas_dmax column, the same figure now, is gone) -> the static period at the measured band,
+++#                  with the clock network propagated at that band (dyn_sta.py --clock band, helper dyntool 2026-12-23):
+++#                  each launch at its clock pin's arrival, each capture at its own, as the GLS that judges P clocks
+++#                  the route. Before it the clock was ideal, and every path into a RAMB18 pin (whose clock arrives
+++#                  ~7-30 ps before the slices') needed that much more than sta_meas: dynbuf4's group A, GLS FAIL at P
+  #   sta_rule       at OUR sizing rule's data corner (research/data/static/MARGIN.md): LUT / wire 0.31, CARRY4 0.482,
+  #                  SELMUX2_1 0.431 (CA_CELL_BAND=m36 at 0.31), SLICE_FFX 1.0, RAMB18E1 1.0 (rule C's T_CO, SLOW_MAX),
+  #                  DSP48E1 0.31, +400 ps on every RAMB18E1 setup (rule B); the matched margin then multiplies by 1.03 (rule A's guard) -- see MARGIN.md
+@@ -47,7 +51,7 @@ index c786a9f93d..74cc29631a 100755
+ -python3 "$STA" "$X" --signoff slow --uncertainty "$U" --paths 1 > "$O/sta_so_slow.txt" || exit 1
+ +: > "$O/cols.err"
+ +python3 "$STA" "$XOLD" --band 0.2305 --cell $GC --dsp off --paths 0 > "$O/sta_meas_old.txt" 2>> "$O/cols.err" || exit 1
+-+python3 "$STA" "$X" --netlist "$NL" --band 0.2305 --cell $GC --paths 1 --census > "$O/sta_meas.txt" 2>> "$O/cols.err" || exit 1
+++python3 "$STA" "$X" --netlist "$NL" --band 0.2305 --cell $GC --clock band --paths 1 --census > "$O/sta_meas.txt" 2>> "$O/cols.err" || exit 1
+ +python3 "$STA" "$X" --netlist "$NL" --band 0.31 --cell $RC --setup-add RAMB18E1_RAMB18E1=400 --paths 1 > "$O/sta_rule.txt" 2>> "$O/cols.err" || exit 1
+ +python3 "$STA" "$XOLD" --band 1 --dsp off --paths 0 > "$O/sta_smax_old.txt" 2>> "$O/cols.err" || exit 1
+ +python3 "$STA" "$X" --netlist "$NL" --band 1 --paths 1 > "$O/sta_smax.txt" 2>> "$O/cols.err" || exit 1
+diff --git a/research/tools/static/test_dynsta_clockband.sh b/research/tools/static/test_dynsta_clockband.sh
+new file mode 100755
+index 00000000000..33e614f18ab
+--- /dev/null
++++ b/research/tools/static/test_dynsta_clockband.sh
+@@ -0,0 +1,93 @@
++#!/usr/bin/env bash
++# test_dynsta_clockband.sh [BUILD] -- sta_meas (research/tools/static/dynsta_cols.sh's own dyn_sta.py command line, read
++# from that file) must see the clock network the GLS clocks the route with (helper dyntool, 2026-12-23; dynbuf4's group A:
++# 8 Dynamatic rows FAIL the GLS at P = sta_meas rounded up to 10 ps, at the STA's own critical RAMB18 address pin).
++# Run from a checkout with research/data/static/patches/dynsta applied (the request bodies' patch loop).
++# Synthetic routes (one value per arc, so every band gives it), PS7 FCLKCLK0 -> BUFG -> clock pins:
++#   POS-a  flop -> RAMB18 ADDRARDADDR5, the RAM's CLKARDCLK reached 30 ps BEFORE the flop's CK (the BRAM clock leaf is
++#          shorter in prjxray: 854 vs 861-884 ps on f20c 489's route): sta_meas must be 200 + 1000 + 566 + 30 = 1796.0
++#          (an ideal clock gives 1766.0: what HEAD's column prints, so HEAD FAILS here);
++#   POS-b  flop -> flop, the capture CK reached 15 ps AFTER the launch CK: 200 + 1000 + 50 - 15 = 1235.0 (the same rule
++#          both ways; ideal 1250.0);
++#   NEG-a  POS-a's route with the clock network removed (no PS7 -> BUFG -> pin arcs): the column must REFUSE (exit != 0),
++#          not fall back to an ideal clock;
++#   NEG-b  a copy of the tree's dyn_sta.py with the capture arrival's sign flipped (setup += arrival): POS-a must then
++#          give another number than 1796.0 (the check can fail).
++# BUILD (optional): a kept dynsta build dir (KEEP_BUILD=1, BUILD/gls/xray_sta.sdf or xray.sdf + san_routed.json): prints
++# the column's sta_meas with and without the clock (information).
++# Prints one line per check and TEST PASS / TEST FAIL; exit 0 only on PASS.
++set -uo pipefail
++R=$(cd "$(dirname "$0")/../../.." && pwd); C=$R/research/tools/static/dynsta_cols.sh; STA=$R/research/tools/suite/dyn_sta.py
++W=$(mktemp -d "${TMPDIR:-/tmp}/t_clkband.XXXXXX")
++line=$(grep -E '^python3 "\$STA" "\$X" .*> "\$O/sta_meas.txt"' "$C") || { echo "no sta_meas line in $C"; echo "TEST FAIL"; exit 1; }
++# the column's flags, as dynsta_cols.sh passes them (GC expanded), without the netlist (no DSP here)
++GC=$(sed -n 's/.*[ ;]GC=\([^ ;]*\).*/\1/p' "$C" | head -1)
++flags=$(echo "$line" | sed -e 's/^python3 "\$STA" "\$X" //' -e 's/ *> "\$O\/sta_meas.txt".*//' -e 's/--netlist "\$NL" //' \
++        -e "s/\\\$GC/$GC/" -e 's/--census//')
++mk() {  # mk FILE CLOCK(0/1) RAMCLK FFCLK2 -- the synthetic SDF
++  local f=$1 ck=$2 ramclk=$3 ff2=$4
++  {
++  echo '(DELAYFILE (SDFVERSION "3.0") (DESIGN "t") (DIVIDER /) (TIMESCALE 1ps)'
++  echo ' (CELL (CELLTYPE "PS7_PS7") (INSTANCE ps7_i))'
++  echo ' (CELL (CELLTYPE "BUFGCTRL") (INSTANCE bufg) (DELAY (ABSOLUTE (IOPATH I0 O (80:80:80) (80:80:80)))))'
++  echo ' (CELL (CELLTYPE "SLICE_FFX") (INSTANCE ffa) (DELAY (ABSOLUTE (IOPATH (posedge CK) Q (200:200:200) (200:200:200)))))'
++  echo ' (CELL (CELLTYPE "SLICE_FFX") (INSTANCE ffb) (DELAY (ABSOLUTE (IOPATH (posedge CK) Q (200:200:200) (200:200:200))))'
++  echo '   (TIMINGCHECK (SETUPHOLD D (posedge CK) (50) (60))))'
++  echo ' (CELL (CELLTYPE "RAMB18E1_RAMB18E1") (INSTANCE ram) (DELAY (ABSOLUTE (IOPATH CLKARDCLK DOADO0 (900:900:900) (900:900:900))))'
++  echo '   (TIMINGCHECK (SETUPHOLD (posedge ADDRARDADDR5) (posedge CLKARDCLK) (566:566:566) (360:360:360))))'
++  echo ' (CELL (CELLTYPE "top") (INSTANCE ) (DELAY (ABSOLUTE'
++  if [ "$ck" = 1 ]; then
++    echo '   (INTERCONNECT ps7_i/FCLKCLK0 bufg/I0 (300:300:300) (300:300:300))'
++    echo "   (INTERCONNECT bufg/O ffa/CK (520:520:520) (520:520:520))"
++    echo "   (INTERCONNECT bufg/O ffb/CK ($ff2:$ff2:$ff2) ($ff2:$ff2:$ff2))"
++    echo "   (INTERCONNECT bufg/O ram/CLKARDCLK ($ramclk:$ramclk:$ramclk) ($ramclk:$ramclk:$ramclk))"
++  fi
++  echo '   (INTERCONNECT ffa/Q ram/ADDRARDADDR5 (1000:1000:1000) (1000:1000:1000))'
++  echo '   (INTERCONNECT ffa/Q ffb/D (900:900:900) (900:900:900))'
++  echo '   (INTERCONNECT ram/DOADO0 ffb/D (100:100:100) (100:100:100))'
++  echo ' )))'
++  echo ')'
++  } > "$f"
++}
++per() { grep -oP '(?<=period_ps )\S+' "$1" | head -1; }
++ok=1
++# POS-a: ffa CK at 300+80+520 = 900, ram CLK at 870 (30 early); ffb far away in time (its path is shorter)
++mk "$W/a.sdf" 1 490 520
++# shellcheck disable=SC2086
++python3 "$STA" "$W/a.sdf" $flags --paths 1 --dsp off > "$W/a.txt" 2> "$W/a.err"; pa=$(per "$W/a.txt")
++echo "POS-a flop -> RAMB18 ADDR, RAM clock 30 ps early: sta_meas ${pa:-none} (must be 1796.0; ideal clock 1766.0)  [flags: $flags]"
++[ "$pa" = 1796.0 ] || ok=0
++# POS-b: only the flop -> flop path matters: drop the RAM path's weight by giving ffb a far later... use a route with the
++# RAM path short: ADDR arc 100 -> RAM path 200+100+566 = 866; ffb CK 15 ps after ffa's
++mk "$W/b.sdf" 1 520 535; sed -i 's/ffa\/Q ram\/ADDRARDADDR5 (1000:1000:1000) (1000:1000:1000)/ffa\/Q ram\/ADDRARDADDR5 (100:100:100) (100:100:100)/; s/ffa\/Q ffb\/D (900:900:900) (900:900:900)/ffa\/Q ffb\/D (1000:1000:1000) (1000:1000:1000)/; s/ram\/DOADO0 ffb\/D (100:100:100) (100:100:100)/ram\/DOADO0 ffb\/D (10:10:10) (10:10:10)/' "$W/b.sdf"
++# shellcheck disable=SC2086
++python3 "$STA" "$W/b.sdf" $flags --paths 1 --dsp off > "$W/b.txt" 2> "$W/b.err"; pb=$(per "$W/b.txt")
++echo "POS-b flop -> flop, capture clock 15 ps late: sta_meas ${pb:-none} (must be 1235.0; ideal clock 1250.0)"
++[ "$pb" = 1235.0 ] || ok=0
++# NEG-a: no clock network
++mk "$W/n.sdf" 0 490 520
++# shellcheck disable=SC2086
++python3 "$STA" "$W/n.sdf" $flags --paths 1 --dsp off > "$W/n.txt" 2> "$W/n.err"; rc=$?
++pn=$(per "$W/n.txt")
++echo "NEG-a no clock network: exit $rc, period ${pn:-none} -- must refuse (exit != 0): $(tail -1 "$W/n.err" | cut -c1-120)"
++[ "$rc" != 0 ] || ok=0
++# NEG-b: a mutant with the capture arrival's sign flipped must not give POS-a's number
++sed 's/            setup\[node\] -= ca$/            setup[node] += ca/' "$STA" > "$W/dyn_sta_mut.py"
++if cmp -s "$STA" "$W/dyn_sta_mut.py"; then
++  echo "NEG-b mutant: the line 'setup[node] -= ca' is not in $STA (nothing to mutate)"; ok=0
++else
++  # shellcheck disable=SC2086
++  python3 "$W/dyn_sta_mut.py" "$W/a.sdf" $flags --paths 0 --dsp off > "$W/m.txt" 2>&1; pm=$(per "$W/m.txt")
++  echo "NEG-b sign-flipped mutant on POS-a: sta_meas ${pm:-none} (must differ from 1796.0)"
++  [ -n "$pm" ] && [ "$pm" != 1796.0 ] || ok=0
++fi
++if [ -n "${1:-}" ]; then
++  B=$(cd "$1" && pwd); X=$B/gls/xray_sta.sdf; [ -f "$X" ] || X=$B/gls/xray.sdf
++  # shellcheck disable=SC2086
++  i=$(python3 "$STA" "$X" --netlist "$B/gls/san_routed.json" $(echo "$flags" | sed 's/--clock band//') --paths 0 2>/dev/null | grep -oP '(?<=period_ps )\S+' | head -1)
++  # shellcheck disable=SC2086
++  b=$(python3 "$STA" "$X" --netlist "$B/gls/san_routed.json" $flags --paths 0 2>/dev/null | grep -oP '(?<=period_ps )\S+' | head -1)
++  echo "BUILD $B: the column's sta_meas $b (ideal clock $i)"
++fi
++[ "${KEEP_TEST:-0}" = 1 ] && echo "kept $W" || rm -rf "$W"
++[ $ok = 1 ] && { echo "TEST PASS"; exit 0; } || { echo "TEST FAIL"; exit 1; }

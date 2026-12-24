@@ -1,0 +1,30 @@
+diff --git a/research/tools/race_find.py b/research/tools/race_find.py
+index 41d4d9ee98c..9e2bc8d019f 100644
+--- a/research/tools/race_find.py
++++ b/research/tools/race_find.py
+@@ -43,6 +43,9 @@ def main():
+             io.setdefault(d["src"].rpartition("/")[0], set()).add((d["src"].rpartition("/")[2], d["dst"].rpartition("/")[2]))
+     re_steer = re.compile(r"^(?P<p>.*\.)(?P<st>ucond_br\d+)\.u\$LUT(?P<h>[56])/(?P<pin>A\d)$")
+     races = []
++    # a latch-fed steer whose request pin the patterns below do not find is a line of its own ("skipped"), which
++    # race_pad.py makes a gating row R! (PROGRAM 2026-12-22 23:16 item 4; npnr review 12-23 finding 7): never no row
++    nofind = {}
+     for dst, srcs in ic.items():
+         m = re_steer.match(dst)
+         if not m:
+@@ -68,9 +71,14 @@ def main():
+                     if not gl:
+                         continue
+                     races.append((steer, m.group("pin"), dst2.rpartition("/")[2], out_pin, L, j, gl[0]))
++            if not any(r[0] == steer and r[1] == m.group("pin") and r[4] == L for r in races):
++                nofind.setdefault((steer, m.group("pin"), L), "%s %s: skipped (condition %s: request pin not found, no "
++                                  "join of the steer reads %s's request line)" % (steer, L, m.group("pin"), L))
+     esc = lambda s: re.escape(s)
+     seen = set()
+-    todo = []          # in the order found: a skipped race's line (str), or a race's (spec lines, N, line fields)
++    # in the order found: a skipped race's line (str), or a race's (spec lines, N, line fields); the steers whose
++    # request pin was not found first
++    todo = list(nofind.values())
+     try:
+         trace(races, ic, esc, seen, todo, n, out)
+     except Exception:  # the races found before the error print, as their race_mc.py runs did before it

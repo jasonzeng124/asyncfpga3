@@ -1,0 +1,460 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 7baa4bdd24..cd62629af5 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -6467,6 +6467,16 @@ def emit_func(func, table=None):
+         if not arg.is_control:
+             bridge.append(f"    assign {v}_data = {b}_data;")
+ 
++    if SEL_RST:
++        sel_store, sel_other = select_storage(e)
++        if sel_store:
++            e.lines = _sel_rst(e.lines, set(sel_store))
++            e.units["bdc_link_rst"] = LINK_RST_UNITS
++        steer_store, _ = select_storage(e, ops=("cond_br",))
++        shared = sorted(set(sel_store) & set(steer_store))
++        print(f"emit: BDC_SEL_RST: {func.name}: {len(sel_store)} storage instance(s) reset {sorted(sel_store)}; "
++              f"shared with a steer condition {shared}; not storage-reset {sorted(sel_other)}", file=sys.stderr)
++
+     body = "\n".join(
+         [f"(* keep_hierarchy *)",
+          f"module bdc_{func.name}{param_clause} (",
+@@ -6731,6 +6741,114 @@ def _link_rst(text):
+     return re.sub(r"\bbd_pipe #\(", "bdc_pipe_rst #(", text)
+ 
+ 
++# BDC_SEL_RST=1 (opt-in, 2026-12-22, research/data/idxreset/README.md; unset, every output is byte-identical): the
++# storage a mux's SELECT is read from is defined at reset; every other latch keeps bd_latch.  Why: a mux's decode
++# (bdc_muxn's sel[k] = ctl_req & (s == k), bd_mux's join LUT) reads the index combinationally, and where the index
++# request reaches it before the index data has landed, the decode sees the latch's old value for a few hundred ps.  On
++# every token but the first that value is the previous index -- a stale select, which at a mux join only delays (formal
++# C17; selneg3: 44 / 44 join injections pass with a defined start-up): the stale input's request is low, so its j does
++# not fire.  On the first token it is the latch's power-up value, X in the gate, and an X there reaches the mux's
++# output request (iterative_sqrt s4 x8 draw 10403, research/JOURNAL.md 2026-12-22 03:03 / 03:08: umux3's sel[2] from
++# ulink_n_index_179's never-written latch).  A defined power-up value is a reset polarity (CLAUDE.md): bd_latch_rst with
++# RESET_VALUE 0 in bdc_link_rst / bdc_pipe_rst (BDC_LINK_RST's twins: the same frozen cells and instance names, ctl /
++# rdly / uack).  Scope, deliberately narrower than BDC_LINK_RST: a STEER's condition is not reset (there a stale value
++# mis-steers, and X start-up is the gate's one window on that race: research/data/suite/hangs.md).  Storage shared by a
++# mux select and a steer condition (one latch read by both) IS reset, and is reported (select_storage's `shared`).
++# Which storage: walk the select operand back over channels with no storage -- forks, casts, arithmetic, fused regions,
++# a steer's data, a mux / merge's data -- to the first storage on each path: a link (bd_link / bd_pipe on a linked
++# channel), a fork output link (BDC_FORK_OUT_LINK, or a ring-fused region's result link), a loop-header control_merge's
++# out / result link (rule M).  Not storage and already defined: a control_merge's index from its arbiter (C-elements,
++# reset), a constant, a source literal, a function argument (the host's).  A memory read is reported, not reset.
++SEL_RST = os.environ.get("BDC_SEL_RST", "0") == "1"
++
++
++def select_storage(e, ops=("mux",)):
++    """(store, other): store = {storage instance name: set of consumer instances} over every node whose op is in `ops`
++    (operand 0 is the select / condition), other = {non-link source description: set of consumer instances}."""
++    func, nodes = e.func, e.func.nodes
++    src_lit = source_literals(func)
++    fused_out = {}
++    if e.fusion is not None:
++        for region in e.fusion.anchor_region.values():
++            for v, _ in (region.outputs or ()):
++                if vname(v) in FORK_OUT_LINK or (RING_FUSE_LINK and v not in e.linked):
++                    fused_out[v] = f"ulink_{vname(v)}_folink"
++    store, other = collections.defaultdict(set), collections.defaultdict(set)
++    for i, n in enumerate(nodes):
++        if n.op not in ops or not n.operands:
++            continue
++        if e.fusion is not None and i in e.fusion.skip:
++            continue
++        m = instname(n, i)
++        seen, todo = set(), [n.operands[0]]
++        while todo:
++            v = todo.pop()
++            if v in seen:
++                continue
++            seen.add(v)
++            if v in e.ch and e.is_control(v):
++                continue
++            if v in e.linked:
++                if v not in src_lit:
++                    store[f"ulink_{vname(v)}"].add(m)
++                continue
++            if v in fused_out:
++                store[fused_out[v]].add(m)
++                continue
++            src = func.producer.get(v)
++            if not isinstance(src, parse.ResultSource):
++                continue                                  # a function argument: the host's data
++            p = nodes[src.node_index]
++            pi = instname(p, src.node_index)
++            if p.op in ("constant", "source"):
++                continue
++            if p.op in ("fork", "lazy_fork"):
++                if vname(v) in FORK_OUT_LINK:
++                    store[f"ulink_{vname(v)}_folink"].add(m)
++                else:
++                    todo.append(p.operands[0])
++                continue
++            if p.op == "control_merge":
++                if len(p.operands) < 2:
++                    if v == p.results[0]:
++                        todo.append(p.operands[0])
++                    continue                              # one input: the index is a literal 0
++                if v == p.results[0] and pi in MERGE_RES_LINK:
++                    store[f"{pi}_rlink"].add(m)
++                elif pi in MERGE_OUT_LINK:
++                    store[f"{pi}_olink"].add(m)
++                elif v == p.results[0]:
++                    todo.extend(p.operands)
++                continue                                  # the index from the arbiter's grants: reset
++            if p.op == "cond_br":
++                todo.append(p.operands[1])
++                continue
++            if p.op in ("load", "mem_controller", "lsq"):
++                other[f"memory:{pi}"].add(m)
++                continue
++            todo.extend(p.operands)                       # mux / merge data, arithmetic, casts, fused members
++    return store, other
++
++
++def _sel_rst(lines, insts):
++    """BDC_SEL_RST: the named bd_link / bd_pipe instances become their reset-latch twins.  Every name must be found:
++    a storage instance the analysis names but the emitter did not write is a bug in the analysis, not a no-op."""
++    pat = re.compile(r"^(\s*)bd_(link|pipe) #\(\.W\((\d+)\)(.*\)) (\S+) \($")
++    done, out = set(), []
++    for line in lines:
++        mm = pat.match(line)
++        if mm and mm.group(5) in insts:
++            if int(mm.group(3)) > 64:
++                raise EmitError(f"BDC_SEL_RST: {mm.group(5)} is {mm.group(3)} bits (bd_latch_rst's RESET_VALUE holds 64)")
++            line = f"{mm.group(1)}bdc_{mm.group(2)}_rst #(.W({mm.group(3)}){mm.group(4)} {mm.group(5)} ("
++            done.add(mm.group(5))
++        out.append(line)
++    missing = sorted(set(insts) - done)
++    if missing:
++        raise EmitError(f"BDC_SEL_RST: storage on a select path was not emitted as a bd_link / bd_pipe: {missing}")
++    return out
++
++
+ def generate(path, table=None, top=True):
+     """One .mlir file -> one Verilog string containing everything it needs."""
+     funcs = [f for f in parse.parse_module(open(path).read(), filename=path)
+diff --git a/bdc/test_sel_rst.py b/bdc/test_sel_rst.py
+new file mode 100644
+index 0000000000..781618f59f
+--- /dev/null
++++ b/bdc/test_sel_rst.py
+@@ -0,0 +1,137 @@
++"""BDC_SEL_RST: the storage a mux's select is read from is defined at reset; nothing else changes.
++
++Checks (BDC_AUTO=1, the flow's emission mode):
++  - every mux's select net, followed back through the Verilog's own `assign` lines to the instance driving it, ends at
++    a bdc_link_rst / bdc_pipe_rst (or a defined source: an arbitrated merge's index, a literal, an argument) -- read
++    from the emitted text, independently of select_storage();
++  - a steer's condition keeps its plain link (X start-up stays the gate's window on the steer race);
++  - the only lines that differ from the knob-off output are those link instances' module names (same parameters, same
++    instance names, so every BD_SZ key and rule chain keeps its name) and the two generated reset-link units;
++  - the walk past a select channel with no link of its own: through a fork to a loop header's out link (rule M's
++    olink, reset) and to an arbitrated merge's index (defined at reset: nothing to reset).
++Without BDC_SEL_RST in bdc/emit.py the first test fails (every select is a bd_link / bd_pipe).
++Run from the repo root or bdc/ (pytest bdc).
++"""
++import os
++import re
++import subprocess
++import sys
++
++import pytest
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++from emit import LINK_RST_UNITS  # noqa: E402
++TD = os.path.join(HERE, "testdata")
++FIXTURES = ["collatz_pre_v19.mlir", "gcd_pre_v19.mlir", "fir_pre_v19.mlir"]
++RESET_LINKS = {"bdc_link_rst", "bdc_pipe_rst"}
++PLAIN_LINKS = {"bd_link", "bd_pipe"}
++
++
++def emit(mlir, **env):
++    e = {k: v for k, v in os.environ.items() if not k.startswith("BDC_")}
++    e.update({"BDC_AUTO": "1"}, **env)
++    return subprocess.run([sys.executable, os.path.join(HERE, "emit.py"), os.path.join(TD, mlir), "--no-top"],
++                          env=e, cwd=HERE, check=True, capture_output=True, text=True).stdout
++
++
++def _base(expr):
++    m = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_$]*)", expr)
++    return None if re.fullmatch(r"\s*\d+'[bdh][0-9a-fA-F_]+\s*", expr) or not m else m.group(1)
++
++
++def instances(text):
++    """(module, instance, {port: net}) for every instantiation in the text."""
++    out = []
++    for m in re.finditer(r"(?m)^    (\w+) (?:#\(.*?\) )?(\w+) \((.*?)\);", text, re.S):
++        if m.group(1) in ("assign", "wire", "input", "output"):
++            continue
++        out.append((m.group(1), m.group(2), dict(re.findall(r"\.(\w+)\(([^()]*)\)", m.group(3)))))
++    return out
++
++
++def drivers_of_select(text, port="s", kinds=lambda t: t == "bd_mux" or t.startswith("bdc_muxn")):
++    """{consumer instance: set of (driving module, driving instance)} for the `port` net of every matching cell."""
++    insts = instances(text)
++    assigns = {}
++    for m in re.finditer(r"(?m)^    assign (\w+)(?:\[[^\]]*\])? = (.+);", text):
++        assigns.setdefault(m.group(1), []).append(m.group(2))
++    drv = {}
++    for typ, inst, ports in insts:
++        for p in ("data_out", "z_data", "index"):
++            b = _base(ports.get(p, "") or "")
++            if b:
++                drv.setdefault(b, set()).add((typ, inst))
++    res = {}
++    for typ, inst, ports in insts:
++        if not kinds(typ):
++            continue
++        seen, todo, found = set(), [_base(ports.get(port, ""))], set()
++        while todo:
++            n = todo.pop()
++            if n is None:
++                found.add(("const", "-"))
++            elif n in seen:
++                continue
++            elif n in drv:
++                found |= drv[n]
++            elif n in assigns:
++                for e in assigns[n]:
++                    todo.extend(_base(t) for t in re.split(r"[{},]", e) if t.strip())
++            else:
++                found.add(("undriven", n))
++            if n is not None:
++                seen.add(n)
++        res[inst] = found
++    return res
++
++
++@pytest.mark.parametrize("mlir", FIXTURES)
++def test_every_mux_select_is_read_from_reset_storage(mlir):
++    on = emit(mlir, BDC_SEL_RST="1")
++    sel = drivers_of_select(on)
++    assert sel, "the fixture has no mux: the test would prove nothing"
++    for mux, found in sel.items():
++        kinds = {k for k, _ in found}
++        assert kinds & RESET_LINKS, (mux, found)
++        assert not kinds & PLAIN_LINKS, (mux, found)
++        assert all(k in RESET_LINKS or k.startswith("bdc_amerge") or k == "const" for k in kinds), (mux, found)
++
++
++@pytest.mark.parametrize("mlir", FIXTURES)
++def test_steer_conditions_keep_their_plain_links(mlir):
++    on = emit(mlir, BDC_SEL_RST="1")
++    steer = drivers_of_select(on, kinds=lambda t: t == "bd_steer")
++    assert steer, "the fixture has no steer"
++    kinds = {k for found in steer.values() for k, _ in found}
++    assert kinds & PLAIN_LINKS and not kinds & RESET_LINKS, kinds
++
++
++@pytest.mark.parametrize("mlir", FIXTURES)
++def test_only_the_select_links_change(mlir):
++    off, on, unset = emit(mlir, BDC_SEL_RST="0"), emit(mlir, BDC_SEL_RST="1"), emit(mlir)
++    assert off == unset
++    units = "\n" + LINK_RST_UNITS                    # generate() joins its parts with newlines
++    assert on.count(units) == 1 and "module bdc_link_rst" not in off
++    a, b = off.splitlines(), on.replace(units, "", 1).splitlines()
++    assert len(a) == len(b)
++    changed = [(x, y) for x, y in zip(a, b) if x != y]
++    reset = {i for found in drivers_of_select(on).values() for k, i in found if k in RESET_LINKS}
++    assert len(changed) == len(reset) > 0
++    for x, y in changed:
++        m = re.match(r"^    bd_(link|pipe) (#\(.*\)) (\w+) \($", x)
++        assert m and y == f"    bdc_{m.group(1)}_rst {m.group(2)} {m.group(3)} (" and m.group(3) in reset, (x, y)
++
++
++def test_walk_through_a_fork_to_a_loop_headers_out_link():
++    # with the select's own link taken out, umux0 reads the loop header's index through a fork: the storage is
++    # rule M's out link of ucontrol_merge0, and that is what gets the reset
++    on = emit("collatz_pre_v19.mlir", BDC_SEL_RST="1", BDC_NO_LINK="ulink_n14__0")
++    assert drivers_of_select(on)["umux0"] == {("bdc_link_rst", "ucontrol_merge0_olink")}
++
++
++def test_an_arbiters_index_needs_no_reset():
++    # test_loop_free's umux0 reads control_merge2's index straight from its arbiter (C-elements, reset): nothing to do
++    on = emit("test_loop_free_pre_v19.mlir", BDC_SEL_RST="1", BDC_NO_LINK="ulink_n_index_11")
++    assert drivers_of_select(on)["umux0"] == {("bdc_amerge2_0", "ucontrol_merge2")}
++    assert "bdc_link_rst" not in on
+diff --git a/cells/verify/test_rst_latch.py b/cells/verify/test_rst_latch.py
+new file mode 100644
+index 0000000000..c8627b7d36
+--- /dev/null
++++ b/cells/verify/test_rst_latch.py
+@@ -0,0 +1,82 @@
++"""bd_latch_rst bits (<link>.lat.gbit[i].u, bdc's bdc_link_rst / bdc_pipe_rst) are a link's latch to every rule.
++
++Unrecognised (before 2026-12-22) a gbit LUT was a state node that is not a latch, i.e. a CONTROLLER to rule H, whose
++"enables" were the next link's data pins (the ucap failure tighten.py's RE_BD_LATCH note records), and never an
++upstream link to rule A.  And its fourth input, the reset, must not be read as data: rule H would time the reset's
++driver as an "outside" source against the latch's close.
++"""
++from collections import defaultdict
++import sys
++
++sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
++import tighten
++
++
++def graph(arcs):
++    edges = defaultdict(list)
++    back = defaultdict(set)
++    for src, dst, d in arcs:
++        edges[src].append((dst, d))
++        back[dst].add(src)
++    return edges, back
++
++
++def reset_link():
++    """tx (plain bd_latch) -> xor -> rx (bd_latch_rst, two bits); one reset flop drives both controllers and rx's
++    latch bits on A4 (the packer's pin for I3)."""
++    arcs = [
++        ("rx.ctl.u.u/O6", "rx.lat.gbit[0].u/A2", 150),
++        ("rx.lat.gbit[0].u/A2", "rx.lat.gbit[0].u/O6", 120),
++        ("rx.ctl.u.u/O6", "rx.lat.gbit[1].u/A2", 900),
++        ("rx.lat.gbit[1].u/A2", "rx.lat.gbit[1].u/O6", 120),
++        ("rx.lat.gbit[0].u/O6", "rx.lat.gbit[0].u/A3", 50),
++        ("rx.lat.gbit[1].u/O6", "rx.lat.gbit[1].u/A3", 50),
++        ("rst_r/Q", "rx.lat.gbit[0].u/A4", 400),
++        ("rst_r/Q", "rx.lat.gbit[1].u/A4", 450),
++        ("rx.lat.gbit[0].u/A4", "rx.lat.gbit[0].u/O6", 120),
++        ("rx.lat.gbit[1].u/A4", "rx.lat.gbit[1].u/O6", 120),
++        ("rst_r/Q", "rx.ctl.u.u/A5", 300),
++        ("rst_r/Q", "tx.ctl.u.u/A5", 300),
++        ("tx.ctl.u.u/O6", "tx.lat.pair[0].u$LUT5/I1", 200),
++        ("tx.lat.pair[0].u$LUT5/I1", "tx.lat.pair[0].u$LUT5/O5", 120),
++        ("tx.lat.pair[0].u$LUT5/O5", "xor.u/I0", 250),
++        ("xor.u/I0", "xor.u/O6", 120),
++        ("xor.u/O6", "rx.lat.gbit[0].u/A1", 250),
++        ("xor.u/O6", "rx.lat.gbit[1].u/A1", 250),
++        ("rx.lat.gbit[0].u/O6", "umux.uj0/A1", 300),
++    ]
++    return graph(arcs)
++
++
++def test_gbit_bits_are_latches():
++    for inst in ("rx.lat.gbit[0].u", "a.many.stage[1].u.lat.gbit[12].u"):
++        assert tighten.RE_BD_LATCH.search(inst)
++        assert tighten.RE_LATCH_STOP.match(inst.rsplit("rx.", 1)[-1])
++    assert tighten.upstream_bd_links(["rx.lat.gbit[0].u/O6", "q.lat.pair[0].u$LUT5/O5"]) == ("q", "rx")
++    # the frozen bd_latch names match as before
++    assert tighten.RE_BD_LATCH.search("rx.lat.odd.u") and tighten.RE_BD_LATCH.search("rx.lat.pair[3].u$LUT6")
++    assert not tighten.RE_BD_LATCH.search("rx.ctl.u.u")
++
++
++def test_a_gbit_bit_is_not_a_controller():
++    edges, _ = reset_link()
++    assert tighten.latch_enables(edges, "rx.lat.gbit[0].u/O6") == []
++    assert sorted(tighten.latch_enables(edges, "rx.ctl.u.u/O6")) == [("rx.lat.gbit[0].u/A2", 150),
++                                                                     ("rx.lat.gbit[1].u/A2", 900)]
++
++
++def test_the_reset_pin_is_not_data():
++    edges, back = reset_link()
++    en = {p for p, _ in tighten.latch_enables(edges, "rx.ctl.u.u/O6")}
++    insts = {tighten.pin_split(p)[0] for p in en}
++    assert tighten.latch_data_pins(back, insts, en) == {"rx.lat.gbit[0].u/A1", "rx.lat.gbit[1].u/A1"}
++
++
++def test_a_data_pin_from_elsewhere_is_still_data():
++    # a third input driven by something the controller does not read stays a data pin (the exclusion is the reset's
++    # net, found through the link's own controller, not "every extra pin")
++    edges, back = reset_link()
++    back["rx.lat.gbit[1].u/A5"].add("other.u/O6")
++    en = {p for p, _ in tighten.latch_enables(edges, "rx.ctl.u.u/O6")}
++    insts = {tighten.pin_split(p)[0] for p in en}
++    assert "rx.lat.gbit[1].u/A5" in tighten.latch_data_pins(back, insts, en)
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index 103c599908..bb8be737ca 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -1136,8 +1136,11 @@ def request_sites(edges, back, chains):
+ # A bd_link is <link>.ctl.u.u plus <link>.lat.{pair[k],odd}.u; a bd_pipe is
+ # one of those under <pipe>.one.u or <pipe>.many.stage[i].u, and the stage
+ # is the link rule A folds in.
++# bd_latch_rst's bits (rtl/bd_latch.v: one LUT6 per bit, <link>.lat.gbit[i].u, no $LUT5/6 half) are a link's latch
++# too: bdc's bdc_link_rst / bdc_pipe_rst (BDC_SEL_RST, BDC_LINK_RST) put them where bd_latch's pairs are.  No design
++# without a bd_latch_rst has a gbit cell, so on every other design this pattern matches what it matched before.
+ RE_UPSTREAM_BD_LINK = re.compile(
+-    r"^(.*?)\.(?:ctl\.(?:u\.u|ub|ua|uld|ult)|lat\.(?:pair\[\d+\]|odd)\.u\$LUT[56])$")
++    r"^(.*?)\.(?:ctl\.(?:u\.u|ub|ua|uld|ult)|lat\.(?:(?:pair\[\d+\]|odd)\.u\$LUT[56]|gbit\[\d+\]\.u))$")
+ 
+ # bd_link_dc (rtl/bd_link.v, `define BD_LINK_DC): the controller is four LUT6s
+ # under <link>.ctl -- ub (b, the capture node and outgoing request), ua (a,
+@@ -1178,7 +1181,7 @@ def dc_ack_exit(timing, link, tail, confine=None):
+         return 0
+     return t_a + t_t
+ RE_LATCH_STOP = re.compile(
+-    r"^(?:.*\.)?lat\.(?:pair\[\d+\]|odd)\.u\$LUT[56]$")
++    r"^(?:.*\.)?lat\.(?:(?:pair\[\d+\]|odd)\.u\$LUT[56]|gbit\[\d+\]\.u)$")
+ 
+ 
+ def upstream_bd_links(srcs):
+@@ -1254,7 +1257,10 @@ def upstream_data_lag(timing, back, confine, links, srcs):
+ # its enable comes through ucapen from `done`, not from a storage node.  Its real hold race (the RAM's DOADO moves
+ # only on the port's next rising clock edge) is measured by research/tools/caphold.py (>= 17.6 ns on
+ # test_bool_array s1 it 6).  No design without a capture station changes (only bdc/mem.py emits `ucap`).
+-RE_BD_LATCH = re.compile(r"\.(?:lat|ucap)\.(?:pair\[\d+\]|odd)\.u(?:\$LUT[56])?$")
++# lat.gbit[i].u: a bd_latch_rst bit (BDC_SEL_RST / BDC_LINK_RST; see RE_UPSTREAM_BD_LINK).  Unmatched, each would read
++# as a CONTROLLER whose "enables" are the next link's data pins -- the ucap failure above.
++RE_BD_LATCH = re.compile(r"\.(?:lat|ucap)\.(?:pair\[\d+\]|odd|gbit\[\d+\])\.u(?:\$LUT[56])?$")
++RE_RST_LATCH = re.compile(r"^(.*)\.lat\.gbit\[\d+\]\.u$")
+ # The bd_delay a link's ack-fall hold lives on, and the DACK knob it is sized
+ # by: every stage of a bd_pipe has its own line but the pipe has one knob.
+ RE_ACK_CHAIN = re.compile(r"^(.*?)(?:\.(?:one|many\.stage\[\d+\])\.u)?\.uack$")
+@@ -1330,7 +1336,21 @@ def latch_enables(edges, ctl):
+ 
+ 
+ def latch_data_pins(back, insts, en_pins):
+-    """The latches' inputs that are neither the enable nor their own feedback."""
++    """The latches' inputs that are neither the enable nor their own feedback.
++
++    A bd_latch_rst bit (lat.gbit[i].u) has one more input, its reset, which holds still after start-up and is not
++    data: read as data it is an "outside" source rule H would time against the latch's close.  It is the pin whose
++    driver also drives the link's own controller (<link>.ctl.*: req_in, ack_out and rst, nothing the data path
++    drives), so it is found from the graph, not from a pin name the packer may have permuted.  Without a gbit latch
++    among `insts` this is the function it was."""
++    rst_links = {m.group(1) for i in insts for m in [RE_RST_LATCH.match(i)] if m}
++    ctl_drv = defaultdict(set)
++    if rst_links:
++        for pin, drivers in back.items():
++            inst = pin_split(pin)[0]
++            link, sep, _ = inst.rpartition(".ctl.")
++            if sep and link in rst_links and not is_output(pin):
++                ctl_drv[link] |= set(drivers)
+     pins = set()
+     for pin, drivers in back.items():
+         inst = pin_split(pin)[0]
+@@ -1338,6 +1358,9 @@ def latch_data_pins(back, insts, en_pins):
+             continue
+         if all(is_const(s) or pin_split(s)[0] == inst for s in drivers):
+             continue
++        m = RE_RST_LATCH.match(inst) if rst_links else None
++        if m and set(drivers) & ctl_drv.get(m.group(1), set()):
++            continue
+         pins.add(pin)
+     return pins
+ 
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 9f02d454bc..cb5bd8dfc0 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -465,7 +465,7 @@ def rule_a_from_link(T, skew, sdf):
+         # RE_UPSTREAM_BD_LINK does not match: a select link was then never an upstream link, and its latch output
+         # counted as a foreign source (2026-11-16, at every bd_mux).  CA_ODD_LINKS=0: old behaviour.
+         if os.environ.get("CA_ODD_LINKS") != "0":
+-            odd = {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.odd\.u$", T.pin_split(q)[0])] if mm}
++            odd = {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.(?:odd|gbit\[\d+\])\.u$", T.pin_split(q)[0])] if mm}
+             ups = tuple(sorted(set(ups) | odd))
+         region = (parent,) + ups
+         srcs = T.cell_boundary(edges, back, stops, region)
+@@ -810,7 +810,7 @@ def rule_a_joined(T, skew, sdf, aprime):
+         bnd = T.cell_boundary(edges, back, stops, parent)
+         ups = set(T.upstream_bd_links(bnd))
+         if os.environ.get("CA_ODD_LINKS") != "0":
+-            ups |= {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.odd\.u$", T.pin_split(q)[0])] if mm}
++            ups |= {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.(?:odd|gbit\[\d+\])\.u$", T.pin_split(q)[0])] if mm}
+         srcs = [c for link in sorted(ups) for c in (link + ".ctl.u.u/O6", link + ".ctl.ub/O6") if c in stops]
+         reach_tail = T.reaches(edges, tail, stops)
+         rs = sorted(q for q in reach_tail if q in stops)

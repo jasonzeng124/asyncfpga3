@@ -1,0 +1,9 @@
+# fir seed 4, shipped route su_fir_4_7 (farm results suite13t_s5a_v14_4b/9): rule CLEAN, PASS 4/4 draws, bits EQUIVALENT, ffmux-clean; P=22862; rw=none(memo@5b4c68912)
+K=fir
+SEED=4
+SIZES=research/data/suite/board/v14s234/fir_s4_sizes.vh
+TRIMS=research/data/suite/board/v14s234/fir_s4_trims.txt
+MLIR=-
+ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 TRIM_STAGEFIX=1
+SDF=bdd8b60e
+FASM=6e866e7e

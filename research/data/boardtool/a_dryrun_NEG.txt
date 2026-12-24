@@ -1,0 +1,124 @@
+# (a) negatives. Tree 0d4af59b0d + keep/ab_board_tools.patch (uncommitted), wt = /tmp/bot/tmp/boardtool/wt.
+# Part 1: board_suite.sh (BQ_MOCK=1) on research/data/suite/board/dryneg: 6 specs, each damaged in one way (see run.sh);
+#   the sample (mul_example_s1) names countloop's shipped file WITH countloop's BITCFG, so the shipped check passes and only
+#   the real rebuild (a18 8eb763d9512916cd, toolchain.sh rc 0) can refuse it. Expected: 2 of 6 PASS, NOT REPRODUCED, exit 1.
+# Part 2: tool-level (bitcfg.py / attach_bits.py / ship_bit.sh), seconds.
+# NOT shown: anything on silicon; the mock bench does not read bits (countloop_s1's PASS with another design's git: file
+#   shows the git:REF:PATH fetch + BITCFG check plumbing only).
+
+## Part 1 run.sh
+#!/bin/bash
+# (a) NEG run: board_suite.sh (patched) with BQ_MOCK=1 on research/data/suite/board/dryneg:
+#  countloop_s1  BIT=git:HEAD:<a tracked .bit.xz> + its BITCFG  -> runs (git: fetch plumbing only; the mock does not read bits)
+#  fold64_s1     BIT=git:HEAD:<missing path>                     -> NOT RUN (git show failed)
+#  lfsrfind_s1   BIT=<lfsrfind's file with payload byte 1041949 flipped, re-xz'd>, BITCFG unchanged -> NOT RUN (refused)
+#  mul_example_s1 (the sample) BIT=countloop's file + countloop's BITCFG: the check passes, the rebuild must refuse
+#  quadrec_s1    unchanged (positive control)                    -> PASS
+#  varshift_s1   BIT without BITCFG                               -> NOT RUN
+cd /tmp/bot/tmp/boardtool/wt || exit 1
+export TC=/orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18 TMPDIR=/tmp/bot/tmp/boardtool/tmp
+export XRAY_DB=/home/afpga/dev2/lib/xray/prjxray-db/zynq7
+unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL PART
+t0=$(date -u +%s); echo "start $(date -u +%FT%TZ) tree $(git rev-parse --short HEAD) + the patch (uncommitted)"
+BQ_MOCK=1 BQ_SAMPLE=mul_example_s1 BQ_OUT=/tmp/bot/tmp/boardtool/neg/out BQ_RUNS=/tmp/bot/tmp/boardtool/r2/bq BQ_LANE=r2 \
+  research/tools/suite/board_suite.sh research/data/suite/board/dryneg
+echo "exit $? end $(date -u +%FT%TZ) $(( $(date -u +%s) - t0 )) s"
+
+## Part 1 run.log
+start 2026-12-23T00:46:09Z tree 0d4af59b0d + the patch (uncommitted)
+countloop_s1: PASS 10/10
+fold64_s1: NOT RUN (shipped bits: git show HEAD:research/board/ship/nosuch/fold64_s1.bit.xz failed: fatal: path 'research/board/ship/nosuch/fold64_s1.bit.xz' does not exist in 'HEAD')
+lfsrfind_s1: NOT RUN (shipped bits refused: bitcfg: /tmp/bot/tmp/boardtool/neg/lfsrfind_s1_flipped.bit.xz: REFUSED (BITCFG 5a472a9bffb554291e841e82026f7f74, not the spec's d7778778b94fda70f783207ede9d1558))
+mul_example_s1: NOT RUN (rebuild sample: board_rebuild: bits BITCFG 244d1cdb289927ae8cb440d1d62cd8aa, not the shipped 00f678d87c2832a0497c3b1c707bd605: the shipped bits are NOT this rebuild's (use neither))
+quadrec_s1: PASS 10/10
+varshift_s1: NOT RUN (shipped bits: the spec names BIT but no BITCFG)
+board_suite: rebuild sample: NOT REPRODUCED mul_example_s1
+board_suite: 2 of 6 kernels PASS
+exit 1 end 2026-12-23T01:02:15Z 966 s
+
+## countloop_s1: rebuild.txt (board_ lines) + bitcheck.txt
+board_suite: countloop_s1 runs the SHIPPED bits git:HEAD:research/board/aug/builds/arb_mtbf/arb_mtbf.bit.xz (BITCFG 5156ebac checked; not rebuilt)
+bitcfg: /tmp/bot/tmp/boardtool/neg/out/countloop_s1/shipped_arb_mtbf.bit.xz: BITCFG 5156ebacea6827554b98aee1b8a47eb8 OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/countloop_bench_gen/countloop_bench_gen.bit: BITCFG 5156ebacea6827554b98aee1b8a47eb8 OK (2083740 bytes, xc7z010clg400-1)
+
+## fold64_s1: rebuild.txt (board_ lines) + bitcheck.txt
+fatal: path 'research/board/ship/nosuch/fold64_s1.bit.xz' does not exist in 'HEAD'
+
+## lfsrfind_s1: rebuild.txt (board_ lines) + bitcheck.txt
+bitcfg: /tmp/bot/tmp/boardtool/neg/lfsrfind_s1_flipped.bit.xz: REFUSED (BITCFG 5a472a9bffb554291e841e82026f7f74, not the spec's d7778778b94fda70f783207ede9d1558)
+
+## mul_example_s1: rebuild.txt (board_ lines) + bitcheck.txt
+board_rebuild: bits BITCFG 244d1cdb289927ae8cb440d1d62cd8aa, not the shipped 00f678d87c2832a0497c3b1c707bd605: the shipped bits are NOT this rebuild's (use neither)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/countloop_s1.bit.xz: BITCFG 00f678d87c2832a0497c3b1c707bd605 OK (2083740 bytes, xc7z010clg400-1)
+
+## quadrec_s1: rebuild.txt (board_ lines) + bitcheck.txt
+board_suite: quadrec_s1 runs the SHIPPED bits research/board/ship/dryship/quadrec_s1.bit.xz (BITCFG 637bd8af checked; not rebuilt)
+bitcfg: /tmp/bot/tmp/boardtool/wt/research/board/ship/dryship/quadrec_s1.bit.xz: BITCFG 637bd8af63182e7df39fce55b074c263 OK (2083740 bytes, xc7z010clg400-1)
+bitcfg: /tmp/bot/tmp/boardtool/wt/cells/build/hw/quadrec_bench_gen/quadrec_bench_gen.bit: BITCFG 637bd8af63182e7df39fce55b074c263 OK (2083740 bytes, xc7z010clg400-1)
+
+## varshift_s1: rebuild.txt (board_ lines) + bitcheck.txt
+
+## Part 2 tools_neg.sh
+#!/bin/bash
+# (a) tool-level negatives (seconds): bitcfg.py and attach_bits.py on lfsrfind_s1's shipped file (from a local rebuild of
+# the v29 spec, dry/ship/lfsrfind_s1) and three damaged copies. Each damaged one must be REFUSED, the good one accepted.
+cd /tmp/bot/tmp/boardtool/wt || exit 1
+B=/tmp/bot/tmp/boardtool; N=$B/neg; T=$N/tools; rm -rf $T; mkdir -p $T/specs $T/bits
+G=research/board/ship/dryship/lfsrfind_s1.bit.xz; C=$(sed -n 's/^BITCFG=//p' research/data/suite/board/dryship/lfsrfind_s1.spec)
+echo "start $(date -u +%FT%TZ) tree $(git rev-parse --short HEAD) + the patch; lfsrfind_s1's shipped BITCFG $C"
+run() { echo "\$ $*"; "$@" 2>&1 | sed 's/^/  /'; echo "  -> exit ${PIPESTATUS[0]}"; }
+echo "## 1. the good file (control): md5 and check"
+run python3 research/tools/suite/bitcfg.py md5 $G
+run python3 research/tools/suite/bitcfg.py check $G $C
+echo "## 2. a valid xz of the bitstream with ONE payload bit flipped (byte 1041949, bit 4; re-packed, so xz -t passes)"
+run xz -t $N/lfsrfind_s1_flipped.bit.xz
+run python3 research/tools/suite/bitcfg.py check $N/lfsrfind_s1_flipped.bit.xz $C
+echo "## 3. the good xz truncated by 1000 bytes"
+run python3 research/tools/suite/bitcfg.py check $N/lfsrfind_s1_trunc.bit.xz $C
+echo "## 4. the farm's text changed in transport (one base64 character at byte 50128): attach_bits.py must refuse it"
+cmp $N/ship_tx/lfsrfind_s1.bit.xz.b64 $B/dry/ship/lfsrfind_s1/lfsrfind_s1.bit.xz.b64
+run python3 research/tools/suite/attach_bits.py $T/specs $T/bits $N/ship_tx
+echo "## 5. the same ship dir untouched (control): attached"
+run python3 research/tools/suite/attach_bits.py $T/specs $T/bits $B/dry/ship/lfsrfind_s1
+grep -E '^(BIT|BITCFG|FASM|SDF)=' $T/specs/lfsrfind_s1.spec | sed 's/^/  spec: /'
+echo "## 6. a spec that already ships bits cannot be shipped again (ship_bit.sh refuses before any rebuild)"
+run research/tools/suite/ship_bit.sh research/data/suite/board/dryship/lfsrfind_s1.spec $T/reship
+echo "end $(date -u +%FT%TZ)"
+
+## Part 2 tools_neg.log
+start 2026-12-23T01:01:51Z tree 0d4af59b0d + the patch; lfsrfind_s1's shipped BITCFG d7778778b94fda70f783207ede9d1558
+## 1. the good file (control): md5 and check
+$ python3 research/tools/suite/bitcfg.py md5 research/board/ship/dryship/lfsrfind_s1.bit.xz
+  BITCFG=d7778778b94fda70f783207ede9d1558 bytes=2083740 part=xc7z010clg400-1
+  -> exit 0
+$ python3 research/tools/suite/bitcfg.py check research/board/ship/dryship/lfsrfind_s1.bit.xz d7778778b94fda70f783207ede9d1558
+  bitcfg: research/board/ship/dryship/lfsrfind_s1.bit.xz: BITCFG d7778778b94fda70f783207ede9d1558 OK (2083740 bytes, xc7z010clg400-1)
+  -> exit 0
+## 2. a valid xz of the bitstream with ONE payload bit flipped (byte 1041949, bit 4; re-packed, so xz -t passes)
+$ xz -t /tmp/bot/tmp/boardtool/neg/lfsrfind_s1_flipped.bit.xz
+  -> exit 0
+$ python3 research/tools/suite/bitcfg.py check /tmp/bot/tmp/boardtool/neg/lfsrfind_s1_flipped.bit.xz d7778778b94fda70f783207ede9d1558
+  bitcfg: /tmp/bot/tmp/boardtool/neg/lfsrfind_s1_flipped.bit.xz: REFUSED (BITCFG 5a472a9bffb554291e841e82026f7f74, not the spec's d7778778b94fda70f783207ede9d1558)
+  -> exit 1
+## 3. the good xz truncated by 1000 bytes
+$ python3 research/tools/suite/bitcfg.py check /tmp/bot/tmp/boardtool/neg/lfsrfind_s1_trunc.bit.xz d7778778b94fda70f783207ede9d1558
+  bitcfg: /tmp/bot/tmp/boardtool/neg/lfsrfind_s1_trunc.bit.xz: REFUSED (Compressed data ended before the end-of-stream marker was reached)
+  -> exit 1
+## 4. the farm's text changed in transport (one base64 character at byte 50128): attach_bits.py must refuse it
+/tmp/bot/tmp/boardtool/neg/ship_tx/lfsrfind_s1.bit.xz.b64 /tmp/bot/tmp/boardtool/dry/ship/lfsrfind_s1/lfsrfind_s1.bit.xz.b64 differ: byte 50128, line 652
+$ python3 research/tools/suite/attach_bits.py /tmp/bot/tmp/boardtool/neg/tools/specs /tmp/bot/tmp/boardtool/neg/tools/bits /tmp/bot/tmp/boardtool/neg/ship_tx
+  lfsrfind_s1: REFUSED (the text's md5 5e78bf4eb7791aa04a46d526777caf3d is not the task's 8884c8e451f3d169222df8f394a56e73 (changed in transport); LZMAError: Corrupt input data)
+  -> exit 1
+## 5. the same ship dir untouched (control): attached
+$ python3 research/tools/suite/attach_bits.py /tmp/bot/tmp/boardtool/neg/tools/specs /tmp/bot/tmp/boardtool/neg/tools/bits /tmp/bot/tmp/boardtool/dry/ship/lfsrfind_s1
+  lfsrfind_s1: ATTACHED ../neg/tools/bits/lfsrfind_s1.bit.xz (111320 bytes xz) BITCFG d7778778b94fda70f783207ede9d1558
+  -> exit 0
+  spec: SDF=8043dca9
+  spec: FASM=077282d6
+  spec: BIT=../neg/tools/bits/lfsrfind_s1.bit.xz
+  spec: BITCFG=d7778778b94fda70f783207ede9d1558
+## 6. a spec that already ships bits cannot be shipped again (ship_bit.sh refuses before any rebuild)
+$ research/tools/suite/ship_bit.sh research/data/suite/board/dryship/lfsrfind_s1.spec /tmp/bot/tmp/boardtool/neg/tools/reship
+  ship_bit: lfsrfind s1 NOT SHIPPED (the spec already ships bits (BITCFG): ship from the spec it was made from)
+  -> exit 1
+end 2026-12-23T01:01:55Z

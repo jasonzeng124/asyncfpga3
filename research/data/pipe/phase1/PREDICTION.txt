@@ -1,0 +1,30 @@
+PREDICTION (helper pipe, written 2026-12-23T15:08:44Z, before any routed GLS of a sized route; the only routed GLS run so far is the
+plumbing run of the today-form PLACEHOLDER route (UADDI3 240 links): SEQ = PIPE = 189.9 ns per call at SLOW_MAX, 48/48 PASS).
+
+A. Census (ask 1, per-call overlap; model in census_gain.py's docstring, ranges lo/mid/hi):
+   headline geomean 1.02 / 1.07 / 1.12; validation 1.03 / 1.12 / 1.25.  Kernels predicted >= 10% (mid): while_loop_3 1.76,
+   crcu8 1.54, test_memory_12 1.45, ipow 1.23, fill 1.23, fibcall 1.19, bit_count 1.17, countloop / twoloops / sqrtsub /
+   iterative_sqrt / quadrec ~1.10.  ALL of these need the admission change (K2): without it overlapped calls deadlock (5/5
+   loop kernels ours pre-route, 6/6 Dynamatic model).  Long-window memory kernels: 1.00.
+B. Straight-line (ask 2): today every loop-free kernel holds one call (pre-route 1.00-1.03; Dynamatic 1 call/cycle).
+   With slack matching + an output stage + fusion cap k (pipe_emit.py), routed:
+B1 prototype = straight (suite kernel; 2 x i32 -> i32; adds, subs, shifts, xors), 48 calls (kernels/straight/vec.hex's 12 +
+   36 seeded random), npnr_a21 e5015ac1c00ecc25, seed 1, sizes from the route (tighten.py proposal + pad-only rounds,
+   every audit without VIOLATION), routed GLS with prjxray delays:
+   - today's form, SEQ order: per call ~25 ns at SLOW_MAX (18-32), FAST ~0.75x of that;
+   - today's form, PIPE order / SEQ order = 1.00 (0.98-1.03): it holds one call;
+   - cap-4 form, PIPE order: steady interval ~9 ns at SLOW_MAX (6.5-13); per call (RTZ charged) within 10% of it;
+   - THE A/B: today-form SEQ per call / cap-4-form PIPE per call = 2.6 (1.8-3.5) at SLOW_MAX, and within 15% of that at FAST;
+   - cap-2 form: 3.2 (2.0-4.2);  cap-4 form's latency (SEQ order) 1.2-1.6x today's;
+   - all 48 calls PASS in every run at both corners; checker control (one expected value flipped) WRONG1; design control
+     (the largest region delay of the cap-4 form cut to 1 element) WRONG >= 1 or WEDGE at SLOW_MAX;
+   - area: cap-4 form >= 2x today's LUT sites (argument FIFOs of 8 stages x 32 bits for the slack).
+C. Decision rule.
+   - Straight-line pipelining is worth a bdc option (K3+K4) and the bench define (B1-B4) iff the A/B >= 1.5 at both corners
+     with every call PASS and both controls failing as they must; 1.1-1.5: report with the area cost, no recommendation;
+     < 1.1: the census's straight-line prediction is falsified.  It moves NO headline number (no headline kernel is
+     straight-line): it is a suite / validation result and an interface result.
+   - Loop admission (K2) is worth building iff >= 3 headline kernels keep mid >= 1.15 after a sample: ipow (1.23),
+     fill (1.23), while_loop_3 (1.76) qualify today on the model; headline geomean <= 1.12 at best, so K2 is a minor
+     headline lever unless it lands anyway with deterministic loop headers (PROGRAM item 10).
+   - One seed is plumbing: the farm draft (4 seeds x 2 forms + controls) decides; quote mean and range.

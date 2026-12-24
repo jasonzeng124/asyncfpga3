@@ -1,0 +1,116 @@
+--- schedule.cc.orig	2026-12-21 16:54:14.007692017 -0500
++++ schedule.cc	2026-12-21 16:54:17.087665763 -0500
+@@ -27,6 +27,8 @@
+ # include  <new>
+ # include  <typeinfo>
+ # include  <csignal>
++# include  <map>
++# include  <iterator>
+ # include  <cstdlib>
+ # include  <cassert>
+ # include  <iostream>
+@@ -562,6 +564,14 @@
+ static struct event_time_s* sched_list = 0;
+ 
+ /*
++ * (asyncfpga3 speed patch, 2026-12-21) An index of sched_list by ABSOLUTE time, so that schedule_event_ finds a
++ * future time step in O(log n) instead of walking the delta-encoded list. The list itself, the order of the time
++ * steps and the order of the events within each step are exactly as before: only the search is different.
++ */
++static vvp_time64_t schedule_time;
++static std::map<vvp_time64_t, struct event_time_s*> sched_index;
++
++/*
+  * This is a list of initialization events. The setup puts
+  * initializations in this list so that they happen before the
+  * simulation as a whole starts. This prevents time-0 triggers of
+@@ -687,54 +697,41 @@
+ {
+       cur->next = cur;
+       struct event_time_s*ctim = sched_list;
++      const vvp_time64_t abs_t = schedule_time + delay;
+ 
+       if (sched_list == 0) {
+-	      /* Is the event_time list completely empty? Create the
+-		 first event_time object. */
+ 	    ctim = new struct event_time_s;
+ 	    ctim->delay = delay;
+ 	    ctim->next  = 0;
+ 	    sched_list = ctim;
++	    sched_index[abs_t] = ctim;
+ 
+       } else if (sched_list->delay > delay) {
+-
+-	      /* Am I looking for an event before the first event_time?
+-		 If so, create a new event_time to go in front. */
+ 	    struct event_time_s*tmp = new struct event_time_s;
+ 	    tmp->delay = delay;
+ 	    tmp->next = ctim;
+ 	    ctim->delay -= delay;
+ 	    ctim = tmp;
+ 	    sched_list = ctim;
++	    sched_index.emplace_hint(sched_index.begin(), abs_t, ctim);
+ 
+-      } else {
+-	    struct event_time_s*prev = 0;
+-
+-	    while (ctim->next && (ctim->delay < delay)) {
+-		  delay -= ctim->delay;
+-		  prev = ctim;
+-		  ctim = ctim->next;
+-	    }
++      } else if (sched_list->delay == delay) {
++	      /* the first time step (the current one when delay is 0) */
+ 
+-	    if (ctim->delay > delay) {
++      } else {
++	    std::map<vvp_time64_t, struct event_time_s*>::iterator it = sched_index.lower_bound(abs_t);
++	    if (it != sched_index.end() && it->first == abs_t) {
++		  ctim = it->second;
++	    } else {
++		  std::map<vvp_time64_t, struct event_time_s*>::iterator pit = std::prev(it);
++		  struct event_time_s*prev = pit->second;
+ 		  struct event_time_s*tmp = new struct event_time_s;
+-		  tmp->delay = delay;
++		  tmp->delay = abs_t - pit->first;
+ 		  tmp->next  = prev->next;
+ 		  prev->next = tmp;
+-
+-		  tmp->next->delay -= delay;
+-		  ctim = tmp;
+-
+-	    } else if (ctim->delay == delay) {
+-
+-	    } else {
+-		  assert(ctim->next == 0);
+-		  struct event_time_s*tmp = new struct event_time_s;
+-		  tmp->delay = delay - ctim->delay;
+-		  tmp->next = 0;
+-		  ctim->next = tmp;
+-
++		  if (tmp->next) tmp->next->delay -= tmp->delay;
+ 		  ctim = tmp;
++		  sched_index.emplace_hint(it, abs_t, tmp);
+ 	    }
+       }
+ 
+@@ -1059,7 +1056,6 @@
+       schedule_event_(cur, delay, SEQ_RWSYNC);
+ }
+ 
+-static vvp_time64_t schedule_time;
+ vvp_time64_t schedule_simtime(void)
+ { return schedule_time; }
+ 
+@@ -1228,6 +1224,11 @@
+ 			      if (ctim->active == 0) {
+ 				    run_rosync(ctim);
+ 				    sched_list = ctim->next;
++				    if (sched_index.empty() || sched_index.begin()->second != ctim) {
++					  fprintf(stderr, "schedule.cc: time index out of step\n");
++					  abort();
++				    }
++				    sched_index.erase(sched_index.begin());
+ 				    delete ctim;
+ 				    continue;
+ 			      }

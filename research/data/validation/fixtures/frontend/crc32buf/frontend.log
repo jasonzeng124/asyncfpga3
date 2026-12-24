@@ -1,0 +1,31 @@
+== crc32buf: source /tmp/bot/tmp/vfx/crc32buf_x2/kernels/crc32buf/crc32buf.c ==
+== crc32buf: 0/8 copy source ==
+== crc32buf: 1/8 source-rewriter (disable short-circuit) ==
+== crc32buf: 2/8 clang -> LLVM IR ==
+== crc32buf: 3/8 sed cleanups on .ll ==
+== crc32buf: 4/8 opt canonicalization passes ==
+== crc32buf: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: crc32buf 1 loop(s) unrolled x2 (0 outer and 0 data-dependent loop(s) kept rolled); 26 -> 63 instructions; memory accesses added (2 -> 6)
+== crc32buf: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: crc32buf no loop predicated (0 data-dependent single-block innermost loop(s)); unchanged
+== crc32buf: 5/8 mem-dep-analysis ==
+== crc32buf: 6/8 translate-llvm-to-std -> cf.mlir ==
+== crc32buf: 7/8 cf transformations + lower-cf-to-handshake ==
+== crc32buf: 8/8 handshake transformations -> handshake_transformed.mlir ==
+fe_unroll_check: C fails: mem_controller2 3, mem_controller3 3 (more than 2 accessors and not 4, so not bankable)
+== crc32buf: the unrolled form has an LSQ or fails criterion C; made again rolled ==
+== crc32buf: source /tmp/bot/tmp/vfx/crc32buf_x2/kernels/crc32buf/crc32buf.c ==
+== crc32buf: 0/8 copy source ==
+== crc32buf: 1/8 source-rewriter (disable short-circuit) ==
+== crc32buf: 2/8 clang -> LLVM IR ==
+== crc32buf: 3/8 sed cleanups on .ll ==
+== crc32buf: 4/8 opt canonicalization passes ==
+== crc32buf: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: crc32buf NOT unrolled (more memory accesses (frontend.sh's fallback: criterion C does not hold on the unrolled form)); 26 instructions as before
+== crc32buf: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: crc32buf no loop predicated (0 data-dependent single-block innermost loop(s)); unchanged
+== crc32buf: 5/8 mem-dep-analysis ==
+== crc32buf: 6/8 translate-llvm-to-std -> cf.mlir ==
+== crc32buf: 7/8 cf transformations + lower-cf-to-handshake ==
+== crc32buf: 8/8 handshake transformations -> handshake_transformed.mlir ==
+== crc32buf: done -> build/frontend/crc32buf/comp/handshake_transformed.mlir ==

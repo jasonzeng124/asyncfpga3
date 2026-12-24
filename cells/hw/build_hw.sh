@@ -204,6 +204,11 @@ esac
 
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
 YOSYS=$TC/openxc7/bin/yosys
+# yosys-abc talks to yosys through readline (TERM=dumb, no tty, 80 columns): when TMPDIR is longer than ~36
+# characters its echoed "abc 01> source <TMPDIR>/yosys-abc-XXXXXX/abc.script" passes 80 columns, readline redraws, and
+# yosys never sees YOSYS_ABC_DONE: the build hangs to its time limit (helper dynbuf2, 2026-12-23; reproduced at TMPDIR
+# length 49, not at 17; the netlist with COLUMNS=1000 is byte-identical). The farm leaves TMPDIR unset, local runs do not.
+export COLUMNS=1000
 NEXTPNR=${NEXTPNR:-$TC/openxc7/bin/nextpnr-xilinx}
 CHIPDB=$TC/openxc7/xc7z010clg400.bin
 CELLS_SIM=$TC/openxc7/share/yosys/xilinx/cells_sim.v
@@ -226,7 +231,11 @@ done
 # Existing is not the same as correct.  The check above proves the binary is
 # there; this one proves it is the PATCHED one.  A bitstream from an unpatched
 # nextpnr looks exactly as plausible as a good one everywhere except silicon.
-"$(dirname "$0")/../verify/toolchain.sh" "$NEXTPNR"
+# It runs ONCE per build (it ran twice, the second time only to fill
+# toolchain.txt below: PROGRAM 2026-12-22 23:16 item 5); a refusal exits here
+# with toolchain.sh's own exit code, before anything is built, as before.
+TCREP=$("$(dirname "$0")/../verify/toolchain.sh" "$NEXTPNR") || { rc=$?; printf '%s\n' "$TCREP"; exit $rc; }
+printf '%s\n' "$TCREP"
 
 # And write the answer down beside the SDF.  verify/tighten.py looks for
 # toolchain.txt there and says UNSTAMPED without it, which is the right
@@ -242,7 +251,7 @@ mkdir -p "$OUT"
 {
     printf 'nextpnr %s  %s\n' \
         "$(sha256sum "$NEXTPNR" | cut -c1-16)" "$NEXTPNR"
-    "$(dirname "$0")/../verify/toolchain.sh" "$NEXTPNR" 2>&1
+    printf '%s\n' "$TCREP"
 } > "$OUT/toolchain.txt" || true
 
 # The only physical pins on this board.  A design with no ports at all gives
