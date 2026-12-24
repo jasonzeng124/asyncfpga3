@@ -18,10 +18,21 @@ Done (2026-12-24, all local, bot node):
    fibcall@front_val_u8/om.tar.gz (line.txt without wall_s: not measured). Without the patch the estimator reads
    build/frontend's x2 fibcall fixture first (dynamatic_est.py fixture_dirs) and dyn_vsim differs on 10 / 13 calls: the
    body's patch is required, as the request headers say.
-4. MILP sweep (running): milp_fibu8_local.sh = dynbuf_milp_next1fx.sh's body from NAME= down with only the task table,
-   milp_in and manifest names changed (diff: 2 lines), tasks milp_tasks_fibu8.tsv (fpga20 / fpl22 x the 11-CP grid),
-   inputs check OK, fixture_guard MATCH.
+4. MILP sweep (2026-12-24T19:19-19:47Z, local part): milp_fibu8_local.sh = dynbuf_milp_next1fx.sh's body from NAME= down
+   with only the task table, milp_in and manifest names changed (diff: 2 lines), tasks milp_tasks_fibu8.tsv (fpga20 /
+   fpl22 x the 11-CP grid): both tasks status=OK, 22 / 22 arms ok (10 stopped on CBC's 300 s limit, the incumbent used,
+   as on other fronts), every arm 13 calls 0 differ; inputs check OK, fixture_guard MATCH; walls 24:26 / 22:38, maxrss
+   140 MB (milp_local/).
+5. stage2.py (fibu8 OUTDIR): 22 distinct placements + on-merges (placements.tsv, arms_all.tsv; cycles 68-529, on-merges
+   122; front_val_u4's: 79-521, on-merges 132). front_milp_manifest.sha256 (not committed, as in the other scopes) filtered
+   to this scope's 1044 lines; fronts_manifest.sha256 = the front_val_u8 lines + those.
+6. Route waves FILED 2026-12-24 (unpacked: the start-tests were of the one-row body; packed tasks had no farm run yet):
+   dynbuf_fibu8oma (on-merges seeds 1-5, routes_fibu8om.tsv) and dynbuf_fibu8ma (seed 1 of the 22 placements,
+   routes_fibu8m.tsv); headers req/header_fibu8om.txt / header_fibu8m.txt, PREDICTION written 19:48Z before the
+   start-tests. Start-tests (header_vars_fibu8om.txt / _fibu8m.txt): on-merges s1 OK, sta_so_slow 23497 = 1.42 x u4's
+   on-merges s1 (OUTSIDE the predicted 0.8-1.4: a miss); fpl22_2 s1 OK, 10145 = 0.96 x u4's fpl22_2 s1. Manifest
+   1094 lines rc 0, NEG rc 1.
 
-Next: stage2.py research/data/dynbuf/fibu8/scope_fibu8.tsv $SHARED/dyn38/milp_out $SHARED/dyn38/front_milp
-research/data/dynbuf/fibu8; route waves (on-merges seeds 1-5, seed 1 of every placement) on the farm; the joined pick;
-the pick's held-out seeds 2-5.
+Next: pass2.py (it takes routes files under research/data/dynbuf/, fibu8/ included); the joined pick (placements /
+arms / refused of scope_all + rolled + fibu8); the pick's held-out seeds 2-5 (check each row's env against its seed-1
+route's: the pick2a lesson); the table's fibcall row then compares ours u8 with Dynamatic's best over u4 AND u8.

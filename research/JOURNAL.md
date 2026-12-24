@@ -27082,3 +27082,9 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   WRAP38_PORTB=1 as their seed-1 routes, ipow s2-5 unchanged). pick2a closed with tasks 9-11 / 13 CANCELLED (log only, no
   result.txt), 14-24 never submitted. Start-test task 9 (mul_example s2, GLS): OK, RTL judge collision=0, GLS PASS at P /
   FAIL at P/2, sta_so_slow 10074 (seed 1: 8802), 2:21.
+- 19:58Z: **1f: filed dynbuf_fibu8oma (5 rows) and dynbuf_fibu8ma (22 rows)**, Dynamatic's fibcall from the same u8 fixture
+  (research/data/dynbuf/fibu8/README.md). MILP sweep (local part, next1fx's body with 2 lines changed): 22 / 22 arms ok,
+  0 calls differ on any; stage2: 22 distinct placements (cycles 68-529; on-merges 122). Start-tests: on-merges s1 OK,
+  sta_so_slow 23497 = **1.42 x u4's on-merges s1, outside the predicted 0.8-1.4 (miss)**; fpl22_2 s1 OK, 10145 = 0.96 x
+  u4's. Unpacked on purpose: the tested body is the one-row one, and no packed task has run on the farm yet (hold3 is the
+  first). Manifest 1094 lines rc 0, NEG rc 1.
