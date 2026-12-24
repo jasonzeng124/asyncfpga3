@@ -27048,3 +27048,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   through kernel logic only); seeds 3-5 rebuilding. **1f started (research/data/dynbuf/fibu8):** Dynamatic's fibcall from
   the same u8 fixture, on-merges 122 cycles (u4 132), MILP sweep running locally (next1fx's body, 2 lines changed).
   v34c 245 / 266, no regression.
+- 19:38Z: **1k (i) done on 4 seeds** (review1k/README.md): fir / edn_fir / sumi3_mem seeds 2-5, 12 local rebuilds all
+  fasm-equal to the farm's: every logic element of each sign-off critical path is the kernel's; none passes the
+  wrapper's start / done / argument logic. 4 / 12 start or end at an array's RAMB18 (fir s4 / s5 load data into the
+  multiplier, edn_fir s2 / s4 load address): wrap38's one-cycle-read block RAM, the kernel's own memory; those seeds sign
+  off no slower than the kernel-only ones (fir 8024 / 8076 vs 8075 / 7983 ps). So the wrapper's I/O does not set these
+  periods. Not shown: second-worst paths, other kernels. 1k is closed: (i) here, (ii) 0 loop pins, (iii) cycles on
+  every route.

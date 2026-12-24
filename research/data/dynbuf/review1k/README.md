@@ -61,4 +61,33 @@ Seed 2 (crit_<kernel>_s2.txt; fasm equal to the farm's: fir 8d78580b3646, edn_fi
   capture a TEHB register: **kernel to kernel**; 3 mux cells in the middle not resolved (their truncated names match
   several cells), between kernel-classified elements.
 
-Seeds 3-5: PENDING (rebuilds running).
+Seeds 3-5 (crit_<kernel>_s<seed>.txt; 9 more rebuilds, every fasm equal to the farm's cols_p2.tsv row: 12 / 12):
+
+| kernel | seed | sta_so_slow ps | launch | capture | wrapper elements on the path |
+|---|---|---|---|---|---|
+| fir | 2 | 8075 | kernel (elastic FIFO) | kernel (TEHB CE) | 0 |
+| fir | 3 | 7983 | kernel | kernel | 0 |
+| fir | 4 | 8024 | array RAMB18 mem_idx_0 (DOADO) | kernel DSP48E1 (muli) | the RAM only |
+| fir | 5 | 8076 | array RAMB18 mem_idx_0 (DOADO) | kernel DSP48E1 (muli) | the RAM only |
+| edn_fir | 2 | 9718 | kernel (TEHB) | array RAMB18 mem_array1_0 | the RAM only |
+| edn_fir | 3 | 9141 | kernel | kernel | 0 |
+| edn_fir | 4 | 8790 | kernel (OEHB) | array RAMB18 mem_array1_0 | the RAM only |
+| edn_fir | 5 | 8942 | kernel | kernel | 0 |
+| sumi3_mem | 2 | 9296 | kernel | kernel | 0 |
+| sumi3_mem | 3 | 9972 | kernel | kernel | 0 |
+| sumi3_mem | 4 | 9800 | kernel | kernel | 0 |
+| sumi3_mem | 5 | 8937 | kernel | kernel | 0 |
+
+**Answer:** on 12 / 12 routes every logic element of the sign-off critical path is the kernel's; **no path goes through
+the wrapper's start / done / argument logic.** 4 / 12 start or end at an array's RAMB18: the block RAM wrap38.py maps
+the kernel's memory to (one-cycle read, DOA_REG 0 / DOB_REG 0, checked in the routed JSON: Dynamatic's memory interface
+takes the load data one cycle after the address, so an output register would add a cycle). Those are the kernel's own
+load-data (fir s4 / s5: RAM out -> 2 LUTs -> the multiplier) and load-address (edn_fir s2 / s4) paths; they include the
+RAM's unregistered clock-to-out (fir s4: the path starts at 4354 ps at the RAM's DOADO10, against 2277 ps at fir s2's
+slice-flop Q; both include their clock network's arrival, so the difference is not the RAM's clock-to-out alone).
+They do not stand out: fir's RAM-launched seeds sign off at 8024 / 8076 ps, its kernel-to-kernel seeds at 8075 / 7983;
+edn_fir's RAM-captured seeds at 9718 / 8790, its kernel ones at 9141 / 8942. So the wrapper's I/O does not set these
+kernels' 8-10 ns periods; the RAM mapping is the one any FPGA build of these arrays would use, and whether Dynamatic's
+own flow would map a 50-100-word array to distributed RAM instead is not tested here.
+The classifier can report the wrapper (it does, for the 4 RAM endpoints, from dynsil_top.v's src), so its 0 on the
+other elements is not a blind spot. Not shown: the second-worst paths (how far the next kernel-only path is on fir s4 / s5); other kernels' paths.
