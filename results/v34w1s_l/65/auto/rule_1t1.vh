@@ -1,0 +1,67 @@
+// merge_rules.py: per line the largest proposal of rule_slow, rule_fast
+// corner_audit.py /tmp/task/runs/ca/su_loop_path_3_1t1/seed1: per-line proposal at corner b1_c0_i0, guards lo 1.000 hi 1.000, rule-A guard max(0.000*t, 0), slack 0, floor 1; c_lo 273 ps. ONE route: re-route and run the full stack before using it.  [rule_slow]
+// CA_SIZERULE=1 (sizerule1, research/data/sizerule/README.md): c_mlo 474 ps, floor file none  [rule_slow]
+// corner_audit.py /tmp/task/runs/ca/su_loop_path_3_1t1/seed1: per-line proposal at corner b1_c0_i0, guards lo 1.000 hi 1.000, rule-A guard max(0.000*t, 0), slack 0, floor 1; c_lo 114 ps. ONE route: re-route and run the full stack before using it.  [rule_fast]
+// CA_SIZERULE=1 (sizerule1, research/data/sizerule/README.md): c_mlo 203 ps, floor file none  [rule_fast]
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM0_USETUP 7   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM0_UCO 9   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM1_USETUP 7   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM1_UCO 10   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UHOLD 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM0_USETUP 5   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM0_UCO 10   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM1_USETUP 8   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM1_UCO 11   // rule_fast
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UHOLD 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM0_USETUP 8   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM0_UCO 10   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM1_USETUP 3   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM1_UCO 9   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UHOLD 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UMUX0 5   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_OLINK 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_OLINK_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_RLINK 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0_RLINK_UACK 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UANDI0 24   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N27_FOLINK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N27_FOLINK_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_UADDI1 7   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_USLT_MUX_MEM_CONTROLLER3 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N21__0 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N21__0_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N21__0_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N3 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N3_UACK 2   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6__3 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6__3_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6__4 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6__4_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N7 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N7_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N7_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_ADDRESSRESULT_5_STDONE 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_ADDRESSRESULT_5_STDONE_UACK 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_ADDRESSRESULT_5_STDONE_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_4 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_4_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_BACK_MEM_CONTROLLER3 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_BACK_MEM_CONTROLLER3_UACK 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_BACK_MEM_CONTROLLER3_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_COND_MEM_CONTROLLER3__1 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_COND_MEM_CONTROLLER3__1_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_COND_MEM_CONTROLLER3__1_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_IDX_MEM_CONTROLLER3__0 3   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_IDX_MEM_CONTROLLER3__0_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_IDX_MEM_CONTROLLER3__1 4   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_IDX_MEM_CONTROLLER3__1_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_SLT_IDX_MEM_CONTROLLER3__1_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_UACK 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_SDELAY 1   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_7 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_7_UACK 0   // rule_slow
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6__3_SDELAY 1   // rule_slow
