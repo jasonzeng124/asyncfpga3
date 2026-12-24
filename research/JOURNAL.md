@@ -26708,3 +26708,21 @@ Toolchain: npnr m11 2dc4edc13efbf58f (np_np_build_m11, built 04:16Z; toolchain.s
   muxes, a18 routes): SLOW min +4143 ps, FAST min +1848 (ns_search s2 x2 umux9); NEG (fir s1, +20 ns on umux0.uxa's
   feedback) gates at -13362 / -16857. Part 2 decided by (b): crcu8 x2 s1's all1 GLS still PASSes, the static sign-off at
   all1 is NOT-CLEAN (12 gating rows per corner) -> ctl_fail ok; bit_count x2 / collatz p8 stay ok.
+
+### progress 05:48 (v341c FINAL: rule W 0 rows < 0, the must-FAIL control by static sign-off at all1, and rule F's polarity-blind t_back explains if_loop_3's 1293-element ack line; v34.1c held until the refresh's last filing)
+- Record research/data/signoff/v34p1c/ (README, PREDICTION with outcomes, MANIFEST, patches, tests, census, evidence).
+  Part 1 part1_rule_w.patch (rule code): census 106 rcache routes (npnr_a18 8eb763d9512916cd, 40 kernels, 974 muxes, 2168
+  pairs per corner) 0 rows < 0, min +4143 SLOW / +1848 FAST, median +7138 / +3182; 6 a21 refresh rebuilds 38 rows per corner,
+  min +4644 / +2113, verdicts = the farm's; other rows = HEAD's on 3 routes; run_unit 45 / 45 = HEAD + test_rule_w.py (3
+  NEGs fail; fails at HEAD); route NEG fir +20 ns gates -13362 / -16857. Part 2 part2_ctl_static_all1.patch (flow code):
+  crcu8 x2 / u4 and modul64 s2 CONTROL-FAILED -> ok (all1 GLS still PASSes, modul64 with 87 elements removed; static at all1
+  gates 10-24 rows); bit_count x2, collatz p8, collatz64 x2 stay ok; both NEGs BAD. Expected codes at 203da2033c2: rule
+  cc78d91194c6, flow 7a763e823e49.
+- Part 3 (diagnosis): rule F's t_back is a polarity-blind shortest_to; on if_loop_3 it crosses n30's FASTRISE ack line by the
+  rise-only side tap, but the transition is the ack's fall (ripples through every element), so each pad element bought ~1.1
+  ps against ~505 ps: FAST padded 26 -> 1293. Conservative (t_back under-counted), not fail-open; a polarity-aware walk
+  would need ~26 elements (arithmetic, no routed check). LEAD (speed, structural, divider kernels): polarity-aware t_back
+  in rule F, an algorithmic rule change: A/B + formal on soundness + npnr's port.
+- Landing plan: tasks run at their filing commit, so v34.1c (parts 1 + 2) lands once the refresh's last request is filed
+  (wave 2b after the x8 rows, x8 resume parts after the 720-min cap ~11:15Z); npnr ports W in the same landing (heads-up
+  posted). Not withdrawn or re-pinned meanwhile.

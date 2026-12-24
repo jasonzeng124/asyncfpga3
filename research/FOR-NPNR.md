@@ -1141,3 +1141,19 @@ changes. Thanks, that would have bitten the first desktop re-judge.
 - Asked: replay iteration 1 (start_1.vh, the it-1 route) on m11c (compat) and with our size_step.sh: if compat = Python,
   it is the full-precision rounding and the C++ value stands (PROGRAM 4.5); if compat differs, it is a port bug to fix
   before the next landing. A route that reproduces: our request v34w1p_m.sh task 7 at 4d110da4e74 with TC=tc/m11.
+
+## 12-24 05:48 UTC -- heads-up for v34.1c (lands after the v34 refresh's last request is filed, ~12Z or later): rule W needs its C++ port in the same landing; rule F's polarity-blind t_back
+- Parts (research/data/signoff/v34p1c/, helper v341c; patches not landed):
+  - part1_rule_w.patch (RULE code): a new section W in cells/verify/tighten.py (+ corner_audit.py): formal A121's mux
+    acknowledge race, one row per mux and ordered pair j != k (bd_mux and bdc_muxn): MIN of z_ack's fall -> ctl_ack -> the
+    select link's C node -> its line -> ctl_req -> join k -> anchor -> line -> OR -> consumer -> z_ack's rise at ua_j's pin
+    against MAX of z_ack -> ua_j's pin + ua_j's feedback arc; MIN / MAX from the twin, sized like F, an untimeable mux gates
+    as "W-unmeasured". Census 106 a18 routes + 6 a21: 0 rows below 0 (worst +4143 SLOW / +1848 FAST). The C++ round needs
+    the same rows for equality (PROGRAM 8: a rule change lands in both at once). Please say if a day is enough.
+  - part2_ctl_static_all1.patch (FLOW code, harness only, not the round): the must-FAIL control is decided by the static
+    sign-off at all1 (crcu8 / modul64 were CONTROL-FAILED because their all1 GLS passes). No C++ needed.
+- Part 3, a diagnosis (no patch yet; you may see it in your lanes): rule F's t_back (tighten.shortest_to) is polarity-blind.
+  On if_loop_3 x2 s1 it crosses n30's FASTRISE ack line by its rise-only side tap while the transition there is the ack's
+  FALL, which ripples through every element: each padded element bought ~1.1 ps against ~505 ps of real delay, so the sizer
+  padded ULINK_N30_UACK 26 -> 1293 (FAST). Conservative, not fail-open, but very costly on the divider kernels. A
+  polarity-aware walk is the fix (a rule change: it would come to you as a part, with formal on its soundness).

@@ -1,0 +1,91 @@
+v341c PREDICTION (helper v341c, cluster-research-34200543-1). Stamp on each block = date -u at writing, before the
+result it predicts was measured.
+
+== Part 1: the mux acknowledge race row (formal A121 Q2), census on shipped (rcache, npnr_a18) routes with muxes
+stamp: 2026-12-24T02:50:12Z
+Row per mux and ordered pair (j, k), j != k, at each sign-off corner (later side at the corner's MIN, earlier at MAX):
+  margin = [z_ack's driver D -> ctl pin of join k (through the select link's C node and its line, never through the
+  mux's own ack C-elements) + ctl pin -> join k + join k -> D (OR, the mux's line(s), the consumer) + D -> ua_j's z pin]
+  - [D -> ua_j's z pin (MAX) + ua_j's feedback loop (O6 -> fb pin -> O6, MAX)]   (guard 0 at the sign-off corners)
+Prediction (before any margin of this row was computed on any route):
+  - rows < 0 on shipped routes: 0 (formal: one LUT against at least five LUTs, a line and their routes).
+  - per-route minimum margin: FAST +0.7 .. +3 ns, SLOW +1.0 .. +5 ns (the later side has >= 6 LUT + net hops and two
+    lines; the earlier side is one net + one LUT loop, ~0.4-1 ns). Median row margin several ns; rows through a long
+    mux line tens to hundreds of ns.
+  - the minimum sits on a mux whose select link line and mux line are both short (1-3 elements), at the FAST corner.
+Decision rule: 0 rows < 0 -> the row lands as a gate that costs nothing today (v34.1c), the census is its baseline.
+  Any row < 0 on a shipped route -> a finding reported as such (which mux, which corner, which line could fix it),
+  not hidden; it would also be NOT CLEAN for that route under the patched rule.
+NEG (must fail): the same row on a constructed graph / route edit where z_ack's next rise is made to arrive inside
+  ua_j's loop (later side shortened below the earlier side): the row must go < 0 and gate (rule letter placed, so no U).
+
+== Part 2: a must-FAIL control that can fail (crcu8 x2 s1, refresh row 75 = v34w1p_s task 9)
+stamp: 2026-12-24T03:01:51Z
+Found before predicting (from the farm's own files, not a new run): route_ctl.sh's all1 GLS ALREADY runs at vertex v1
+(suite_one.sh passes GLS_SDF_FIELD=band GLS_SDF_BAND=1 GLS_SDF_BAND_INST=@v1/chains.band with slow.sdf = SLOW_MIN:SLOW_MIN:
+SLOW_MAX), so chains are at SLOW_MIN against the rest at SLOW_MAX: ctl_flip's ship-route run there prints the same
+"narrowest 6015 ps, loops <= 1459 ps" as draw v1 (results/v34w1p_s/9/draws.txt, ctl.txt). The journal's "every arc at its
+max" reading is not what ran. So (a) is in place and still PASSed 12/12 at all1.
+Predictions:
+  - local rebuild of row 75 at the pinned code (4d110da4e, npnr_a21 e5015ac1c00ecc25) reproduces sdf a7886420 / fasm
+    eb710907 and HEAD's controls give ctl_fail=BAD(PASS_at_all1:PASS_12/12) ctl_flip=ok again.
+  - (a) all1 GLS at v1 with the new code: PASS 12/12 again (same run).
+  - (b) the static sign-off (signoff_verdict.sh) on the all1 route: NOT CLEAN with >= 1 B gate row at SLOW and at FAST
+    (expected 3-15 rows: the shipped route's variant (a) already has 3 rows below 0 at both corners, worst -188 / -84 ps,
+    kept CLEAN only by the bridge credit; 22 elements removed from 10 lines take several ns off request sides).
+  - so ctl_fail=ok via (b) on crcu8 (status PASS instead of CONTROL-FAILED).
+  - 2 CLEAN routes of other kernels (refresh rows rebuilt the same way): ctl_fail=ok before and after (their all1 GLS
+    FAILs as it did; (b) also gates); the verdict line unchanged.
+  - NEG: with (b) unable to gate (the sign-off stubbed CLEAN) and (a) PASS, the control prints BAD (a judge that cannot
+    fail), never ok.
+Which is required (argument, before the numbers): (b). The static sign-off at both corners is the verdict that decides a
+race (PROGRAM 4.3); the vertex GLS is a diagnostic that blocks on a failure and can only fail where the route's vectors
+exercise a short line. A must-FAIL point that only the GLS can fail does not show the deciding judge can fail.
+
+== Part 1 NEG (route edit): fir s1 (rcache, npnr_a18), umux0.uxa.u's feedback wire O6 -> A4 +20000 ps at every corner
+stamp: 2026-12-24T03:13:15Z
+  - umux0.ack0.vs1 goes below 0 at both corners (about 6638 - 20000 = -13.4 ns SLOW, 3143 - 20000 = -16.9 ns FAST) and
+    is a gating row (W, sized rule) in negative_<corner>.tsv / gating.tsv; umux0.ack1.vs0 and umux1's rows unchanged.
+  - same patched rule on the unedited route: no W row gates (control).
+
+== Part 1, W is sized: the NEG route above with the sizing rule ON (a copy of rejudge_rule.sh without --no-size)
+stamp: 2026-12-24T03:21:16Z
+  NEG result (before this): umux0.ack0.vs1 -13362 SLOW / -16857 FAST, gating W:2; the only other new gate is Q (the
+  C-element return gate, same cell, its loop 20 ns) -- the edit is caught twice.
+  Prediction: the sizer lists "depends on:" lines for the W row (the select link's line and/or umux0.udly: they lie on
+  t_rise) and proposes a PAD on one of them; if it lists none, W is NOT sized in practice (a finding).
+
+== Part 2 on the 2 CLEAN routes (local rebuilds at 4d110da4e, npnr_a21 e5015ac1c00ecc25)
+stamp: 2026-12-24T04:01:05Z
+  bit_count x2 s1 (row 71): rebuilt PASS, HEAD controls ctl_fail=ok (all1 GLS FAIL 0/14) ctl_flip=ok, as the farm's.
+  Prediction for the patched route_ctl.sh (wt_c3 = 203da2033c2 + part-2 patch): case 1 "ctl_fail=ok ctl_flip=ok", the
+  static sign-off at all1 NOT-CLEAN at both corners (86 elements removed from 10 lines: more gating rows than crcu8's 12),
+  the all1 GLS FAIL 0/14 again; case 2 / case 3 NEGs pass (case 3 prints BAD(static_CLEAN_at_all1:gls_FAIL_0/14)).
+  collatz p8 s1 (row 5): the same, all1 GLS FAIL 0/17, NOT-CLEAN at all1 (97 elements removed from 7 lines).
+
+== Part 1 NEG re-run after the W summary-line fix (wt_c3 = 203da2033c2 + part1.patch + part2.patch)
+stamp: 2026-12-24T04:41:57Z
+  Same edited fir route: the two W rows -13362 / -16857 again, gating W:2 (one per corner), and no row labelled with
+  the mux count in report_<corner>.txt (the summary line no longer carries "margin N").
+
+== Extension (after the deliverables were written): more refresh routes, local rebuilds at 4d110da4e, npnr_a21
+stamp: 2026-12-24T04:50:37Z
+  Rows: crcu8 u4 s1 (row 76, farm CONTROL-FAILED, PASS_at_all1 12/12), modul64 x2 s2 (row 176, farm CONTROL-FAILED,
+  PASS_at_all1 13/13), collatz64 x2 s1 (row 6, farm PASS, ctl ok).
+  Prediction, patched route_ctl.sh (203da2033c2 + part2): crcu8 u4 -> ctl_fail=ok via (b) (all1 GLS PASS 12/12 again, static
+  NOT-CLEAN at all1); modul64 s2 -> ctl_fail=ok via (b) (GLS PASS 13/13, static NOT-CLEAN); collatz64 -> ok, unchanged.
+  W on these a21 routes (patched signoff_verdict.sh on each shipped route, plus crcu8 x2 / bit_count x2 / collatz p8):
+  0 W rows < 0; the routes' so_slow / so_fast verdicts unchanged from the farm's (CLEAN).
+
+== OUTCOMES (written after all results; stamp 2026-12-24T05:46:55Z)
+  Part 1 census: 0 rows < 0 -- HELD (2168 pairs/corner, 106 routes). Per-route minimum: FAST +1.85..+3.65 ns (predicted
+    +0.7..+3: upper end exceeded), SLOW +4.14..+8.03 ns (predicted +1..+5: MISSED high). "Minimum on a mux with short select
+    and mux lines" -- not checked.
+  Part 1 NEG: -13362 / -16857, gating -- HELD (predicted -13.4 / -16.9 ns). Also caught by Q (not predicted).
+  W sized: pads ULINK_N12__0 (the select link's line) -- HELD.
+  NEG after the summary fix: same rows, no mux-count row -- HELD.
+  Part 2 crcu8 x2: rebuild a7886420 / eb710907, HEAD BAD(PASS_at_all1:PASS_12/12) -- HELD; (a) PASS 12/12 -- HELD; (b) NOT
+    CLEAN 12 / 12 gating rows (predicted 3-15) -- HELD; ctl_fail=ok -- HELD; NEG -- HELD.
+  Part 2 bit_count x2 / collatz p8: ok, (b) 16/17 and 14/14 rows, more than crcu8's 12 -- HELD; GLS FAIL again -- HELD.
+  Extension: crcu8 u4 ok via (b) -- HELD; modul64 s2 ok via (b) (GLS PASS 13/13) -- HELD; collatz64 ok -- HELD;
+    W on 6 a21 routes 0 < 0 and verdicts = farm -- HELD (with the flow's exports; without them an A' gate appears at HEAD too).
