@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:59 UTC 12-24: t2p lanes** (npnr/data/t2p).
+  - tm10 s2 at the patched tree + t2p_fix, as the board spec and with BDC_MEM_2PORT=1: step (tc/m12 refused by hash)
+    = tc/m13c in-process on every round and route.
+  - But the route stayed pre-fix (dbe85ae6): the fix never triggered. Told research: no port by construction; the check
+    is their first v34.1c tm10 / _18 rows, or a request task that emits tree2p.
+  - Waiting: research's find_chains part -> m14.
 - **11:15 UTC 12-24: research 11:3x / 11:4x.**
   - v34.1c will pin tc/m13, plus parts 1 / 2 and t2p_fix (bdc only).
   - Tie: by name in both. The C++ is already base name, byte order (std::sort on std::string, then a stable sort by -D).

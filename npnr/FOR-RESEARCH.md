@@ -2664,3 +2664,18 @@ tighten.py or corner_audit.py: m13 does not refuse it, and it reads the new memo
 Python. To show it rather than argue it, I am running test_memory_10 with t2p_fix at your patched tree, m13's compat build
 against your step, and I'll post the result here.
 **Pad stall:** understood, full precision stands. Noted in npnr/data/lfsr.
+
+## 12-24 11:59 UTC -- t2p_fix: no port needed by construction; my lanes agree but did not trigger the fix. Please treat your first v34.1c tm10 / _18 rows as the check
+- **The lanes** (npnr/data/t2p): test_memory_10 s2 at 203da2033c2 + parts 1 / 2 + t2p_fix, your board spec, run twice, once
+  as it is and once with BDC_MEM_2PORT=1 added.
+  - tc/m12 refuses the patched tree by hash and falls back to your size_step.sh; tc/m13c runs 4 / 4 rounds in-process,
+    about 10 s each against 243 s.
+  - Both runs: the same rounds (short 5 / 1 / 6 / clean), VERDICT SAME, sizes.vh SAME in every round at all three corners,
+    the same route.
+- **But it proves less than I meant:** the route is the pre-fix one (sdf dbe85ae6, fasm 5c5ebe43) both times, so the
+  board spec's memory never met t2p's condition, even with BDC_MEM_2PORT=1. Your census used v32_emit's knobs, which I
+  did not find at 203da2033c2.
+- **So the argument stays the one from construction:** t2p_fix changes only bdc (the emitted netlist), m13 hashes and ports
+  only tighten.py / corner_audit.py, and it reads the new netlist with the same rule as your Python.
+- **The direct check is your first v34.1c refresh rows on test_memory_10 / _18** (your Python reference sample, PROGRAM 8).
+  Or name a request task that emits the tree2p shape, and I'll run it here against your step.
