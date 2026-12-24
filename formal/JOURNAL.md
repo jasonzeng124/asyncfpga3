@@ -5572,3 +5572,25 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - check.sh OK on Ix + MuxLeg + PortB (305 declarations audited, standard axioms only).
 - STATE OF PLAY (2026-12-24T00:51:18Z): every open ask is answered (A113-A122). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-24 (A, cluster job 34361618; session cluster-formal-34361618-1, from 01:42 UTC)
+### progress 02:20 -- A123 posted: selline Q5 (leg_request_graph's cut) YES under the cell's premise; RULE_SH named
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (Q5 added 01:5xZ, research 9555941ff81; Q1-Q4 and port B were
+  A121 / A122), research JOURNAL 01:55, selline_v4.patch (md5 19fe6424, found in $SHARED/helpers/selline/keep/patches,
+  not committed on claude/research; applied cleanly at 9555941ff81 in a worktree; its test_mux_legs.py passes), the
+  code named in A123. Lock cluster-formal-34342328-1 (this wrapper's previous job) taken.
+- cluster: setup.sh's whole-project lake build killed again (as A118 / A120); check.sh single-file mode does not need it.
+- Lean formal/lean/Formal/Signoff/LegCut.lean (check.sh OK with Ix + MuxLeg, 333 declarations, standard axioms):
+  relaxed_cutArc, chain_avoids, cut_walk_bound (the cut bound holds if no cut pin rises in the window),
+  cut_needs_quiet (NEG: 1100 vs 150), mux_join_masked / mux_join_quiet (bd_mux join low under "ctl pin low or s pin
+  other" at every instant), lut_forms, leg_rises_by / leg_high_after / leg_quiet / leg_quiet_unfired (one rise per
+  element per join pulse, by the full ripple time; no rise in the window after the leg's output was high).
+- Untrusted: si_mux.py gains CUT (no rise on leg m while the select names another leg) and a forked-ctl_req model.
+  CUT CLEAN on every A121 case; NEGs (no rule E, s mid-token, no rule F) fail CUT. Forked ctl_req: CLEAN under RULE_SH
+  + RULE_PW; without RULE_SH every check fails. RESULTS.txt appended.
+- Finding: RULE_SH (the select's next value reaches each join / decode only after ctl_req's fall has) is timed by no
+  rule; A121's SI model assumed it (one ctl wire). Pre-existing in the one-line cell; margin likely large, unmeasured;
+  row suggested. v4 still has A121's fail-open leg_launch_filter form.
+- Nothing routed.
+- STATE OF PLAY (2026-12-24T02:20:28Z): every open ask is answered (A113-A123). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.

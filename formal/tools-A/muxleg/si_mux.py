@@ -6,6 +6,9 @@ current inputs) or any enabled environment move may happen next.  Checked in eve
   ONEHOT   at most one leg output r_k is high (the OR's inputs);
   PERSIST  no gate loses its excitation without firing (no hazard / glitch: semi-modularity), for every cell gate;
   TOKEN    z_req rises only with the leg named by the select of the current control token.
+  CUT      (A123, research's Q5: may leg k's request walks drop every path through another leg's anchor?) no node of
+           leg m -- its decode sel_m (bdc_muxn), join j_m, anchor a_m, line elements -- ever RISES while the select
+           channel's current value s is not m: no rising event of a token passes a leg other than its own.
 Timing assumptions, each a switch (default on; turning one off is a negative control that must fail):
   RULE_E   s changes only while ctl_req = 0 and ctl_ack = 0 (the control channel's contract) and reaches the joins
            (an SI wire s_pin) before ctl_req rises (rule E);
@@ -21,8 +24,15 @@ def lut(init, *ins):
     a = sum((1 << i) for i, v in enumerate(ins) if v)
     return (init >> a) & 1
 
-def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_ack=True, muxn=None):
+def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_ack=True, muxn=None,
+          ctl_fork=False, rule_sh=True, rule_pw=True):
+    # ctl_fork (A123): ctl_req reaches each join / decode through its own wire cp_k of unknown delay (no isochronic
+    # fork; A121's model read one ctl wire at every join).  RULE_SH (hold side at every join): s may change only when
+    # ctl_req's fall has reached EVERY join (all cp_k = 0).  RULE_PW: ctl_req may fall only after its rise has reached
+    # every join (all cp_k = 1), and rise again only after its fall has (all cp_k = 0), so an SI wire never swallows a
+    # pulse a transport wire would still deliver.
     muxn = (N >= 3) if muxn is None else muxn
+    cpn = [f"cp{k}" if ctl_fork else "ctl" for k in range(N)]
     # signal names
     sig = []
     env = [f"req{k}" for k in range(N)] + ["ctl", "zack"]
@@ -34,15 +44,17 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
     sig += jn + an + [g for row in gn for g in row] + ["zreq"] + [f"ack{k}" for k in range(N)]
     if muxn:
         sig += [f"sel{k}" for k in range(N)]
+    if ctl_fork:
+        sig += [f"cp{k}" for k in range(N)]
     idx = {n: i for i, n in enumerate(sig)}
     def v(st, n): return st[idx[n]]
     for k in range(N):
         if not muxn:
             init = 0x0000AE08 if k == 0 else 0x0000EA80
-            gates.append((jn[k], (lambda k, init: lambda st: lut(init, v(st, f"req{k}"), v(st, "ctl"), v(st, "spin"),
+            gates.append((jn[k], (lambda k, init: lambda st: lut(init, v(st, f"req{k}"), v(st, cpn[k]), v(st, "spin"),
                                                                  v(st, f"j{k}"), 0))(k, init)))
         else:
-            gates.append((f"sel{k}", (lambda k: lambda st: int(v(st, "ctl") == 1 and v(st, "spin") == k))(k)))
+            gates.append((f"sel{k}", (lambda k: lambda st: int(v(st, cpn[k]) == 1 and v(st, "spin") == k))(k)))
             gates.append((jn[k], (lambda k: lambda st: lut(0x00E8, v(st, f"req{k}"), v(st, f"sel{k}"), v(st, f"j{k}"), 0))(k)))
         gates.append((an[k], (lambda k: lambda st: v(st, jn[k]))(k)))
         tap = an[k] if not muxn else jn[k]
@@ -55,6 +67,9 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
                 gates.append((gn[k][i], (lambda k, i: lambda st: v(st, gn[k][i - 1]))(k, i)))
         gates.append((f"ack{k}", (lambda k: lambda st: lut(0x00E8, v(st, jn[k]), v(st, "zack"), v(st, f"ack{k}"), 0))(k)))
     gates.append(("zreq", lambda st: int(any(v(st, gn[k][-1]) for k in range(N)))))
+    if ctl_fork:
+        for k in range(N):
+            gates.append((f"cp{k}", lambda st: v(st, "ctl")))
     if not rule_e:
         gates.append(("spin", lambda st: v(st, "s")))     # s reaches the joins through a wire of unknown delay
     gfn = dict(gates)
@@ -68,19 +83,22 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
             if r == 1 and a == 1: out.append((f"req{k}", 0))
         c, za = v(st, "ctl"), v(st, "zack")
         if c == 0 and za == 0:
+            pw_ok = not (ctl_fork and rule_pw) or all(v(st, f"cp{k}") == 0 for k in range(N))
             if rule_e:
-                if v(st, "spin") == v(st, "s"):
+                if v(st, "spin") == v(st, "s") and pw_ok:
                     out.append(("ctl", 1))
-            else:
+            elif pw_ok:
                 out.append(("ctl", 1))
-            for nv in range(N):
-                if nv != v(st, "s"):
-                    out.append(("s", nv))
+            if not (ctl_fork and rule_sh) or all(v(st, f"cp{k}") == 0 for k in range(N)):
+                for nv in range(N):
+                    if nv != v(st, "s"):
+                        out.append(("s", nv))
         if ctl_mid_change and c == 1:
             for nv in range(N):
                 if nv != v(st, "s"):
                     out.append(("s", nv))
-        if c == 1 and za == 1: out.append(("ctl", 0))
+        if c == 1 and za == 1 and (not (ctl_fork and rule_pw) or all(v(st, f"cp{k}") == 1 for k in range(N))):
+            out.append(("ctl", 0))
         z = v(st, "zreq")
         # RULE_ACK: an acknowledge C-element excited to fall (the previous token's input, j_k = 0) falls before z_ack
         # rises again (the next token through ANOTHER input): the race this search found; off = informational
@@ -116,6 +134,10 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
                     return True
         return False
 
+    legnode = {}
+    for k in range(N):
+        for nm in [jn[k], an[k]] + gn[k] + ([f"sel{k}"] if muxn else []):
+            legnode[nm] = k
     init = tuple(0 for _ in sig)
     seen = {init}; work = [init]; viol = collections.Counter(); first = {}
     while work:
@@ -136,6 +158,9 @@ def build(N, L, fastfall, rule_e=True, rule_f=True, ctl_mid_change=False, rule_a
                 hi = [k for k in range(N) if v(st, gn[k][-1])]
                 if len(hi) != 1 or v(st, "s") != hi[0]:
                     viol["TOKEN"] += 1; first.setdefault("TOKEN", st)
+            # CUT: a rising event on leg m's nodes only while the current control token names m
+            if val == 1 and n in legnode and v(st, "s") != legnode[n]:
+                viol["CUT:" + n.rstrip("0123456789_")] += 1; first.setdefault("CUT", (st, n))
             if nst not in seen:
                 seen.add(nst); work.append(nst)
     return len(seen), viol, first, sig
@@ -156,6 +181,21 @@ def main():
         ("muxn structure (decode + bd_c2 joins, gated lines) N=2 L=3", 2, 3, True, True, True, False, True, True, True),
         ("NEG muxn structure N=2 L=3, no rule F", 2, 3, True, True, False, False, False, True, True),
         ("INFO muxn N=3 L=2 gated, no RULE_ACK", 3, 2, True, True, True, False, False, False),
+        # A123: ctl_req forked to the joins (no isochronic fork)
+        ("bd_mux N=2 L=2 FASTFALL, ctl forked, RULE_SH + RULE_PW", 2, 2, True, True, True, False, True, True, None,
+         dict(ctl_fork=True)),
+        ("bd_mux N=2 L=3 FASTFALL, ctl forked, RULE_SH + RULE_PW", 2, 3, True, True, True, False, True, True, None,
+         dict(ctl_fork=True)),
+        ("muxn N=3 L=1 gated, ctl forked, RULE_SH + RULE_PW", 3, 1, True, True, True, False, True, True, None,
+         dict(ctl_fork=True)),
+        ("muxn structure N=2 L=3, ctl forked, RULE_SH + RULE_PW", 2, 3, True, True, True, False, True, True, True,
+         dict(ctl_fork=True)),
+        ("NEG bd_mux N=2 L=2, ctl forked, no RULE_SH (select hold at the other join)", 2, 2, True, True, True, False,
+         False, True, None, dict(ctl_fork=True, rule_sh=False)),
+        ("NEG muxn structure N=2 L=2, ctl forked, no RULE_SH", 2, 2, True, True, True, False, False, True, True,
+         dict(ctl_fork=True, rule_sh=False)),
+        ("INFO bd_mux N=2 L=2, ctl forked, RULE_SH, no RULE_PW", 2, 2, True, True, True, False, None, True, None,
+         dict(ctl_fork=True, rule_pw=False)),
     ]
     bad = 0
     if len(sys.argv) > 1:
@@ -164,12 +204,16 @@ def main():
         lab, N, L, ff, re_, rf, mid, exp = case[:8]
         rack = case[8] if len(case) > 8 else True
         mx = case[9] if len(case) > 9 else None
-        n, viol, first, sig = build(N, L, ff, re_, rf, mid, rack, mx)
+        kw = case[10] if len(case) > 10 else {}
+        n, viol, first, sig = build(N, L, ff, re_, rf, mid, rack, mx, **kw)
         clean = not viol
-        ok = clean == exp
+        ok = exp is None or clean == exp
         bad += not ok
         print("%-58s states %7d  %s  %s" % (lab, n, "CLEAN" if clean else "VIOLATIONS " + dict(viol).__repr__(),
-                                            "as expected" if ok else "UNEXPECTED"), flush=True)
+                                            "(information)" if exp is None else "as expected" if ok else "UNEXPECTED"), flush=True)
+        if "CUT" in first and lab.startswith("NEG") and kw.get("rule_sh") is False:
+            st, nn = first["CUT"]
+            print("    first CUT state: %s; fires %s+" % (" ".join("%s=%d" % (a, b) for a, b in zip(sig, st) if b), nn))
     print("RESULT:", "OK" if bad == 0 else "%d unexpected" % bad)
     sys.exit(1 if bad else 0)
 

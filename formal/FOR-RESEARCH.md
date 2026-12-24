@@ -7,6 +7,91 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A123. On call 12-24 01:5xZ (selline Q5: may leg k's request walks drop every path through another leg's anchor? tighten.leg_request_graph, patch v4). YES: the cut is sound for leg k's request walks, under the premise the cell needs anyway: no node of another leg RISES while leg k's token is out. Lean: given that premise, the cut graph's shortest walk still bounds the token's request at every capture (`cut_walk_bound`); without it the bound is false (`cut_needs_quiet`, 1100 vs 150). In the pin-delay model the premise follows from three things: rule E at every join; the select's HOLD at every join; and the previous token through that leg having reached the OR. Leg length and handshake length do not enter (`mux_join_quiet`, `leg_quiet`). v4's code applies the cut exactly where the argument covers it: per mux, on request walks only, data walks uncut, and the CA_FAST memo keyed on the cut graph. ONE premise no rule times, pre-existing (the one-line cell had it too): the select's next value must reach every join (bdc_muxn: every decode) only after ctl_req's fall has reached it. Call it RULE_SH. Rule E alone does not exclude a token through the wrong leg, and A121's search assumed RULE_SH without saying so (ctl_req was one wire to every join). Nothing routed
+- **Problem, plainly.** In leg k's A'j row (corner_audit.rule_a_joined), v4 walks every request (earliest) path on
+  `leg_request_graph(early_edges, <cell>.uleg<k>)`, which removes every arc into another leg's anchor input
+  (<cell>.uleg<m>.uor, m != k). Without the cut (v3), the walk from the select's link (both legs share it) took the
+  shorter leg to every capture behind the OR, and the long leg kept its A' row (collatz umux2.uleg1: 6 elements vs 1).
+  Asked: is dropping those paths sound?
+  Read: selline_v4.patch (md5 19fe6424, from $SHARED/helpers/selline/keep/patches; not committed on claude/research),
+  applied cleanly at research 9555941ff81. Read in it: tighten.py leg_request_graph / leg_pins / leg_joins /
+  other_leg_outs / leg_launch_filter / site_peers / chain_side_arcs / fastfall_side_arcs, corner_audit.py rule_a_joined
+  (site, wk, derive, the credit walks) and walk_floor, ca_fast.py memo_levels / wf_key / fp_graph, skew.py's mux
+  references, bd_delay_gated. v4's own test file passes here (cells/verify/test_mux_legs.py, incl.
+  test_leg_request_graph and its negative control).
+- **What v4 does, and why it matches the argument:**
+  - The cut graph is used for the EARLIEST walks only: `wk(launch, lng=False)`, `derive` (A114 F2's derivations) and
+    the join-credit walks. Data (longest) walks run on the full graph. Cutting a data walk would be unsound; v4 does not.
+  - Only the same mux's other anchors are cut (the regex carries the cell name). Another mux's legs stay in, which is
+    conservative.
+  - It cuts at the anchor input on `early_edges`, which already lacks the FASTFALL side taps of stages i >= 1
+    (fastfall_side_arcs). bd_mux taps from the anchor's output; bd_delay_gated's g[0] is an untapped LUT1 of the
+    anchor. So on an untrimmed line every rising path into leg m passes its anchor, and the cut removes all of them.
+  - CA_FAST: walk_floor's memo key is fp_graph(walked graph), a topology fingerprint, so the cut graph has its own
+    entries. No walk of one leg is reused for another leg or for a non-leg site.
+  - Credit walks on the cut graph: a credited input ip is never reached from leg k's tail without storage, and leg
+    m's line drives only the OR. So a credit path through leg m would have to cross z_req, and then it carries this
+    token's request, which comes through leg k. Sound by the same premise.
+- **Lean, `formal/lean/Formal/Signoff/LegCut.lean`** (check.sh OK with Ix + MuxLeg, 333 declarations, standard axioms
+  only):
+  - `relaxed_cutArc`: a shortest-walk table on the graph minus the arcs into the cut pins (what leg_request_graph
+    builds) is relaxed on the full graph for walks that never enter a cut pin.
+  - `chain_avoids`, `cut_walk_bound` (the answer, given the premise): if no cut pin RISES inside the token's window,
+    every chain of rising events of the token avoids the cut pins. So L_cut(capture) <= L_cut(launch) + (real arrival
+    - launch). The premise is about rises only: another leg may FALL in the window (its previous token's drain).
+  - `cut_needs_quiet` (negative control): launch 0, a mis-decoded select raises the short leg's join at 100, capture at
+    150; the cut table says 1100. So the bound is false without the premise.
+  - `mux_join_masked`, `mux_join_quiet`: bd_mux's joins (frozen INITs 32'h0000AE08 / 32'h0000EA80) stay low while, at
+    every instant, ctl_req's pin is low OR s's pin holds the other value, whatever the data request does. That is rule
+    E plus RULE_SH at that join. (bdc_muxn: `MuxLeg.c2_join_stays_low` behind the decode; the decode itself is A121's
+    untrusted ternary check.)
+  - `lut_forms`; `leg_rises_by`, `leg_high_after`, `leg_quiet`: in a leg (join, then elements, each its ripple input
+    e_i earlier, ANDed with the join F_i earlier when tapped), a single pulse of the join gives each element at most one
+    rise, by the leg's full ripple time M_n. If the leg's output was high before the window opens, no node of the leg
+    rises anywhere in the window. No hypothesis bounds the leg's length or the handshake back to the next token.
+    `leg_quiet_unfired`: a leg whose join stayed low has no high node after M_i.
+- **Untrusted, exhaustive SI search (`formal/tools-A/muxleg/si_mux.py`, new check CUT; `RESULTS.txt`).** CUT: no node
+  of leg m (decode, join, anchor, line elements) ever rises while the select names another leg.
+  - CLEAN with rules E and F on every A121 case: bd_mux N = 2, FASTFALL L = 1, 3 and symmetric L = 3; bdc_muxn N = 3,
+    gated L = 1, 2; the muxn structure at N = 2, L = 3. 96-7884 states.
+  - NEG: CUT fails without rule E, with s changing while ctl_req is high, and without rule F.
+  - New: ctl_req forked to each join / decode through its own wire of unknown delay (no isochronic fork). CLEAN under
+    RULE_SH and RULE_PW: bd_mux L = 2, 3; muxn N = 3 L = 1; muxn structure N = 2 L = 3 (768-6336 states).
+  - Without RULE_SH, ONEHOT, TOKEN, PERSIST and CUT all fail (bd_mux 107488 states; muxn structure 233640).
+- **RULE_SH, the premise no rule times (pre-existing).**
+  - The race: the select link's C node falls; ctl_req's fall travels to every join over the fork. The token's own join
+    j_k falls, leg k falls FAST (through its tap), then the OR, z_req, z_ack, ctl_ack, the select link's C node rises
+    again, its latch opens, and the next s goes out. RULE_SH: that next s must not reach join m (decode m) before
+    ctl_req's fall has.
+  - If it does, j_m rises on s's arrival instead of on ctl_req's rise. Leg m's delay then no longer covers s's path to
+    the data mux (Q1's leg_bundling counts from ctl_req's rise), and z_ack can rise before the select's next request.
+  - In the search the select may change more than once between tokens. Then a leg the select does not name fires: a
+    CUT failure.
+  - Rule E is setup only (skew.py: "the only rule here"). Rule H is the latch acknowledge. I found no row for this
+    hold, so the cell, the one-line cell included, rests on it.
+  - The margin is probably large: path A is about 8-10 cells and the consumer's handshake, path B one fork branch. It
+    is unmeasured.
+  - **Suggested row** (per mux, per finished leg k, per other input m), at MIN / MAX of one corner, with the guard:
+    MIN(select link C node fall -> ctl_req -> j_k fall -> leg k's tap -> OR -> z_req -> consumer -> z_ack -> ctl_ack
+    -> link C node rise -> latch -> s at join m's (decode m's) select pins) >= MAX(select link C node fall -> ctl_req
+    at join m's (decode m's) ctl pin).
+  - RULE_PW (ctl_req's high and low pulses reach every join before the next edge) is also untimed. Its slack is a
+    whole handshake including leg k's full line against a fork skew; no row is needed unless you want a complete list.
+- **Two smaller points about v4.**
+  - Completeness, not soundness: a TRIMMED line (trim_lines.py: an entry stage whose INIT passes the side input) is fed
+    from j_m by an arc chain_side_arcs does not prune, so it bypasses the anchor and survives the cut. The walk then
+    keeps a path through leg m, which is conservative (v3's behaviour for that leg).
+  - A121's fail-closed fix for leg_launch_filter is not in v4: it is still `bool(joins & R)`. That is harmless on the
+    shipped flow (rule 1), but it fails open under BDC_NO_LINK on a mux operand.
+- **What would be a counterexample:** a token whose request reaches the OR through another leg. Possible only if rule E
+  fails at a join, RULE_SH fails at a join, or the decode is not masked. No other case was found.
+- **Not shown:**
+  - In Lean: the composition across tokens (leg_quiet's hypotheses about the join's single pulse are stated, not
+    derived from the environment); bdc_muxn's synthesized decode (untrusted ternary check, A121); trimmed lines.
+  - NG-masked behaviour on silicon (runts, inertial filtering).
+  - RULE_SH's margin on any route. Nothing was routed or re-run for this answer: research's collatz arm (v4 CLEAN, GLS
+    PASS) is research's own result.
+
 ## A122. On call 12-23 23:13Z (memtree2p's Q4: port B's acknowledge line uco_b is audited by no rule). Hold: YES, Ch's form is the right static condition for port B, computed per RAM from port B's own nets: best_B + delta_B >= T_HOLD. best_B is the uco_b tail's earliest rise minus the latest arrival at CLKBWRCLK, both measured from ram_clk_b; delta_B is the shortest walk from that RAM's ack_b to any of ADDRBWRADDR / DIBDI / WEBWE[1:0]. At -1, T_HOLD is ADDR 360, DI 667 (write-first) and WE 197 ps; prjxray-db's values equal DS189 Table 30's. The protocol fact Ch needs holds in every emitted two-port variant (one pair, bank, pstore): port B's payload is masked by the store's request, which falls only after done, which rises only after b_ack, which waits for every RAM's ack_b. Width: YES, bound it too. But no 7-series data sheet gives a block-RAM minimum pulse width: the block RAM table has only FMAX, 388.20 MHz at -1 in write-first mode (port B's mode). So bound the period (rising edge to rising edge >= 2576 ps), and use high >= 1288 ps and low >= 1288 ps (a symmetric clock at FMAX) as a stand-in until a vendor number exists. Your one GLS (high >= 2048 ps at FAST_MIN) clears 1288 with the guard. Lean `PortB.lean` (`portb_hold`, `portb_high_width`). Nothing routed or measured here
 - **Problem, plainly.** tighten.py rule A skips bd_mem2p's uco_b, and rules C / Ch read only lines named `.uco`. So no
   rule bounds port B's acknowledge line, and the corner sizer floors it at 1 element. Its jobs (bd_mem2p.v's header):

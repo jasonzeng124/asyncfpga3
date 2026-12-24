@@ -42,3 +42,31 @@ NEG muxn structure N=2 L=3, no rule F                      states  497012  VIOLA
 INFO muxn N=3 L=2 gated, no RULE_ACK                       states   12150  VIOLATIONS {'PERSIST:ack': 162}  as expected
 RESULT: OK
 rc=0
+# formal A123 (untrusted), 2026-12-24T02:16Z: si_mux.py with check CUT (no node of leg m rises while the select names another leg) and the forked-ctl_req model (ctl_fork, RULE_SH, RULE_PW). md5 si_mux.py d1f0780e.
+bd_mux N=2 L=1 FASTFALL                                    states      96  CLEAN  as expected
+bd_mux N=2 L=3 FASTFALL                                    states    1032  CLEAN  as expected
+bd_mux N=2 L=3 symmetric                                   states     116  CLEAN  as expected
+muxn N=3 L=2 gated                                         states    7884  CLEAN  as expected
+muxn N=3 L=1 gated                                         states     432  CLEAN  as expected
+NEG bd_mux N=2 L=3 FASTFALL, no rule F                     states  136128  VIOLATIONS {'PERSIST:g': 201120, 'PERSIST:j': 11712, 'CUT:g': 70656, 'PERSIST:zreq': 33216, 'PERSIST:ack': 9600, 'TOKEN': 30624, 'CUT:a': 30144, 'ONEHOT': 32256, 'PERSIST:a': 21760}  as expected
+NEG bd_mux N=2 L=2, no rule E (s reaches the joins late)   states   54348  VIOLATIONS {'PERSIST:spin': 7056, 'CUT:j': 2268, 'PERSIST:j': 8904, 'PERSIST:ack': 4130, 'CUT:a': 3960, 'CUT:g': 15528, 'TOKEN': 11448, 'PERSIST:a': 3956, 'ONEHOT': 9756, 'PERSIST:g': 15504, 'PERSIST:zreq': 13008}  as expected
+NEG bd_mux N=2 L=2, s changes while ctl_req is high        states   28224  VIOLATIONS {'PERSIST:j': 7056, 'CUT:a': 2016, 'CUT:g': 8064, 'PERSIST:ack': 2352, 'TOKEN': 6048, 'PERSIST:zreq': 6912, 'PERSIST:a': 2016, 'PERSIST:g': 8064, 'ONEHOT': 5184}  as expected
+NEG muxn N=3 L=2, no rule E                                states  368352  VIOLATIONS {'PERSIST:spin': 67104, 'CUT:sel': 60832, 'PERSIST:sel': 212072, 'CUT:j': 7952, 'PERSIST:j': 20240, 'CUT:a': 45408, 'CUT:g': 134048, 'TOKEN': 64992, 'PERSIST:ack': 20288, 'PERSIST:zreq': 67728, 'ONEHOT': 44064, 'PERSIST:g': 75344, 'PERSIST:a': 11120}  as expected
+INFO bd_mux N=2 L=3 FASTFALL, no RULE_ACK                  states    1248  VIOLATIONS {'PERSIST:ack': 8}  as expected
+muxn structure (decode + bd_c2 joins, gated lines) N=2 L=3 states    2592  CLEAN  as expected
+NEG muxn structure N=2 L=3, no rule F                      states  497012  VIOLATIONS {'PERSIST:g': 539266, 'PERSIST:sel': 120856, 'CUT:a': 127828, 'PERSIST:zreq': 107888, 'PERSIST:ack': 35040, 'CUT:g': 254332, 'TOKEN': 98164, 'PERSIST:a': 79958, 'PERSIST:j': 79776, 'CUT:j': 40112, 'ONEHOT': 110164}  as expected
+INFO muxn N=3 L=2 gated, no RULE_ACK                       states   12150  VIOLATIONS {'PERSIST:ack': 162}  as expected
+bd_mux N=2 L=2 FASTFALL, ctl forked, RULE_SH + RULE_PW     states     768  CLEAN  as expected
+bd_mux N=2 L=3 FASTFALL, ctl forked, RULE_SH + RULE_PW     states    2608  CLEAN  as expected
+muxn N=3 L=1 gated, ctl forked, RULE_SH + RULE_PW          states    2040  CLEAN  as expected
+muxn structure N=2 L=3, ctl forked, RULE_SH + RULE_PW      states    6336  CLEAN  as expected
+NEG bd_mux N=2 L=2, ctl forked, no RULE_SH (select hold at the other join) states  107488  VIOLATIONS {'PERSIST:j': 13360, 'CUT:a': 7992, 'CUT:g': 31968, 'TOKEN': 19616, 'PERSIST:ack': 6984, 'PERSIST:zreq': 24768, 'ONEHOT': 18208, 'PERSIST:g': 31536, 'PERSIST:a': 7848}  as expected
+    first CUT state: req1=1 j1=1 g0_0=1 ack0=1 cp1=1; fires a1+
+NEG muxn structure N=2 L=2, ctl forked, no RULE_SH         states  233640  VIOLATIONS {'PERSIST:sel': 89736, 'PERSIST:j': 13064, 'CUT:j': 3976, 'CUT:a': 22704, 'CUT:g': 65160, 'TOKEN': 32868, 'PERSIST:ack': 12704, 'ONEHOT': 27864, 'PERSIST:zreq': 42696, 'PERSIST:g': 47144, 'PERSIST:a': 7208}  as expected
+    first CUT state: req1=1 a0=1 g0_0=1 ack0=1 sel1=1 cp1=1; fires j1+
+INFO bd_mux N=2 L=2, ctl forked, RULE_SH, no RULE_PW       states     768  VIOLATIONS {'PERSIST:cp': 72}  (information)
+RESULT: OK
+
+real	0m45.338s
+user	0m39.484s
+sys	0m0.159s

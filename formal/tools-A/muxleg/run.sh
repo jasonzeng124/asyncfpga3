@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # formal A121: bdc_muxn's synthesized data mux / decode / request OR (ternary), and the SI search of the per-input cell.
+# A123 (2026-12-24): si_mux.py also checks CUT (selline Q5: leg_request_graph's premise) and models ctl_req forked to the joins.
 #   formal/tools-A/muxleg/run.sh RESEARCH_CHECKOUT_WITH_selline_v2 OUT/
 # RESEARCH_CHECKOUT: a research tree with research/data/selline/patches/selline_v2.patch applied (bdc/emit.py,
 # cells/rtl/*.v are read from it). Needs $TC (yosys). Untrusted (Python).
