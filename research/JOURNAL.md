@@ -27202,3 +27202,11 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   front_val fpga20_12 / fpga20_24 seed 1, sta_so_crpr_u 21653.6 / 29811.3 ps); pick re-run: **ns_search's pick stays
   front_val__fpga20_16, now missing 0 (final)**; picks.txt and table_all.tsv byte-identical to round 3's (8faacdcbecc2).
   ns_search's held-out seeds were already routed (n_pick 4). Remaining pick-pending: fibcall (fibu8 waves).
+- 21:10Z: **v34c interim against its PREDICTION (251 / 266 rows; research/data/v34c/eval_v34c.py, new, reads the P1-P7 text
+  as written; progress/eval_*.txt)**: P1 0 W rows < 0 in 1643 negative-row files (holds so far); P2 m11-origin fasm equal
+  81 / 81 (>= 90 %: holds); P3 a21-origin 119 / 164 = 73 % (50-90 %: holds); P4 test_memory_10 0.892, test_memory_18 0.839
+  (holds); P5 crcu8 control passes on x2 + u4 (u8 still CONTROL-FAILED), pick u4, modul64 s2 CLEAN (holds; crcu8's table
+  row stays WAITING until u4 seeds 2-5 are routed at v34.1c: new tasks_v34.txt lines, a pinned file, after v34c ends);
+  P6 CLEAN 229 vs 222 on the same 245 lines, 0 CLEAN -> not (holds); **P7 MISSED so far: share_test_2 x2 +6.7 %** (two
+  seeds re-routed under m13's C++ round: s1 8.16 -> 11.40 ms, s4 9.05 -> 8.21; s2 / s3 byte-equal; its 4 seeds span
+  7.9-11.4 ms), 44 other kernels within 3 %, median |change| 0.00 %. Remaining: 15 rows (x8 tasks pending for 64G).
