@@ -1963,6 +1963,166 @@ def muxn_decode_sites(jpath):
     return sites, notes
 
 
+def mux_ack_sites(jpath):
+    """Rule W's sites (formal A121 Q2): every bd_mux and bdc_muxnN in the routed netlist, found by STRUCTURE from the
+    instance names the library / emit_muxn commit to (select_consumers' and muxn_decode_sites' anchors):
+
+        bd_mux:     joins <p>.uj0 / <p>.uj1 (LUT6: I0 x_req / y_req, I1 ctl_req, I2 s, I3 own q, I4 rst),
+                    acknowledges <p>.uxa.u / <p>.uya.u (bd_c2: I0 a = j_k, I1 b = z_ack, I2 own q, I3 rst)
+        bdc_muxnN:  joins <p>.uj<k>.u (bd_c2, b = sel[k]), acknowledges <p>.ua<k>.u (bd_c2), the decode of input k
+                    (muxn_decode_sites: the LUT driving uj<k>'s b) with its ctl_req pin
+
+    -> [(parent, kind, legs, why)], legs = [(k, join output pin, ctl_req pin of leg k, ack output pin, ack z_ack pin,
+    ack feedback pin)] in k order; why a reason the mux cannot be timed (its legs then empty), else None.  None when
+    there is no routed netlist.  A LUT without a recorded pin permutation, or an acknowledge whose feedback pin does
+    not carry its own output, is reported (why), never guessed."""
+    if not jpath.exists():
+        return None
+    top = list(json.loads(jpath.read_text())["modules"].values())[0]
+    cells = canon_routed_cells(top.get("cells", {}))
+
+    def out_pin(cn):
+        c = cells.get(cn) or {}
+        outs = [p for p, d in c.get("port_directions", {}).items() if d == "output" and c.get("connections", {}).get(p)]
+        return "%s/%s" % (cn, outs[0]) if len(outs) == 1 else None
+
+    def lpin(cn, logical):
+        p = orig_ports(cells.get(cn) or {}).get(logical)
+        return "%s/%s" % (cn, p) if p else None
+
+    def net(pin):
+        cn, p = pin.rsplit("/", 1)
+        b = (cells.get(cn) or {}).get("connections", {}).get(p, [])
+        return b[0] if len(b) == 1 else None
+
+    def ack(cn):
+        """(out, z pin, fb pin, why) of a bd_c2 acknowledge cell"""
+        if cn not in cells:
+            return None, None, None, "no cell %s" % cn
+        o, z, fb = out_pin(cn), lpin(cn, "I1"), lpin(cn, "I2")
+        if not (o and z and fb):
+            return None, None, None, "%s has no single output or no recorded permutation for I1 / I2" % cn
+        if net(fb) != net(o):
+            return None, None, None, "%s's I2 is not its own feedback" % cn
+        return o, z, fb, None
+    sites = []
+    for parent in sorted({n[:-len(".uj0")] for n in cells if n.endswith(".uj0")}):   # bd_mux
+        if parent + ".uj1" not in cells:
+            continue
+        legs, why = [], None
+        for k, (jn, an) in enumerate(((parent + ".uj0", parent + ".uxa.u"), (parent + ".uj1", parent + ".uya.u"))):
+            o, z, fb, w = ack(an)
+            jo, ctl = out_pin(jn), lpin(jn, "I1")
+            if w or not (jo and ctl):
+                why = w or "%s has no single output or no recorded permutation for I1 (ctl_req)" % jn
+                break
+            legs.append((k, jo, ctl, o, z, fb))
+        sites.append((parent, "bd_mux", legs if why is None else [], why))
+    dec = muxn_decode_sites(jpath)
+    if dec is not None:
+        per = defaultdict(list)
+        for parent, d, req_pin, _ in dec[0]:
+            per[parent].append(req_pin)
+        for note in dec[1]:                         # a bdc_muxn whose decode muxn_decode_sites could not read
+            sites.append((note.split()[0], "bdc_muxn", [], "its select decode is not read (%s)" % note))
+        for parent, reqs in sorted(per.items()):
+            legs, why = [], None
+            for k, ctl in enumerate(reqs):
+                jn = "%s.uj%d.u" % (parent, k)
+                o, z, fb, w = ack("%s.ua%d.u" % (parent, k))
+                jo = out_pin(jn)
+                if w or not jo:
+                    why = w or "%s has no single output" % jn
+                    break
+                legs.append((k, jo, ctl, o, z, fb))
+            sites.append((parent, "bdc_muxn", legs if why is None else [], why))
+    return sites
+
+
+def cross_shortest(timing, start, targets, avoid=frozenset(), limit=4000):
+    """The earliest arrival of a RISING chain from `start` at each pin of `targets`, crossing state nodes: a Dijkstra
+    over state nodes whose steps are timing.early walks (the request's graph, FASTFALL side taps carry no rise; the
+    corner sign-off's twin reads those walks at the corner's MIN), so a chain of waiting events through any number of
+    C-elements, latches and lines is bounded below by it (formal A121 Q3's chain_bound argument, the same one rule F's
+    shortest_to rests on).  A state node in `avoid` is never crossed (the chain being bounded does not pass it; leaving
+    it out can only raise the bound towards that chain, never above it).  -> ({target: t}, complete): complete False
+    when `limit` state nodes were expanded first (the caller reports the missing targets as not audited)."""
+    dist, heap, found, n = {start: 0}, [(0, start)], {}, 0
+    targets = set(targets)
+    while heap:
+        d, s = heapq.heappop(heap)
+        if d > dist.get(s, d):
+            continue
+        if len(found) == len(targets) and d >= max(found.values()):
+            return found, True
+        n += 1
+        if n > limit:
+            return found, False
+        tab = timing.early(s)
+        for t in targets:
+            v = tab.get(t)
+            if v is not None and d + v < found.get(t, math.inf):
+                found[t] = d + v
+        for p, v in tab.items():
+            if p != s and p in timing.stops and p not in avoid and d + v < dist.get(p, math.inf):
+                dist[p] = d + v
+                heapq.heappush(heap, (d + v, p))
+    return found, True
+
+
+def audit_mux_ack(edges, back, timing, legs):
+    """Rule W (see main) for one mux: -> (rows, why) with rows [(j, k, t_rise, t_fall, loop, guard, margin)], one per
+    ordered pair j != k, or why (a reason it was not measured, rows then empty).
+
+    The race (formal A121 Q2): after a token through input j, ack_j = C(j_j, z_ack) is excited to fall when z_ack
+    falls; the next token through input k brings z_ack back up, and if that rise reaches ack_j's pin before ack_j's
+    fall has gone round its own feedback, ack_j holds 1 (a lost or runt acknowledge on input j's link).  Both events
+    are timed from D, the driver of z_ack's net (its fall at 0):
+      EARLIER (the corner's MAX):  t_fall = D -> ack_j's z_ack pin (longest walk) + loop, loop = ack_j's own feedback
+                                   (its output -> its I2 pin, and that pin's arc back to the output: ce_return.py's
+                                   loop; the z_ack pin's own LUT arc is on both sides and cancels)
+      LATER (the corner's MIN):    t_rise = D -> leg k's ctl_req pin (z_ack is ctl_ack: the select link's C node rises,
+                                   its line, ctl_req) -> join k -> D (the OR, the mux's line(s), the consumer, back to
+                                   z_ack's driver) -> ack_j's z_ack pin (that arc read through arc_later)
+    each walk crossing state nodes (cross_shortest), never through the mux's own acknowledges: no causal chain from
+    z_ack's fall to its next rise passes them (ack_k cannot rise before z_ack does).
+    margin = t_rise - (t_fall + loop) - guard, guard = req_guard(None, t_fall + loop) (0 at the sign-off corners)."""
+    drivers = {s for _, _, _, _, z, _ in legs for s in back.get(z, ())}
+    if len(drivers) != 1:
+        return [], "the acknowledges' z_ack pins have %d drivers in the SDF (one expected)" % len(drivers)
+    D = next(iter(drivers))
+    avoid = {o for _, _, _, o, _, _ in legs}
+    arc = lambda a, b: max((w for x, w in edges.get(a, ()) if x == b), default=None)
+    seg1, ok1 = cross_shortest(timing, D, {ctl for _, _, ctl, _, _, _ in legs}, avoid)
+    rise = {}
+    for k, jo, ctl, _, _, _ in legs:
+        if ctl not in seg1:
+            return [], "no path from z_ack's driver %s to leg %d's ctl_req pin %s%s" % (
+                D, k, ctl, "" if ok1 else " within the walk's limit")
+        t2 = timing.early(ctl).get(jo)
+        if t2 is None:
+            return [], "no path from leg %d's ctl_req pin %s to its join %s" % (k, ctl, jo)
+        seg3, ok3 = cross_shortest(timing, jo, {D}, avoid)
+        if D not in seg3:
+            return [], "no path from join %s back to z_ack's driver %s%s" % (
+                jo, D, "" if ok3 else " within the walk's limit")
+        rise[k] = seg1[ctl] + t2 + seg3[D]
+    rows = []
+    for j, _, _, o, z, fb in legs:
+        t_fall = timing.late(D).get(z)
+        a_dz, a_ofb, a_fbo = arc(D, z), arc(o, fb), arc(fb, o)
+        if t_fall is None or a_dz is None or a_ofb is None or a_fbo is None:
+            return [], "ack %s: no arc D -> z_ack pin or no feedback arc in the SDF" % o
+        loop = a_ofb + a_fbo
+        guard = req_guard(None, t_fall + loop)
+        for k, *_ in legs:
+            if k == j:
+                continue
+            t_rise = rise[k] + arc_later(D, z, a_dz)
+            rows.append((j, k, t_rise, t_fall, loop, guard, t_rise - t_fall - loop - guard))
+    return rows, None
+
+
 def main():
     if not SDF.exists():
         print(f"no routed SDF at {SDF} -- run ./flow.sh first", file=sys.stderr)
@@ -2480,6 +2640,50 @@ def main():
         print(f"  {len(f_rows)} fast-fall lines audited; worst margin "
               f"{f_worst[0] if f_worst else 'n/a'} ps"
               f"{(' (' + f_worst[1] + ')') if f_worst else ''}")
+
+    # ------------------------------- W: the mux acknowledge race (formal A121)
+    # bd_mux / bdc_muxnN acknowledge input k with ack_k = C(j_k, z_ack), and
+    # ctl_ack IS z_ack.  After a token through input j, z_ack's fall excites
+    # ack_j to fall; the next token, through input k != j, can bring z_ack back
+    # up through the select link (ctl_ack falls, its C node rises, its line,
+    # ctl_req), join k, the mux's line(s) and the consumer.  If that rise
+    # reaches ack_j's pin before ack_j's fall has gone round its own feedback,
+    # ack_j holds 1: input j's link sees a lost or runt acknowledge.  No other
+    # rule times it (formal A121 Q2: the only violation of its speed-independent
+    # search with this assumption off; pre-existing in the one-line cell).  One
+    # row per mux and ordered pair j != k: the earliest next rise of z_ack at
+    # ack_j's pin against the latest fall there plus ack_j's loop (audit_mux_ack).
+    w_sites = mux_ack_sites(jpath)
+    if w_sites or w_sites is None:
+        print()
+        print("W. a mux input's acknowledge has fallen before z_ack can rise again")
+        print("-" * 78)
+    if w_sites is None:
+        print(f"  {jpath.name}: no routed netlist, so no mux can be found -- not audited (a gap, not a pass)")
+        problems += 1
+    w_worst, w_n = None, 0
+    for parent, kind, legs, why in w_sites or ():
+        rows = []
+        if why is None:
+            rows, why = audit_mux_ack(edges, back, timing, legs)
+        if why is not None:
+            print(f"  {parent:<40} ({kind}) {why} -- not audited")
+            problems += 1
+            continue
+        for j, k, t_rise, t_fall, loop, guard, margin in rows:
+            w_n += 1
+            if w_worst is None or margin < w_worst[0]:
+                w_worst = (margin, parent)
+            if margin < 0:
+                problems += 1
+            print(f"  {parent}.ack{j}.vs{k:<10} ({kind})  z_ack falls at ack{j} {t_fall:>6} "
+                  f"+ loop {loop:>4}  rises again {t_rise:>7}  guard {guard:>4}  margin {margin:>7}   "
+                  f"{'VIOLATION' if margin < 0 else 'ok'}")
+    if w_sites:
+        # no "margin N" in this line: corner_audit's parse_logs would read it as one more row (rule F's summary
+        # is skipped there because F's rows come from f_rows; W's come from this log)
+        print(f"  {len(w_sites)} mux(es), {w_n} ordered pair(s) audited; the worst row at "
+              f"{w_worst[0] if w_worst else 'n/a'} ps{(' (' + w_worst[1] + ')') if w_worst else ''}")
 
     # ------------------------------------------------- L: the load rule (dc)
     # bd_link_dc only.  Its latch is transparent between tokens and the next

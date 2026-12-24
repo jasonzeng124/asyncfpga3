@@ -293,16 +293,17 @@ case $SO in "so_slow=CLEAN("*") so_fast=CLEAN("*")") ;; *) st=NOT-CLEAN;; esac
 [ "$RULE" = clean ] || st=NOT-CLEAN
 # PROGRAM 2026-12-22 23:16 item 4 (PROGRAM 4.3, "every judged route proves its judge can fail"; research/data/speed/held/
 # switch_land/MUSTFAIL.md): a PASS stands only when research/tools/ctl/route_ctl.sh's two controls, run once here after the
-# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL, and
-# the route judged with one expected word (from the C) flipped must fail exactly that call -- both at vertex v1's point
-# (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
+# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL the
+# static sign-off (signoff_verdict.sh on that JSON with the route's xray.sdf, $XS: gating rows at a corner; v34.1c), its
+# simulation at vertex v1's point recorded beside it, and the route judged with one expected word (from the C) flipped must
+# fail exactly that call at vertex v1's point (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
 # did not run) makes the status CONTROL-FAILED: the route is not judged. A route whose status is not PASS gets no control
 # (ctl_fail=- ctl_flip=-): its verdict is no pass. Fields ctl_fail= ctl_flip= go beside kwin= / sim= (fin); the controls'
 # runs join the simulator stamp (simsum), their evidence is ctl.txt. route_ctl.sh is a new file, outside draw() (memo keys).
 CTL="ctl_fail=- ctl_flip=-"
 if [ "$st" = PASS ]; then
   CTL=$(GATE_RUNTS=${GATE_RUNTS-1} GLS_SDF_FIELD=band GLS_SDF_BAND=1 GLS_SDF_BAND_INST=@$RUNS/g/$RT/v1/chains.band \
-        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" \
+        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" "$XS" \
         2> "$O/ctl.err" < /dev/null | tail -1)
   case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
   cp "$RUNS/g/$RT/ctl/ctl.txt" "$RUNS/g/$RT/ctl/ctl_stamps.tsv" "$O/" 2>/dev/null

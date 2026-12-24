@@ -85,7 +85,8 @@ chk "h: the gate ran twice, at the two SLOW vertices, never at a draw" \
   '[ "$G" = "$(printf "env v1 field=band band=1 chains=0 lut=(100:100:124)\nenv v2 field=band band=0 chains=1 lut=(100:100:124)")" ] || [ "$G" = "$(printf "env v2 field=band band=0 chains=1 lut=(100:100:124)\nenv v1 field=band band=1 chains=0 lut=(100:100:124)")" ]' "gates: $G"
 chk "h: the sign-off ran once, on the route's JSON and SDF" '[ "$(grep -c . "$T/socalls.txt")" = 1 ] && grep -q "collatz_bench_gen_routed.json .*/xray.sdf " "$T/socalls.txt"' "$(cat "$T/socalls.txt")"
 chk "a: controls ok -> PASS with ctl_fail=ok ctl_flip=ok" '[[ $L == *" status=PASS "* && $L == *" ctl_fail=ok ctl_flip=ok "* ]]' "$L"
-chk "a: route_ctl.sh called once, at v1's point" '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" env "*"/slow.sdf band=1 inst=@"*"/v1/chains.band" ]]' "calls: $C"
+chk "a: route_ctl.sh called once, at v1's point, with the route's four-corner xray.sdf for the static check at all1" \
+  '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" env "*"/slow.sdf "*"/xray.sdf band=1 inst=@"*"/v1/chains.band" ]]' "calls: $C"
 chk "a: the controls' runs in the stamp" '[[ $L == *"sim=stub@ctl:2;stub@gate:2 "* || $L == *"sim=stub@gate:2;stub@ctl:2 "* ]]' "$L"
 L=$(run STUB_SO="so_slow=NOT-CLEAN(a5/-337,b4,c0) so_fast=CLEAN(a0/7,b0,c0)"); C=$(cat "$T/calls.txt")
 chk "i: so_slow NOT-CLEAN -> NOT-CLEAN, no control" '[[ $L == *" status=NOT-CLEAN "* && $L == *"so_slow=NOT-CLEAN(a5/-337,b4,c0)"* ]] && [ -z "$C" ]' "$L / calls: $C"

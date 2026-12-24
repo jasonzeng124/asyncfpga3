@@ -220,6 +220,11 @@ MEM_TOKLINK = os.environ.get("BDC_MEM_TOKLINK", "0") == "1"
 # (RAMB18 COLLISION). Formal asked (research/FOR-FORMAL.md 2026-11-30). Rule B for port B's lines and port B in the GLS
 # RAM model are not written yet: RTL only until they are.
 MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
+# The tree chain L L S that M3 latches (tree_tl), under BDC_MEM_2PORT, gets bdc/mem.py's emit_port_2p_arb: its two loads
+# arbitrated on RAMB18 port A (the host slot outside the arbiter), its store alone on port B, as Dynamatic's memory
+# controller puts loads and stores on two ports. ADOPTED 2026-12-24 as a fix (no knob): A/B memtree2p_ab vs the v34
+# refresh, tm10 0.892 / tm18 0.839 kwin geomean, 8 / 8 PASS CLEAN, 0 collisions (research/data/heldout5/); formal A120
+# (A104's two-port model covers it; "store last" is implied by the [load, load, store] check below).
 # BDC_PSTORE (was a knob, opt-in, 2026-12-06, a testbed: research/data/twostore): the predicated form's
 # second store, a[go ? j1 : j] = go ? x2 : x1 (research/data/storepred/fill_x2.c), becomes a PREDICATED store: it writes
 # a[j1] = x2 when go and nothing otherwise (bdc/mem.py pstore: p_we = the guard). Off the path it only repeated the
@@ -5781,13 +5786,18 @@ class Emitter:
         nport = n + (1 if host else 0)
 
         bank = info.get("bank")
-        two = False
+        two = tree2p = False
         if MEM_2PORT and arb and bank is None:
             kinds = [op for op, _ in accessors]
             ps = info.get("pstore", False)
             two = (kinds == ["load", "store"] or (ps and kinds == ["store", "store"])) and info.get("mc_marked", False)
+            # the tree chain L L S (adopted 2026-12-24, research/data/heldout5): M3's tree chain L L S (tree_tl set: one block
+            # chain, the store last and only, all MC with no deps) puts its store alone on port B (mem.emit_port_2p_arb)
+            tree2p = (not two and kinds == ["load", "load", "store"] and info.get("mc_marked", False)
+                      and info.get("tree_tl") is not None and not info.get("xblock"))
             print(f"emit: BDC_MEM_2PORT: {inst}: " + (("the first store on RAM port A, the predicated store on port B"
                                                       if ps else "the load on RAM port A, the store on port B") if two else
+                  "the two loads on RAM port A (arbitrated), the store on port B (tree chain L L S)" if tree2p else
                   f"one port (slots {kinds}{'' if info.get('mc_marked') else ', an accessor not MC with no deps'})"),
                   file=sys.stderr)
         if bank is not None:
@@ -5797,6 +5807,9 @@ class Emitter:
         elif two:
             pname = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{nport}"
             self.units.setdefault(pname, mem.emit_port_2p(aw, dw, host=bool(host)))
+        elif tree2p:
+            pname = f"bdc_memport_2parb{'_host' if host else ''}_{aw}_{dw}_{nport}"
+            self.units.setdefault(pname, mem.emit_port_2p_arb(aw, dw, host=bool(host)))
         elif arb and host:
             pname = f"bdc_memport_arb_host_{aw}_{dw}_{nport}"
             self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=True, host=True))
@@ -5816,7 +5829,7 @@ class Emitter:
             dco = self.delay(f"{inst}_umem{k}_uco", mem.DEFAULT_DCO)
             parms.append(f".DSETUP_{k}({dset})")
             parms.append(f".DCO_{k}({dco})")
-            if two or bank is not None:
+            if two or tree2p or bank is not None:
                 parms.append(f".DSETUP_B_{k}({self.delay(f'{inst}_umem{k}_usetup_b', mem.DEFAULT_DSETUP)})")
                 parms.append(f".DCO_B_{k}({self.delay(f'{inst}_umem{k}_uco_b', mem.DEFAULT_DCO)})")
 
@@ -5855,7 +5868,13 @@ class Emitter:
                     if q == len(ld) - 1:
                         self.emit(f"            {v}_nl = {v}_nl + 1;")
                     self.emit("        end")
-                self.emit(f"        else if ({inst}_uport.tsel[{st}] === 1'b1) begin")
+                if tree2p:
+                    # tree chain L L S: the store is alone on port B, so its edge is port B's clock, not port A's
+                    self.emit("    end")
+                    self.emit(f"    always @(posedge {inst}_uport.umem0.ram_clk_b) if (rst === 1'b0) begin")
+                    self.emit(f"        if ({inst}_uport.tsel[{st}] === 1'b1) begin")
+                else:
+                    self.emit(f"        else if ({inst}_uport.tsel[{st}] === 1'b1) begin")
                 self.emit(f"            if ({v}_ns >= {v}_nl) begin {v}_bad = {v}_bad + 1; if ({v}_bad <= 5) $display("
                           f"\"  FAIL bdc tree chain {inst} block {bbk}: store slot {st} at %0t before its trip's last "
                           f"load\", $time); end")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# route_ctl.sh HWDIR DESIGN WORK VECFILE EXPFILE POINT [XRAY_SDF] -- the two controls that show a judged route's judge can
+# route_ctl.sh HWDIR DESIGN WORK VECFILE EXPFILE POINT [XRAY_SDF [XRAY4_SDF]] -- the two controls that show a judged route's judge can
 # FAIL on that route (owner 2026-12-22 23:16 item 4: "every judged route gets one must-FAIL point (ours: every line at 1
 # element ...) and one flipped expected word that must fail exactly that call. Seconds on the generator."; PROGRAM 4.3;
 # design research/data/speed/held/switch_land/MUSTFAIL.md). Called ONCE per judged route, after its verdict, by the
@@ -15,13 +15,29 @@
 #                    m50:K | m36:K | m36s:K            -> research/tools/corner/bench_gate_mNN.sh K (suite_one.sh DRAW_MODEL)
 #                    meas | smax                       -> research/tools/margin/margin_gate.sh CORNER (kw_task.sh)
 #   XRAY_SDF         the route's prjxray SDF (copied into each run's work dir; else bench_gate.sh makes it)
+#   XRAY4_SDF        the route's prjxray SDF with all four corner values (cells/gls/fid/xray_delay.py with FAST_MAX: what
+#                    research/tools/verdict/signoff_verdict.sh reads), for ctl_fail's static sign-off at all1; without it
+#                    that sign-off cannot run and ctl_fail is BAD(tool:..)
 # The controls (both with GATE_STOP_FIRST=1: the generator ends a run after its first failing batch):
 #   ctl_fail  the MUST-FAIL point: the route with EVERY delay line its bits can shorten at 1 element (research/tools/auto/
 #             trim_lines.py --list / --partial on the untrimmed route: LUT INIT only, no re-place / re-route; then the
-#             bitstream, as research/tools/ouredge/mkrung.sh makes a rung's), judged with the route's vectors and expected
-#             values. It must FAIL (any batch, any reason the verdict names). A PASS means this judge cannot fail on this
-#             route: BAD(PASS_at_all1...). Symmetric lines (LUT1 elements: no bits can shorten them) stay at their length
-#             and are counted in ctl.txt; a route with no line to shorten is BAD(no_line_to_shorten).
+#             bitstream, as research/tools/ouredge/mkrung.sh makes a rung's). Symmetric lines (LUT1 elements: no bits can
+#             shorten them) stay at their length and are counted in ctl.txt; a route with no line to shorten is
+#             BAD(no_line_to_shorten). At that point, both judges of the suite verdict run:
+#               (b) THE STATIC SIGN-OFF, research/tools/verdict/signoff_verdict.sh on the all1 routed JSON (its trimmed
+#                   INITs: every walk sees each shortened line at 1 element) with XRAY4_SDF, at SLOW and at FAST: it must
+#                   show gating rows (NOT-CLEAN) at a corner. THIS DECIDES the control (v34.1c; journal 02:10 12-24,
+#                   crcu8): the static check at both corners is the verdict that decides a race (PROGRAM 4.3), so the
+#                   must-FAIL point has to show that judge failing on the error that matters, lines too short.
+#                   Both corners CLEAN at all1 is BAD(static_CLEAN_at_all1:gls_<verdict>): the deciding judge cannot fail
+#                   on this route -- also when the GLS below FAILs (then the static rule missed a failure the simulation
+#                   saw). A NO-CHECK at either corner, or no XRAY4_SDF, is BAD(tool:..).
+#               (a) THE SIMULATION at POINT (suite_one.sh calls it at vertex v1: chains at SLOW_MIN, every other arc at
+#                   SLOW_MAX), with the route's vectors and expected values: recorded in ctl.txt ("verdict at all1"), a
+#                   diagnostic beside (b), as the vertex runs are beside the verdict; a run that did not give a verdict
+#                   is BAD(tool:..). It cannot decide: where the sizer left the lines near 1 element (crcu8 x2 s1: 22
+#                   elements removed from 10 lines, 19 lines already at 1) all1 is almost the shipped route, which passes,
+#                   and a vector set only fails where it exercises a short line.
 #   ctl_flip  the ship route judged with ONE expected word flipped (research/tools/ctl/flip.py: call J = the route's md5
 #             mod the calls, skipping calls whose word or flip is 00000000 / ffffffff; a void call flips a word of its
 #             arrays). It must FAIL EXACTLY call J: the verdict "FAIL J/N ... | stopped at batch J," (batches 0 .. J-1 pass,
@@ -39,6 +55,7 @@
 set -uo pipefail
 HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; C=$(cd "$3" && pwd); VEC=$(readlink -f "$4"); EXP=$(readlink -f "$5"); PT=$6
 XS=${7:-}; [ -n "$XS" ] && XS=$(readlink -f "$XS")
+X4=${8:-}; [ -n "$X4" ] && X4=$(readlink -f "$X4")
 R=$(cd "$(dirname "$0")/../../.." && pwd)
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
 ME=${GATE_MEMEXP:-}; [ -n "$ME" ] && ME=$(readlink -f "$ME")
@@ -86,18 +103,34 @@ ctl_fail() {
   "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$A/$D.frames" \
     --output_file "$A/$D.bit" > "$C/all1_bit.log" 2>&1 || { echo "BAD(tool:all1_bitstream_failed)"; return; }
   rm -f "$A/$D.frames"; cp "$HW/$D.sdf" "$A/"; cp "$HW/toolchain.txt" "$A/" 2>/dev/null
+  # (b) the static sign-off on the all1 JSON, beside the simulation (a)
+  local SOP="" SV
+  if [ -n "$X4" ] && [ -s "$X4" ]; then
+    "$R/research/tools/verdict/signoff_verdict.sh" "$A/${D}_routed.json" "$X4" "$C/so_all1" > "$C/so_all1.txt" 2> "$C/so_all1.err" < /dev/null &
+    SOP=$!
+  fi
   # the kernel's Verilog beside the routed JSON: the judge's runt and memory-port monitors read it (gen_runt_mon.py,
   # gen_memport_mon.py: "want exactly one *_kernel_bench.v beside" the JSON)
   cp "$HW"/*_kernel_bench.v "$A/" 2>/dev/null
   note "ctl_fail: all1 fasm $(md5sum < "$A/$D.fasm" | cut -c1-8) (ship $(md5sum < "$HW/$D.fasm" | cut -c1-8)), built in $((SECONDS - t0)) s"
   v=$(gate "$A" "$C/g_all1" "$EXP"); stamp ctl_fail "$C/g_all1"
   note "ctl_fail: verdict at all1: $v ($((SECONDS - t0)) s)"
+  if [ -n "$SOP" ]; then wait "$SOP"; SV=$(tail -1 "$C/so_all1.txt" 2>/dev/null)
+  else SV="no_XRAY4_SDF"; fi
+  case "$SV" in "so_slow="*" so_fast="*) ;; *) SV="so_slow=NO-CHECK(${SV:-signoff_verdict.sh_printed_no_line}) so_fast=NO-CHECK(-)";; esac
+  note "ctl_fail: static sign-off at all1: $SV ($((SECONDS - t0)) s)"
   case "$v" in
-    FAIL\ *) echo ok;;
-    PASS\ *) echo "BAD(PASS_at_all1:$(blank "${v%% cycles*}"))";;
-    "") echo "BAD(tool:empty_verdict)";;
-    *) echo "BAD(tool:$(blank "$v"))";;
+    FAIL\ *|PASS\ *) ;;
+    "") echo "BAD(tool:empty_verdict)"; v=;;
+    *) echo "BAD(tool:$(blank "$v"))"; v=;;
   esac
+  if [ -n "$v" ]; then
+    case "$SV" in
+      *NO-CHECK*) echo "BAD(tool:all1_signoff_$(blank "$SV"))";;
+      *NOT-CLEAN*) echo ok;;
+      *) echo "BAD(static_CLEAN_at_all1:gls_$(blank "${v%% cycles*}"))";;
+    esac
+  fi
   rm -f "$A/$D.bit" "$A/${D}_routed.json"; find "$C/g_all1" -type f \( -name 'netlist*.v' -o -name '*.sdf' -o -name 'delays.bin' -o -name '*.vvp' \) -delete 2>/dev/null
 }
 # ---- ctl_flip: one expected word flipped ----

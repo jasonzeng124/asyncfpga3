@@ -191,7 +191,9 @@ DIP_CAPTURE = False
 _ORIG = {}                     # the functions worker() wraps, as first imported (CA_FAST: as ca_fast wrapped them)
 BASE_ARB = []                  # CA_FAST: the base run's (arb_rc, arb_log); rule J reads no scaled arc
 NOMINAL = {"E": None}          # rule E: the request leg is guarded at GUARD_LO; set from args
-SIZED_RULES = set("AEFHIKLBCS")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C + one stage)
+SIZED_RULES = set("AEFHIKLBCSW")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C + one stage)
+# W: tighten.py rule W, the mux acknowledge race (formal A121 Q2): sized like F (no knob; padded on the line it depends on
+# most -- the select link's line or the mux's own, both on its later side), and below slack it gates like every sized row
 # THE VERDICT (PROGRAM 2026-12-22 23:16 item 4: "CLEAN can mean a check did not run"; research/data/signoff/README.md).
 # A route is CLEAN iff negative_sized.tsv has no row.  Beside the sized rows (SIZED_RULES below --slack) it gets these,
 # each with fix "unfixable" (no delay line is padded for them; they gate):
@@ -540,6 +542,7 @@ GAP_KINDS = [
     ("C", r"cannot pair with a RAM in its own instance", "C-cannotpair"),
     ("C", r"no path from the RAM clock to the acknowledge", "C-nopath"),
     ("D", r"-- not audited", "D-unmeasured"),
+    ("W", r"-- not audited", "W-unmeasured"),
 ]
 GAP_GATE_WHY = {
     "F-unmeasured": "a fast-fall line's flush (rule F, sized) was not measured",
@@ -553,6 +556,7 @@ GAP_GATE_WHY = {
     "C-nopath": "rule C (clock-to-out): no path from the RAM clock to the acknowledge: not measured",
     "E-orphan": "rule E (skew.py): select gates sharing no launch with their own select within K crossings: not checked",
     "J-unresolved": "rule J (arb_fork.py) could not resolve the arbiter: A0's fall not checked",
+    "W-unmeasured": "rule W (tighten.py, the mux acknowledge race, formal A121 Q2) could not time this mux: not measured",
     "?": "a gap line of a kind this triage does not know (fail closed)",
 }
 
