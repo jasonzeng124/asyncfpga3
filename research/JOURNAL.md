@@ -26930,3 +26930,8 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
 - 14:29Z: all 8 v34c requests accepted and started at 31767cc1c38 (none rejected); first parts in, the rest "to come" as
   room appears (v34c2_x8 all 24 in). dynbuf_f20ra done 145 / 145 COMPLETED (dynedge reads it). selab1a_l 25 / 28,
   v34w2c_l / v34w2d_m submitted, no result yet. dynbuf_f22ra / milp_next1 submitted.
+- 14:44Z: first v34c farm rows, both PASS CLEAN on nextpnr 9bddef0ae9102339 (m13), rule f21ecea3e632, code_head
+  31767cc1c3, and **byte-equal** to their v34.1b rows: branchloop x2 s1 (v34c1_m 1; sdf f9272957 fasm 00c9410c, kwin_smax
+  9180416, rulec:4/4, 1251 s vs a21's 1323 s) and xorshift u8 s2 (v34c2_x8 17; sdf e797f93a fasm 8e6ac94e, kwin_smax
+  9464991, 1002 s vs m11's 1384 s). Refresh: v34w2c_l fold64 u4 s4 PASS CLEAN (v34.1b, kwin_smax 8434487). milp_next1 done
+  (dynedge stages it). selab1a_l still 25 / 28.
