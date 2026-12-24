@@ -26730,3 +26730,20 @@ Toolchain: npnr m11 2dc4edc13efbf58f (np_np_build_m11, built 04:16Z; toolchain.s
   fail-open check, patch + unit test + NEGs, census of F rows, if_loop_3 x2 s1 routed control vs arm on m11 (the arm's
   changed rule tree makes the C++ round fall back to size_step.sh: stamped), FORMAL_ASK. Final by 14:00Z. Usage at 00:41
   local report: research 1.5 points in the new week's first ~7 h (the promotion counts use half).
+
+### progress 06:10 (memtree2p_ab DONE -> t2p ADOPTED by its stamped rule: tm10 0.892, tm18 0.839; joins v34.1c as a plain fix)
+Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   Seeds: 1-4
+| kernel x2 | n | kwin t2p / ctl geomean | range | PASS / CLEAN | collision_files | PREDICTION (18:54:31Z) |
+|---|---|---|---|---|---|---|
+| test_memory_10 | 4 | 0.892 | 0.849-0.938 | 4 / 4 both arms | 0 | 0.82 (0.65-0.97) |
+| test_memory_18 | 4 | 0.839 | 0.825-0.848 | 4 / 4 both arms | 0 | 0.78 (0.60-0.97) |
+- Decision rule (research/data/heldout5/heldout5/PREDICTION.md): 0 formal A120 sound (no new structural condition; store
+  last implied by bdc's [load, load, store] check); 1 no pair loses PASS / EQUIVALENT, no gate row the control lacks, 0
+  collisions; 2 both geomeans <= 0.97; 3 every task built the census emission (the body refuses otherwise): ADOPT as a fix,
+  knob removed. Gain smaller than predicted (inside the range). Record research/data/heldout5/memtree2p/ab/ (pair_v34.txt,
+  the arm rows).
+- The fix (no BDC_MEM_TREE2P; tree2p whenever BDC_MEM_2PORT's chain is L L S with tree_tl and MC marks) is bdc/emit.py, a
+  rule path: it lands with v34.1c after the refresh's last filing, and npnr's m11 refuses a changed rule tree by hash, so
+  the landing waits for npnr's re-hash with rule W's port. Census running: the fix must equal the knob arm on all 166
+  fixtures and change only tm10 / tm18 against HEAD.
+- Does NOT show: no tm10 / tm18 board run; DCO_B / uco_b (formal Q4) still unruled on every 2-port route, both arms.
