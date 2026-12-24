@@ -26905,3 +26905,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (md5 da7f2ae4cac3); pass2 no longer exits 0 writing nothing when every dir is left out. Tests re-run here: test_stage2_
   names / test_mkreq_new / test_pass2 PASS; old modes of the first two FAIL (dynedge: test_pass2's before / old FAIL).
   milp_next1 still submitted: dynedge stages its arms with the FIXED stage2 when they land.
+- 13:12Z: v34w1p_x8_r1 (iterative_sqrt u8 s1, m11, from its a21 state) NOT-CLEAN: rule G 1 row at each corner, unfixable
+  (so_slow a1/-71 g1, so_fast a2/-33 g1; kwin_smax 6999952, 12 / 12). iterative_sqrt's pick: u4 (7605236; x2 7736581).
+  collect: 266 rows, CLEAN 229, NOT-CLEAN 27, WAITING 10; picks made 52, NONE 1 (crcu8), WAITING 0. FILED v34w2d_m
+  (iterative_sqrt u4 s2-5, m11, 420 min): **the refresh's last wave-2 filing.** v34.1c lands once v34w2d_m shows
+  "submitted" (parts take the head at submission); the Dynamatic bodies (dynsta_route.sh, dyn_ctl.sh) read none of
+  v34.1c's files, so its landing does not split their waves. A resume part of a v34 row after the landing needs a commit
+  that restores the v34.1b tree (requests run at the head they were submitted at).
