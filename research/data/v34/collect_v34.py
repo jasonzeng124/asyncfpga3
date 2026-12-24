@@ -33,7 +33,7 @@ import os
 import re
 import sys
 
-NPNR = "e5015ac1c00ecc25"
+NPNR = ("e5015ac1c00ecc25", "2dc4edc13efbf58f")   # npnr_a21 + size_step.sh (wave 1), npnr m11 + the C++ round (from the m11 switch)
 ap = argparse.ArgumentParser()
 ap.add_argument("dirs", nargs="*")
 ap.add_argument("--code", default=None)
@@ -132,7 +132,7 @@ def verdict(r):
            ("rj", k.get("rj") == "CLEAN"), ("rj_code", k.get("rj_code") == k.get("rule_code") and k.get("rule_code") not in (None, "NA")),
            ("verdict_smax", k.get("verdict_smax", "").startswith("PASS")), ("kwin_smax", k.get("kwin_smax_status") == "ok"),
            ("verdict_meas", k.get("verdict_meas", "").startswith("PASS")), ("kwin_meas", k.get("kwin_meas_status") == "ok"),
-           ("nextpnr", k.get("nextpnr") == NPNR), ("code_dirty", k.get("code_dirty") == "0"), ("flow_dirty", k.get("flow_dirty") == "0")]
+           ("nextpnr", k.get("nextpnr") in NPNR), ("code_dirty", k.get("code_dirty") == "0"), ("flow_dirty", k.get("flow_dirty") == "0")]
     bad = [c for c, ok in chk if not ok]
     if not bad:
         return "CLEAN", "-"
@@ -143,7 +143,7 @@ def verdict(r):
 
 COLS = ["task", "set", "kernel", "seed", "form", "clean", "why", "status", "rj", "kwin_smax_ps", "kwin_smax_status",
         "verdict_smax", "rtz_smax_ps", "kwin_meas_ps", "kwin_meas_status", "verdict_meas", "rtz_meas_ps", "rule_code",
-        "code_dirty", "src", "row", "wave", "nextpnr", "sdf", "fasm", "classes", "flow_code", "it", "so_slow", "so_fast"]
+        "code_dirty", "src", "row", "wave", "nextpnr", "sizer", "sdf", "fasm", "classes", "flow_code", "it", "so_slow", "so_fast"]
 out = collections.OrderedDict()
 for n, L in lines.items():
     g = got.get(n)

@@ -8,7 +8,7 @@
 # delay-line LUTs apart; reported, never gated).
 # The task is line ROWS[TASK] of research/data/v34/tasks_v34.txt (ROWS: the request's list of line numbers, "n kernel seed
 # form wave expect"; ROWS empty: line TASK).  The checkout must BE the code the refresh was drafted for (v34_code.sh v34_check:
-# rule code AND flow code pinned there, v33's fixtures and emission), the nextpnr npnr_a21 e5015ac1c00ecc25 (v32_tc), and the
+# rule code AND flow code pinned there, v33's fixtures and emission), the nextpnr npnr m11 2dc4edc13efbf58f (v34_tc; npnr_a21 + size_step.sh before the m11 switch), and the
 # form's fixture must emit the netlist the line expects.  Anything else: status=FLOW-FAILED, at once.
 # result.txt: ONE line (key=value, blank-free values):
 #   status=<suite_one.sh status> kernel= seed= form= set=f row=<n> clean=CLEAN|NOT-CLEAN why=<what is not clean, or ->
@@ -34,7 +34,22 @@ read -r N0 K S F W EXP < <(grep -v '^#' $D/tasks_v34.txt | awk -v n="$NROW" '$1 
 [ "${N0:-}" = "$NROW" ] && [ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${F:-}" ] && [ -n "${EXP:-}" ] || fail "no line $NROW in tasks_v34.txt"
 rm -rf research/data/eventgraph/graphs/su_* research/data/eventgraph/graphs/u4_* research/data/eventgraph/graphs/p8_* research/data/eventgraph/graphs/u8_*   # no committed graph files under a flow route's name
 . $D/v34_code.sh
-v32_tc > "$RUNS/v32_tc.txt" || fail "$(head -1 "$RUNS/v32_tc.txt")"   # npnr_a21 e5015ac1c00ecc25, toolchain.sh into $OUT/toolchain.txt
+# nextpnr: npnr's m11 (the C++ sizing round in-process; PROGRAM open work 8, owner 02:45 UTC 12-24; switch test
+# research/data/v34/m11switch/RESULT.md). Rows before this commit ran npnr_a21 e5015ac1c00ecc25 with size_step.sh.
+v34_tc() {
+  local NT=$SHARED/npnr/tc/m11 B
+  B=$NT/openxc7/bin/nextpnr-xilinx
+  [ -x "$B" ] || { echo "no nextpnr at \$SHARED/npnr/tc/m11 (npnr's m11 is not installed)"; return 1; }
+  [ "$(sha256sum "$B" | cut -c1-16)" = 2dc4edc13efbf58f ] || { echo "npnr m11 is not 2dc4edc13efbf58f"; return 1; }
+  grep -aqF -- "$V32_NPNR_FP" "$B" || { echo "m11 lacks a21's legaliser fix ('$V32_NPNR_FP')"; return 1; }
+  grep -aq "re-place: attempt" "$B" || { echo "m11 lacks the in-process re-place"; return 1; }
+  grep -aq NEXTPNR_SIZER_DIR "$B" || { echo "m11 lacks the sizer"; return 1; }
+  grep -aq "rulec in-process round" "$B" || { echo "m11 lacks the C++ round"; return 1; }
+  local L=/dev/null; [ -n "${OUT:-}" ] && L=$OUT/toolchain.txt
+  TC=$NT BD_NPNR_REQUIRE=a21 BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$L" 2>&1 || { echo "toolchain.sh on npnr m11"; return 1; }
+  export TC=$NT BD_NPNR_REQUIRE=a21
+}
+v34_tc > "$RUNS/v34_tc.txt" || fail "$(head -1 "$RUNS/v34_tc.txt")"   # npnr m11 2dc4edc13efbf58f, toolchain.sh into $OUT/toolchain.txt
 unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
 why=$(v34_check) || fail "$why"
 CODE=$(research/tools/static/rule_code.sh . | cut -d' ' -f1,3); FCODE=$(v34_flow_code)
@@ -173,7 +188,7 @@ case "$ST" in PASS|NOT-CLEAN|FAIL|CONTROL-FAILED) ;; *) CC=$((CC + 1));; esac
 case "$RJ" in CLEAN|NOT-CLEAN) ;; *) CC=$((CC + 1));; esac
 case "$SOS $SOF" in *NO-CHECK*) CC=$((CC + 1));; esac
 [ "$ST" = PASS ] && for c in smax meas; do case "$KWTOK" in *" verdict_$c=PASS"*) ;; *) CC=$((CC + 1));; esac; done
-echo "status=$ST kernel=$K seed=$S form=$F set=f row=$NROW clean=$CL why=$(echo "${why#,}" | grep . || echo -) rj=$RJ rj_rows=${RJR:--} so_slow=${SOS:-NA} so_fast=${SOF:-NA} rule=${RULE:-NA} it=${IT:-NA} classes=a:$CA,b:$CB,c:$CC$KWTOK area=$AREA sdf=${SDF:-NA} fasm=$FASM $CODE rj_code=$RJC $FCODE nextpnr=$NP v34=1 wall_s=$(( $(date +%s) - T0S )) || suite: $SL" > "$OUT/result.txt"
+echo "status=$ST kernel=$K seed=$S form=$F set=f row=$NROW clean=$CL why=$(echo "${why#,}" | grep . || echo -) rj=$RJ rj_rows=${RJR:--} so_slow=${SOS:-NA} so_fast=${SOF:-NA} rule=${RULE:-NA} it=${IT:-NA} classes=a:$CA,b:$CB,c:$CC$KWTOK area=$AREA sdf=${SDF:-NA} fasm=$FASM $CODE rj_code=$RJC $FCODE nextpnr=$NP sizer=rulec:$(grep -l "^rulec in-process round" "$RUNS"/sizer/*/r*/inproc.txt 2>/dev/null | wc -l)/$(ls -d "$RUNS"/sizer/*/r*/ 2>/dev/null | wc -l) v34=1 wall_s=$(( $(date +%s) - T0S )) || suite: $SL" > "$OUT/result.txt"
 kill $PP 2>/dev/null; wait $PP 2>/dev/null
 # what the route was built from: the lane's head, the netlist's md5 (less line 1)
 { for l in "$RUNS"/wt/sl_${K}_$S; do [ -d "$l" ] && echo "lane $l head $(git -C "$l" log -1 --format='%h %s' 2>/dev/null)"; done
