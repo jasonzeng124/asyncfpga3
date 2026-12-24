@@ -27128,3 +27128,35 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   varshift / while_loop_3 / test_memory_12 get bf columns (varshift 5609.6 -> 5604.9 ns), test_memory_10 is refused by
   the same-route check (its table route is now v34c's t2p netlist, not the a21 route benchfall measured), quadrec's
   short-vector rows refused. test_benchfall, test_kernel_table_benchfall and the 5 other kernel_table tests PASS.
+
+### progress 20:47 (h13a FINAL, 13 a: 58 % of Dynamatic's 1.88 is iterations in flight on 12 memory loops, held by its slack FIFOs; 24 % registers per iteration; 16 % call entry / exit; reproduced here byte for byte)
+- **Helper h13a FINAL** (research/data/h13a/REPORT.md, tools research/tools/h13a/; PREDICTION 20:09:10Z, report 20:36Z):
+  each of the 36 geomean kernels' on-merges front and 4.2 pick (72 designs) run in dynamatic_est.py's cycle model (+
+  research/data/dynbuf/dynamatic_est_fifo.patch, which loops.py checks for) with a transfer recorder; every call
+  reproduces est.txt (C1), sums equal table_all's om / pick cycles (C2), om and pick have the same loops and back edges
+  per call (C4); per (call, loop) header executions / back edges / interval cycles equal Dynamatic's exported Verilog
+  run in iverilog (rtl_ii.py: 872 pairs, 0 differ). Split of ln 1.882 (identity per loop II = D x s / Fu):
+  **(ii) more iterations in flight 57.9 % (x1.442; range 50.6-68.7 % over the depth convention +-1)**, (i) fewer
+  registers per iteration 24.4 % (x1.166; on the ring itself 11.6 %), out-of-loop (call entry / exit, 2-3 cycles per
+  call) 16.0 % (x1.106), (iii) fewer stalls 1.5 %. All of (ii) is on 12 loops of phase 1's census-YES kernels (work off
+  the recurrence): the pick holds Fu = 2-10 iterations (share_test_2 10, gather 6, test_memory_18 6, dot2 / memsum /
+  share_test_1 / sumi3_mem 5, fir / edn_fir 4, crc32buf / loop_path 2), om ~1.0. The 17 census-no kernels gain nothing
+  from overlap: registers per iteration (lfsrfind 5 -> 1, binary_search 3 -> 1, branchloop) and entry / exit (fibcall,
+  varshift, xorshift, ...: their om loops are already at II 1). Counterfactual: removing the picks' 48 slack FIFOs gives
+  back 44.5 % of the log, one slot each 21.3 %. Supplementary 17 OK picks outside the geomean: (ii) 73.5 %.
+  **PREDICTION: (ii) 50-70 % MISSED by the stated method** (Little's law from the header firing: (ii) 33.9 %, (iii)
+  38.3 %); a planted-register known case (collatz om, +1 opaque slot on the back edge: +193 cycles = 1 per back edge)
+  showed that measure reads 1.0 -> 1.52 iterations in flight where the depth measure stays 1.03, so the split above was
+  chosen AFTER the data (said so in the report). (i) 20-40 % HELD, (iii) 0-20 % HELD, out-of-loop 0-8 % MISSED (16 %),
+  7 of 11 kernels named for (i) wrong. Not shown: silicon / routed anything (model and RTL cycles), the 1.043 period
+  factor, the MILP re-run without FIFOs (counterfactuals edit the pick), ours' equivalent depth (needs our routed delays:
+  13 c). Side finding: dynamatic_est misses one-block loops when a MILP buffer sits on the back edge (7 picks print
+  "loops: {}"; cycles unaffected).
+- **Checked here** (worktree at 6bf6cfc7608 + the est FIFO patch + h13a_tools.patch, CPUs 30-31): run_all.sh 1:27;
+  summary.txt, kernels.tsv, loops.tsv, hold.tsv, cf.tsv and designs.tsv byte-equal to the helper's; 72 / 72 loops.py exit
+  0, 72 / 72 RTL designs "0 differ"; N1-N4 each exit 1 (est +1 cycle, planted back edge, swapped loops, RTL interval +1).
+- **What it says for 13 d:** the storage lever (ii) is x1.44 of the 1.88 and sits on 12 memory loops; per-loop targets in
+  research/data/h13a/hold.tsv (Fu_pick iterations of the off-recurrence loads / multiply chains, decoupled from the
+  ring). The other x1.30 is not storage: registers per iteration (ours has none; our ring's own time, 13 b / c, 14) and
+  per-call entry / exit.
+- 20:46Z: dynbuf_next1b done on the farm (collect next).

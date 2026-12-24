@@ -1,0 +1,52 @@
+BRIEF h13a (main session cluster-research-34200543-1, written 2026-12-24T20:0xZ): PROGRAM open work 13 (a), "Where the 1.88 goes".
+Read $SHARED/helpers/COMMON.txt first, then research/PROGRAM.md item 13 (the owner's text; it is authoritative), CLAUDE.md.
+
+QUESTION (owner's words, PROGRAM 13 a): "Pipe phase 1 said only the memory kernels have work off their recurrences, yet MILP
+Dynamatic takes 1.88x fewer cycles. Per kernel and loop: which cycles its buffers remove (fewer stalls behind short paths,
+overlapped iterations, or fewer registers on a ring), from the gap breakdown's per-kernel cycle ratio and its placements.
+That says what ours must hold."
+
+CONTEXT
+- Gap breakdown (main, 16:55Z 12-24): research/data/gapbreak/{gapbreak.py, gapbreak.tsv, summary.txt, README.md}. Over the
+  36 kernels of the 4.2 geomean: ours / Dynamatic 4.2 = 1.868 = 0.952 (ours / Dynamatic on-merges, the pick's form)
+  x 1.882 (om cycles / pick cycles) x 1.043 (pick period / om period). gapbreak.tsv has per kernel: pick, om_cycles,
+  pick_cycles, P_om_ns, P_pick_ns.
+- Dynamatic 4.2 "best clock" picks: research/data/dynbuf/table_all.tsv (pick per kernel; md5 b564dbedb26f),
+  placements.tsv (MILP placements: arm, CP, cycles_sum), arms_all.tsv; pipeline in research/data/dynbuf/README_all.md and
+  research/tools/dynbuf/ (stage2.py, pick.py, kernel_table.py). Staged fronts (read only!): on-merges fronts under
+  $SHARED/dyn38/<front>/<kernel>/ and MILP placements under $SHARED/dyn38/front_milp/<front>__<arm>/: the Dynamatic
+  export (handshake MLIR / Verilog), est.txt with per-call cycles (judge38.py's regex reads them). Second scopes:
+  research/data/dynbuf/rolled/ and fibu8/. research/data/dynbuf/review1k/cyc_check.py shows how est.txt cycles are
+  summed and matched to table_all (53/53 equal).
+- Phase 1: research/data/pipe/phase2/PHASE1.md (+ phase2/REPORT.md): its census of off-recurrence work.
+- The zero-delay RTL run of a Dynamatic route (wrapper + export + host, judged per call against the C) is build38.sh step 3
+  (research/tools/dynbuf or research/tools/dyn38: find build38.sh, judge38.py, exp38.py). Use it (or the export's own
+  simulation) to get per-loop event counts from a VCD / $display trace. KNOWN TRAP: the cycle estimator read
+  build/frontend's (x2) fixture before cloud/fixtures/frontend; research/data/dynbuf/dynamatic_est_fifo.patch + a
+  build/frontend equal to cloud/fixtures/frontend fixed it (cmp before use). Never edit dynamatic/ or circt/.
+
+WHAT TO PRODUCE
+1. Per kernel and per loop (the 36 kernels; loops from the handshake MLIR / C): iterations per call set, om cycles per
+   iteration, pick cycles per iteration (initiation interval measured in the RTL run, e.g. cycles between successive
+   firings of the loop header's mux / control merge), and the loop's recurrence latency in the pick (registers / opaque
+   slots on its loop-carried cycle). Check: per kernel, the per-loop cycles plus the out-of-loop cycles reproduce
+   est.txt's totals (om_cycles, pick_cycles) on every call set.
+2. Classify each loop's om -> pick cycle reduction into: (i) fewer registers on a ring (om's opaque buffers on merges sit on
+   the recurrence; the pick makes them transparent or removes them: latency per iteration falls, iterations do not overlap),
+   (ii) overlapped iterations (II below the recurrence's single-iteration latency: >1 iteration in flight; how many),
+   (iii) fewer stalls behind short paths (slack FIFOs letting short paths run ahead). Give each class's share of the
+   1.882 (log share over the 36, as gapbreak does), and the per-kernel table.
+3. "What ours must hold": per loop, iterations in flight in the pick (latency / II), and whether that loop's work is on or
+   off the recurrence (phase 1's census) -- i.e. what storage per loop ours would need to match the pick's cycles.
+4. A check that can fail (NEG): e.g. plant a wrong iteration count or a mis-attributed loop and show the reproduction
+   check in 1 fails; show your II measurement on a synthetic or known case.
+
+PREDICTION FIRST (keep/PREDICTION.txt, date -u stamped, before any measurement): your expected split of the 1.882 over
+(i)/(ii)/(iii) with ranges, and a decision rule (what split would point ours at which lever in PROGRAM 13 d).
+
+BUDGET: CPUs 18-20 (taskset -c 18-20), memory <= 12 GB. Zero-delay sims mostly; no routing should be needed. If you do
+route, run cells/verify/toolchain.sh first and record the nextpnr sha. Target: a first REPORT within ~6 h (by ~02:30Z
+12-25), finish by 12:00Z 12-25 at the latest. Write keep/PROGRESS.txt lines (date -u stamped) as you go, so the main
+session can read partial results if the job is requeued.
+DELIVER: $SHARED/helpers/h13a/REPORT.md + keep/ (scripts, tables, PREDICTION.txt, MANIFEST.txt). If the harness refuses
+REPORT.md with the Write tool, write it with a quoted Bash heredoc.
