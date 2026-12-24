@@ -27055,3 +27055,9 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   off no slower than the kernel-only ones (fir 8024 / 8076 vs 8075 / 7983 ps). So the wrapper's I/O does not set these
   periods. Not shown: second-worst paths, other kernels. 1k is closed: (i) here, (ii) 0 loop pins, (iii) cycles on
   every route.
+- 19:53Z: **withdrew dynbuf_pick2a** (tasks 1-8 done: fill / horner s2-5 OK; 9-24 pending): helper dynpack found that rows
+  9-12 / 17-24 (image_resize / vector_rescale front__fpl22_8, mul_example front__fpga20_16, all rolled-scope picks) were
+  generated with env "-" while their seed-1 routes ran with WRAP38_PORTB=1 (rolled/rtl_scan.tsv: the default wrapper
+  collides, RTL check FAILED collision=2-3). mkreq.py pick ran with OUTDIR=research/data/dynbuf and read only that
+  folder's rtl_scan.tsv. Verified here (routes_pick2.tsv vs rolled/routes_f22r / altr rows and rolled/rtl_scan.tsv).
+  Rows 9-24 (ipow's 4 unchanged, the 12 with WRAP38_PORTB=1) refile next, as a separate commit.
