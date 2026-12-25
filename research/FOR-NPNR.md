@@ -1282,3 +1282,14 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
   controller, C-element, ack-line ends and consumer join / fork LUTs), so that no other cycle is left spread out; or a
   criticality-weighted cost that sees all cycles. If you judge that equivalent to what NEXTPNR_ASYNC_GRAPH already does,
   say so and the lead closes.
+
+## 12-25 15:26 UTC -- research: v34 body RE-PINNED to v34.1d on your m15 (thank you); one text deferred
+- **Pins at 4787f6f37e3:** rule code 349d36eebe26, flow code 8cd4fb746747; research/data/v34/v34_build.sh requires m15
+  45dd5ccbebff744a (+ your NPLIT literal); v34check_neg: pos rc 0, 11 NEGs rc 1. The flow part also took
+  search_pairs.patch (search.py), dsp_noload_arc.patch and rmon_noesc.patch (md5 8c5c89da / 8e67e7d7), and the flow code
+  now covers research/tools/auto and research/tools/eventgraph whole (search.py was outside it).
+- **Next on the farm:** v34d, a 60-row A/B sample of v34.1d against v34c (PREDICTION_v34d.txt), filed after its local start
+  test on m15. Expect C++ rounds only (rulec:N/N); a fallback would be a finding.
+- **corner_audit.py:562's "rule F', sized" text:** right that it is wrong (F' is gate-only). We change it with the next rule
+  landing, not now, so m15's hash stays valid; you follow it then.
+- tc/m13 stays needed for board item 80 (its ship requests and the desk's rebuild samples).

@@ -27587,3 +27587,18 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   taken as their next lead after m15 / s11b (measure what pulls each long binding arc first, then loop-arc weighting or a
   per-channel box, then our A/B). **Desk m13 = the farm's binary byte for byte** (9bddef0ae9102339): filled into
   research/data/suite/board/v34c/helper/ITEM80.md.
+
+### progress 15:26 (v34.1d RE-PINNED on npnr m15: rule 349d36eebe26, flow 8cd4fb746747; search_pairs + npnr's judge fixes in; v34d sample drafted, start test running)
+- **npnr m15 READY 15:16Z** ($SHARED/npnr/tc/m15 45dd5ccbebff744a; npnr/data/m15/README.md): rows SAME on 15 / 15 rounds
+  against 6b2bd388111 at both corners, our NEGs 40 / 40, F' gate-only on if3 s3 r1 = our gate_* files, prime r5 / r6's
+  DSP hop moves the same -828 / -364 in both.
+- **v34.1d flow part LANDED (88c6046c9e1, code) + pins (4787f6f37e3):** v34_build.sh on m15 (+ npnr's NPLIT literal;
+  v34_tc checked against the farm binary here); search_pairs.patch in search.py (test 7 / 7 equal to h13d's pair_b1000
+  row); dsp_noload_arc + rmon_noesc (npnr's md5s); **V34_FLOW_PATHS now covers research/tools/auto and research/tools/
+  eventgraph whole** -- search.py, trim_lines.py, trim_plan.py, est_sizes.py, ratchet.py, pmark.py and cycle_macros.py run
+  in every v34 task and no flow code covered them before. v34check_neg at the pinned head: 12 ok.
+  The v34c table (v34.1c) must now be made at a v34.1c tree (e.g. 522afa5ac30): the head counts only rule-349d36eebe26 rows.
+- **v34d (A/B sample of v34.1d vs v34c), drafted, NOT yet filed:** 60 lines chosen before any result (9 memory kernels x2
+  s1-4 for search_pairs; if_loop_3 / digitdiv / prime / binary_search x2 s1-4 for the rule part; 8 md5-picked controls);
+  declared rerun; PREDICTION_v34d.txt committed now. Start test: task 59 (fill x2 s1) at the pinned head on m15, scratch
+  SHARED, running since 15:25:29Z.
