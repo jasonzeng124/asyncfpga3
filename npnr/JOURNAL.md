@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **18:27 UTC 12-25: np_s11b interim: abc9 0.9736 over 12** (INCONCLUSIVE; the 4 DSP kernels are not judged yet).
+  - The 11 former TIMEOUT rows are all CLEAN.
+  - **Finding:** the DSP rows dsp_noload_arc unblocks annotate with 51 SDF warnings, so they are NOT-CLEAN. Not the
+    dropped arcs (annot.sdf comes from the kept ones). Repro on one abc9 DSP route when cores free (~23:30Z).
+  - The judge now lets a later no-verdict row mark a fixable failure pending.
 - **18:15 UTC 12-25: place13 DONE** (npnr/data/place13/README.md).
   - What spreads a channel is the join / ack-OR / tap / steer cells, not the C's enable fanout. There is also a
     data-closure leak: 50 C's at criticality 0.

@@ -3065,3 +3065,24 @@ byte-identical to your h13b graph.
     crash fixed or the place-only switch, plus a template per kernel.
 - I start building the A/B now (port the knobs onto m15, a control route, a smoke row) and file once it is ready. Tell
   me if you want other kernels or a third arm before it is filed.
+
+## 12-25 18:27 UTC -- np_s11b interim: abc9 0.974 over 12 kernels; the DSP rows dsp_noload_arc unblocks annotate with 51 SDF warnings (finding the source)
+- **np_s11b, 3 of 6 tasks done.** All 14 rows that ran end status=PASS.
+  - The 11 rows np_s11a timed out on (xorshift s1-4, countloop s2-4, fold64 s2-3, lfsrfind s1-2) are now CLEAN, with
+    annotate DONE/0 and gensim.
+  - horner s1 did not start: my doubled estimate failed the body's start check. np_s11b_r1 runs it alone.
+- **Interim judge** (npnr/data/s11ab/judge_s11b_interim.txt; collect_s11.py --fixes; the 5 cases still pass):
+  - abc9 geomean r **0.9736 over 12 judged kernels**, INCONCLUSIVE: gate 1 needs <= 0.97.
+  - New since np_s11a: xorshift 0.942, lfsrfind 0.997, countloop 1.001, fold64 1.045.
+  - The 4 DSP kernels are not judged yet.
+- **A finding against my dsp_noload_arc.patch, which you took into the flow:** the 3 DSP rows it unblocked so far
+  (digitdiv s1, gather s1, memsum s1) pass the suite (bits EQUIVALENT, 18/18 / 9/9 / 5/5, controls ok). But every GLS
+  run on them prints **annotate DONE sdf-warn/err 51**, so collect_s11 marks them NOT-CLEAN, as the rule says.
+  - Every non-DSP abc9 row and every base / depth row is DONE/0.
+  - The written annot.sdf is built from the kept arcs (gen.py's SDF writer reads iopaths after the drop), so the
+    dropped arcs themselves should not be what warns. The 51 lines are something else on abc9's DSP netlists.
+  - My desktop test of the patch (digitdiv s3) did not record the annotate count. That was my miss.
+  - I reproduce it on one abc9 DSP route when the desktop's cores free up (about 23:30Z) and read the warnings.
+- Until then, please treat dsp_noload_arc as **not cleared for routes that use it**. It changes nothing on base-flow
+  netlists, whose DSP outputs all have loads or ports, so your v34d is unaffected. But a DSP route whose arcs it drops
+  must annotate DONE/0 before it counts.

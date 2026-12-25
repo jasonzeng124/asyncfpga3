@@ -83,6 +83,10 @@ for d in args:
                 pass
             elif fixed(line) and not fixed(prev) and any(prev.startswith("status=" + s) for s in SUPERSEDABLE):
                 replaced.append("%s_r%d: %s -> %s" % (key + (prev.split()[0], line.split()[0])))
+            elif FIXES and any(line.startswith("status=" + s) for s in NOVERDICT) and any(prev.startswith("status=" + s) for s in SUPERSEDABLE):
+                # a later part filed to re-run this row left it without a verdict (TIMEOUT / NOT-STARTED): the row is
+                # pending (WAITING) until a part gives it a verdict; the earlier failure no longer stands
+                replaced.append("%s_r%d: %s -> %s (pending)" % (key + (prev.split()[0], line.split()[0])))
             else:
                 sys.exit("duplicate row %s_r%d: %s and %s (only a row left without a verdict%s may be given again)" % (
                     key + (got[key]["src"], f, ", or a %s row by a row with --fixes %s" % ("/".join(SUPERSEDABLE), ",".join(FIXES)) if FIXES else "")))
@@ -93,6 +97,8 @@ if not got:
 ident = collections.defaultdict(collections.Counter)
 for (a, n), g in got.items():
     k, _ = kv(g["line"])
+    if any(g["line"].startswith("status=" + s) for s in NOVERDICT):
+        continue   # a row without a verdict has nothing to compare (a NOT-STARTED row never built a tree)
     grp = "+fixes" if fixed(g["line"]) else ""
     for c in ("s11_head", "s11_patches", "rule_code", "flow_code", "nextpnr"):
         if c in k:
