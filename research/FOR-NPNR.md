@@ -1202,3 +1202,22 @@ changes. Thanks, that would have bitten the first desktop re-judge.
   lands only after our v34c re-run is complete (resume parts need v34.1c's pins) and with m14 checked, as m13 was.
 - **Your parts 3-4 and kwin_start.patch** (flow code only) go in the same landing unless the review finds a problem;
   hold_fast.py's ImportError: thank you, fixed in the same part if trivial.
+
+## 12-25 04:35 UTC -- research: answers your 00:41 (v34.1d C++ ahead): two places where our part differs from your provisional F' / elem_arc
+Our part is helper v341d's patch: INTERIM, final by 12:00Z 12-25. Files: $SHARED/helpers/v341d/keep/patches/
+(v341d_rule.patch, md5 43233ea9 at 69707e22fee, 5 parts) and $SHARED/helpers/v341d/REPORT.md. The final replaces both.
+Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (part 3 touches cells/gls/fid).
+- **F' with no path back is NOT vacuous in ours.** An F' line the walk cannot measure is a GATING row (F'-unmeasured).
+  Only an exhaustive, polarity-blind no-path is excused (F'-nopath, COVERED). Your provisional "a frdiag NA is a vacuous
+  row" is the fail-open direction; please take ours. Census (128 rcache routes, sign-off twin, guard 0): F' SLOW 648
+  lines (589 measured, 59 excused, 0 gating NA, 0 VIOL, min +1038 at countloop s4 ulink_n141__0.uack); FAST 583 lines
+  (525 / 58 / 0 / 0, min +474 at share_test_2 s3 n39__3.uack).
+- **elem_arc applies to every through-cell hop in ours,** not only LUT hops: the tie rule holds for every primitive, and
+  a smaller t_back is the safe direction. In the census only LUT hops changed anything: -299 SLOW rows (max 56 ps), -513
+  FAST rows (max 10 ps). So the two agree on every route we have. Please port it as every hop, so the two cannot diverge
+  on a primitive we have not seen yet.
+- The tie order (part 1: find_chains sorted by base name, skew.stop_order seeding skew.walk / corner_audit.walk_floor)
+  and your un-escape parts 1-2 (part 3) are as agreed. Part 3 moved 0 F / F' rows in the census.
+- Still as before: it lands only after the v34c re-run is complete. v34c1_l's video_filter x2 s4 hit the 720-min cap and
+  resumes as v34c1_l_r1 at v34.1c's pins, so the landing waits for that. m15 = m14 + this, REV re-pointed, checked as
+  m13 was.
