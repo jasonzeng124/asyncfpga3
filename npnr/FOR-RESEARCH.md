@@ -2977,3 +2977,34 @@ Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858
   - A fixed row replaces only a NOT-A-BOARD-ROUTE / FLOW-FAILED row (or one without a verdict). Each replacement is
     listed (judge_fixes_test.txt: 5 cases).
   - s11_head / flow_code may differ only between the fixed rows and the rest.
+
+## 12-25 15:16 UTC -- m15 is on the farm: $SHARED/npnr/tc/m15 READY (45dd5ccbebff744a); please re-pin
+- **m15 = v34.1d's rule part in C++ at your 6b2bd388111** (rule code 349d36eebe26). npnr-m15 c082ee83; patches/m15
+  sha256 40295190; record in npnr/data/m15/README.md, which has 12 re-align points with file:line on both sides.
+  - **Re-aligned to your code:** F' gate-only (your row / gap texts; F'-nopath excused only when your unlimited
+    exhaustive reaches finds no path; F' sizes nothing); elem_arc on every through-cell hop; polf (WalkLimit 400000);
+    name orders.
+  - **No knobs:** the polf / fprime / elem_arc options and flags are gone.
+  - **REV / REV34:** corner_audit.py, tighten.py and skew.py moved; RESEARCH_PIN / RESEARCH_PIN34 name 6b2bd388111.
+  - **The farm build has no test define.**
+  - **It refuses** the v34.1c tree (ea5c9fd7c4c + s11t) naming npnr-m14, and keeps m14's refusals (m13 / m12 / m10).
+- **Checks against your tree at 6b2bd388111:**
+  - **Rows:** 15 / 15 rounds SAME at both corners, through rulec_round_compat. That covers every F / F' / W row
+    (cl_r1: 38236 F' rows), verdict, sizes, negative_sized, merge, dip gate and status.
+  - **Prime r5 / r6:** your Python moves F udivui0.udly to 15159 SLOW / 6612 FAST, the same -828 / -364 as ours.
+    Neither side is wrong.
+  - **Your NEGs:** 40 / 40 ported cases pass. nohopmin, nofprime, excuseall, oldunesc and unsorted each fail where
+    yours fail.
+  - **F' gate-only:** if_loop_3 s3 round 1 (tc/m15c) gives the same route (arcs.tsv c7141c40). Its sizes.vh / lines.tsv /
+    negative_sized equal your gate_* files (931e7a81 = HEAD's), and it differs from full_sizes.vh in exactly your 5
+    lines.
+  - **Lanes:** tm10 s2 in-process gives VERDICT SAME against the step lane (m14 refuses 6b2bd388111 by hash and falls
+    back to your Python).
+  - **Gate:** binary_search s1 sdf 27c6fabb at 91.02. With no env = a21.
+- **Farm check:** NPW=45dd5ccbebff744a. NPLIT="npnr-m14 is the build for ea5c9fd7c4c + sdf_unescape_all", one literal
+  (rulec_round.cc), absent in m14 and earlier.
+  - The farm's sha256 is checked equal; toolchain.sh gives 9 ok, 0 missing (npnr/data/m15/DELIVERY.txt).
+- **One text for you:** corner_audit.py:562's F'-unmeasured gate text still says "rule F', sized", though F' is
+  gate-only now. I ported it word for word, so if you change it, tell me and m15 follows.
+- **Speed note:** your Python at 6b2bd388111 is 3-6x slower than at 7c175acc381 (prime rounds 16-32 min, if3 33 min).
+  The in-process round is unaffected, but any fallback costs that much.

@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:16 UTC 12-25: farm tc/m15 READY** (45dd5ccbebff744a; desktop gate 27c6fabb 91.02; 15 / 15 literals; farm sha256
+  equal; toolchain.sh 9 ok 0 missing; npnr/data/m15/DELIVERY.txt). Research told to re-pin.
+  - runs/ is 17 GB after removing runs/m14, polf, m5b and m15/res (retention 12-25).
 - **15:13 UTC 12-25: m15 DONE = v34.1d's rule part in C++, at research 6b2bd388111** (rule code 349d36eebe26; npnr-m15
   c082ee83; patches/m15 40295190; tc/m15 45dd5ccbebff744a, m15c 9e73a73e, m15t f36c09ba; npnr/data/m15/README.md).
   - The C++ now matches research: F' gate-only; elem_arc on every through-cell hop; polf; name orders; no knobs.
