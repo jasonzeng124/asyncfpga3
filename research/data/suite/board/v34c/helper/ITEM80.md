@@ -1,7 +1,7 @@
-## 2026-12-2X: item 80 -- flow v34.1c's reported routes on silicon, from the bits the farm judged (196 routes, 50 kernels; forms x2 / p8 / u4 / u8), with nruns 64, 100+ random vectors from the C per route, and board vs static per route: six parts of ~6-10 h each (part 1: 158 routes; parts 2-6: the memory-heavy kernels)
+## 2026-12-25: item 80 -- flow v34.1c's reported routes on silicon, from the bits the farm judged (196 routes, 50 kernels; forms x2 / p8 / u4 / u8), with nruns 64, 100+ random vectors from the C per route, and board vs static per route: six parts of ~6-10 h each (part 1: 158 routes; parts 2-6: the memory-heavy kernels)
 
-DRAFT by helper board80, 2026-12-25. NOT FILED. Main files it after ship_v34c / ship_v34cx8 return and attach.sh has
-run. Fill in the X's: the filing date, each part's route count after attach, and the desk's m13 path and sha.
+Drafted by helper board80 on 2026-12-25 and FILED the same day by research, after ship_v34c / ship_v34cx8 returned. attach.sh:
+196 ATTACHED, 0 NOT-SHIPPED, 196 routes in 6 parts, 0 check failures (research/data/suite/board/v34c/attach.log).
 
 **Why:** goal 1 (works on hardware).
 - The last flow whose routes ran on silicon is v32 (items 79 / 79b / 79c / 79d).
@@ -28,10 +28,10 @@ attach SHIPPED.tsv, K_sS.spec and PART<n>.txt):
   - BUILD 31767cc1c3 for 189 routes (v34c1_* / v34c2_*), 99c53e1ce5 for 7 (v34c3_s / v34c3_x8).
 - **Left out: 16 rows** (LEFT_OUT.tsv):
   - 13 NOT-CLEAN: iir s1-4, prime s1-4, ns_search s1-4, crcu8 s5.
-  - 3 WAITING: countnegative s4, video_filter s2, video_filter s4. These are v34c1_l tasks 127 / 113 / 115, resumed
-    as v34c1_l_r3 / _r2 / _r1, still "submitted" at 2026-12-25 13:05Z.
+  - 3 WAITING when the ship was filed: countnegative s4, video_filter s2, video_filter s4 (v34c1_l tasks 127 / 113 / 115).
+    Their resumes v34c1_l_r3 / _r2 / _r1 have since come back PASS CLEAN; they will ship in a later part, not in this item.
   - Every route the ship does not return (NOT SHIPPED, or refused by attach_bits.py) is added to LEFT_OUT.tsv by
-    attach.sh, with its line, and never reaches the board. Number after attach: X.
+    attach.sh, with its line, and never reaches the board. Number after attach: 0.
 - **Spec per route** (research/tools/suite/mk_v34_specs.py, from the farm task that judged the route):
   - SEED = auto/seed_I.txt; SIZES = auto/start_I.vh; TRIMS = auto/trim_I.txt, at the iteration I of result.txt `it=`,
     which must equal auto/result.txt's last `CLEAN it=I`;
@@ -137,7 +137,7 @@ and BQ_SAMPLE from the table). `XRAY_DB` set. From the repo root:
     - One addition: a sample whose rebuild.txt says the toolchain is not a21 / not m13 means the desk's TC is wrong.
       It is not a silicon result.
 
-**PREDICTION** (written 2026-12-25 ~13:20Z by helper board80, before any ship or board result):
+**PREDICTION** (written by helper board80; in git at bb53cedbec5, 13:34:07Z 12-25, the commit that filed the ship requests, before any ship or board result):
 - **Correctness: every part N of N PASS, 21184 calls x 64 transactions, every answer and array the C's, no
   disagreeing runs, no hang.** Range: 194-196 of 196 PASS.
   - Basis: items 79 / 79b / 79c / 79d passed every route that ran.

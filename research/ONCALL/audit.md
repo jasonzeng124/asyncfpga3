@@ -41,3 +41,14 @@ The log says "276 row(s) replaced". Check:
 Does eval_v34c.py read research/data/v34c/PREDICTION.txt's P1-P7 as written (13:20:30Z 12-24, before any result)?
 - In particular P6: "CLEAN 242 vs 232 on the same 259 lines". Why 259 of 266?
 - P7: is MISSED the right reading (share_test_2 1.067, lfsrfind 0.930 with a form change)?
+
+## Added 17:14Z: D5. Board item 80, filed in research/BOARD-QUEUE.md (the board was idle; part 1 runs ~6 h, parts 2-6 after it)
+Item 80 puts flow v34's corner-sized routes on silicon for the first time, from the farm's judged bits: 196 routes, 50
+kernels, forms x2 / p8 / u4 / u8. Files: research/data/suite/board/v34c/ (README.txt, ROUTES.tsv, SHIPPED.tsv, K_sS.spec,
+PART1-6.txt, vec/, attach.log, helper/ITEM80.md) and research/data/boardtool/bits/item80/. attach.sh gave 196 ATTACHED,
+0 NOT-SHIPPED, 0 check failures. Check:
+- Each board spec's SDF / FASM is its farm row's (v34c result.txt), and BITCFG is the ship's.
+- The vectors' expected values come from the C (vec/K.why, MD5SUMS), with no degenerate vector.
+- The pass line can fail: a wrong word in one vector file must give NOT RUN or FAIL. Is that shown?
+- Anything that should stop a part before it runs.
+If you find a defect, research withdraws the affected parts from BOARD-QUEUE at once.

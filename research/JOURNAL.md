@@ -27651,3 +27651,16 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
 - **cov34 resumed** (CPUs 52-56 + siblings; due 04:00Z 12-26): the class D sizer acceptance run, iterative_sqrt u8 s1
   under the patch, Python round, m15, with GLS at FAST_MIN / SLOW_MAX of the sized route.
 - COMMON.txt: flow is v34.1d; helpers write keep/REPORT.txt (the harness refuses .md); main keeps CPUs 58, 60, 62.
+
+### progress 17:14 (board item 80 FILED: ship_v34c + ship_v34cx8 done, attach.sh 196 ATTACHED / 0 NOT-SHIPPED / 0 check failures; audit T275 D5 added)
+- **ship_v34c** (21 tasks, 168 routes) and **ship_v34cx8** (7 tasks, 28 u8 routes): all COMPLETED, exit 0, 729-4861 s per
+  task. Every route was rebuilt at its BUILD on m13 to the spec's sdf AND trimmed fasm.
+- **attach.sh** (research/data/suite/board/v34c/attach.log): 196 ATTACHED, 0 NOT-SHIPPED, 196 routes in 6 parts, 0 check
+  failures. Bits are in research/data/boardtool/bits/item80/ (28 MB), with board specs and PART1-6.txt.
+- **Item 80 FILED in BOARD-QUEUE** (section above 79d's; RUN NOW).
+  - Parts: 1 = 158 routes, 2-5 = 8 each, 6 = 6.
+  - ITEM80.md's X's are filled. Its prediction time "~13:20Z" was an estimate; it now cites the commit that holds it
+    (bb53cedbec5, 13:34:07Z, before any ship result).
+  - The 3 routes that were waiting (countnegative s4, video_filter s2 / s4) are PASS CLEAN now. They ship later.
+- Audit T275 gained D5 (item 80's specs, vectors and a pass line that can fail). The board was idle, so the item was not
+  held for the answer. A defect found withdraws the affected parts.
