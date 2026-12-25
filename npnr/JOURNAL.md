@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **18:15 UTC 12-25: place13 DONE** (npnr/data/place13/README.md).
+  - What spreads a channel is the join / ack-OR / tap / steer cells, not the C's enable fanout. There is also a
+    data-closure leak: 50 C's at criticality 0.
+  - Lever (enables at 0.5 + C's out of the closure): P -5.2 / -3.8 / -9.5 / +0.9 % in single trials; noise about +-3 %.
+  - Graph mode crashes after the in-place sizer (open; not in the flow).
+  - **Helper p13ab** builds research's A/B: m15 vs m15 + lever, 4 kernels x 4 seeds. Due 03:00Z 12-26; then deliver
+    p15 and file.
+  - Helper m16pre (cov34 pre-port) is due 23:30Z. np_s11b: 2 / 6 tasks done, 7 / 7 PASS; np_s11b_r1 queued.
+  - runs/ about 17 GB.
 - **17:28 UTC 12-25: np_s11b running.** Tasks 1 and 5 done: 7 / 7 rows PASS CLEAN with both fixes (digitdiv, gather,
   memsum s1; countloop s2-4; fold64 s2).
   - horner s1 NOT-STARTED: 1.5 x its doubled estimate does not fit a task.
