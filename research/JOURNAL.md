@@ -27629,3 +27629,25 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
     MANIFEST stamps are date -u.
 - **Board item 79d DONE** (claude/board c9a47cf2d0a): 3 of 3 PASS; rebuild sample sumi3_mem_s3 REPRODUCED. All 90 routes
   of item 79 (flow v32 seeds 2-4) have passed on silicon. BOARD-QUEUE says nothing is queued until item 80.
+
+### progress 16:38 (v34c COMPLETE: table at the v34.1c tree, headline 1.702 over 46; P1-P6 hold, P7 missed; helper rj34 started; cov34 resumed for D's sizer run)
+- **v34c1_l_r1 / _r3 done, both predictions hit.**
+  - r1, video_filter x2 s4: PASS CLEAN, kwin 24563433 ps (s1 / s3 24502776 / 25247325; predicted within ±10 %),
+    40828 s.
+  - r3, countnegative x2 s4: PASS CLEAN in 1691 s (predicted under 3 h), kwin 163286840 (-1.1 % vs s1-s3's mean).
+- **The v34c table** (research/data/v34c/table/; mk_kernel_table.sh in a worktree at 522afa5ac30, rule f21ecea3e632;
+  cluster 0533720c4d).
+  - **Ours SLOW_MAX / Dynamatic's 4.2 best clock: 1.702 over 46 kernels.** The 37 alone 1.549 over 35; validation
+    2.299 over 11; Dynamatic hold-repaired 1.693 over 44.
+  - CLEAN 47 / NOT-CLEAN 4 / NO-ROUTE 24 / REFUSED 7.
+  - The four NOT-CLEAN kernels (iir, ns_search, prime, crcu8) are exactly cov34's classes B / A / C.
+- **v34c PREDICTION final** (progress/eval_final_1637.txt; cmp_v34c_final.sh adds the resume parts): P1-P6 HOLD (W < 0:
+  0 in 1755 files; m11 fasm 86 / 86; a21 fasm 71 %; test_memory_10 / _18 0.892 / 0.839; crcu8 pick u4; CLEAN 242 vs 232,
+  0 lost). **P7 MISSED:** share_test_2 1.067 (two seeds re-routed under the C++ round) and lfsrfind 0.930 (pick x2 ->
+  u8) moved by more than 3 %; median 0.00 %.
+- **Helper rj34** (CPUs 33-39 + siblings; $SHARED/helpers/rj34/BRIEF.txt; due 08:00Z 12-26) rejudges every v34c route
+  at C = v34.1c (control sample: must reproduce the farm), L0 = v34.1d (head) and L1 = v34.1d + cov34. It reports
+  CLEAN <-> NOT-CLEAN in both directions and what any change means for item 80. Prediction is written first.
+- **cov34 resumed** (CPUs 52-56 + siblings; due 04:00Z 12-26): the class D sizer acceptance run, iterative_sqrt u8 s1
+  under the patch, Python round, m15, with GLS at FAST_MIN / SLOW_MAX of the sized route.
+- COMMON.txt: flow is v34.1d; helpers write keep/REPORT.txt (the harness refuses .md); main keeps CPUs 58, 60, 62.
