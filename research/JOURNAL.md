@@ -27553,3 +27553,24 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
 - [Correction 13:08Z: four times in this session's notes were estimated, not taken from date -u, and ran ~1.5 h fast
   (FOR-NPNR headings "12:5x" / "13:3x" -> 12:25 / 12:30 UTC; BOARD-QUEUE 79d's rebuild "~14:0xZ" -> 12:32-12:37Z; the
   table's fetch "14:0xZ" -> 12:2xZ). Fixed in place.]
+
+### progress 13:34 (split13 FINAL: NEGATIVE by its rule, dot2 1.049 / memsum 1.084; board item 80's ship requests FILED; board80's attach test bug fixed)
+- **split13 (open work 13 d step b, the recurrence split) FINAL -> research/data/split13/README.md: NEGATIVE by the rule
+  written before the first route** (mean period gain >= 1.05 on both kernels): dot2 1.049 (1.123 / 0.963 / 1.067 / 1.041),
+  memsum 1.084 (1.188 / 0.924 / 1.081 / 1.142); every arm route PASS + CLEAN, npnr m13 9bddef0ae9102339; kwin gains 1.052
+  / 1.079. After the split the binding cycle is the memory port's own handshake on 8 / 8 routes; on both s2 seeds it runs
+  through the moved multiply (both lose). GLS NEG weak: a zero moved line PASSES, as does a zero fused line in the base
+  (the sizes rest on the static sign-off). Not landed; patch kept. Reading: h13d's wire-0 rows (1.21-1.25 for the split)
+  overstate the realized gain about 3-4x; P1 / P2 must be modelled at a realistic wire (and checked against this A/B)
+  before anything is built. Big-gains bar: none of 13 d's emission levers has shown 10 % yet.
+- **Board item 80, step 1 FILED (bb53cedbec5): ship_v34c (21 tasks x 8 routes) / ship_v34cx8 (7 x 4 u8)**, the judged bits
+  of the 196 CLEAN routes the v34c table reports (50 kernels; 13 NOT-CLEAN + 3 waiting left out), rebuilt at each route's
+  BUILD with m13, sdf + trimmed fasm required equal to the farm row. Helper board80 FINAL (~44 min; drafts in
+  research/data/suite/board/v34c/, helper/): start tests SHIPPED at the farm values on x2 and u8, resume and a NEG ok; six
+  per-part rebuild samples reproduced on m13; vectors for 50 kernels (36 reused byte for byte). Parts 1-6, ~53 h of board
+  time; PREDICTION in helper/ITEM80.md: 194-196 / 196 PASS, kernel per call 0.93-1.01 of meas, 0.47-0.54 of SLOW_MAX.
+  **Main's catch:** test_attach.sh, run without its two arguments, copied / into TMPDIR (the ${1:?} sat inside $(...));
+  killed at 8.1 GB, removed, fixed to refuse first; then POS + NEG 1-4 ok in a scratch worktree, test_board_vs_static ALL
+  PASS. FOR-NPNR: asked for the desk's m13 path + sha (the item's rebuild samples need it; tc/x34 is a18).
+  Next for item 80: when both ship requests are done, attach.sh, then file ITEM80.md with its X's filled.
+- Helpers now 1: cov34 (by 18:00Z).

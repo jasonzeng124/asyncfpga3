@@ -1,0 +1,24 @@
+56c56,68
+< why=$(v34_check) || fail "$why"
+---
+> # A/B ARM (helper split13; this copy lives outside the tree, so the flow code is the in-tree body's): the checkout must be
+> # flow v34 at ARM_BASE plus the recurrence split only.  v34_check runs in a clean clone of ARM_BASE (ARM_BASE_CLONE); this
+> # checkout's HEAD differs from ARM_BASE only in bdc/emit.py and bdc's tests and is clean; its rule code (bdc/emit.py is a
+> # rule path) replaces V34_RULE_CODE for the state dir and the rj_code test; its flow code must be V34_FLOW_CODE.
+> why=$(cd "${ARM_BASE_CLONE:?}" && [ "$(git rev-parse HEAD)" = "$(git -C "$OLDPWD" rev-parse "${ARM_BASE:?}")" ] \
+>       && . research/data/v34/v34_code.sh && v34_check) || fail "arm base: $why"
+> [ "$(git diff --name-only "$ARM_BASE" HEAD | tr '\n' ' ')" = "bdc/emit.py bdc/test_ring_split.py bdc/test_trip_fusion.py " ] \
+>   || fail "the arm differs from its base outside the split"
+> git diff --quiet HEAD -- bdc || fail "the arm tree is dirty under bdc/"
+> grep -q '^RING_SPLIT = os.environ.get("BDC_RING_SPLIT", "1") == "1"' bdc/emit.py || fail "the arm clone does not default the split on"
+> V34_RULE_CODE=$(research/tools/static/rule_code.sh . | sed -n 's/^rule_code=\([0-9a-f]*\) .*code_dirty=0$/\1/p')
+> [ -n "$V34_RULE_CODE" ] || fail "arm rule code"
+> [ "$(v34_flow_code)" = "flow_code=$V34_FLOW_CODE flow_dirty=0" ] || fail "arm flow code is not v34's"
+73c85
+< [ "$EM" = "$EXP" ] || fail "$K $F emits $EM, the refresh's line expects $EXP"
+---
+> [ "$EM" = "${ARM_EXP:?}" ] || fail "$K $F emits $EM, the arm expects $ARM_EXP (v34: $EXP)"
+81c93
+< echo "$RQ task $TASK (row $NROW): kernel $K seed $S set f form $F wave $W arm v34 (flow v34 refresh at $(git rev-parse --short HEAD 2>/dev/null); $CODE; $FCODE; emits $F:$EM; nextpnr $NP)" > "$OUT/task.txt"
+---
+> echo "$RQ task $TASK (row $NROW): kernel $K seed $S set f form $F wave $W arm split13 (BDC_RING_SPLIT default on; v34 emits $EXP; flow v34 refresh at $(git rev-parse --short HEAD 2>/dev/null); $CODE; $FCODE; emits $F:$EM; nextpnr $NP)" > "$OUT/task.txt"
