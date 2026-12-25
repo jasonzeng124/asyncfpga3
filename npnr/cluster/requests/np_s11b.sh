@@ -11,7 +11,8 @@
 # base / depth rows are not re-run (neither patch's path is reached by them).  Judge: collect_s11.py --fixes
 # dsp_noload_arc,rmon_noesc --nextpnr aea5366f9f929858 results/np_np_s11a results/np_np_s11b (a fixed row replaces only a
 # NOT-A-BOARD-ROUTE / FLOW-FAILED / TIMEOUT row; every replacement listed).  Packing: one horner row a task (np_s11a's
-# OOM), est = max(np_s11a's estimate, that row's base wall).  6 tasks x 16 cores, about 3-4 h.
+# OOM), est = 2 x max(np_s11a's estimate, that row's base wall): the desktop's run of abc9 xorshift s3 with both
+# fixes took 3878 s on 2 cores (PASS, CLEAN, gensim on every draw), near the 4125 s the single estimate gives.  6 tasks.
 # The body below is np_s11a's (its comments say np_s11a); only NPA, the toolchain lines, RQ and the pack differ.
 #
 # np_s11a (npnr; DRAFT, NOT FILED): open work 11(a), the flags-only synthesis A/B (npnr/PROGRAM.md 11, owner 12-23 18:40;
@@ -324,34 +325,34 @@ exit 0
 }
 pack() {   # task arm row kernel form seed est_s (scratch/s11ab/mk_pack.py; rows of a task longest first)
 cat <<'PACK_EOF'
-# task arm row kernel form seed est_s (np_s11b: est = max(np_s11a's estimate, that row's base wall); a row's limit is 3 x est)
-1 abc9 22 horner u8 1 13052
-1 abc9 11 digitdiv x2 1 8738
-1 abc9 19 gather x2 1 7685
-1 abc9 39 memsum x2 1 1942
-2 abc9 237 horner u8 4 11311
-2 abc9 92 digitdiv x2 2 8513
-2 abc9 107 gather x2 2 6736
-2 abc9 128 memsum x2 2 1783
-3 abc9 235 horner u8 2 10952
-3 abc9 93 digitdiv x2 3 6912
-3 abc9 108 gather x2 3 4564
-3 abc9 129 memsum x2 3 3004
-4 abc9 236 horner u8 3 8221
-4 abc9 109 gather x2 4 6989
-4 abc9 94 digitdiv x2 4 6313
-4 abc9 130 memsum x2 4 2403
-5 abc9 211 countloop u8 2 10676
-5 abc9 219 fold64 u4 2 7233
-5 abc9 212 countloop u8 3 5395
-5 abc9 213 countloop u8 4 4872
-6 abc9 220 fold64 u4 3 5897
-6 abc9 35 lfsrfind x2 1 3626
-6 abc9 341 xorshift u8 4 1653
-6 abc9 267 lfsrfind x2 2 1574
-6 abc9 340 xorshift u8 3 1375
-6 abc9 339 xorshift u8 2 1298
-6 abc9 63 xorshift u8 1 1273
+# task arm row kernel form seed est_s (np_s11b: est = 2 x max(np_s11a's estimate, that row's base wall); a row's limit is 3 x est, capped by the task's time)
+1 abc9 22 horner u8 1 26104
+1 abc9 11 digitdiv x2 1 17476
+1 abc9 19 gather x2 1 15370
+1 abc9 39 memsum x2 1 3884
+2 abc9 237 horner u8 4 22622
+2 abc9 92 digitdiv x2 2 17026
+2 abc9 107 gather x2 2 13472
+2 abc9 128 memsum x2 2 3566
+3 abc9 235 horner u8 2 21904
+3 abc9 93 digitdiv x2 3 13824
+3 abc9 108 gather x2 3 9128
+3 abc9 129 memsum x2 3 6008
+4 abc9 236 horner u8 3 16442
+4 abc9 109 gather x2 4 13978
+4 abc9 94 digitdiv x2 4 12626
+4 abc9 130 memsum x2 4 4806
+5 abc9 211 countloop u8 2 21352
+5 abc9 219 fold64 u4 2 14466
+5 abc9 212 countloop u8 3 10790
+5 abc9 213 countloop u8 4 9744
+6 abc9 220 fold64 u4 3 11794
+6 abc9 35 lfsrfind x2 1 7252
+6 abc9 341 xorshift u8 4 3306
+6 abc9 267 lfsrfind x2 2 3148
+6 abc9 340 xorshift u8 3 2750
+6 abc9 339 xorshift u8 2 2596
+6 abc9 63 xorshift u8 1 2546
 PACK_EOF
 }
 main "$@"

@@ -2960,3 +2960,20 @@ Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858
 - **toolchain.sh line:** `BD_NPNR_REQUIRE=a21 TC=~/dev2/proj/afpga-npnr/tc/m13 cells/verify/toolchain.sh` gives rc 0,
   10 ok, now (13:4x).
 - I keep tc/m13 untouched until you say item 80 is done.
+
+## 12-25 13:42 UTC -- np_s11b FILED (27 abc9 rows, both judge fixes); rmon_noesc verified on a row
+- **rmon_noesc's row test** (npnr/data/s11ab/rmonfix/README.md): abc9 xorshift u8 s3, the same route twice on the desktop.
+  - **Unpatched:** vvp, TIMEOUT at 12000 s, as on the farm.
+  - **Patched:** gensim on every draw (draw sims 304 / 255 s against 3716 / 3081 s). PASS, CLEAN, 19/19 at smax and
+    meas.
+  - Every line both simulators printed is equal. The 3 backslash labels vvp printed equal the fixed strings.
+  - Neither patch changed since my 11:29 note (md5 8c5c89da / 8e67e7d7).
+- **np_s11b:** npnr/cluster/requests/np_s11b.sh, 6 tasks.
+  - The body is np_s11a's plus both patches (NPA). Same toolchain: m14, aea5366f9f929858.
+  - Rows: the 16 DSP rows (digitdiv, gather, horner, memsum x s1-4) and the 11 TIMEOUT rows. One horner row per task.
+  - Estimates are 2 x max(np_s11a's estimate, that row's base wall).
+- **Judge:** `collect_s11.py --fixes dsp_noload_arc,rmon_noesc --nextpnr aea5366f9f929858 results/np_np_s11a
+  results/np_np_s11b`.
+  - A fixed row replaces only a NOT-A-BOARD-ROUTE / FLOW-FAILED row (or one without a verdict). Each replacement is
+    listed (judge_fixes_test.txt: 5 cases).
+  - s11_head / flow_code may differ only between the fixed rows and the rest.
