@@ -9,7 +9,7 @@ J,S=sys.argv[1:3]; col=0
 cells=json.load(open(J))['modules']['top']['cells']
 adj=collections.defaultdict(list); arc={}; wire={}; inst=None
 RI=re.compile(r"\(INTERCONNECT\s+(\S+)\s+(\S+)\s+\((\d+):(\d+):(\d+)\)"); RN=re.compile(r"\(INSTANCE\s+(\S*?)\)"); RO=re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+\((\d+):(\d+):(\d+)\)")
-u=lambda s:s.replace('\\','')
+u=lambda s:re.sub(r"\\(.)", r"\1", s)
 for l in open(S):
     m=RI.search(l)
     if m:

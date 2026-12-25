@@ -191,7 +191,10 @@ DIP_CAPTURE = False
 _ORIG = {}                     # the functions worker() wraps, as first imported (CA_FAST: as ca_fast wrapped them)
 BASE_ARB = []                  # CA_FAST: the base run's (arb_rc, arb_log); rule J reads no scaled arc
 NOMINAL = {"E": None}          # rule E: the request leg is guarded at GUARD_LO; set from args
-SIZED_RULES = set("AEFHIKLBCSW")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C + one stage)
+SIZED_RULES = set("AEFHIKLBCSW")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C
+# + one stage).  F' (tighten.py rule F': a FASTRISE line filled before its input falls, premise P3 of rule F's polarity
+# walk; formal A124) is GATE_ONLY below: its rows gate the verdict but size no line, so a line that only an F' walk
+# crosses stays "on no measured constraint: kept" as before
 # W: tighten.py rule W, the mux acknowledge race (formal A121 Q2): sized like F (no knob; padded on the line it depends on
 # most -- the select link's line or the mux's own, both on its later side), and below slack it gates like every sized row
 # THE VERDICT (PROGRAM 2026-12-22 23:16 item 4: "CLEAN can mean a check did not run"; research/data/signoff/README.md).
@@ -209,7 +212,7 @@ SIZED_RULES = set("AEFHIKLBCSW")  # D is a screen; J has no delay line; S: resea
 #       RESOLVED", ...) that GAP triage (gap_triage()) does not find covered by another measured row.
 # Superseded rows (SUPERSEDED: rule -> what measures it instead) and covered gaps are written to verdict.tsv with the
 # reason, never dropped silently; a margin of -1 on a gating row means "not measured".
-GATE_ONLY = {"J", "Ch"}
+GATE_ONLY = {"J", "Ch", "F'"}
 SUPERSEDED = {
     "D": "rule E (skew.py) measures the same select gates from the divergence point with guards; D is tighten's screen",
     "a": "the cell is re-measured by A' / A'm / A'j (rule A, sized)",
@@ -351,7 +354,7 @@ def worker(sdf, spec):
                 ca_fast.M.decrease_only = False
             ca_fast.M._stale = None
             ca_fast.stale_keys()      # before this run replaces any base entry
-    for name in ("parse_sdf", "line_links", "cell_boundary", "audit_fastfall", "false_arcs"):
+    for name in ("parse_sdf", "line_links", "cell_boundary", "audit_fastfall", "audit_fastrise", "false_arcs"):
         _ORIG.setdefault(name, getattr(T, name))
     # CA_TRIM's verify: spec['entry'] {chain base: [k, e]} re-times the route as if trim_lines.py had moved the line's
     # entry from g[e] to g[k]: exactly what false_arcs() makes of a trimmed route's INITs -- g[k]'s pin from g[k-1]
@@ -447,6 +450,14 @@ def worker(sdf, spec):
         f_rows.extend(r)
         return r
     T.audit_fastfall = ff
+    fr_rows = []
+    orig_fr = _ORIG["audit_fastrise"]
+
+    def fr(*a, **k):
+        r = orig_fr(*a, **k)
+        fr_rows.extend(r)
+        return r
+    T.audit_fastrise = fr
 
     out = {}
     buf = io.StringIO()
@@ -478,7 +489,7 @@ def worker(sdf, spec):
                 print("arb_fork raised %s: %s" % (type(e).__name__, e))
                 out["arb_rc"] = 2
     out["arb_log"] = buf.getvalue()
-    out["constraints"] = parse_logs(out, f_rows, T)
+    out["constraints"] = parse_logs(out, f_rows, T, fr_rows)
     if spec.get("rule_a_link", True):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -533,6 +544,8 @@ GAP_KINDS = [
     ("I", r"data enters from outside the design, or from no link stage that also requests -- not audited", "I-noup"),
     ("I", r"no upstream node both requests and feeds this latch -- not audited", "I-notime"),
     ("F", r"-- not audited", "F-unmeasured"),
+    ("F'", r"-- not audited", "F'-unmeasured"),
+    ("F'", r"no path back to its input \(exhaustive\)", "F'-nopath"),
     ("L", r"controller incomplete in the SDF -- not audited", "L-incomplete"),
     ("L", r"lt -> ld -> b path not routed -- not audited", "L-unrouted"),
     ("K", r"-- not audited", "K-unmeasured"),
@@ -546,6 +559,7 @@ GAP_KINDS = [
 ]
 GAP_GATE_WHY = {
     "F-unmeasured": "a fast-fall line's flush (rule F, sized) was not measured",
+    "F'-unmeasured": "a fast-rise line's fill (rule F', sized; premise P3 of rule F's walk, formal A124) was not measured",
     "L-incomplete": "rule L (sized) could not find the decoupled controller's nodes",
     "L-unrouted": "rule L (sized) found no routed lt -> ld -> b path",
     "K-unmeasured": "rule K (sized) was not measured here",
@@ -954,7 +968,7 @@ def gap_triage(T, sdf, out, prefix):
         rows.append({"kind": kind, "rule": sec, "label": label, "text": text.strip(), "disp": disp, "why": why})
     sec = None
     for ln in out["tighten_log"].splitlines():
-        m = re.match(r"^([A-Z])\. ", ln)
+        m = re.match(r"^([A-Z]'?)\. ", ln)
         if m:
             sec = m.group(1)
             continue
@@ -1062,6 +1076,9 @@ def gap_triage(T, sdf, out, prefix):
                     len(ks["kernel"]), sorted(ks["kernel"])[0],
                     "no timed path from this node's fall to them (rule H)" if kind == "H-nodata" else
                     "not every latch is a measured A'j capture (missing: %s)" % ", ".join(sorted(insts - caps)[:2])))
+        elif kind == "F'-nopath":
+            add(kind, sec, label, ln, "COVERED", "no rule F walk can cross this line: an exhaustive search finds no "
+                "path at all from its tail back to its input (formal A124, no_path_back_uncrossed; tighten.py rule F')")
         elif kind == "D-unmeasured":
             if label in e_parents:
                 add(kind, sec, label, ln, "COVERED", "by rule E (sized): the select gate has an E row")
@@ -1773,7 +1790,8 @@ def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes
     req_only = req_only or {}
     C = getattr(skew, "_WALKC", None)
     if C is not None:
-        r = C.walk(walked_edges, stops, binc, feed, skew._feed_srcs(feed), and_nodes, launch, longest, None,
+        r = C.walk(walked_edges, skew.stop_order(stops), binc, feed, skew._feed_srcs(feed), and_nodes, launch, longest,
+                   None,
                    {o: (t, None) for o, t in floor.items()} if floor else None, {} if floor else None, _resume,
                    skew.K, len(walked_edges) + 1, req_only or None, 1)
         if r is not None:
@@ -1806,7 +1824,7 @@ def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes
         out.append(tab)
         pred_out.append(pred)
         seeds, seed_pred = {}, {}
-        for o in stops:
+        for o in skew.stop_order(stops):           # name order, as skew.walk (skew.stop_order)
             if o == launch:
                 continue
             if not longest and o in and_nodes:
@@ -2279,8 +2297,9 @@ def _routed_cells(jpath):
     return cells
 
 
-def parse_logs(out, f_rows, T):
-    """-> {key: {rule, margin, text, knob}} ; margin is the GUARDED margin each audit gates on."""
+def parse_logs(out, f_rows, T, fr_rows=()):
+    """-> {key: {rule, margin, text, knob}} ; margin is the GUARDED margin each audit gates on.  f_rows / fr_rows: rule F's
+    and rule F' rows (tighten.audit_fastfall / audit_fastrise, hooked in worker())."""
     cons = {}
 
     def put(key, d):
@@ -2291,11 +2310,11 @@ def parse_logs(out, f_rows, T):
     sec = None
     lines = out["tighten_log"].splitlines()
     for i, ln in enumerate(lines):
-        m = re.match(r"^([A-Z])\. ", ln)
+        m = re.match(r"^([A-Z]'?)\. ", ln)
         if m:
             sec = m.group(1)
             continue
-        if sec is None or sec == "F" or not ln.startswith("  "):
+        if sec is None or sec in ("F", "F'") or not ln.startswith("  "):
             continue
         mm = re.search(r"margin\s+(-?\d+)", ln)
         if not mm:
@@ -2333,6 +2352,12 @@ def parse_logs(out, f_rows, T):
         put("F %s" % base, {"rule": "F", "margin": int(margin), "knob": None,
                             "text": "%s %d links flushed %d reusable %d guard %d margin %d"
                                     % (base, n, t_flush, t_reuse, guard, margin)})
+    for base, n, t_fill, t_reuse, guard, margin in fr_rows:
+        if margin is None:
+            continue
+        put("F' %s" % base, {"rule": "F'", "margin": int(margin), "knob": None,
+                             "text": "%s %d links filled %d reusable %d guard %d margin %d"
+                                     % (base, n, t_fill, t_reuse, guard, margin)})
     # rule E, verbose blocks
     blk = None
     for ln in out["skew_log"].splitlines() + [""]:

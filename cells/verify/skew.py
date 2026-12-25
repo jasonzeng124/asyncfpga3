@@ -324,14 +324,33 @@ def _feed_srcs(feed):
     return _cache(("f", id(feed)), (feed,), lambda: {o for o, _ in feed})
 
 
+_ORDER = {}      # stop_order: id(stops) -> (the stops object, its size, its storage nodes in name order); 8 at most
+
+
+def stop_order(stops):
+    """`stops` (a set) in NAME order (str order = byte order for these names), one tuple per stops object: the order a
+    level walk visits the storage nodes in for its crossing seeds (walk(), corner_audit.walk_floor and the compiled loop,
+    which is handed this tuple).  A set's own order is its hash order (PYTHONHASHSEED); the seeds' order decides a pin's
+    predecessor where two relaxations tie (research/data/speed/rulec/SPEC.md 30 1, ORDER HAZARD).  Name order is the C++
+    round's (npnr FOR-RESEARCH 12-24 11:15 / 13:22).  The same tuple object while `stops` is the same: the compiled walk
+    keeps its stop ids by the identity of what it is handed."""
+    e = _ORDER.get(id(stops))
+    if e is None or e[0] is not stops or e[1] != len(stops):
+        if len(_ORDER) >= 8:
+            _ORDER.pop(next(iter(_ORDER)))
+        e = _ORDER[id(stops)] = (stops, len(stops), tuple(sorted(stops)))
+    return e[2]
+
+
 def _stop_index(binc, stops):
-    """(rev {input pin: [storage nodes it feeds]}, pos {storage node: its place in `stops`' iteration order})."""
+    """(rev {input pin: [storage nodes it feeds]}, pos {storage node: its place in stop_order(stops)})."""
     def make():
         rev = {}
-        for o in stops:
+        order = stop_order(stops)
+        for o in order:
             for ip, _ in binc.get(o, ()):
                 rev.setdefault(ip, []).append(o)
-        return rev, {o: i for i, o in enumerate(stops)}
+        return rev, {o: i for i, o in enumerate(order)}
     return _cache(("s", id(binc), id(stops)), (binc, stops), make)
 
 
@@ -455,8 +474,8 @@ def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
     # The loop below, compiled (_walkc.c: the same loop over the same arcs in the same order, so the same tables,
     # predecessors and seeds), when this Python could build it; the loop below runs for what it cannot represent.
     if _WALKC is not None:
-        r = _WALKC.walk(walked_edges, stops, binc, feed, _feed_srcs(feed), AND_NODES, launch, longest, term, floor,
-                        fhit, _resume, K, len(walked_edges) + 1)
+        r = _WALKC.walk(walked_edges, stop_order(stops), binc, feed, _feed_srcs(feed), AND_NODES, launch, longest,
+                        term, floor, fhit, _resume, K, len(walked_edges) + 1)
         if r is not None:
             return r
     cap = len(walked_edges) + 1
@@ -465,7 +484,7 @@ def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
     # Speed, not semantics (2026-12-03): (a) a pin is expanded again only if its arrival changed since it was last
     # expanded in this level -- arrivals only improve, so expanding it at the same value relaxes nothing (that is
     # every duplicate in a frontier); (b) the feedback test is made only for pins that have a feedback arc out;
-    # (c) the crossing seeds visit only the storage nodes with an input in the level's table, in `stops`' own order.
+    # (c) the crossing seeds visit only the storage nodes with an input in the level's table, in stop_order(stops).
     # Frontiers, tables, predecessors and seeds are exactly those of the plain loops.
     fsrc = _feed_srcs(feed)
     rev, pos = _stop_index(binc, stops)

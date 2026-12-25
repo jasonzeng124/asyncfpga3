@@ -43,7 +43,7 @@ RE_TRI = re.compile(r"\((-?\d+):(-?\d+):(-?\d+)\)")
 
 
 def unesc(s):
-    return s.replace("\\", "")
+    return re.sub(r"\\(.)", r"\1", s)
 
 
 def parse_args(argv):

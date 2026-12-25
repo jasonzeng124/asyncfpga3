@@ -1,0 +1,1 @@
+# v341d_census.py on the arm's shipped route (hw/su_digitdiv_3_0 routed.json, fasm 27fe8ce5; r/su_digitdiv_3_0/xray.sdf md5 5e5a76d5) (= the xray SDF regenerated from the shipped routed.json + nextpnr SDF: cmp-equal), sign-off twin guard 0; columns as census (mH = HEAD's blind walk, mV = the patch)

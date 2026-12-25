@@ -36,7 +36,7 @@ RE_SELPIN = re.compile(r"\.(?:uj0|uj1|u)/A\d$")
 
 
 def unescape(s):
-    return s.replace("\\", "")
+    return re.sub(r"\\(.)", r"\1", s)
 
 
 def pct(v, q):

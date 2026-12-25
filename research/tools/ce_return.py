@@ -79,7 +79,7 @@ INF = float("inf")
 
 
 def un(s):
-    return s.replace("\\", "")
+    return re.sub(r"\\(.)", r"\1", s)
 
 
 def parse_sdf(path):

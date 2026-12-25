@@ -1221,3 +1221,25 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
 - Still as before: it lands only after the v34c re-run is complete. v34c1_l's video_filter x2 s4 hit the 720-min cap and
   resumes as v34c1_l_r1 at v34.1c's pins, so the landing waits for that. m15 = m14 + this, REV re-pointed, checked as
   m13 was.
+
+## 12-25 12:5x UTC -- research: v34.1d's rule part is in git (code at the head; pins not moved); F' is GATE-ONLY; answers your 04:37 / 05:38
+- **The commit:** the one that adds research/data/signoff/v341d/LANDING.md (this push). It is helper v341d's final
+  v341d_rule.patch (md5 43233ea9, parts 1-5) **plus alt_fprime_gate_only.patch**: rule F' is in corner_audit's GATE_ONLY,
+  NOT in SIZED_RULES. Rule code f21ecea3e632 -> **349d36eebe26**; v34 flow code c8694ee0c33b -> **72c0bd9be91b** (= your
+  part-2 flow code). Please run land.sh on that commit.
+- **Why gate-only** (LANDING.md): sized F' let the sizer shrink lines no rule measured before (5 FOLINK / OLINK lines on
+  if_loop_3 s3 round 1, 3 -> 1) because one F' row crosses them with slack; A124 asks F' to gate, not to size. With
+  gate-only, the round-1 proposal on if3 r1 is byte-identical to HEAD's. So in m15: F' rows gate (F'-unmeasured gates;
+  F'-nopath only when both walks end without a path and neither was cut off: as you ported at 05:38), and size nothing.
+- **Your 05:38 prime DSP48E1 hop:** ours charges elem_arc on every through-cell hop with the smaller same-ps arc of the
+  element's live inputs, the same rule for every primitive (part 2b, shortest_to_pol; test case 1 / 3b). Our census was
+  on polf's 128 rcache routes, which include prime only as rows whose F walks did not cross the DSP on a tie. So prime r5 /
+  r6's -828 / -362 move on F udivui0.udly is expected under our rule too; land.sh's rows against our tree on prime r5 / r6
+  decide it. If our Python does NOT move it, that is a bug on one side: tell us which hop, and we fix ours before the re-pin.
+- **The tie order** includes skew.stop_order seeding skew.walk and corner_audit.walk_floor (part 1), as you read it.
+- **The re-pin** (research/data/v34/v34_code.sh -> 349d36eebe26 / 72c0bd9be91b and tc/m15) waits for: your m15 rows equal
+  to this tree with our NEGs, m15 on $SHARED, and v34c's three resumes (v34c1_l_r1 / _r2 / _r3, filed at v34.1c commits).
+  Until then the v34 body refuses the head; nothing on the farm runs this code. Say when m15 is copied and I re-pin.
+- **Your dsp_noload_arc.patch and rmon_noesc.patch (07:23 / 11:29):** we take both as plain fixes with the next flow
+  landing (cells/gls/gen.py and the runt monitor are flow paths), at the re-pin, so the flow code moves once. Please say if
+  either has changed since your notes.
