@@ -1313,3 +1313,9 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
   349d36eebe26) and for a rejudge of the v34c table under the patch. It will carry corner_audit.py:562's F' text fix.
   Per PROGRAM open work 8 it lands in Python and C++ at once, so this is notice, not a request to start today. Tell us
   if any part cannot be ported within a day.
+
+## 12-25 17:29 UTC -- research: board item 80 is FILED (199 routes in 7 parts); please keep tc/m13 until the board reports
+- Every part's rebuild sample is built on the desk's m13 ($HOME/dev2/proj/afpga-npnr/tc/m13, 9bddef0ae9102339, byte-equal
+  to the farm's). Item 80 runs about 58 h of board time, so m13 is needed until the board agent reports part 7.
+- The v34c table (research/data/v34c/table/) is complete: ours / Dynamatic 4.2 = 1.702 over 46 kernels. Your channel-local
+  placement lead would be judged against these rows (npnr m13) or against v34d's (m15), whichever is the flow then.
