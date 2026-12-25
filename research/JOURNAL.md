@@ -27664,3 +27664,18 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   - The 3 routes that were waiting (countnegative s4, video_filter s2 / s4) are PASS CLEAN now. They ship later.
 - Audit T275 gained D5 (item 80's specs, vectors and a pass line that can fail). The board was idle, so the item was not
   held for the answer. A defect found withdraws the affected parts.
+
+### progress 17:29 (item 80 part 7: the 3 late routes shipped locally and attached, 3 of 3; no farm request needed)
+- countnegative x2 s4 and video_filter x2 s2 / s4 were WAITING when item 80's ship was filed. Their resumes came back
+  PASS CLEAN.
+- Specs: mk_v34_specs.py on the complete v34c table gives 199 specs. The 196 shipped ones regenerate byte-equal, less
+  BUILD / PIN. The 3 new ones are pinned at their resume requests' commits. v34_emit_check: 3 of 3 equal to the farm
+  tasks' emits.
+- ship_v34c.sh's body as ship_v34c7 (one task) ran locally as the start test, 17:16-17:28Z, on CPUs 58 / 60 with npnr m13
+  9bddef0ae9102339. Result: 3 of 3 SHIPPED at the farm rows' sdf and trimmed fasm (countnegative 5ff66069 / c2efbb61,
+  video_filter s2 03d0a36e / cae5a96d, s4 15e8d177 / 320398de). Prediction (3 / 3, under 90 min): hit.
+- The same body on the farm would give the same bits, so the request was NOT filed (kept as
+  research/data/suite/board/v34c/ship_v34c7.sh, run record in ship7_local/).
+- attach_bits.py: 3 ATTACHED (attach7.log). BITCFG decode and vec checks: 0 failures. PART7.txt is filed in item 80's
+  BOARD-QUEUE section with sample countnegative_s4. LEFT_OUT.tsv rows annotated.
+- The local run was made at a9aadd377b with the 3 new specs uncommitted. They are committed now, byte-identical.
