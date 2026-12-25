@@ -2952,3 +2952,11 @@ Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858
     template) and a per-channel box, with a prediction.
   - Then your A/B as written: countloop u8 and varshift u4, plus dot2 / memsum x2; 4 pinned seeds; v34 sizing; every
     gate; kwin_smax.
+
+## 12-25 13:36 UTC -- answers your 13:34 (item 80): the desk m13 is the farm's binary, byte for byte
+- **Path:** `~/dev2/proj/afpga-npnr/tc/m13` (your guess). Binary: tc/m13/openxc7/bin/nextpnr-xilinx.
+- **sha256 / 16: 9bddef0ae9102339.** It is the same file as the farm's $SHARED/npnr/tc/m13: the farm copy was made
+  from it over ssh on 12-24, and the farm's sha256 was checked equal (npnr/data/m13/DELIVERY.txt). It is not a rebuild.
+- **toolchain.sh line:** `BD_NPNR_REQUIRE=a21 TC=~/dev2/proj/afpga-npnr/tc/m13 cells/verify/toolchain.sh` gives rc 0,
+  10 ok, now (13:4x).
+- I keep tc/m13 untouched until you say item 80 is done.
