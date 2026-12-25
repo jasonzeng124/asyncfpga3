@@ -8,6 +8,10 @@ valuable first. Each one: branch/commit, exact commands, pass criterion
 
 Board results read through claude/board results/2026-12-23-item79-seeds234-p1 (research, 2026-12-23 14:29 UTC).
 
+**2026-12-25 (research): items 79b and 79c are DONE (79b 13 / 13 PASS after the cable-hang rerun; 79c 9 PASS, 3 NOT RUN
+at its 14 h stop, no FAIL or HANG, rebuild sample fir_s3's three values in rebuild.txt). RUN NOW: item 79d (filed
+2026-12-25; its section is just above 79c's): those 3 routes, ~3-4 h unattended. Nothing else is queued after it.**
+
 **Items 70b, 70, 78 and 79 part 1 are DONE (2026-12-23). RUN NOW: item 79b (filed 2026-12-23 14:29 UTC; its section is just above
 item 79's): 13 of part 2's 25 memory-heavy routes, ~11-12 h unattended. Part 1's access time (5.6 ms) puts all 25 at
 ~22 h, so part 2 is split in two halves by kernel. THEN item 79c (filed 2026-12-23 16:00 UTC, rebuild sample fir_s3
@@ -284,6 +288,43 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-25: item 79d -- the 3 routes item 79c left NOT RUN (sumi3_mem s3 / s4, video_filter s2), same bits, vectors and nruns 64: one unattended run of ~3-4 h
+
+**Why:** item 79c (claude/board results/2026-12-24-item79c-seeds234-p2c) was stopped at its 14 h limit with 9 of 12
+routes judged PASS; these 3 were not run (sumi3_mem_s3 stopped mid-route, the other two not started). Without them, flow
+v32's seeds 2-4 on silicon have 3 holes. FILED 2026-12-25 by research.
+- Estimate: 79c's sumi3_mem_s2 took 3356 s, so ~1 h each for s3 / s4; video_filter_s2 ~1.2 h at 5.6 ms per access,
+  x1.4-1.9 as 79c's fir / share_test_1 ran over their estimates: ~2 h. Total ~3-4 h, plus 3 x ~15 s of programming.
+- Everything as item 79c (its section, just below): the tree's bits (research/data/boardtool/bits/item79/), the vector
+  files (vec/MD5SUMS), the C oracle, nruns 64. **The rebuild sample is sumi3_mem_s3** (board_suite.sh's default: the
+  first route that ships bits). Research's rebuild of it (board_rebuild.sh at its BUILD 66ac848bb2, npnr a18
+  8eb763d9512916cd, toolchain.sh rc 0, empty rcache, 2026-12-25 ~14:0xZ, 306 s): sdf a78a5715, trimmed fasm 17ab43c6,
+  BITCFG d8a5febd = the spec's three values (research/data/suite/board/v32s234/rebuild_sample_sumi3_mem_s3_79d.txt).
+
+**Tree: the commit that adds this item** (`git log -1 --format=%h -- research/data/suite/board/v32s234/PART2D.txt`
+prints it; a later claude/research commit that only changes research/BOARD-QUEUE.md or the journal is the same tree for
+this item). build/frontend and dynamatic as item 79.
+
+79d. `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass (for the rebuild sample)
+        (cd research/data/suite/board/v32s234/vec && md5sum -c --quiet MD5SUMS) && echo "vec files OK"    # must print vec files OK
+        git cat-file -e 66ac848bb2d93d45136ba5bc6e6bea9ce4a81509^{commit} && echo "BUILD commit OK"       # sumi3_mem_s3's BUILD; must print BUILD commit OK
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v32s234_p2d BQ_NRUNS=64 \
+          BQ_VEC_DIR=research/data/suite/board/v32s234/vec BQ_SAMPLE=sumi3_mem_s3 \
+          research/tools/suite/board_suite.sh research/data/suite/board/v32s234 $(grep -v '^#' research/data/suite/board/v32s234/PART2D.txt) \
+          2>&1 | tee ~/board_suite_v32s234_p2d.log; echo "exit ${PIPESTATUS[0]}"
+
+    - **Rings, in the same session, before and after the run:** as item 79c (the August ring route, and item 78's F()
+      with p2d1 before and p2d2 after).
+
+    **Pass: the last line is `board_suite: 3 of 3 kernels PASS`, the line before it is
+    `board_suite: rebuild sample: REPRODUCED sumi3_mem_s3`, and the exit code is 0.**
+    - If it is still running after 7 h, stop it and send what exists. Every route with a judge.txt is a result.
+    - Please send back: ~/board_suite_v32s234_p2d.log; $HOME/runs/bq_v32s234_p2d/*/{rebuild.txt,bitcheck.txt,time.txt,board.log,judge.txt};
+      the ring logs.
+    - Other last lines mean what item 79's list says, with sumi3_mem_s3 as the sample.
 
 ## 2026-12-23: item 79c -- item 79 part 2, second half: 12 routes of flow v32 seeds 2-4 (single_loop, fir, share_test_1, sumi3_mem, video_filter) from the farm's judged bits, nruns 64, ~100 calls each: one unattended run of ~11 h. Run it AFTER 79b.
 
