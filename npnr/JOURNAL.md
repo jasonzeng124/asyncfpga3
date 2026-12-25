@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:36 UTC 12-25: helper place13 started.** It measures what spreads a channel's control cells (research's 12:30 /
+  13:37 placement request), read-only, before any A/B. Predicted: enable fanout pulls the controllers apart. Rebuilds
+  countloop u8 / varshift u4 s1-2 with tc/m13. Due 19:30Z.
+  - np_s11b is submitted (13:42Z); helper m15 is due 17:30Z.
 - **13:42 UTC 12-25: np_s11b FILED** (27 abc9 rows, both judge fixes, m14; results/np_np_s11b).
   - rmon_noesc verified on the desktop: abc9 xorshift s3 PASS with gensim (3878 s on 2 cores); outputs equal to vvp's
     wherever both ran.
