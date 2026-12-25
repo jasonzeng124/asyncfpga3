@@ -27338,3 +27338,15 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   fallback rows read -0.7 to +4.9 ns, the one-edge-walk rows +3.2 to +7.0 ns. A lead for a later rule part (a LUT
   whose read input has no single physical pin), not investigated further; the fallback is the sound side, so crcu8 stays
   NOT-CLEAN.
+- 00:01Z: **FILED dynbuf_hold3da** (5 tasks, PACK=8, cores 1, 16G, time 392): hold3's re-route (npnr hold3
+  079adeacdd19dff4, NEXTPNR_HOLD_FIX=1) of the 36 held-out routes (seeds 2-5) of the 9 picks held out after hold3 was
+  drafted: countloop, countnegative, image_resize, iterative_sqrt, mul_example, prime, test_memory_10, vector_rescale,
+  video_filter. a21 has 26 of them hold FAIL, 10 PASS. PREDICTION_hold3d.txt (23:22:24Z, before any route ran): FAIL ->
+  PASS >= 23 / 26; sign-off exactly a21's; fasm = a21's on >= 9 / 10 PASS rows; status OK 36 / 36; GLS PASS / FAIL;
+  repair <= 30 s; the hold-repaired line keeps the a21 figure. Start test (task 3 = mul_example s2-5 port B + prime s2-5
+  VAL, at 3ba94fdedd2 + the filed data files; research/data/dynhold/start_test_hold3d.txt): 8 / 8 OK, FAIL -> PASS 6 / 6,
+  sign-off = a21's 8 / 8, GLS PASS at P / FAIL at P/2 on both sample rows, 36:02 at 1 core, maxrss 4.13 GB. **Already
+  against item 3:** both a21 hold-PASS rows in the sample (mul_example s2 / s4, dynsta +20 / +8 ps) were detoured anyway
+  (nextpnr's own hold model: 20 / 7 failing endpoints), so their fasm differs from a21's; dynsta hold and sign-off
+  unchanged. The prediction is left as written. Fronts manifest: the full 2496-line file rc 0; NEG 1 FAILED rc 1.
+  env_check: 36 rows, 0 not matched.
