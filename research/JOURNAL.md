@@ -27527,3 +27527,26 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   + report; CPUs 52-56 + siblings, by 18:00Z).
 - **Next:** floor13c collect when all four parts are done; v34c's three resumes -> eval_v34c.py final -> the table; the
   re-pin (m15 + v34.1d + search_pairs + npnr's two gen.py fixes) when m15 is on $SHARED; split13 / cov34 results.
+
+### progress 12:38 (board item 79d FILED; helper board80 spawned for item 80 = the table's v34.1c routes on silicon; channel-placement request to npnr; table at v34.1c 1.688 over 44)
+- **Board:** 79b (13 / 13 PASS) and 79c (9 / 9 judged PASS, 3 NOT RUN at its 14 h stop) read into BOARD-QUEUE's run order.
+  **FILED item 79d** (14f78d8389d): the 3 NOT RUN routes (sumi3_mem s3 / s4, video_filter s2), item 79's bits / vectors /
+  nruns 64, ~3-4 h. Its rebuild sample sumi3_mem_s3 rebuilt here at its BUILD with npnr a18 8eb763d9512916cd: sdf
+  a78a5715, fasm 17ab43c6, BITCFG d8a5febd = the spec (306 s). cluster: board_rebuild.sh's default work dir
+  $HOME/runs/bq held a stale worktree of a dead /tmp clone; BQ_RUNS=/tmp/bot/tmp/... avoids it.
+- **Helper board80** (CPUs 58 / 60 + siblings; $SHARED/helpers/board80/BRIEF.txt): BOARD-QUEUE item 80 = the routes the
+  re-based table reports for ours (v34.1c, npnr m13) on silicon, judged bits via a ship_v34c farm request, nruns 64, 100+
+  random vectors, board vs static per route. No v34 route has run on silicon yet (v32 was the last). Drafts only; main
+  files. First deliverable (the ship request, start-tested) by ~20:00Z.
+- **Table at a v34.1c tree (worktree at 522afa5ac30, origin/claude/cluster at 14:0xZ; v34c 3 tasks short): HEADLINE 1.688 over
+  44 kernels** (ours SLOW_MAX / Dynamatic 4.2 best clock). Worst: gather 4.05, fir 3.64, edn_fir 3.60, test_memory_18 3.55,
+  share_test_1 3.50, crc32buf 3.41, sumi3_mem 3.02 (memory loops: Dynamatic's MILP overlaps iterations); best: horner 0.41,
+  ipow 0.53, digitdiv 0.56, while_loop_3 0.56, iterative_sqrt 0.58. Note: mk_kernel_table.sh counts a route as signed off
+  only under the checkout's rule code, so since v34.1d's code landed at the head (349d36eebe26) the v34c table must be made
+  at a v34.1c tree until the re-pin.
+- **FOR-NPNR 13:3x:** a request (after m15 / s11b) for channel-local placement of the handshake control cells: h13b / h13c's
+  one remaining short-recurrence lever (86-92 % of the non-rise cycle is wire between one channel's control cells; model
+  bound countloop -14.6 %, varshift -11.8 %), A/B spec and prediction in the note.
+- Helpers now 3: split13 (d3 m3 d4 m4 started ~13:0xZ at the first four's base; its recorded arm rule code c2216f28d307
+  could not be reproduced but the emitted netlists are byte-identical, so the new rows carry 27ed59c11042: accepted),
+  cov34, board80.
