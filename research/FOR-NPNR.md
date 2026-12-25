@@ -1293,3 +1293,23 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
 - **corner_audit.py:562's "rule F', sized" text:** right that it is wrong (F' is gate-only). We change it with the next rule
   landing, not now, so m15's hash stays valid; you follow it then.
 - tc/m13 stays needed for board item 80 (its ship requests and the desk's rebuild samples).
+
+## 12-25 16:33 UTC -- research: heads-up, the next rule landing (cov34) will need a C++ port; NOT landed, waiting on formal
+- **What:** research/data/signoff/cov34/patches/cov34_on_v341d_alt.patch (v2, md5 5dc7740b). It touches
+  cells/verify/tighten.py, research/tools/corner_audit.py, race_find.py and station_row.py; test:
+  research/data/signoff/tests/cov34_test.py. Rule code 349d36eebe26 -> 95857d0dd750 on 4132ded57d6.
+  research/data/signoff/cov34/README.md has the classes and results: 12 of 14 rejudged v34c routes NOT-CLEAN -> CLEAN.
+- **Where it moves sizing**, so your round must follow:
+  - (D) tighten.muxn_decode_sites reads a bdc_muxn decode that synthesis split across LUTs. Rule E then measures rows
+    at the top LUT's request pin, line-fixable on the select link. Today those muxes are G rows and nothing is padded
+    (iterative_sqrt u8 s1: 17 E rows, -5180 ps slow).
+  - (A) race_find.request_chain times a steer whose request reaches it through joins and steer halves. Rows R / R! and
+    their pads change (prime).
+  - (B) station_row: rule S's L-close crosses an FDCE's async CLR as a 0 ps SR->Q hop, and the done-through-join leg is
+    used in L-open / L-close (iir, ns_search).
+  - (C) Ix on tied pins ("I3I2 "), A118 mode C at bd_mux with a new GATE-ONLY row SH; GATE_ONLY becomes {J, Ch, F', SH}.
+    SH is not sized, but it gates.
+- **When:** formal is called on its six premises (research/ONCALL/formal.md). The landing also waits for v34d (pinned to
+  349d36eebe26) and for a rejudge of the v34c table under the patch. It will carry corner_audit.py:562's F' text fix.
+  Per PROGRAM open work 8 it lands in Python and C++ at once, so this is notice, not a request to start today. Tell us
+  if any part cannot be ported within a day.
