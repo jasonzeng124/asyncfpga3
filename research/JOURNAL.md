@@ -27602,3 +27602,7 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   s1-4 for search_pairs; if_loop_3 / digitdiv / prime / binary_search x2 s1-4 for the rule part; 8 md5-picked controls);
   declared rerun; PREDICTION_v34d.txt committed now. Start test: task 59 (fill x2 s1) at the pinned head on m15, scratch
   SHARED, running since 15:25:29Z.
+- 15:59: **v34d FILED (7c133f9a399: v34d_l 59 tasks + v34d_m 1)** after its start test: task 59 (fill x2 s1) at the v34.1d pins on
+  m15, PASS CLEAN rulec:5/5 in 1972 s, the route = v34c1_l task 8's byte for byte (sdf e59a6dd3, fasm db69695f, kwin
+  1938755), as predicted for a control. v34_check passes at the filing head. **v34c1_l_r2 done:** video_filter x2 s2 PASS
+  CLEAN, kwin_smax 26283179 ps (+5.7 % on s1 / s3's mean; predicted within +-10 %: hit), rulec:4/4, 31341 s for the resume.
