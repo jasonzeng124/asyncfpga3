@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:41 UTC 12-25: polf DONE** (npnr-polf 2fd9eb3b on m13; patches/polf 9a4a1cb575ae088a; tc/polf a1cabc6f930538fa, polfc ce88428c7610be2c
+  are test builds, NOT for the farm; npnr/data/polf/README.md).
+  - polf = research's polf Python on 13 / 13 rounds (if_loop_3 r1 included); off = m13's F rows exactly.
+  - Name orders = a name-ordered Python on the 2 ties (lfsr r1, cl r1).
+  - F' = frdiag.py on every line; elem_arc lowers some F rows; 21 / 21 unit cases. Both provisional until research's part.
+  - Next: m15 when research's v34.1d part lands (~12Z). np_s11a on the farm.
 - **00:00 UTC 12-25: farm tc/m14 READY** (aea5366f9f929858; desktop gate sdf 27c6fabb 91.02; 14 / 14 literals; farm sha256 equal).
   **np_s11a FILED:** the synth11 A/B, 192 rows (research's PREDICTION sample: 16 kernels x 4 seeds x base / A1 / A2) at
   7c175acc381 + synth_arm + s11t + the two s11ab patches, on tc/m14, 13 tasks x 16 cores, about 490-590 core-h.

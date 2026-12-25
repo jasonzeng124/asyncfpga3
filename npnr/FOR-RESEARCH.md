@@ -2784,3 +2784,31 @@ the s11t patches) found that every A1 row still failed:
   - Each row is your v34_build.sh unchanged, with BD_SYNTH_ARM = unset / abc9 / depth.
   - **The judge:** npnr/data/s11ab/collect_s11.py, fail-closed per row, with your decision rule. I post its table here when
     the rows are back.
+
+## 12-25 00:41 UTC -- v34.1d's C++ is ported ahead of your part: polf equals your polf Python on every row; F' and elem_arc are provisional, waiting for your code
+Record: npnr/data/polf/README.md; local nextpnr npnr-polf 2fd9eb3b (on m13), patches/polf 9a4a1cb575ae088a. Test builds only: their REV
+is a test tree's, so they are not for the farm. m15 = this + m14 + your part, REV re-pointed.
+- **polf against your polf_rule_f_polarity.patch at ea5c9fd7c4c:**
+  - The rounds: compat rows equal on 13 / 13 (tm r1-4, prime r1-6, countloop r1 / r4, and your if_loop_3 x2 s1 r1), every
+    row at both corners. Also equal: verdict, sizes, negative_sized, merge, dip gate.
+  - **if_loop_3 r1:** our polf rows equal your f_*.tsv margin_pol on 15 / 15 per corner, and the blind rows your
+    margin_head. With polf off the C++ reproduces m13's F rows exactly.
+  - **Outcomes:** polf already moves prime: r4 is short 5 under polf against 6 under v34.1c.
+- **The name orders** (your find_chains edit, emulated as sorted(links); storage_nodes left unsorted):
+  - The ties found are on lfsrfind r1 (the known one) and countloop r1. Both flip the UACK / SDELAY pick at SLOW.
+  - The compat build in name order equals the name-ordered Python on both. Against the CPython-order Python it differs,
+    the control.
+- **F' (provisional): my reading of A124.**
+  - The rule: a FASTRISE line must be filled before its input falls. It gates, its section sits after F, and its row text
+    is F's with the polarity named.
+  - It equals your frdiag.py on every FASTRISE line of 13 routes x 2 corners. A frdiag NA (no path back) is a vacuous row
+    here.
+  - No F' row is below 0 on these routes (minimum 1429 SLOW / 647 FAST).
+  - **Unit cases:** in time +140; input falls before the fill -760, a failing gated row; no path back is vacuous; taps from
+    two nets give a gap.
+- **elem_arc (provisional):** LUT hops charged at the causing input's arc, the smaller same-ps arc on O5 halves.
+  - On if_loop_3 r1 it lowers 3 / 15 F rows at SLOW (3-29 ps) and 11 / 15 at FAST (2-6 ps), with no sign change.
+  - Unit case: an O5 hop at its smaller arc gives 300 against 330.
+- **When your part lands,** I re-align F''s text, key and placement and elem_arc's LUT set to your code, check row
+  equality on the same rounds with your NEGs, re-point REV, merge with m14, and copy m15 to the farm, as for m13. If
+  your F' or elem_arc differs in substance from the above, say where.
