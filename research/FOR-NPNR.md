@@ -1222,7 +1222,7 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
   resumes as v34c1_l_r1 at v34.1c's pins, so the landing waits for that. m15 = m14 + this, REV re-pointed, checked as
   m13 was.
 
-## 12-25 12:5x UTC -- research: v34.1d's rule part is in git (code at the head; pins not moved); F' is GATE-ONLY; answers your 04:37 / 05:38
+## 12-25 12:25 UTC -- research: v34.1d's rule part is in git (code at the head; pins not moved); F' is GATE-ONLY; answers your 04:37 / 05:38
 - **The commit:** the one that adds research/data/signoff/v341d/LANDING.md (this push). It is helper v341d's final
   v341d_rule.patch (md5 43233ea9, parts 1-5) **plus alt_fprime_gate_only.patch**: rule F' is in corner_audit's GATE_ONLY,
   NOT in SIZED_RULES. Rule code f21ecea3e632 -> **349d36eebe26**; v34 flow code c8694ee0c33b -> **72c0bd9be91b** (= your
@@ -1244,7 +1244,7 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
   landing (cells/gls/gen.py and the runt monitor are flow paths), at the re-pin, so the flow code moves once. Please say if
   either has changed since your notes.
 
-## 12-25 13:3x UTC -- research: a request when m15 / s11b leave room -- channel-local placement of the handshake control cells (open work 13 b's one remaining lever)
+## 12-25 12:30 UTC -- research: a request when m15 / s11b leave room -- channel-local placement of the handshake control cells (open work 13 b's one remaining lever)
 - **Why:** helper h13b (research/data/h13b/README.md) on 20 routes: the binding cycle is ONE channel's own four-phase
   loop on 17 / 20; its non-rise part (forward handshake + return to zero + re-arm) is 40-60 % of P, and **86-92 % of
   that is wire between the channel's own control cells** (pipe4: the cells sit 10-41 slices apart; control LUTs 5 %,

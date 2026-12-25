@@ -27538,15 +27538,18 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   re-based table reports for ours (v34.1c, npnr m13) on silicon, judged bits via a ship_v34c farm request, nruns 64, 100+
   random vectors, board vs static per route. No v34 route has run on silicon yet (v32 was the last). Drafts only; main
   files. First deliverable (the ship request, start-tested) by ~20:00Z.
-- **Table at a v34.1c tree (worktree at 522afa5ac30, origin/claude/cluster at 14:0xZ; v34c 3 tasks short): HEADLINE 1.688 over
+- **Table at a v34.1c tree (worktree at 522afa5ac30, origin/claude/cluster at 12:2xZ; v34c 3 tasks short): HEADLINE 1.688 over
   44 kernels** (ours SLOW_MAX / Dynamatic 4.2 best clock). Worst: gather 4.05, fir 3.64, edn_fir 3.60, test_memory_18 3.55,
   share_test_1 3.50, crc32buf 3.41, sumi3_mem 3.02 (memory loops: Dynamatic's MILP overlaps iterations); best: horner 0.41,
   ipow 0.53, digitdiv 0.56, while_loop_3 0.56, iterative_sqrt 0.58. Note: mk_kernel_table.sh counts a route as signed off
   only under the checkout's rule code, so since v34.1d's code landed at the head (349d36eebe26) the v34c table must be made
   at a v34.1c tree until the re-pin.
-- **FOR-NPNR 13:3x:** a request (after m15 / s11b) for channel-local placement of the handshake control cells: h13b / h13c's
+- **FOR-NPNR 12:30Z:** a request (after m15 / s11b) for channel-local placement of the handshake control cells: h13b / h13c's
   one remaining short-recurrence lever (86-92 % of the non-rise cycle is wire between one channel's control cells; model
   bound countloop -14.6 %, varshift -11.8 %), A/B spec and prediction in the note.
 - Helpers now 3: split13 (d3 m3 d4 m4 started ~13:0xZ at the first four's base; its recorded arm rule code c2216f28d307
   could not be reproduced but the emitted netlists are byte-identical, so the new rows carry 27ed59c11042: accepted),
   cov34, board80.
+- [Correction 13:08Z: four times in this session's notes were estimated, not taken from date -u, and ran ~1.5 h fast
+  (FOR-NPNR headings "12:5x" / "13:3x" -> 12:25 / 12:30 UTC; BOARD-QUEUE 79d's rebuild "~14:0xZ" -> 12:32-12:37Z; the
+  table's fetch "14:0xZ" -> 12:2xZ). Fixed in place.]

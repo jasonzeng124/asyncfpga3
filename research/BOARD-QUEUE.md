@@ -299,7 +299,7 @@ v32's seeds 2-4 on silicon have 3 holes. FILED 2026-12-25 by research.
 - Everything as item 79c (its section, just below): the tree's bits (research/data/boardtool/bits/item79/), the vector
   files (vec/MD5SUMS), the C oracle, nruns 64. **The rebuild sample is sumi3_mem_s3** (board_suite.sh's default: the
   first route that ships bits). Research's rebuild of it (board_rebuild.sh at its BUILD 66ac848bb2, npnr a18
-  8eb763d9512916cd, toolchain.sh rc 0, empty rcache, 2026-12-25 ~14:0xZ, 306 s): sdf a78a5715, trimmed fasm 17ab43c6,
+  8eb763d9512916cd, toolchain.sh rc 0, empty rcache, 2026-12-25 12:32-12:37Z, 306 s): sdf a78a5715, trimmed fasm 17ab43c6,
   BITCFG d8a5febd = the spec's three values (research/data/suite/board/v32s234/rebuild_sample_sumi3_mem_s3_79d.txt).
 
 **Tree: the commit that adds this item** (`git log -1 --format=%h -- research/data/suite/board/v32s234/PART2D.txt`
