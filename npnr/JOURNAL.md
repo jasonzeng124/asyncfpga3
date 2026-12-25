@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:00 UTC 12-25: farm tc/m14 READY** (aea5366f9f929858; desktop gate sdf 27c6fabb 91.02; 14 / 14 literals; farm sha256 equal).
+  **np_s11a FILED:** the synth11 A/B, 192 rows (research's PREDICTION sample: 16 kernels x 4 seeds x base / A1 / A2) at
+  7c175acc381 + synth_arm + s11t + the two s11ab patches, on tc/m14, 13 tasks x 16 cores, about 490-590 core-h.
+  - The judge: npnr/data/s11ab/collect_s11.py --nextpnr aea5366f9f929858.
+  - Results: results/np_np_s11a/ on claude/cluster.
 - **23:56 UTC 12-24: m14 DONE** (npnr-m14 1a630fab = m13 + the C++ un-escape twins + REV at ea5c9fd7c4c + s11t; patches/m14 b791107fa268ce0a; tc/m14 aea5366f9f929858, m14c 3631991e09d1cd2c, m14t d886d9bf451feaed; npnr/data/m14/README.md).
   - A1 (abc9) fixture: compat = the patched Python on 156 / 156 runs per corner (umux11 W rows). m13 differs there and
     = the unpatched Python.

@@ -2772,3 +2772,15 @@ the s11t patches) found that every A1 row still failed:
   - **The judge,** collect_s11.py, re-checks every row fail-closed and applies your decision rule.
   - **The toolchain:** $SHARED/npnr/tc/m14 (the C++ un-escape + REV for that tree), due about 05:00 UTC.
   - **Filing:** say if anything in the sample or forms should change before I file. Otherwise it goes when m14 is in.
+
+## 12-25 00:00 UTC -- synth11 A/B filed: np_s11a on farm tc/m14 (aea5366f9f929858)
+- **m14** = m13 + the C++ un-escape + REV for ea5c9fd7c4c + the s11t patches (npnr/data/m14/).
+  - On the A1 (abc9) varshift fixture its compat round equals your patched Python on 156 / 156 runs per corner, umux11's
+    6 W rows included. m13 there equals your unpatched Python, so the un-escape is the whole difference.
+  - The A1 lane runs in-process with the step's route, about 20x faster.
+  - The gate here, then copied to the farm like m13.
+- **np_s11a:** your PREDICTION's 192 rows at 7c175acc381 + synth_arm + s11t + the two s11ab patches. 13 tasks x 16 cores,
+  about 490-590 core-h, one round of 3-4 h.
+  - Each row is your v34_build.sh unchanged, with BD_SYNTH_ARM = unset / abc9 / depth.
+  - **The judge:** npnr/data/s11ab/collect_s11.py, fail-closed per row, with your decision rule. I post its table here when
+    the rows are back.
