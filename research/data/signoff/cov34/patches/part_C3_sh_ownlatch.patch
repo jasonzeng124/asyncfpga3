@@ -1,0 +1,94 @@
+--- a/research/tools/corner_audit.py	2026-12-25 07:27:09.781760876 -0500
++++ b/research/tools/corner_audit.py	2026-12-25 08:34:15.383283809 -0500
+@@ -953,7 +953,8 @@
+     """formal A123's RULE_SH, measured (helper cov34; A123's "Suggested row"): at every bd_mux M (uor INIT 1110 over
+     M.uj0 / M.uj1), the select's NEXT value must reach each join m only after ctl_req's fall has reached it.
+       later   = the select link S's node rising again, at the earliest -- earliest disturbance (every storage node
+-                fires when reached, a LOWER bound) from S's node falling to its acknowledge pin (bd_c2n logical I1,
++                fires when reached, a LOWER bound; not through S's own latch, which holds from S's fall) from S's node
++                falling to its acknowledge pin (bd_c2n logical I1,
+                 the downstream ack: ctl_ack = z_ack through the mux's whole handshake), + that pin's LUT arc read
+                 through tighten.arc_later -- then S's node rising -> its latch -> s at join m's select pin (logical I2),
+                 earliest disturbance again;
+@@ -1022,7 +1023,13 @@
+             ci = T.pin_split(cs)[0]
+             ack_ph = T.orig_ports(cells.get(ci, {})).get("I1")
+             ack = ci + "/" + ack_ph if ack_ph else None
+-            t_ack = None if ack is None else T.earliest_disturbance(timing, cs, {ack}, lambda p: False, falls=True)[0]
++            # S's own latch carries no disturbance between S's fall and its next rise: bd_link's latch is transparent
++            # while S's node is high and holds from its fall (cells/rtl/bd_link.v; its data settled before the close:
++            # rules I / H), so the walk does not pass through it.  Without this skip the walk went S -> its latch -> s
++            # -> the join (a node firing when first reached) -> the consumer -> S's ack (xbingcd x2 s4 umux10: 4876 ps,
++            # while ctl_req's fall took 8637 ps: SH -2150 from a path that cannot toggle; helper cov34, 2026-12-25).
++            own = lambda p: lat_ctl.get(T.pin_split(p)[0]) == cs
++            t_ack = None if ack is None else T.earliest_disturbance(timing, cs, {ack}, own, falls=True)[0]
+             arcs = [T.arc_later(ack, q, a) for q, a in edges.get(ack, ()) if q == cs] if ack else []
+             if t_ack is None or not arcs:
+                 st["why"] = "no walk from %s's fall back to its acknowledge pin" % ci
+--- a/research/data/signoff/tests/cov34_test.py	2026-12-25 07:27:09.781760876 -0500
++++ b/research/data/signoff/tests/cov34_test.py	2026-12-25 08:34:42.585725331 -0500
+@@ -29,7 +29,12 @@
+     uor 900 -> udly 1200 -> z 1500 -> S's ack pin 1700; + S's arc 100 = 1800 (S rises); S -> latch 250 -> s 650:
+     later 2450; earlier = ctl_req's fall 500 (longest), guard max(100, 200) = 200: margin 1750 at both joins;
+     NEG ctl_req's wire into uj1 at 5000: earlier 5300, guard 1060, margin 2450 - 5300 - 1060 = -3910 at uj1, the row
+-    -3910, and _or_status refuses the mux ("RULE_SH margin -3910 < 0").
++    -3910, and _or_status refuses the mux ("RULE_SH margin -3910 < 0");
++    LATCH both joins' ctl_req wires at 3000 (earlier 3300, guard 660): the walk back to S's ack does not pass through
++    S's own latch (it holds from S's fall), so it goes S -> g[0] -> ctl_req -> uj0 -> uor -> udly -> z -> S's ack 4500,
++    later 4500 + 100 + 650 = 5250, margin +1290 (through the latch: ack 1850, later 2600, margin -1360);
++    NEG bypass: the same with a wire S's node -> zn (z's other input): ack 800, later 1550, margin -2410 (a real path
++    that is not S's latch still counts).
+   MUXN (class D, iterative_sqrt u8: tighten.muxn_decode_sites reads a decode yosys split over LUTs): see muxn().
+   SCUT (class D, varshift u8: tighten.starts_reaching's exact start set): see scut().
+   CHAIN (class A, prime: race_find.request_chain, a steer whose join does not read L's line)
+@@ -262,7 +267,8 @@
+ 
+ 
+ def sh():
+-    for neg in (False, True):
++    for neg in (False, True, "latch", "bypass"):
++        longc = neg in ("latch", "bypass")        # both joins' ctl_req wires 3000: the select line is the long leg
+         D = Design()
+         D.c("s.ctl.u.u", "ctl"); D.wire("src.u/O6", "s.ctl.u.u/I0"); D.lut("src.u", ("I0",))
+         D.lut("s.lat.pair[0].u$LUT5", ("I0", "I1", "I2"), "O5", "latch")
+@@ -272,7 +278,8 @@
+         for j, kind, req in (("uj0", "uj0", "xs.u"), ("uj1", "uj1", "ys.u")):
+             D.c("m." + j, kind, ("I0", "I1", "I2"), fb="I3")
+             D.wire(req + "/O6", "m.%s/I0" % j); D.lut(req, ("I0",))
+-            D.wire("s.rdly.chain.g[0].u/O6", "m.%s/I1" % j, 5000 if (neg and j == "uj1") else WIRE)
++            D.wire("s.rdly.chain.g[0].u/O6", "m.%s/I1" % j, 3000 if longc else 5000 if (neg is True and j == "uj1")
++                   else WIRE)
+             D.wire("s.lat.pair[0].u$LUT5/O5", "m.%s/I2" % j, 400)
+         D.lut("m.uor", ("I0", "I1"), kind="or2")
+         D.wire("m.uj0/O6", "m.uor/I0"); D.wire("m.uj1/O6", "m.uor/I1")
+@@ -280,17 +287,28 @@
+         D.c("z.ctl.u.u", "ctl")
+         D.wire("m.udly.chain.g[0].u/O6", "z.ctl.u.u/I0"); D.wire("zn.u/O6", "z.ctl.u.u/I1"); D.lut("zn.u", ("I0",))
+         D.wire("z.ctl.u.u/O6", "s.ctl.u.u/I1")
++        if neg == "bypass":                       # a real path from S's node to the consumer that is not S's latch
++            D.wire("s.ctl.u.u/O6", "zn.u/I0")
+         with tempfile.TemporaryDirectory() as d:
+             sdf, jp, g = D.write(d)
+             if not hasattr(CA, "rule_sh_rows"):
+-                check("SH %s" % ("NEG" if neg else "row"), False, "no rule_sh_rows")
++                check("SH %s" % ("NEG" if neg is True else "row" if not neg else neg), False, "no rule_sh_rows")
+                 continue
+             shim = types.SimpleNamespace(**{k: getattr(T, k) for k in dir(T) if not k.startswith("__")})
+             shim.routed_graph = lambda path: g
+             cons, st = CA.rule_sh_rows(shim, sdf)
+         row = cons.get("SH m", {})
+         terms = row.get("text", "").rsplit("[", 1)[-1]
+-        if not neg:
++        if neg == "latch":
++            check("SH LATCH ctl_req 3300 at both joins: the walk back to S's ack skips S's own latch: later 5250, "
++                  "margin 5250 - 3300 - 660 = +1290 (-1360 through the latch)", row.get("margin") == 1290
++                  and terms == "uj0 +1290, uj1 +1290]" and st.get("m", {}).get("why") is None,
++                  (row.get("margin"), terms, st.get("m")))
++        elif neg == "bypass":
++            check("SH NEG bypass S -> zn -> z -> S's ack 800: later 1550, margin 1550 - 3300 - 660 = -2410",
++                  row.get("margin") == -2410 and "uj1 -2410" in terms and "-2410" in (st.get("m", {}).get("why") or ""),
++                  (row.get("margin"), terms, st.get("m")))
++        elif not neg:
+             check("SH margin 1750 at both joins", row.get("margin") == 1750 and terms == "uj0 +1750, uj1 +1750]"
+                   and st.get("m", {}).get("why") is None, (row.get("margin"), terms, st.get("m")))
+         else:

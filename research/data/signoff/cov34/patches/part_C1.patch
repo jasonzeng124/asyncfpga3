@@ -1,0 +1,86 @@
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 72b7008..9c7dd27 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -739,26 +739,49 @@ def _waiting_pins(T, jpath):
+             return "output %s is not one net" % port
+         bit = lambda a, s_=init: s_[len(s_) - 1 - a] == "1"
+         ports = T.orig_ports(c)
+-        logical, fixed, state, dep = {}, {}, set(), set()
++        # a physical pin whose X_ORIG_PORT record names SEVERAL logical ports ("I3I2 ": two inputs of the cell on one net,
++        # which nextpnr packs onto one pin; tighten.orig_ports leaves such a pin out) drives every one of them: those
++        # logical inputs move together, so only the INIT rows where they are equal exist (ce_return.py reads the record
++        # the same way).  Each logical input is on exactly one physical pin, or the step fails as before.
++        tied = {}
++        for k_ in range(1, 7):
++            lg_ = [int(x) for x in re.findall(r"I(\d)", c.get("attributes", {}).get("X_ORIG_PORT_A%d" % k_, ""))]
++            if len(lg_) > 1:
++                for x in lg_:
++                    if "I%d" % x in ports or x in tied:
++                        return "logical I%d is on more than one physical pin" % x
++                    tied[x] = ("A%d" % k_, tuple(sorted(lg_)))
++        logical, fixed, state, dep, groups = {}, {}, set(), set(), []
+         for k in range(n):
+             if any(bit(a) != bit(a ^ (1 << k)) for a in range(1 << n)):
+                 dep.add(k)
++        for k in range(n):
+             ph = ports.get("I%d" % k)
++            if ph is None and k in tied:
++                ph, grp = tied[k]
++                if grp[0] != k:
++                    continue                           # the group is handled at its lowest logical input
++                grp = tuple(x for x in grp if x < n)   # an O5 half of an unsplit LUT6_2 does not read I5
++                groups.append(grp)
++            else:
++                grp = (k,)
+             b = one(c, ph)
+             if ph is None or b is None:
+-                if k in dep:
++                if any(x in dep for x in grp):
+                     return "logical I%d, which the function reads, has no single physical pin" % k
+                 continue
+-            logical[ph] = k
++            logical[ph] = grp
+             v = const(b)
+-            if v is not None:
+-                fixed[k] = v
+-            elif b in rst:
+-                fixed[k] = 0
+-            elif b == q:
+-                state.add(k)
+-        conj = all(bit(a) == all((a >> j) & 1 for j in dep) for a in range(1 << n))   # an AND of what it reads
+-        return n, bit, logical, fixed, state, dep, conj
++            for x in grp:
++                if v is not None:
++                    fixed[x] = v
++                elif b in rst:
++                    fixed[x] = 0
++                elif b == q:
++                    state.add(x)
++        ok = lambda a: all(len({(a >> x) & 1 for x in g}) == 1 for g in groups)   # tied inputs carry one value
++        conj = all(bit(a) == all((a >> j) & 1 for j in dep) for a in range(1 << n) if ok(a))   # an AND of what it reads
++        return n, bit, logical, fixed, state, dep, conj, ok
+ 
+     def waits(pin, out, rising):
+         inst, ph = T.pin_split(pin)
+@@ -776,15 +799,16 @@ def _waiting_pins(T, jpath):
+         tb = memo[key]
+         if isinstance(tb, str):
+             return tb
+-        n, bit, logical, fixed, state, dep, conj = tb
+-        k = logical.get(ph)
+-        if k is None or k in fixed or k in state or k not in dep:
++        n, bit, logical, fixed, state, dep, conj, ok = tb
++        g = logical.get(ph)
++        k = None if g is None else g[0]
++        if k is None or k in fixed or k in state or not any(x in dep for x in g):
+             return "the function does not read this pin as a request (%s)" % (
+                 "no permutation record" if k is None else "tied / reset" if k in fixed else "its own state"
+                 if k in state else "ignored")
+         old = 0 if rising else 1
+         if all(bit(a) == bool(old) for a in range(1 << n)
+-               if (a >> k) & 1 == old and all((a >> j) & 1 == v for j, v in fixed.items())
++               if ok(a) and all((a >> x) & 1 == old for x in g) and all((a >> j) & 1 == v for j, v in fixed.items())
+                and all((a >> j) & 1 == old for j in state)):
+             return None
+         if not rising and (pin in fall_ok or (T.RE_LINK.match(inst) and conj)):

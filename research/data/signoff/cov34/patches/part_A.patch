@@ -1,0 +1,210 @@
+diff --git a/research/tools/race_find.py b/research/tools/race_find.py
+index 9e2bc8d..88d3520 100644
+--- a/research/tools/race_find.py
++++ b/research/tools/race_find.py
+@@ -7,7 +7,17 @@ transparent while L's controller is high) and its request from its join, one of
+ line (`L.rdly.chain.g[last].u`). Both start at the rise of L's controller (`L.ctl.u.u/O6`):
+   condition S: ctl -> lat.odd (enable pin) -> lat.odd -> the steer's condition pin -> the steer's output
+   request   F: ctl -> rdly g[0] -> ... -> g[last] -> the join's pin -> the join -> the steer's request pin -> the output
+-The condition must arrive first. Everything is read from xray_delay.py's --arcs table (the IC arcs are the route's
++The condition must arrive first.
++A steer whose join does not read L's request line directly (helper cov34, 2026-12-25: prime's ucond_br13/14/15 read
++L's latch through ucond_br10's unlatched true output, a merge and a fork, so their requests are L's line -> ucond_br10's
++join -> ucond_br10's true half -> their own join -> the steer) gets its request from the request CHAIN instead: the
++shortest walk from L's request line's last element to a pin of the steer half other than its condition pin, over the
++route's IC arcs and LUT hops that WAIT (corner_audit._waiting_pins, formal A116's Needs on the routed INIT: the hop's
++output cannot rise before the pin the walk entered on has), crossing no link controller and no latch.  Every step of
++such a chain waits on the one before it, so the chain's sum is a lower bound on the request's arrival (A116's
++chain_bound): F only grows, and the race is the same race.  No such chain (a hop that does not wait, no routed
++netlist, a controller or latch on every walk): the steer stays "skipped" (an R! row), as before.
++Everything is read from xray_delay.py's --arcs table (the IC arcs are the route's
+ nets, src pin -> dst pin; the IO arcs a cell's pin -> output). Prints one line per race: the steer half, the link, the
+ corner margins with no scatter and race_mc's distribution over N model points (default 100000).
+ race_mc runs in this process (race_mc.load / race_mc.run): the route's arc table and routed JSON are read once, not once
+@@ -30,6 +40,7 @@ def main():
+     n = sys.argv[4] if len(sys.argv) > 4 else "100000"
+     os.makedirs(out, exist_ok=True)
+     ic, io = {}, {}
++    fwd, w_io = {}, {}            # the request-chain search's graph: IC src -> [(dst, SLOW_MIN)], IO (pin, out) -> SLOW_MIN
+     hdr = None
+     for ln in open(tsv):
+         f = ln.rstrip("\n").split("\t")
+@@ -39,8 +50,10 @@ def main():
+         d = dict(zip(hdr, f))
+         if d["kind"] == "IC":
+             ic.setdefault(d["dst"], []).append(d["src"])
++            fwd.setdefault(d["src"], []).append((d["dst"], _ps(d)))
+         elif d["kind"] == "IO":
+             io.setdefault(d["src"].rpartition("/")[0], set()).add((d["src"].rpartition("/")[2], d["dst"].rpartition("/")[2]))
++            w_io[(d["src"], d["dst"])] = _ps(d)
+     re_steer = re.compile(r"^(?P<p>.*\.)(?P<st>ucond_br\d+)\.u\$LUT(?P<h>[56])/(?P<pin>A\d)$")
+     races = []
+     # a latch-fed steer whose request pin the patterns below do not find is a line of its own ("skipped"), which
+@@ -72,8 +85,15 @@ def main():
+                         continue
+                     races.append((steer, m.group("pin"), dst2.rpartition("/")[2], out_pin, L, j, gl[0]))
+             if not any(r[0] == steer and r[1] == m.group("pin") and r[4] == L for r in races):
++                # no join of the steer reads L's line: its request through the waiting chain from L's line (docstring)
++                got = request_chain(rj, ic, io, fwd, w_io, L, steer, m.group("pin"), out_pin)
++                if isinstance(got, tuple):
++                    rpin, glast, chain = got
++                    races.append((steer, m.group("pin"), rpin, out_pin, L, chain[1].rpartition("/")[0], glast, chain))
++                    continue
+                 nofind.setdefault((steer, m.group("pin"), L), "%s %s: skipped (condition %s: request pin not found, no "
+-                                  "join of the steer reads %s's request line)" % (steer, L, m.group("pin"), L))
++                                  "join of the steer reads %s's request line%s)" % (
++                                      steer, L, m.group("pin"), L, "; %s" % got if got else ""))
+     esc = lambda s: re.escape(s)
+     seen = set()
+     # in the order found: a skipped race's line (str), or a race's (spec lines, N, line fields); the steers whose
+@@ -87,9 +107,89 @@ def main():
+     report(rj, tsv, todo)
+ 
+ 
++def _ps(d):
++    """an arc's SLOW_MIN (ps): the weight the request-chain search orders walks by (any waiting chain bounds the request
++    from below, so the choice changes only how tight the bound is, never whether it is one)"""
++    try:
++        return float(d.get("slow_min_ps") or 0)
++    except ValueError:
++        return 0.0
++
++
++_WAITS = {}
++
++
++def _waits(rj):
++    """corner_audit._waiting_pins on the routed JSON (formal A116's Needs), made once; None without a netlist"""
++    if rj not in _WAITS:
++        import pathlib
++        here = os.path.dirname(os.path.abspath(__file__))
++        sys.path.insert(0, os.path.normpath(os.path.join(here, "../../cells/verify")))
++        import tighten as T  # noqa: E402
++        import corner_audit as CA  # noqa: E402
++        _WAITS[rj] = (T, CA._waiting_pins(T, pathlib.Path(rj)))
++    return _WAITS[rj]
++
++
++RE_SKIP = re.compile(r"\.ctl\.u\.u(?:\$LUT[56])?$|\.(?:lat|ucap)\.(?:pair\[\d+\]|odd)\.u(?:\$LUT[56])?$")
++
++
++def request_chain(rj, ic, io, fwd, w_io, L, steer, cpin, opin):
++    """The steer half's request through a waiting chain from L's request line (docstring): -> (request pin, L's last
++    line element's output, [glast, pin, out, pin, out, ..., steer/request pin]) or why not (a string; "" = no walk)."""
++    import heapq
++    rl = re.compile(re.escape(L) + r"\.rdly\.chain\.g\[(\d+)\]\.u/O6$")
++    outs = sorted(((int(m.group(1)), p) for p in fwd for m in [rl.match(p)] if m), reverse=True)
++    if not outs:
++        return "no request line of %s in the arcs" % L
++    glast = outs[0][1]
++    T, waits = _waits(rj)
++    if waits is None:
++        return "no routed netlist to test a request chain on"
++    sp = steer + "/"
++    best, pred, heap, why = {glast: 0.0}, {}, [(0.0, glast)], ""
++    while heap:
++        t, p = heapq.heappop(heap)
++        if t > best.get(p, float("inf")):
++            continue
++        if p.startswith(sp):
++            if p == sp + cpin:
++                continue
++            w = waits(p, sp + opin, True)
++            if w:
++                why = why or "%s: %s" % (p, w)
++                continue
++            chain = [p]
++            while chain[-1] != glast:
++                chain.append(pred[chain[-1]])
++            return p.rpartition("/")[2], glast, chain[::-1]
++        nxt = []
++        if p.rpartition("/")[2].startswith("O"):          # an output: its net's sinks
++            nxt = fwd.get(p, ())
++        else:                                             # an input: the LUT hop, only where it waits
++            inst, pin = p.rsplit("/", 1)
++            if RE_SKIP.search(inst):
++                continue
++            for a, o in sorted(io.get(inst, ())):
++                if a != pin:
++                    continue
++                w = waits(p, inst + "/" + o, True)
++                if w:
++                    why = why or "%s: %s" % (p, w)
++                    continue
++                nxt.append((inst + "/" + o, w_io.get((p, inst + "/" + o), 0.0)))
++        for q, d in nxt:
++            if t + d < best.get(q, float("inf")):
++                best[q], pred[q] = t + d, p
++                heapq.heappush(heap, (t + d, q))
++    return "no waiting chain from %s to %s (first refusal: %s)" % (glast, steer, why or "none reached")
++
++
+ def trace(races, ic, esc, seen, todo, n, out):
+     """each race of RACES (once per steer half and pins) traced to its spec file in OUT, appended to TODO"""
+-    for steer, cpin, rpin, opin, L, j, glast in races:
++    for race in races:
++        steer, cpin, rpin, opin, L, j, glast = race[:7]
++        chain = race[7] if len(race) > 7 else None
+         key = (steer, cpin, rpin)
+         if key in seen:
+             continue
+@@ -127,21 +227,30 @@ def trace(races, ic, esc, seen, todo, n, out):
+         if lines is None:
+             todo.append("%s %s: skipped (request line not traced)" % (steer, L))
+             continue
+-        jp = j + "/"
+-        jin = [d for d, ss in ic.items() if d.startswith(jp) and glast in ss]
+-        if len(jin) != 1:
+-            todo.append("%s %s: skipped (join pin not found)" % (steer, L))
+-            continue
+-        jo = j + "/O6"
+-        lines += ["F IC %s %s" % (esc(glast), esc(jin[0])),
+-                  "F IO %s %s" % (esc(jin[0]), esc(jo)),
+-                  "F IC %s %s" % (esc(jo), esc(steer + "/" + rpin)),
+-                  "F IO %s %s" % (esc(steer + "/" + rpin), esc(steer + "/" + opin))]
++        if chain is not None:                             # the request chain (docstring): its arcs, in order
++            for a, b in zip(chain, chain[1:]):
++                lines.append("F %s %s %s" % ("IC" if a.rpartition("/")[2].startswith("O") else "IO", esc(a), esc(b)))
++            lines.append("F IO %s %s" % (esc(steer + "/" + rpin), esc(steer + "/" + opin)))
++            lines[0] += "; request chain %s" % " > ".join(x.rpartition("/")[0].replace("bridge_i.udut.", "")
++                                                           for x in chain[1::2])
++        else:
++            jp = j + "/"
++            jin = [d for d, ss in ic.items() if d.startswith(jp) and glast in ss]
++            if len(jin) != 1:
++                todo.append("%s %s: skipped (join pin not found)" % (steer, L))
++                continue
++            jo = j + "/O6"
++            lines += ["F IC %s %s" % (esc(glast), esc(jin[0])),
++                      "F IO %s %s" % (esc(jin[0]), esc(jo)),
++                      "F IC %s %s" % (esc(jo), esc(steer + "/" + rpin)),
++                      "F IO %s %s" % (esc(steer + "/" + rpin), esc(steer + "/" + opin))]
+         name = re.sub(r"[^\w]+", "_", "%s_%s" % (steer.split(".")[-2] + steer[-1], cpin))
+         spec = os.path.join(out, name + ".txt")
+         open(spec, "w").write("\n".join(lines) + "\n")
+         # race_mc reads the spec as written now (two races can share a spec name; the later one's file stays)
+-        todo.append((open(spec).readlines(), n, (steer, opin, cpin, rpin, L)))
++        tag = (steer, opin, cpin, rpin, L) if chain is None else (steer, opin, cpin, rpin, L, "request chain " + " > ".join(
++            x.rpartition("/")[0].replace("bridge_i.udut.", "") for x in chain[1::2]))
++        todo.append((open(spec).readlines(), n, tag))
+ 
+ 
+ def report(rj, tsv, todo):
+@@ -151,13 +260,14 @@ def report(rj, tsv, todo):
+         if isinstance(t, str):
+             print(t)
+             continue
+-        (steer, opin, cpin, rpin, L), (out, err) = t[2], next(outs)
++        (steer, opin, cpin, rpin, L), (out, err) = t[2][:5], next(outs)
++        via = "via %s | " % t[2][5] if len(t[2]) > 5 else ""
+         o = out.splitlines()
+         corners = [l.split("= ")[-1] for l in o if l.startswith("corner")]
+         dist = [l for l in o if l.startswith("model points")]
+         below = [l.strip() for l in o if l.strip().startswith("below")]
+-        print("%s (%s cond %s, req %s) link %s: corners %s | %s | %s" % (
+-            steer.replace("bridge_i.udut.", ""), opin, cpin, rpin, L.replace("bridge_i.udut.", ""), " / ".join(corners),
++        print("%s (%s cond %s, req %s) link %s: %scorners %s | %s | %s" % (
++            steer.replace("bridge_i.udut.", ""), opin, cpin, rpin, L.replace("bridge_i.udut.", ""), via, " / ".join(corners),
+             dist[0].split(": ", 1)[1] if dist else err.strip()[-200:], below[0] if below else ""))
+ 
+ 

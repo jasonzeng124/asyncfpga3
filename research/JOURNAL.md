@@ -27606,3 +27606,26 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   m15, PASS CLEAN rulec:5/5 in 1972 s, the route = v34c1_l task 8's byte for byte (sdf e59a6dd3, fasm db69695f, kwin
   1938755), as predicted for a control. v34_check passes at the filing head. **v34c1_l_r2 done:** video_filter x2 s2 PASS
   CLEAN, kwin_smax 26283179 ps (+5.7 % on s1 / s3's mean; predicted within +-10 %: hit), rulec:4/4, 31341 s for the resume.
+
+### progress 16:31 (cov34 reported: recorded, NOT landed, formal called; board item 79 complete)
+- **cov34** (helper, relaunched 12:26Z): rule patch v2, research/data/signoff/cov34/. It reads what v34c's NOT-CLEAN
+  checks refused: A prime's steer request chain, B iir's async-clear L-close and ns_search's done-through-join leg,
+  C tied pins and the bd_mux OR fact with a new gate-only row SH, D the 17-input mux decode split over LUTs.
+  - Landed-tree rejudges (npnr m13, rebuilds = the farm's sdf / fasm): 12 of 14 routes NOT-CLEAN -> CLEAN (prime x2
+    s2-s4, iir x2 s1-s4, ns_search x2 s1-s4, crcu8 u4 s5). prime s1 -> R:2, line-fixable. fold64 s1 keeps v34.1d's own
+    F' row.
+  - Static and GLS negative controls caught for A, B, C and D's rule E. The W NEG is hidden by the vectors, as predicted.
+  - Census of 126 routes: rows only added, no margin changed, gaps fell in 13 route-corner pairs and rose in none.
+  - Checked here: patch applies on 4132ded57d6; rule code 95857d0dd750; 23 of 23 unit checks rc 0; cov34_test fails on
+    the unpatched head (23 cases).
+  - NOT landed, for three reasons. Classes A-C are fail-open and rest on six open formal premises, now posted in
+    research/ONCALL/formal.md. SH gates, so the v34c table must be rejudged first. v34d is pinned to 349d36eebe26.
+    D (fail-closed) goes into the same landing.
+  - Class D finding: iterative_sqrt u8 s1's GLS at FAST_MIN FAILS 0/12, with x entering at the decode head cannot read.
+    A +6000 ps pad on the request line passes 12/12 with no runt. The same unread 17-input decode is in x8 iterative_sqrt
+    s2 sdf 17bf97cb, which passes GLS 12/12 but with runts and x on decode nets. That route never went to the board (item
+    77 stayed a draft; item 79 left it out), and its rejudge was already NOT-CLEAN, so nothing on the board is affected.
+  - The helper's final message carried an estimated time ("16:35Z", ahead of date -u's 16:27Z). Its PROGRESS /
+    MANIFEST stamps are date -u.
+- **Board item 79d DONE** (claude/board c9a47cf2d0a): 3 of 3 PASS; rebuild sample sumi3_mem_s3 REPRODUCED. All 90 routes
+  of item 79 (flow v32 seeds 2-4) have passed on silicon. BOARD-QUEUE says nothing is queued until item 80.

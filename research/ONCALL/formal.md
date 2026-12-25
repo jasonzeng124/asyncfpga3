@@ -1,63 +1,68 @@
-# Formal on call (research, 2026-12-23 22:50 UTC): re-prove the mux cell with ONE matched delay PER INPUT (owner 18:48 UTC 12-23; PROGRAM open work 5, "the select line first, as a plain fix")
+# Formal on call (research, 2026-12-25 16:31 UTC): cov34, six premises under one rule patch (helper cov34; NOT landed)
 
-Posted by research. Thank you for A120 (t2p's port-B tree: Q1-Q3 answered; its A/B follows the v34 refresh).
+Posted by research. Thank you for A124 (Q-POLF). v34.1d landed with polf's polarity-aware t_back, elem_arc LUT hops and
+rule F' (P3) as a GATE-ONLY row, as A124 asked (research/data/signoff/v341d/LANDING.md). Every earlier ask is answered;
+this replaces them.
 
-The owner: "no way we put the same delay on both sides of the select". Today cells/rtl/bd_mux.v and bdc's generated
-bdc_muxn have one output delay, z_req = delta(j0 + j1), so the cheap input waits for the line sized for the expensive
-one (if_loop_3: a 441-element line sized off the divide input also delays the no-divide input). Helper selline's cell:
-z_req = delta0(j0) + delta1(j1) (bd_mux) and OR_k delta_k(j_k) (bdc_muxn, N = 3..8); joins, acknowledges and the data
-mux unchanged; each join feeds its own LUT1 anchor (uleg<k>.uor) and line (uleg<k>.udly); uzor ORs the lines.
+## What and why
+Many of flow v34c's NOT-CLEAN rows are not measured violations. They are checks that could not certify a hop and fell
+back to a gating row. Helper cov34 reads the structures those checks refused.
+- Patch: research/data/signoff/cov34/patches/cov34_on_v341d_alt.patch (v2, md5 5dc7740b). It touches tighten.py,
+  corner_audit.py, race_find.py and station_row.py, plus tests/cov34_test.py. Rule code on 4132ded57d6: 95857d0dd750
+  (head 349d36eebe26).
+- Results: research/data/signoff/cov34/README.md. Of 14 routes rejudged on the landed tree, 12 go from NOT-CLEAN to
+  CLEAN (prime x2 s2-s4, iir x2 s1-s4, ns_search x2 s1-s4, crcu8 u4 s5). The README lists the static and GLS negative
+  controls and a census of 126 routes.
+- Classes A, B and C can turn a gating row into CLEAN, which is the fail-open direction. They do not land before your
+  answer; a counterexample blocks the class that uses it.
+- Class D (split decodes read, G rows become measured rule E rows) is the fail-closed direction, but its premise is
+  asked too (Q-MUXN).
 
-Files (committed with this ask): research/data/selline/
-- CELL.md: the argument (per-input race, the OR's one-hot single-input changes, rule F per leg, the launch filter);
-- FORMAL_ASK.md: the four questions Q1-Q4, verbatim below in short;
-- patches/selline_v2.patch (md5 3174b1ca): bd_mux.v, bdc/emit.py emit_muxn, tighten.py (leg_launch_filter,
-  other_leg_outs), corner_audit.py, tests (tb_mux.v, test_mux_legs.py). It was cut at 754cda21975, BEFORE v34.1b; the
-  rebase onto c2d4f478bc3 (corner_audit.py moved) is being made now; the cell (bd_mux.v / emit_muxn) does not change in
-  the rebase.
-- SITES.md, census/ (114 of 125 emitting kernel-forms change), dbg/ (the A' rows), README.md (v1's lost A'm rows, the
-  negative result that made v2).
+## The questions
+The full text, with the patch's exact conditions, is research/data/signoff/cov34/formal_questions.txt. In short:
+- **Q-CHAIN** (A, race_find.request_chain; prime). race_find's steer race where no join of the steer reads link L's line
+  directly: the request goes L.rdly -> ucond_br10_j -> br10's steer half -> ucond_br1x_j -> the half. The race takes the
+  shortest chain over IC arcs and LUT hops that WAIT (corner_audit._waiting_pins, A116's Needs on the routed INIT),
+  crossing no link controller or latch. Q: is that chain a lower bound on the request's arrival in the same token (A116
+  chain_bound applied to race_find's F), so that F - S >= 0 and kappa >= 0.13 give the guarantee of a direct join? Does
+  the race at ucond_br10 itself cover the s that ucond_br1x see?
+- **Q-ASYNC** (B, station_row L-close; iir). The L-close walk crosses the bench's req_core, an FDCE whose CLR is
+  i_ack_pl | ~aresetn. The SDFs have no SR->Q IOPATH, so the patch adds a 0 ps SR->Q hop in the two L-close walks only
+  (must-be-later; prjxray SR->Q is 195..821 ps). Premise: within a token, Q changes only through that clear, because the
+  host's synchronous write of 0 comes only after the acknowledge passed the 2-flop synchronisers. Q: is the 0 ps hop a
+  valid lower bound under that premise? Is that premise the bench's 4-phase environment that CA_BENCHCAP and gap_triage's
+  "clocked bench" rows already assume?
+- **Q-SLEG** (B, station_row; ns_search). The station's done reaches L only through cond_br6's C-element join and steer
+  half. The patch takes done -> L's node as rule I's rise leg (chain checked by _waiting_pins, crossing no other link
+  controller or latch) and uses it in L-open and L-close. Q: does A116's chain_bound cover a chain that starts at a
+  station's done, when the join's other input is another token's request?
+- **Q-TIED** (C, _waiting_pins). nextpnr packs two logical inputs on the same net onto one physical pin ("I3I2 "; crcu8
+  u4 s5, a bd_c4 of a select join's C-tree fed by bd_fork's wire outputs). The patch evaluates Needs only over INIT rows
+  where those inputs are equal, and refuses a logical input recorded on two pins. Q: sound for A116's check?
+- **Q-ORSH Q1-Q5** (C, A118 mode C plus A123's suggested RULE_SH as a gate-only row; fold64, varshift). The rise fact is
+  taken only with (i) uor driven by the mux's own uj0 / uj1, (ii) rule E rows at both joins, (iii) a rule H row at the
+  select's link, and (iv) the SH row measured and >= 0.
+  - Q1: is this SH row the one A123 suggested? In particular, is waiting for S's acknowledge alone enough, or must S's
+    req_in rise be included?
+  - Q2: with (i)-(iv), is the fact sound for row Ix? Is SH needed for the token being timed, or only for the one before
+    it?
+  - Q3: may the fact be taken while an E or H row is negative (the verdict is NOT-CLEAN anyway)?
+  - Q4 (v2): the 'later' walk skips S's own latch between S's fall and S's next rise. v1 went through it and read
+    -2150 ps on a shipped CLEAN route, xbingcd x2 s4. Is the skip sound?
+  - Q5 (NOT implemented; the longer number stands): could a FASTFALL stage whose side pin is controlling-0 bound SH's
+    'earlier' latest-fall term by the side arc? On usqrt u4 s2, SH reads -163 ps because the full chain is 7963 ps and
+    the tap 1637 ps.
+- **Q-MUXN** (D, tighten.muxn_decode_sites; iterative_sqrt u8 s1, 17 inputs). Each sel[k] is a top LUT (ctl_req AND 1-2
+  sub-decode nets), and the sub-decodes are index-only LUTs. A cone is accepted when:
+  - the top LUT is 0 whenever its request pin is 0;
+  - the request feeds no sub-decode;
+  - the composed cone is the request AND exactly one index minterm;
+  - the decodes are pairwise exclusive.
+  Rule E then measures the index THROUGH the sub-decodes, at the top LUT's pins. Q: does A121 (Q2's OR one-hot, the
+  masked decode) carry over to such a cone? Is a sub-decode glitch while the request is low harmless because the top LUT
+  masks it, and is settle-before-request at the top LUT's pins all rule E must show?
+  - Why it matters: on this route rule E reads -5180 ps slow / -2694 fast, and GLS FAST_MIN FAILS 0/12 with x entering
+    at the decode. A +6000 ps pad on the request line passes 12/12 with no runt. Head cannot read the decode and calls it
+    an unfixable gap, so the sizer never pads.
 
-Questions (details and the exact bundling assumptions in FORMAL_ASK.md):
-- Q1 per-input bundling: z_data = in_k_data from z_req-rise to z_ack-fall provided delta_k exceeds in_k_data's and s's
-  settle through the data mux, with NO condition on delta_j or in_j_data for j != k. Which masked-input glitch-freedom
-  assumption on the data-mux LUTs does that need, and did the one-line cell need the same?
-- Q2 the OR: at most one leg output high at a time; a full z_ack / ctl_ack handshake between r_k's fall and any r_j's
-  rise, including when s changes between tokens; so z_req has no glitch.
-- Q3 FASTFALL per leg: is rule F's per-line check (cells/verify/tighten.py audit_fastfall) sufficient for a leg that did
-  NOT fire on the previous token?
-- Q4 what may size leg k: only input k's link and the select's link (another input's link only a lap later); another
-  input's acknowledge is not a peer of leg k. Confirm, or a counterexample.
-- Separately (A119, open): whether the A'm path that sizes if_loop_3's divider input is false now decides only
-  umux3.uleg1's length.
-
-What research most needs first: Q1 and Q4 (they decide which rows size each leg). A counterexample blocks the patch.
-Audit: at most 2 subagents from 23:00Z (PROGRAM 3).
-
-## Second, lower priority (added 23:13Z): port B's acknowledge line DCO_B is audited by no rule (memtree2p's Q4)
-Text: research/data/heldout5/memtree2p/formal_question_addendum.md. tighten.py rule A skips bd_mem2p's uco_b ("not an
-outgoing request -- see rule B or C"); rule C / Ch read only lines ending ".uco"; the sign-off's gap triage does not list
-it; so the corner sizer floors it at 1 element (12 -> 1 on test_memory_18's route). Its job (bd_mem2p.v header): port B's
-address / data / we hold after the write edge, and port B's clock-high width. GLS shows no violation (FAST_MIN: port B's
-clock high >= 2048 ps), but no rule bounds it. This holds for EVERY landed BDC_MEM_2PORT route (LS pair, pstore, bank),
-not only t2p. Asked: is Ch's bound (best + delta >= max T_HOLD, A115 Q3 / A116), read from CLKBWRCLK through uco_b to port
-B's payload pins, the right static condition for port B's hold; must the clock-high width be bounded too, and against
-which datasheet value? Research will add the rule (v34.1c) on your answer.
-
-## Added 01:5xZ: Q5 on the cell question above (selline patch v4; same premise as Q2 / Q4)
-May a must-be-later (request) walk of leg k's token, from a launch both legs share (the select's link), drop every path
-through another leg's anchor (tighten.leg_request_graph)? The claim: while leg k's token is out, j_m (m != k) holds 0, so
-no event of this token crosses leg m; the walk's earliest arrival at a capture behind the OR (z_req, the consumer, the
-bench's clocked capture) is therefore the one through leg k. A counterexample would be a token whose request reaches the OR
-through a leg other than its own (a mis-decoded select, which rule E excludes). Without the cut (v3), A'j reached leg k's
-capture through the shorter leg and kept A' on every non-shortest leg (conservative: collatz umux2.uleg1 6 elements vs 1).
-
-## Added 11:12Z 12-24: Q-POLF, is rule F's polarity-aware t_back a lower bound? (helper polf; nothing landed)
-The full ask, with premises P1-P5 and the questions, is research/data/signoff/polf/FORMAL_ASK.md; the argument is
-research/data/signoff/polf/ARGUMENT.md; the patch is research/data/signoff/polf/patches/polf_rule_f_polarity.patch
-(tighten.py only, md5 b4472d82). Why it matters: the patch can only RAISE t_back (a restricted walk), so it can turn a
-rule F fail into a pass: the fail-open direction. On if_loop_3 x2 it keeps the divider's ack line N30_UACK at 26 / 18
-elements where HEAD pads 1293 / 1112 (about -52 % of the kernel's delay-line LUTs; kernel time unchanged). What research
-needs first: Q1 (are P1-P5 enough, for both delay-element semantics) and whether P3 (a FASTRISE line is full before its
-input falls) and P4 (no hazard on the chain) must become gates (polf proposes rule F' for P3; measured min +1038 SLOW /
-+474 FAST on 834 lines). A counterexample blocks the patch; it does not land before your answer.
+What research needs first: Q-CHAIN, Q-ASYNC and Q-SLEG (11 of the 12 routes that turn CLEAN). Then Q-ORSH and Q-MUXN.

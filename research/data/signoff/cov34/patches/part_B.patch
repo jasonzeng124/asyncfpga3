@@ -1,0 +1,183 @@
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 9c7dd27..2961884 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -512,7 +512,8 @@ def worker(sdf, spec):
+     # rule S (research/tools/station_row.py): a load's result from the RAM clock edge to the latch that captures it, rule
+     # C continued one stage; every run (sized: the sensitivity runs attribute its line); the gap triage reads s_status
+     import station_row
+-    s_cons, out["s_status"] = station_row.rows(T, sdf, out["tighten_log"], spec.get("prefix") or "")
++    s_cons, out["s_status"] = station_row.rows(T, sdf, out["tighten_log"], spec.get("prefix") or "",
++                                               leg=_station_leg(T, sdf))
+     out["constraints"].update(s_cons)
+     if spec.get("chains"):
+         out["chains"] = chain_geometry(T, sdf)
+@@ -829,6 +830,32 @@ def _waiting_fail(T, pins, falls, waits):
+     return None
+ 
+ 
++def _station_leg(T, sdf):
++    """rule S's done -> L's node leg where it crosses storage (station_row.py, "TWO LEGS THROUGH MORE THAN WIRES"):
++    rule I's rise leg (fwd in rule_i_cross) as a callable leg(timing, start, target, skip) -> (arrival, None) or
++    (None, why): the one-edge walk (_reach_one_edge, no node of skip crossed), accepted only when its pin chain waits
++    at every step (_waiting_pins on the routed netlist beside the SDF, formal A116's check); no netlist: never."""
++    jp = pathlib.Path(sdf).with_name(pathlib.Path(sdf).stem + "_routed.json")
++    w_ = []                                       # read the netlist only when a leg is asked for (rule S runs often)
++
++    def leg(timing, start, target, skip):
++        if not w_:
++            w_.append(_waiting_pins(T, jp) if jp.exists() else None)
++        waits = w_[0]
++        if waits is None:
++            return None, "no routed netlist to test its chain on"
++        nodes = []
++        t = _reach_one_edge(timing, start, False, target, skip, nodes)
++        if t is None:
++            return None, "no walk avoids the other link controllers and latches"
++        pins = _leg_pins(timing, nodes, False)
++        if pins is None:
++            return None, "its chain could not be rebuilt pin by pin"
++        w = _waiting_fail(T, pins, False, waits)
++        return (t, None) if w is None else (None, w)
++    return leg
++
++
+ def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl, one_edge=True, waits=None, cuts=None):
+     """Rule I where tighten's own walk cannot pair the stage (its request crosses a join / steer C-element on the way):
+     the same arithmetic (tighten.py rule I: close = rise + ack + fall + the nearest bit's close; data = the upstream
+diff --git a/research/tools/station_row.py b/research/tools/station_row.py
+index b617fff..2d3615e 100644
+--- a/research/tools/station_row.py
++++ b/research/tools/station_row.py
+@@ -39,6 +39,19 @@ uco line, its own instance); the station's done reaches L's controller and every
+ capture latch's enable and data pins are found. Anything else: no row, and the reason goes to the gap triage, which
+ keeps the latch's G I-capture row (corner_audit.gap_triage).
+ 
++TWO LEGS THROUGH MORE THAN WIRES (helper cov34, 2026-12-25; the G I-capture rows of v34.1c's iir / ns_search):
++  * done -> L's node through storage: where the station's z_req reaches L's controller only through a cond_br's join
++    (a C-element) and steer half (ns_search: uload1 -> ucond_br6 -> ulink_n_trueResult_10), the leg is the one-edge
++    walk whose chain WAITS at every step (corner_audit._reach_one_edge + _waiting_pins, formal A116, exactly rule
++    I's rise leg: no other link controller, no latch; the caller passes it as `leg`).  The station is still named
++    by L's capture latch; a leg that does not certify keeps the row out (fail closed), its reason in the text.
++  * the close loop through an asynchronous clear: where the station's operands are the kernel's START request
++    (iir: uload0's address is a constant fed from the start token, so joined = the bench's req_core, which
++    cells/hw/gen_bench.py clears ASYNCHRONOUSLY on the kernel's input acknowledge), L's close runs L -> ... -> the
++    bench's i_ack_latch_evt -> req_core's CLR -> Q -> joined -> done -> L.  Neither nextpnr's SDF nor xray_delay.py's
++    has an IOPATH for a SLICE_FFX's SR -> Q (only CK -> Q), so that walk found no path.  The two handshake walks of
++    L-close (only those: must-be-LATER) cross each FDCE / FDPE (X_ORIG_PORT_SR CLR / PRE) from SR to Q at 0 ps, a
++    lower bound of prjxray-db's REG_INIT_FF_QL / QH SR -> Q (195-821 ps at the four corners).
+ Direct arc reads on a must-be-LATER term (the enable arcs, the latch's enable LUT arc) go through tighten.arc_later
+ (A113 Q-S1); every walk is tighten's (twinned by the sign-off: shortest at the corner's MIN, longest at its MAX)."""
+ import heapq, math, re
+@@ -65,10 +78,14 @@ def c_best(tighten_log):
+     return out
+ 
+ 
+-def _ed_to(T, timing, start, target, falls):
++def _ed_to(T, timing, start, target, falls, extra=None):
+     """tighten.earliest_disturbance's arrival at ONE target (the same walk: storage nodes fire the moment they are
+-    reached, the start on its own edge, every later node on either), stopped once nothing can arrive earlier."""
++    reached, the start on its own edge, every later node on either), stopped once nothing can arrive earlier.
++    extra {pin: [(pin, ps)]}: hops the SDF graph lacks (async_arcs: a flip-flop's SR -> Q), taken when the walk
++    reaches the pin, the far pin then walked on as a node firing at that moment; applied here, outside the twinned
++    tables, so the sign-off twin reads only SDF arcs."""
+     best, heap, hit = {start: 0}, [(0, start)], None
++    extra = extra or {}
+     while heap:
+         t, s = heapq.heappop(heap)
+         if hit is not None and t >= hit:
+@@ -83,6 +100,12 @@ def _ed_to(T, timing, start, target, falls):
+             if pin in timing.stops and pin != s and at < best.get(pin, math.inf):
+                 best[pin] = at
+                 heapq.heappush(heap, (at, pin))
++            for q, w in extra.get(pin, ()):
++                if q == target and (hit is None or at + w < hit):
++                    hit = at + w
++                if q != s and at + w < best.get(q, math.inf):
++                    best[q] = at + w
++                    heapq.heappush(heap, (at + w, q))
+     return hit
+ 
+ 
+@@ -111,12 +134,40 @@ def _cone(T, back, stops, pins, own):
+     return out
+ 
+ 
+-def rows(T, sdf, tighten_log, prefix=""):
++def async_arcs(jpath):
++    """{SR pin: [(Q pin, 0)]} of every flip-flop whose SR is an asynchronous clear / preset (X_ORIG_TYPE FDCE / FDPE,
++    X_ORIG_PORT_SR CLR / PRE) in the routed JSON: the arcs the SDFs leave out (docstring), at 0 ps (a lower bound, for
++    must-be-later walks only)."""
++    import json
++    import pathlib
++    jpath = pathlib.Path(jpath)
++    if not jpath.exists():
++        return {}
++    out = {}
++    for cn, c in list(json.loads(jpath.read_text())["modules"].values())[0].get("cells", {}).items():
++        a = c.get("attributes", {})
++        if (c.get("type") == "SLICE_FFX" and a.get("X_ORIG_TYPE") in ("FDCE", "FDPE")
++                and a.get("X_ORIG_PORT_SR") in ("CLR", "PRE") and c.get("connections", {}).get("SR")
++                and c.get("connections", {}).get("Q")):
++            out["%s/SR" % cn] = [("%s/Q" % cn, 0)]
++    return out
++
++
++RE_CTL_SKIP = re.compile(r"\.ctl\.u\.u(?:\$LUT[56])?/O[56]?$")
++
++
++def rows(T, sdf, tighten_log, prefix="", leg=None):
+     """-> (cons, status): cons {"S <L>": constraint} for every latch group a load station feeds whose terms all pair;
+-    status {L (controller instance): ("S", key) | ("no", why)} for every such group, paired or not."""
++    status {L (controller instance): ("S", key) | ("no", why)} for every such group, paired or not.
++    leg (corner_audit._station_leg): leg(timing, start, target, skip) -> (arrival, None) or (None, why), the one-edge
++    waiting walk for a done -> L's node leg that crosses storage (docstring); None: combinational legs only."""
+     import pathlib
+     edges, back, stops = T.routed_graph(pathlib.Path(sdf))
+     timing = T.Timing(edges, stops)
++    # the close loop's walks (L-close of a Muller link) also cross asynchronous clears / presets (docstring)
++    aa = async_arcs(pathlib.Path(sdf).with_name(pathlib.Path(sdf).stem + "_routed.json"))
++    skip_leg = {s_ for s_ in stops if RE_CTL_SKIP.search(s_) or T.RE_BD_LATCH.search(T.pin_split(s_)[0])}
++    leg_t = {}                                    # done -> L's node through storage: {(done, ctl): arrival}
+     chains = T.find_chains(edges)
+     best = c_best(tighten_log)
+     clk_of = {}                                   # RAM instance -> (its uco base, rule C best, ack tail, clock pin)
+@@ -177,11 +228,20 @@ def rows(T, sdf, tighten_log, prefix=""):
+         st = done = None
+         if why is None:
+             cand = [d for d in dones if ctl in early(d)]
++            why_leg = ""
+             if caps:
+                 st = next(iter(caps))
+                 cand = [d for d in cand if RE_DONE.match(T.pin_split(d)[0]).group(1) == st]
++                own = [d for d in dones if RE_DONE.match(T.pin_split(d)[0]).group(1) == st]
++                if not cand and leg is not None and len(own) == 1:
++                    # z_req reaches L's node only through storage (a cond_br's join and steer): the waiting walk
++                    t_, w_ = leg(timing, own[0], ctl, skip_leg - {ctl})
++                    if t_ is not None:
++                        cand, leg_t[(own[0], ctl)] = own, t_
++                    else:
++                        why_leg = "; through storage: %s" % w_
+             if len(cand) != 1:
+-                why = "%d station done node(s) reach its controller by a combinational path" % len(cand)
++                why = "%d station done node(s) reach its controller by a combinational path%s" % (len(cand), why_leg)
+             else:
+                 done = cand[0]
+                 st = RE_DONE.match(T.pin_split(done)[0]).group(1)
+@@ -211,12 +271,14 @@ def rows(T, sdf, tighten_log, prefix=""):
+         if why is None:
+             e_done = early(done)
+             t_ctl = e_done.get(ctl)               # done -> L's controller (z_req = done)
++            if t_ctl is None:                     # through a cond_br's join and steer: the certified waiting walk
++                t_ctl = leg_t.get((done, ctl))
+             dc = T.dc_link_of(ctl)
+             if dc is not None:
+                 l_close = close_rel(enables)
+             else:                                 # a Muller link closes on its node's fall, a handshake later
+-                b2 = _ed_to(T, timing, ctl, done, falls=False)
+-                b3 = _ed_to(T, timing, done, ctl, falls=True)
++                b2 = _ed_to(T, timing, ctl, done, falls=False, extra=aa)
++                b3 = _ed_to(T, timing, done, ctl, falls=True, extra=aa)
+                 l_close = None if b2 is None or b3 is None else b2 + b3 + close_rel(enables)
+             if l_close is None:
+                 why = "no path from L's controller round the station's done and back (its close)"

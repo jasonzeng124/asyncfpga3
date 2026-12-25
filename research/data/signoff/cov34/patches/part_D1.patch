@@ -1,0 +1,138 @@
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index b36e78f..60fb81a 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -1924,6 +1924,51 @@ def muxn_decode_sites(jpath):
+         b = cells[cn].get("connections", {}).get(pin, [])
+         return b[0] if len(b) == 1 and isinstance(b[0], int) else None
+ 
++    def decode_cone(top, parent):
++        """the decode of one input as yosys / ABC split it (helper cov34, 2026-12-25: iterative_sqrt u8's 17-input
++        umux3, sel[k] = an AND of ctl_req and index-only sub-decodes): the top LUT and, back from it, every LUT of the
++        mux named `$abc$...` that feeds it (the sub-decodes), each with a recorded permutation.  -> {lut: {cell:
++        logic()}, order: [cells, inputs first], leaves: {nets entering the cone}, inner: {nets read by sub-decodes}}
++        or None."""
++        sub = re.compile(re.escape(parent) + r"\.\$abc\$")
++        lut, order, leaves, inner = {}, [], set(), set()
++
++        def visit(cn, top_):
++            lg = logic(cn)
++            if lg is None:
++                return False
++            lut[cn] = lg
++            for ph in lg[0].values():
++                nt = net(cn, ph)
++                if nt is None:
++                    return False
++                dc = drv.get(nt)
++                if dc and dc != cn and sub.match(dc) and dc not in (top,):
++                    if dc not in lut and not visit(dc, False):
++                        return False
++                else:
++                    leaves.add(nt)
++                if not top_:
++                    inner.add(nt)
++            order.append(cn)
++            return True
++        if not visit(top, True) or len(lut) > 8:
++            return None
++        return {"lut": lut, "order": order, "leaves": leaves, "inner": inner}
++
++    def cone_eval(cone, top, val):
++        """the top LUT's output with the leaf nets at `val` (each LUT by its true rows over the pins it reads)"""
++        out = {}
++        for cn in cone["order"]:
++            ins, dep, rws = cone["lut"][cn]
++            row = []
++            for i in dep:
++                nt = net(cn, ins["I%d" % i])
++                dc = drv.get(nt)
++                row.append(out[dc] if dc in out and dc != cn else val[nt])
++            out[cn] = 1 if tuple(row) in rws else 0
++        return out[top]
++
+     sites, notes = [], []
+     for parent, js in sorted(joins.items()):
+         n = len(js)
+@@ -1934,28 +1979,68 @@ def muxn_decode_sites(jpath):
+         for k in range(n):
+             b_pin = orig_ports(cells[js[k]]).get("I1")
+             d = drv.get(net(js[k], b_pin)) if b_pin else None
+-            lg = logic(d) if d and d.startswith(parent + ".") else None
+-            if lg is None:
+-                why = "uj%d's select input is not driven by a LUT of the mux with a recorded pin permutation" % k
++            cone = decode_cone(d, parent) if d and d.startswith(parent + ".") else None
++            if cone is None:
++                why = "uj%d's select input is not driven by a LUT of the mux (or a cone of them) with a recorded pin " \
++                      "permutation" % k
+                 break
+-            dec[k] = (d, lg)
++            dec[k] = (d, cone)
++        req_net = None
+         if why is None:
+-            ins0, dep0, rows0 = dec[0][1]
+-            pos = [k for i, k in enumerate(dep0) if next(iter(rows0))[i] == 1] if len(rows0) == 1 else []
+-            if len(pos) != 1:
+-                why = "sel[0]'s LUT is not one minterm with a single positive literal (the request)"
++            # the request: the one net on every decode's TOP LUT that masks it (the top LUT is 0 whenever that pin is 0)
++            # and reads into no sub-decode LUT; on a single-LUT decode, sel[0]'s single positive literal (as before)
++            cand = None
++            for k in range(n):
++                d, cone = dec[k]
++                ins, dep, rws = cone["lut"][d]
++                here = set()
++                for j, i in enumerate(dep):
++                    if all(r[j] == 1 for r in rws) and rws:
++                        here.add(net(d, ins["I%d" % i]))
++                here -= cone["inner"]
++                cand = here if cand is None else cand & here
++            if not cand or len(cand) != 1:
++                why = "sel[0]'s LUT is not one minterm with a single positive literal (the request)" if all(
++                    len(dec[k][1]["lut"]) == 1 for k in range(n)) else \
++                    "no single net masks every decode's top LUT and stays out of the sub-decodes (the request)"
+             else:
+-                req_net = net(dec[0][0], ins0["I%d" % pos[0]])
+-        rows = []
++                req_net = next(iter(cand))
++        rows, terms = [], []
+         for k in range(n) if why is None else ():
+-            d, (ins, dep, rws) = dec[k]
++            d, cone = dec[k]
++            ins, dep, rws = cone["lut"][d]
+             on = [ins["I%d" % i] for i in dep if net(d, ins["I%d" % i]) == req_net]
+             sel = [ins["I%d" % i] for i in dep if net(d, ins["I%d" % i]) != req_net]
+-            ri = [j for j, i in enumerate(dep) if net(d, ins["I%d" % i]) == req_net]
+-            if len(on) != 1 or not sel or len(rws) != 1 or next(iter(rws))[ri[0]] != 1:
++            leaves = sorted(x for x in cone["leaves"] if x != req_net)
++            if len(on) != 1 or not sel or req_net not in cone["leaves"] or len(leaves) > 10:
+                 why = "sel[%d]'s LUT (%s) is not ctl_req AND a minterm of the index" % (k, d)
+                 break
++            # the decode, composed over its cone: 0 with the request low, one minterm of the index nets with it high
++            ones = []
++            for a_ in range(1 << len(leaves)):
++                v = dict(zip(leaves, [(a_ >> i) & 1 for i in range(len(leaves))]))
++                if cone_eval(cone, d, {**v, req_net: 0}):
++                    ones = None
++                    break
++                if cone_eval(cone, d, {**v, req_net: 1}):
++                    ones.append(v)
++            if ones is None or len(ones) != 1:
++                why = "sel[%d]'s LUT (%s) is not ctl_req AND a minterm of the index" % (k, d) + (
++                    " (its cone of %d LUTs composed)" % len(cone["lut"]) if len(cone["lut"]) > 1 else "")
++                break
++            terms.append(ones[0])
+             rows.append((parent, d, "%s/%s" % (d, on[0]), ["%s/%s" % (d, p) for p in sorted(sel)]))
++        if why is None and any(len(dec[k][1]["lut"]) > 1 for k in range(n)):
++            # a decode split over several LUTs (accepted since 2026-12-25) must also be one-hot over the index nets the
++            # decodes read: no two minterms can hold at once.  Single-LUT decodes keep the check they had (each LUT one
++            # minterm over the pins it reads; test_muxn_sites.test_minterm_over_read_pins accepts an overlap there)
++            for i_, t1 in enumerate(terms):
++                for t2 in terms[i_ + 1:]:
++                    if all(t1[x] == t2[x] for x in set(t1) & set(t2)):
++                        why = "two decodes can be high for one index value (not one-hot)"
++                        break
++                if why:
++                    break
+         if why is not None:
+             notes.append("%s (bdc_muxn, %d inputs): %s -- its select decode is not checked" % (parent, n, why))
+             continue

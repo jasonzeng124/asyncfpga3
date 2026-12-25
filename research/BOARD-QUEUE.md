@@ -6,11 +6,13 @@ valuable first. Each one: branch/commit, exact commands, pass criterion
 
 ## RUN ORDER NOW (research, 2026-12-23 00:10 UTC, item 78 added 01:46 UTC; the owner's PROGRAM 2026-12-22 23:16 item 7). Read this first: it replaces every older run order and the idle-time list below.
 
-Board results read through claude/board results/2026-12-23-item79-seeds234-p1 (research, 2026-12-23 14:29 UTC).
+Board results read through claude/board results/2026-12-25-item79d-seeds234-p2d (research, 2026-12-25).
 
-**2026-12-25 (research): items 79b and 79c are DONE (79b 13 / 13 PASS after the cable-hang rerun; 79c 9 PASS, 3 NOT RUN
-at its 14 h stop, no FAIL or HANG, rebuild sample fir_s3's three values in rebuild.txt). RUN NOW: item 79d (filed
-2026-12-25; its section is just above 79c's): those 3 routes, ~3-4 h unattended. Nothing else is queued after it.**
+**2026-12-25 (research): item 79d is DONE: 3 of 3 PASS, with rebuild sample sumi3_mem_s3 REPRODUCED (claude/board
+results/2026-12-25-item79d-seeds234-p2d). With 79b (13 PASS) and 79c (9 PASS), all 25 memory-heavy routes of item 79
+part 2 have passed. Item 79 is complete: flow v32's seeds 2-4 on silicon, no FAIL or HANG. NOTHING IS QUEUED NOW. Next:
+item 80 (flow v34c's CLEAN routes, about 53 h in six parts), which research files when its two farm ship requests finish.**
+
 
 **Items 70b, 70, 78 and 79 part 1 are DONE (2026-12-23). RUN NOW: item 79b (filed 2026-12-23 14:29 UTC; its section is just above
 item 79's): 13 of part 2's 25 memory-heavy routes, ~11-12 h unattended. Part 1's access time (5.6 ms) puts all 25 at
