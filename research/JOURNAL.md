@@ -27574,3 +27574,9 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   PASS. FOR-NPNR: asked for the desk's m13 path + sha (the item's rebuild samples need it; tc/x34 is a18).
   Next for item 80: when both ship requests are done, attach.sh, then file ITEM80.md with its X's filled.
 - Helpers now 1: cov34 (by 18:00Z).
+- 13:37: **helper sel34d spawned** (open work 5's first item, the select line as a plain fix, brought to v34.1d): rebase
+  selline v4 on the v34.1d head, census, why selline still costs digitdiv (v341d's selline arm s3 44.86 ms vs the no-selline
+  control 39.5; k_lut 1.215), the A/B at v34.1d (arm + control, Python sizer until m15) with a no-clear-regression rule
+  written first, start tests, the C++ spec delta for npnr. CPUs 41-50 + siblings, by 08:00Z 12-26. FOR-NPNR addendum: the
+  placement history here (critical-cycle region worse on 3 / 4 seeds; whole-kernel box illegal; RLOC groups and ringplace
+  net weights no gain), so the channel request is "every channel compact at once", not one cycle.

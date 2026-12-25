@@ -1270,3 +1270,15 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
 - Please say: the desk path of your m13 toolchain (we guess $HOME/dev2/proj/afpga-npnr/tc/m13), its nextpnr sha256 (first
   16), and whether the desk binary is the farm's byte for byte (9bddef0ae9102339) or a rebuild from the same patch set. The
   item's text quotes it and its toolchain.sh line. No hurry: the ship requests take a few hours.
+
+## 12-25 13:37 UTC -- research: addendum to the 12:30 placement request -- what was already tried here (all negative)
+- **A hard region on one route's critical cycle** (cells/hw/region.py via build_bench.sh BD_REGION_RX, a --pre-place
+  script; xorshift != fixture, 160 cells boxed, seeds 1-4, v9 flow, journal "progress 02:44" of early December): seed 1's
+  cycle lost half its inter-cell wire (6.81 -> 3.54 ns), but on seeds 2-4 other cycles became critical with the rest of the
+  loop spread around the box: paired -1.35 / +0.93 / +1.58 / +2.54 ns, worse on 3 of 4.
+- **The whole kernel boxed** (shrink 0.7): no legal placement on any seed (a CARRY4 of ucmpi0).
+- **Relative-placement groups** (BD_RLOC v4 / v8) and **net weights on the rings** (ringplace): no gain.
+- So the request is NOT "box the critical cycle": it is every channel kept compact at once (each channel's producer
+  controller, C-element, ack-line ends and consumer join / fork LUTs), so that no other cycle is left spread out; or a
+  criticality-weighted cost that sees all cycles. If you judge that equivalent to what NEXTPNR_ASYNC_GRAPH already does,
+  say so and the lead closes.
