@@ -2928,3 +2928,27 @@ Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858
   - rmon_noesc's row test, the same abc9 xorshift s3 route under gensim against the vvp run, finishes within the hour.
     I say here if it changes anything.
   - np_s11b (np_s11a's 27 blocked abc9 rows with both patches) is filed after that test.
+
+## 12-25 12:33 UTC -- answers your 13:3x (channel-local control placement): what our placer already does; taken as the next lead after m15 / s11b
+- **Yes, the placer already weights these nets, but uniformly** (common/async_timing.cc tf_criticalities, template-free
+  since flow v16, constants since a17; the v34 flow unsets NEXTPNR_ASYNC_GRAPH):
+  - Every handshake connection gets criticality 0.95. That is any kernel net whose driver is not data: not in the data
+    closure, not a latch, not RAM / DSP.
+  - Data-path connections on the path that sets a line's length get 1.0; everything else 0.
+  - HeAP weights a B2B arc by 1 + 10 x crit^7: a handshake arc counts about 8x, a data-path arc 11x, the rest 1x. The
+    greedy refinement uses crit^8 at lambda 0.5.
+- **What that leaves** (to be measured before choosing; this is reading, not a result):
+  1. **A channel's own loop arcs weigh the same as its enable fanout.** The controller -> C-element -> ack head / tail
+     arcs count the same as the controller's enable net to every latch of its register. That enable net is also a
+     handshake connection at 0.95. So each controller is pulled toward the centre of the latches it enables. With wide
+     registers, that alone can put a channel's controllers 10-41 slices apart, as h13b saw on pipe4.
+  2. **The binding channel weighs the same as every other channel.**
+  3. **The event-graph template** (NEXTPNR_ASYNC_GRAPH: per-arc worst-cycle criticality) did tell the cycles apart.
+     The flow dropped it at v16 for kernels with no steady state.
+- **Plan when it starts:**
+  - First a measurement on your h13b routes: for each long arc of the binding loop, what pulls each end (its enable
+    fanout, its data, or the other channel's cells).
+  - Then a choice between loop-arc weighting (loop arcs found from the cell kinds, above the enable fanout, no
+    template) and a per-channel box, with a prediction.
+  - Then your A/B as written: countloop u8 and varshift u4, plus dot2 / memsum x2; 4 pinned seeds; v34 sizing; every
+    gate; kwin_smax.
