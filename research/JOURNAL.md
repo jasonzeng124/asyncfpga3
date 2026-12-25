@@ -27479,3 +27479,19 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
     list order.
   Collect: research/tools/h13c/collect.py results floor13c_o,floor13c_o8 floor13c_d,floor13c_d8, then agg.py with h13c's
   local rows, their cycle files from farmcyc.py (README). Prediction: PREDICTION_floor13c.txt (06:41:30Z).
+- **State of play (07:53Z)**:
+  - **Farm:**
+    - v34c1_l: 129 / 130 (127 countnegative s4 still running). v34c1_l_r1 (task 115) and _r2 (task 113, video_filter s4 /
+      s2 resumes) are queued. v34c completes when these land; then eval_v34c.py final and the v34c table.
+    - floor13c_d: 45 / 60 OK so far (max 260 s). floor13c_o / _o8 / _d8 are queued.
+  - **Owner's two questions:**
+    - "how far from the logic limit": h13c landed. Ours 5.79x above its own routed data floor, Dynamatic 2.73x, the
+      same logic (F_ours / F_dyn 0.95), over 20 kernels. floor13c_* extends it to all 36 (prediction 4.5x / 2.3x).
+    - "a pipelining unit": modelled at 1.1-1.2x on the memory kernels (h13d + main's rows). The first build is the pair
+      look-ahead (search_pairs.patch, landing with v34.1d); split13 builds the recurrence split, with a flow A/B.
+  - **Helpers:** v341d (v34.1d rule part, final by 12:00Z), cov34 (NOT-CLEAN coverage, by 16:00Z), split13 (by 18:00Z).
+    CPUs: main 16-17 + 24-29.
+  - **Next:**
+    - collect floor13c when all four parts are done (collect.py + agg.py + farmcyc.py; score PREDICTION_floor13c.txt);
+    - v34c final -> v34.1d landing (v341d's rule part + m15 + search_pairs.patch, a prediction per part);
+    - land cov34's / split13's results after checking them.
