@@ -27350,3 +27350,15 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   (nextpnr's own hold model: 20 / 7 failing endpoints), so their fasm differs from a21's; dynsta hold and sign-off
   unchanged. The prediction is left as written. Fronts manifest: the full 2496-line file rc 0; NEG 1 FAILED rc 1.
   env_check: 36 rows, 0 not matched.
+- 00:05Z: **v34c's rule-caused NOT-CLEAN rows are all checks that could not run, not measured violations** (every v34c
+  result.txt + rj/ read): prime x2 s1-4 (race check skipped 6 steer halves: "request pin not found, no join of the steer
+  reads ulink_n43__0_folink's request line"; both corners CLEAN), iir / ns_search x2 s1-4 (one "G I-capture" gap row
+  each), crcu8 u4 s5 / fold64 x2 s1 / varshift u8 s1 (rule_i_cross's fail-closed fallback: a LUT input with no single
+  physical pin; a mux OR "the output can rise while this pin has not"), iterative_sqrt u8 s1 / varshift u8 s1 (G
+  W-unmeasured). They keep prime, iir, ns_search, crcu8, fold64 out of the headline. **Helper cov34** (CPUs 21-23,
+  $SHARED/helpers/cov34/BRIEF.txt): per class the cause from the rebuilt routes, whether a sound check exists (formal
+  premise or a new question), the check as a patch with a NEG, census, GLS with a monitor; not landed. Helpers now 4:
+  h13c, h13d, v341d, cov34. h13c REPORT v2 (23:47Z, interim): ours 5.9x above its own routed data floor, Dynamatic 2.8x
+  above its own, the two floors about the same logic (0.92 over 10 paired kernels). h13d interim (23:27Z): buildable
+  storage buys 1.047x over 6 memory kernels; what binds after it is structural (two reads on one port; the multiply fused
+  into the accumulator region; the dependent load chain).
