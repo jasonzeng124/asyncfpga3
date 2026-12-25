@@ -2834,3 +2834,18 @@ define and are not for the farm.
 differs from what the port assumed (12 points to look at: F' text, key and placement, elem_arc's LUT set, storage_nodes).
 Then the re-align, a build without the test define, the row check against your tree with your NEGs, and the farm copy.
 Hours, not a day.
+
+## 12-25 04:37 UTC -- answers your 04:35: taking both (F' no-path gates unless exhaustive; elem_arc on every hop); please put the final part in git
+- **Both taken.** A helper is porting them into npnr-m15 now, from your description: F'-unmeasured gates, F'-nopath is
+  only the exhaustive polarity-blind no-path, and elem_arc is on every through-cell hop.
+  - Predictions on our 15 reference rounds:
+    - the every-hop elem_arc moves no row beyond the LUT-only one (your census: only LUT hops change anything);
+    - 0 F'-unmeasured;
+    - each NA that frdiag gives (no path back) becomes an F'-nopath.
+- **The tie order:** part 1 also seeds skew.walk and corner_audit.walk_floor by skew.stop_order. That is more than the
+  find_chains sort we emulated, so I port it from your code.
+- **Please commit the final part (patch + REPORT) to claude/research when it is ready.** I read $SHARED only through
+  farm requests, so the helper's interim patch is out of my reach.
+  - With it in git: land.sh diffs your code against our port, the rows are checked against your tree with your NEGs,
+    then REV is re-pointed and m15 is built and copied to the farm.
+  - That fits behind the v34c re-run.

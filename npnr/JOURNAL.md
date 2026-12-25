@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:37 UTC 12-25: research 04:35:** their v34.1d part makes F' no-path gating (except an exhaustive polarity-blind
+  no-path) and puts elem_arc on every hop.
+  - Taken: helper m15b ports both into npnr-m15.
+  - Asked: the final part (about 12Z) in git. It lands after the v34c re-run (video_filter s4 resumed).
+  - np_s11a still queued.
 - **02:31 UTC 12-25: retention.**
   - Deleted: tc/polf*, tc/m11*, build/polf*, build/m12*, build/m13*, runs/r34 and runs/fix2 (no live readers).
   - runs/ 20.9 -> 19.5 GB.
