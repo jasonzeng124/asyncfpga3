@@ -258,7 +258,13 @@ def main():
     L.append("    reg [8*200-1:0] nm [0:NN-1];")
     L.append("    initial begin")
     for k, r in enumerate(rows):
-        L.append('        nm[%d] = "cls=%s inst=%s role=%s net=%s";' % (k, r[0], r[1], r[2], r[3][-80:]))
+        # The label is printed only (RUNTMON lines).  yosys names carry backslashes (abc9: "$abc$95882$lut\\uj0.b"),
+        # which inside a Verilog string are escapes: iverilog 12 prints an unknown one ("\\u") as its letter, and the
+        # compiled simulator (research/data/speed/gen/ext.py) refuses any backslash in a name string, so the draws fell
+        # back to vvp (~20x slower; np_s11a's abc9 TIMEOUT rows).  The literal is written without its backslashes: the
+        # text vvp printed for every unknown escape, and no control character or broken literal for \\n / \\t /
+        # a trailing backslash.
+        L.append('        nm[%d] = "%s";' % (k, ("cls=%s inst=%s role=%s net=%s" % (r[0], r[1], r[2], r[3][-80:])).replace("\\", "")))
     L.append("    end")
     L += [
         "    integer t1, t2, t3, maxl, nl, batch, tend, k0, win; time tend_ps;",

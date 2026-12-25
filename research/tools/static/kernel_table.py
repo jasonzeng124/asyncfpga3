@@ -423,7 +423,8 @@ for dd in a.dynbuf:
         dynbuf[k] = min(c, key=lambda x: x[0])[1]
 
 NPNR_NAME = {"e5015ac1c00ecc25": "npnr_a21 e5015ac1c00ecc25", "2dc4edc13efbf58f": "npnr m11 2dc4edc13efbf58f",
-             "9bddef0ae9102339": "npnr m13 9bddef0ae9102339"}
+             "9bddef0ae9102339": "npnr m13 9bddef0ae9102339",
+             "45dd5ccbebff744a": "npnr m15 45dd5ccbebff744a"}
 # Dynamatic per PROGRAM 4.2 (--dyn-best, pick.py table mode): one 'pick' row per kernel; the figure counts only with
 # status OK and >= --min-seeds held-out seeds (pick.py names refused / missing seeds in 'seeds')
 dynbest = {}

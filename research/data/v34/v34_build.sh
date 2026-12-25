@@ -8,7 +8,7 @@
 # delay-line LUTs apart; reported, never gated).
 # The task is line ROWS[TASK] of research/data/v34/tasks_v34.txt (ROWS: the request's list of line numbers, "n kernel seed
 # form wave expect"; ROWS empty: line TASK).  The checkout must BE the code the refresh was drafted for (v34_code.sh v34_check:
-# rule code AND flow code pinned there, v33's fixtures and emission), the nextpnr npnr m13 9bddef0ae9102339 from v34.1c (v34_tc; m11 2dc4edc13efbf58f, npnr_a21 + size_step.sh before the m11 switch), and the
+# rule code AND flow code pinned there, v33's fixtures and emission), the nextpnr npnr m15 45dd5ccbebff744a from v34.1d (v34_tc; m13 9bddef0ae9102339 at v34.1c, m11 2dc4edc13efbf58f, npnr_a21 + size_step.sh before the m11 switch), and the
 # form's fixture must emit the netlist the line expects.  Anything else: status=FLOW-FAILED, at once.
 # result.txt: ONE line (key=value, blank-free values):
 #   status=<suite_one.sh status> kernel= seed= form= set=f row=<n> clean=CLEAN|NOT-CLEAN why=<what is not clean, or ->
@@ -34,24 +34,26 @@ read -r N0 K S F W EXP < <(grep -v '^#' $D/tasks_v34.txt | awk -v n="$NROW" '$1 
 [ "${N0:-}" = "$NROW" ] && [ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${F:-}" ] && [ -n "${EXP:-}" ] || fail "no line $NROW in tasks_v34.txt"
 rm -rf research/data/eventgraph/graphs/su_* research/data/eventgraph/graphs/u4_* research/data/eventgraph/graphs/p8_* research/data/eventgraph/graphs/u8_*   # no committed graph files under a flow route's name
 . $D/v34_code.sh
-# nextpnr: npnr's m13 from v34.1c (m11 + divack4 + rule W, the C++ round hashes the v34.1c rule files); before it m11 (the C++ sizing round in-process; PROGRAM open work 8, owner 02:45 UTC 12-24; switch test
+# nextpnr: npnr's m15 from v34.1d (m13 + polf + F' gate-only + elem_arc + tie order, the C++ round hashes the v34.1d rule files);
+# before it m13 9bddef0ae9102339 (v34.1c: m11 + divack4 + rule W), and before that m11 (the C++ sizing round in-process; PROGRAM open work 8, owner 02:45 UTC 12-24; switch test
 # research/data/v34/m11switch/RESULT.md). Rows before this commit ran npnr_a21 e5015ac1c00ecc25 with size_step.sh.
 v34_tc() {
-  local NT=$SHARED/npnr/tc/m13 B
+  local NT=$SHARED/npnr/tc/m15 B
   B=$NT/openxc7/bin/nextpnr-xilinx
-  [ -x "$B" ] || { echo "no nextpnr at \$SHARED/npnr/tc/m13 (npnr's m13 is not installed)"; return 1; }
-  [ "$(sha256sum "$B" | cut -c1-16)" = 9bddef0ae9102339 ] || { echo "npnr m13 is not 9bddef0ae9102339"; return 1; }
-  grep -aqF -- "$V32_NPNR_FP" "$B" || { echo "m13 lacks a21's legaliser fix ('$V32_NPNR_FP')"; return 1; }
-  grep -aq "re-place: attempt" "$B" || { echo "m13 lacks the in-process re-place"; return 1; }
-  grep -aq NEXTPNR_SIZER_DIR "$B" || { echo "m13 lacks the sizer"; return 1; }
-  grep -aq "rulec in-process round" "$B" || { echo "m13 lacks the C++ round"; return 1; }
-  grep -aq "W-unmeasured" "$B" || { echo "m13 lacks rule W in the C++ round"; return 1; }          # absent from m11 (checked)
-  grep -aqF "parallel arc(s) into the joined pin" "$B" || { echo "m13 lacks divack4 in the C++ round"; return 1; }   # absent from m11
+  [ -x "$B" ] || { echo "no nextpnr at \$SHARED/npnr/tc/m15 (npnr's m15 is not installed)"; return 1; }
+  [ "$(sha256sum "$B" | cut -c1-16)" = 45dd5ccbebff744a ] || { echo "npnr m15 is not 45dd5ccbebff744a"; return 1; }
+  grep -aqF -- "$V32_NPNR_FP" "$B" || { echo "m15 lacks a21's legaliser fix ('$V32_NPNR_FP')"; return 1; }
+  grep -aq "re-place: attempt" "$B" || { echo "m15 lacks the in-process re-place"; return 1; }
+  grep -aq NEXTPNR_SIZER_DIR "$B" || { echo "m15 lacks the sizer"; return 1; }
+  grep -aq "rulec in-process round" "$B" || { echo "m15 lacks the C++ round"; return 1; }
+  grep -aq "W-unmeasured" "$B" || { echo "m15 lacks rule W in the C++ round"; return 1; }          # absent from m11 (checked)
+  grep -aqF "parallel arc(s) into the joined pin" "$B" || { echo "m15 lacks divack4 in the C++ round"; return 1; }   # absent from m11
+  grep -aqF "npnr-m14 is the build for ea5c9fd7c4c + sdf_unescape_all" "$B" || { echo "m15 lacks v34.1d's refusal of the v34.1c tree"; return 1; }   # npnr's NPLIT, absent from m14 and earlier
   local L=/dev/null; [ -n "${OUT:-}" ] && L=$OUT/toolchain.txt
-  TC=$NT BD_NPNR_REQUIRE=a21 BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$L" 2>&1 || { echo "toolchain.sh on npnr m13"; return 1; }
+  TC=$NT BD_NPNR_REQUIRE=a21 BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$L" 2>&1 || { echo "toolchain.sh on npnr m15"; return 1; }
   export TC=$NT BD_NPNR_REQUIRE=a21
 }
-v34_tc > "$RUNS/v34_tc.txt" || fail "$(head -1 "$RUNS/v34_tc.txt")"   # npnr m13 9bddef0ae9102339 (v34.1c), toolchain.sh into $OUT/toolchain.txt
+v34_tc > "$RUNS/v34_tc.txt" || fail "$(head -1 "$RUNS/v34_tc.txt")"   # npnr m15 45dd5ccbebff744a (v34.1d), toolchain.sh into $OUT/toolchain.txt
 unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
 why=$(v34_check) || fail "$why"
 CODE=$(research/tools/static/rule_code.sh . | cut -d' ' -f1,3); FCODE=$(v34_flow_code)

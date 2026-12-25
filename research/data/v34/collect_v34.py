@@ -33,7 +33,7 @@ import os
 import re
 import sys
 
-NPNR = ("e5015ac1c00ecc25", "2dc4edc13efbf58f", "9bddef0ae9102339")   # npnr_a21 + size_step.sh (wave 1), npnr m11 + the C++ round (from the m11 switch), npnr m13 (v34.1c)
+NPNR = ("e5015ac1c00ecc25", "2dc4edc13efbf58f", "9bddef0ae9102339", "45dd5ccbebff744a")   # npnr_a21 + size_step.sh (wave 1), npnr m11 + the C++ round (from the m11 switch), npnr m13 (v34.1c), npnr m15 (v34.1d)
 ap = argparse.ArgumentParser()
 ap.add_argument("dirs", nargs="*")
 ap.add_argument("--code", default=None)

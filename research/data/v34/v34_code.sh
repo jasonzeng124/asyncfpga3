@@ -25,8 +25,8 @@
 V34_RULE_CODE=f21ecea3e632      # set by research/data/v34/pin_codes.sh: v34.1b rule code at the stack the refresh is filed at
 V34_FLOW_CODE=c8694ee0c33b      # set by research/data/v34/pin_codes.sh at the stack the refresh is filed at
 V34_FLOW_PATHS="research/data/v34/v34_build.sh research/data/v34/tasks_v34.txt research/data/v34/fingerprints.txt research/data/v33/fingerprints.txt
- research/tools/suite/suite_one.sh research/tools/auto/auto_size.sh research/tools/verdict research/tools/eventgraph/bench_gate.sh
- research/tools/eventgraph/gensim.sh research/tools/eventgraph/simagg.sh research/tools/margin/margin_gate.sh
+ research/tools/suite/suite_one.sh research/tools/auto research/tools/verdict research/tools/eventgraph
+ research/tools/margin/margin_gate.sh
  research/tools/ctl/route_ctl.sh research/tools/static/area.py research/tools/band_inst_list.py research/tools/compile_slot.sh
  research/tools/suite/runstable.sh research/tools/suite/oracle.sh research/tools/suite/oracle_mem.sh
  research/tools/fifteen/lane2.sh research/tools/fifteen/kernel_oracle.sh cells/hw/build_bench.sh cells/flow.sh cells/gls
