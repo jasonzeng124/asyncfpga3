@@ -111,7 +111,8 @@ def main(a):
         open(bx, "wb").write(xz)
         rel = "%s/%s.bit.xz" % (ref, name) if ref else os.path.relpath(os.path.abspath(bx), R)
         # the farm task the bits came from: results/REQ/TASK of a claude/cluster extract (no local path in the spec)
-        m = re.search(r"(results/[^/]+/[^/]+)/*$", os.path.abspath(sd))
+        # (2026-12-25, item 80: a task that ships several routes leaves one OUT/K_sS/ per route: results/REQ/TASK/K_sS)
+        m = re.search(r"(results/[^/]+/[^/]+)(?:/%s)?/*$" % re.escape(name), os.path.abspath(sd))
         src = m.group(1) if m else (os.path.relpath(os.path.abspath(sd), R) if os.path.abspath(sd).startswith(R) else os.path.basename(os.path.abspath(sd)))
         lines = open(spec).read().splitlines()
         new = []

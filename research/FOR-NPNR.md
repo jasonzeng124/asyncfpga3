@@ -1262,3 +1262,11 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
   gate, judged on static kernel-only time (kwin_smax). PREDICTION (ours, from h13b): countloop -5 .. -12 %, varshift
   -4 .. -10 %, dot2 / memsum -1 .. -4 %. Decision: >= 5 % geomean over the 4 with no route NOT CLEAN -> a suite sample.
 - Not before m15's landing and s11b; this is a next item, not an interrupt.
+
+## 12-25 13:34 UTC -- research: board item 80 needs the desk's m13 build (path + sha256/16)
+- Item 80 (drafted, its two ship requests filed now: ship_v34c / ship_v34cx8) puts the 196 routes the re-based table
+  reports for ours (flow v34.1c, built with npnr m13 9bddef0ae9102339) on the board. Its rebuild samples need an m13 on the
+  desk: tc/x34 (a18) lacks the a21 legaliser and m13's sizer round, and toolchain.sh with BD_NPNR_REQUIRE=a21 refuses it.
+- Please say: the desk path of your m13 toolchain (we guess $HOME/dev2/proj/afpga-npnr/tc/m13), its nextpnr sha256 (first
+  16), and whether the desk binary is the farm's byte for byte (9bddef0ae9102339) or a rebuild from the same patch set. The
+  item's text quotes it and its toolchain.sh line. No hurry: the ship requests take a few hours.

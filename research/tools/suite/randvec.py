@@ -124,6 +124,11 @@ DOMAIN = {
     "varshift": lambda g: (any32(g), T256(g)),                               # x any; n <= 256
     "xorshift": lambda g: (g.randint(1, M32) if g.random() < 0.95 else 0,
                            g.randint(0, 1023) if g.random() < 0.95 else g.randint(1024, 0xFFF)),  # rounds & 0xFFF
+    # (2026-12-25, helper board80, BOARD-QUEUE item 80: flow v34's validation kernels with a 2-word scalar file; each from
+    # its kernel's own C header, "INPUT RANGE"; a 64-bit argument is (low word, high word), as the bench and vec.hex)
+    "bit_count": lambda g: (any32(g), g.choice([0, 1, 0x7FFFFFFF]) if g.random() < 0.1 else g.randint(0, 0x7FFFFFFF)),  # 0 <= x <= LONG_MAX
+    "fibcall": lambda g: (trips(0, 46, [0, 1, 2, 45, 46])(g), 0),           # n <= 46 (fib(47) overflows int); n <= 1: no trip
+    "usqrt": lambda g: (any32(g), any32(g)),                                 # any x (unsigned long, 64-bit)
 }
 
 
@@ -202,6 +207,33 @@ MEMDOMAIN = {
 }
 
 
+def _modul64(g):   # modul64.c: x < z (the original's own precondition), y any; unsigned 64-bit; words x, y, z (low, high)
+    z = g.choice([1, 2, (1 << 63), (1 << 64) - 1]) if g.random() < 0.1 else g.randint(1, (1 << 64) - 1)
+    x = g.choice([0, z - 1]) if g.random() < 0.1 else g.randint(0, z - 1)
+    y = g.choice([0, (1 << 64) - 1]) if g.random() < 0.1 else g.getrandbits(64)
+    return [x & M32, x >> 32, y & M32, y >> 32, z & M32, z >> 32]
+
+
+def _xbingcd(g):  # xbingcd.c: a 0 or a power of 2 <= 2^63, b odd; words a, b (low, high)
+    a_ = 0 if g.random() < 0.05 else 1 << g.randint(0, 63)
+    b = g.getrandbits(64) | 1
+    return [a_ & M32, a_ >> 32, b & M32, b >> 32]
+
+
+# Kernels whose vector file is a v2 "// benchvec" file with NO random template, given a domain for their OPERAND WORDS from
+# their C header's INPUT RANGE (2026-12-25, helper board80, BOARD-QUEUE item 80: flow v34's validation kernels): a random
+# call is (WORDDOMAIN[K](g), the array specs of one of the file's own templates, drawn at random); a file without memories
+# takes the words alone.  (MEMDOMAIN, below, draws random ARRAYS for a kernel whose operand words do not matter.)
+WORDDOMAIN = {
+    "crcu8": ("crcu8.c: any newval (8 bits), any crc (16 bits)", lambda g: [g.randint(0, 0xFF), g.randint(0, 0xFFFF)]),
+    "modul64": ("modul64.c: x < z, y any (unsigned 64-bit)", _modul64),
+    "xbingcd": ("xbingcd.c: a 0 or a power of 2 <= 2^63, b odd", _xbingcd),
+    # the arrays are the file's own templates (a[i] != b[i] wherever read: sum /= dist never divides by zero); n is the
+    # trip count, 0 <= n <= N = 100 (a[i], b[i] are read for i < n)
+    "if_loop_3": ("if_loop_3.c: 0 <= n <= N (100); arrays: the file's own templates", lambda g: [g.randint(0, 100)]),
+}
+
+
 def memory(k, a, V, g):
     why = []
     L = open(os.path.join(R, V)).read().splitlines()
@@ -229,13 +261,23 @@ def memory(k, a, V, g):
     pool = [t for t in tpl if any(s.startswith(tuple(n + "=rand:" for n in names)) for s in t[1])
             or len([s for s in t[1] if s.split("=")[0] in names]) < len(names)]
     src = "the file's %d random template(s)" % len(pool)
+    wd = None
+    if not pool and k in WORDDOMAIN:
+        wd = WORDDOMAIN[k][1]; pool = [(None, t[1]) for t in tpl]
+        src = "WORDDOMAIN (%s), arrays from the file's %d template(s)" % (WORDDOMAIN[k][0], len(tpl))
     if not pool:
         if k not in MEMDOMAIN:
             sys.exit("randvec.py: %s's vector file has no random template and MEMDOMAIN has no entry: refused, not guessed" % k)
         pool = [([], sp.split()) for sp in MEMDOMAIN[k][1]]
         src = "MEMDOMAIN (%s)" % MEMDOMAIN[k][0]
     while len(calls) < nmax:
-        calls.append(g.choice(pool))
+        c = g.choice(pool)
+        if wd is not None:
+            ws = ["%08x" % (w & M32) for w in wd(g)]
+            if len(ws) != words:
+                sys.exit("randvec.py: WORDDOMAIN %s gives %d words, the file's calls take %d" % (k, len(ws), words))
+            c = (ws, c[1])
+        calls.append(c)
     calls = calls[:nmax]
     args = [sys.executable, os.path.join(R, "research/tools/suite/memvec.py"), k, "--seed", str(a.seed),
             "--range=" + rng, "-o", os.path.join(a.out, k + ".hex")]

@@ -1,0 +1,49 @@
+BRIEF board80 (main session cluster-research-34200543-1, written 2026-12-25T12:40Z): BOARD-QUEUE item 80 -- the routes the
+re-based table reports for ours (flow v34.1c, the v34c re-run) on silicon, from the bits the farm judged, nruns 64, 100+ random
+vectors from the C per route, and board vs static per route. Drafted, start-tested, NOT filed: main reviews and files it.
+Read $SHARED/helpers/COMMON.txt first, then research/PROGRAM.md section 4.1 / 4.3 and open work 3 / 9, CLAUDE.md, research/
+BOARD-QUEUE.md (its RUN ORDER and items 79 / 79b / 79c / 79d: the format and the pass lines the board agent expects), and
+research/data/suite/board/v32s234/README.txt (helper board79 assembled item 79 for flow v32: specs, SHIPPED.tsv, LEFT_OUT.tsv,
+PART*.txt, vec/, attach_bits.py, pin_spec.py, the ship_v32s234 farm request; research/data/boardtool/item79_assembly.txt).
+
+WHY: goal 1 (works on hardware). Flow v32 is the last flow version whose routes ran on the board (items 79 / 79b / 79c / 79d).
+The table about to ship reports v34.1c routes (corner sizer, npnr m13 9bddef0ae9102339, rule f21ecea3e632, flow c8694ee0c33b):
+none of them has run on silicon. PROGRAM open work 9: ship the judged bitstream with its md5; nruns 64 and 100+ random vectors;
+board vs static per shipped route (the table's kwin_smax / kwin_meas against the board's per-call time: the model-error column,
+research/data/boardcmp/model_error.tsv is how it was computed for v32); FCLK0 in the ring window (item 78's F()).
+
+THE ROUTES: the table's reported routes for ours: make the table at a v34.1c tree (a worktree at 522afa5ac30: rule code
+f21ecea3e632 = the pins; mk_kernel_table.sh OUTDIR; collect_v34.py's v34_routes.tsv says which (kernel, seed, form) rows are
+REPORTED for each kernel's pick). All CLEAN reported routes of every kernel in the table (about 200); list NOT-CLEAN,
+FAILED, WAITING and not-shipped rows in LEFT_OUT.tsv with the reason. v34c1_l tasks 113 / 115 / 127 are being resumed
+(v34c1_l_r1 / _r2 / _r3): include those rows if their results have landed before you file the part they belong to, else
+LEFT_OUT "waiting".
+
+STEPS:
+ 1. How the bits come back: item 79's ship_v32s234 request rebuilt each judged route on the farm and returned the bits
+    (find how: research/cluster/requests/ship_v32s234.sh and attach_bits.py). Draft the same for v34c (ship_v34c*), the
+    rebuild at each route's own BUILD commit with npnr m13 ($SHARED/npnr/tc/m13), sdf + trimmed fasm checked against the
+    farm row, refusing on a mismatch (NOT-SHIPPED, with the row). Pack rows per task (PROGRAM 3: short tasks 8-16 rows per
+    task, cores and memory by kernel class, x8 rows apart). START-TEST it locally on 2 rows (one x2, one u8/x8) in a fresh
+    worktree with a scratch SHARED (only npnr / research_tc linked), before main files it. Write the request file into
+    keep/requests_NOT_FILED/ -- never into research/cluster/requests (you never touch git).
+ 2. Specs: mk_board_specs.py / pin_spec.py for every route (BUILD / PIN), as board79 did; beware the u4 / x4 caveat (JOURNAL
+    memory: mk_board_specs on form=x4 tasks gives x2-input specs silently; u4/u8 forms need their own MLIR). Check every
+    spec's rebuild inputs against the farm task's own task.txt / auto/ files. The bits get attached (BIT= / BITCFG=) only
+    after the ship request returns them: prepare the attach step as one command.
+ 3. Rebuild sample: pick one small route; rebuild it here with board_rebuild.sh at its BUILD (BQ_RUNS=/tmp/bot/tmp/b80r, TC=
+    $SHARED/npnr/tc/m13; toolchain.sh first) and show sdf / trimmed fasm equal to the farm row's. Note: the board desk's
+    nextpnr is not the farm binary (README "NO npnr pin"); say which desk toolchain the item needs (ask in the item text for
+    the desk's m13 build -- npnr builds its toolchains on the desk under $HOME/dev2/proj/afpga-npnr/tc/ -- or explain why a18's
+    tc/x34 cannot rebuild an m13 route and what the sample then checks).
+ 4. Vectors: research/tools/suite/randvec.py for every kernel with a route (100 calls, nruns 64, seed 1, the kernel's edge
+    vectors first; veclint ok), MD5SUMS. Reuse v32s234/vec files byte for byte where the kernel's C interface is the same.
+ 5. Board vs static: a script that, from the board's returned time.txt / board.log and the table's kwin columns, prints per
+    route board per-call time / kwin_smax and / kwin_meas (as boardcmp did), so main can read the result in one command.
+ 6. The item text (BOARD-QUEUE format, PREDICTION with range, pass lines, time estimate per part from v32s234's measured
+    per-route times; split into parts of <= 12 h; each part names its rebuild sample).
+DELIVER: $SHARED/helpers/board80/keep/: requests_NOT_FILED/, specs/, vec/, SHIPPED / LEFT_OUT drafts, the item text
+(ITEM80.md), start-test logs, the board-vs-static script, PROGRESS.txt (date -u lines), MANIFEST.txt; REPORT.md one level up.
+TOOLCHAIN: cells/verify/toolchain.sh before any build (TC=$SHARED/npnr/tc/m13). Record the nextpnr of every route you rebuild.
+BUDGET: CPUs taskset -c 58,60,122,124; memory <= 12 GB. Worktrees under /tmp/bot/tmp/b80*; TMPDIR=/tmp/bot/tmp/b80_t (short).
+First REPORT by ~20:00Z 12-25 (the ship request ready to file is the first deliverable), finish by 06:00Z 12-26.
