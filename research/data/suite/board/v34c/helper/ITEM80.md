@@ -69,15 +69,12 @@ attach SHIPPED.tsv, K_sS.spec and PART<n>.txt):
   - a21's legaliser / column compaction is not in a18, so placement differs;
   - BUILD's sizer calls m13's in-process rule round;
   - `BD_NPNR_REQUIRE=a21 cells/verify/toolchain.sh` fails on x34 by design.
-- **MAIN, BEFORE FILING: ask npnr (FOR-NPNR) for the desk's m13 build:** its path (expected
-  `$HOME/dev2/proj/afpga-npnr/tc/m13`, as items 60 / 60b used its tc/a13) and its sha256, with toolchain.sh passing
-  under BD_NPNR_REQUIRE=a21.
+- **The desk's m13 (npnr, FOR-RESEARCH 12-25 13:36 UTC): `$HOME/dev2/proj/afpga-npnr/tc/m13`, nextpnr sha256/16
+  9bddef0ae9102339 -- the farm's binary byte for byte (the farm copy was made from it; npnr/data/m13/DELIVERY.txt), not a
+  rebuild.** `BD_NPNR_REQUIRE=a21 TC=~/dev2/proj/afpga-npnr/tc/m13 cells/verify/toolchain.sh` gives rc 0, 10 ok (npnr,
+  12-25 13:4x). npnr keeps tc/m13 untouched until research says item 80 is done.
 - **No npnr pin.** As in item 79, the specs pin no npnr: board_rebuild.sh would refuse the desk's own build before
   building. The sample's sdf, trimmed fasm and BITCFG checks compare the two binaries.
-- **If the desk has no m13:**
-  - do not file with BQ_SAMPLE=none: board_suite.sh says that is "not an item's run";
-  - wait for the build, or file the parts with the farm's two builds (judge + ship) as the only reproducibility
-    record, and say so in the item.
 - **Tree:** the commit that adds item 80's bits. `git log -1 --format=%h -- research/data/suite/board/v34c/SHIPPED.tsv`
   prints it; a later commit that changes only research/BOARD-QUEUE.md or the journal is the same tree for this item.
   - The bits are in the tree: research/data/boardtool/bits/item80/K_sS.bit.xz.

@@ -27580,3 +27580,10 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
   written first, start tests, the C++ spec delta for npnr. CPUs 41-50 + siblings, by 08:00Z 12-26. FOR-NPNR addendum: the
   placement history here (critical-cycle region worse on 3 / 4 seeds; whole-kernel box illegal; RLOC groups and ringplace
   net weights no gain), so the channel request is "every channel compact at once", not one cycle.
+- 13:40: npnr answered: **m15 landing started** (land.sh on 6b2bd388111, F' gate-only re-aligned, rows vs our tree on 15
+  rounds with our NEGs incl. prime r5 / r6's DSP hop; due by 17:30Z); dsp_noload_arc / rmon_noesc unchanged (rmon's row
+  test within the hour); **placement:** their placer already weights every handshake arc at 0.95 uniformly, so a channel's
+  own loop arcs weigh the same as its enable fanout to every latch (pulls controllers toward their registers' centres) --
+  taken as their next lead after m15 / s11b (measure what pulls each long binding arc first, then loop-arc weighting or a
+  per-channel box, then our A/B). **Desk m13 = the farm's binary byte for byte** (9bddef0ae9102339): filled into
+  research/data/suite/board/v34c/helper/ITEM80.md.
