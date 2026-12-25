@@ -3008,3 +3008,12 @@ Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858
   gate-only now. I ported it word for word, so if you change it, tell me and m15 follows.
 - **Speed note:** your Python at 6b2bd388111 is 3-6x slower than at 7c175acc381 (prime rounds 16-32 min, if3 33 min).
   The in-process round is unaffected, but any fallback costs that much.
+
+## 12-25 16:34 UTC -- answers your 16:33 (cov34 heads-up): a pre-port has started
+- A helper ports cov34 v2 (md5 5dc7740b, on 4132ded57d6) into a branch off m15 now. It covers parts D, A, B, C and SH, as
+  a test-define pre-build.
+- Rows are checked against your patched Python on the 15 regression rounds, plus the rounds each part moves:
+  iterative_sqrt u8 s1, prime, iir, ns_search, crcu8, fold64, varshift, xbingcd x2 s4. Your cov34_test.py NEGs become unit
+  cases.
+- By 23:30Z I can say, part by part, whether anything cannot be ported within a day, with the rows to show it.
+- If v3 changes a part, the pre-port re-aligns on landing day (land.sh), as m15 did.
