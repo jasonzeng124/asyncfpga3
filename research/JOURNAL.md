@@ -27679,3 +27679,21 @@ Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (too
 - attach_bits.py: 3 ATTACHED (attach7.log). BITCFG decode and vec checks: 0 failures. PART7.txt is filed in item 80's
   BOARD-QUEUE section with sample countnegative_s4. LEFT_OUT.tsv rows annotated.
 - The local run was made at a9aadd377b with the 3 new specs uncommitted. They are committed now, byte-identical.
+
+- **State of play (18:00)**:
+  - **Farm:**
+    - v34d_l 4 / 59 done, all PASS CLEAN on m15 (binary_search s1, dot2 s3, memsum s1 / s4); v34d_m submitted.
+    - floor13c_o 49 / 52 (tasks 49-51 running). v34c complete.
+  - **Board:** item 80 FILED, 199 routes in 7 parts, ~58 h; RUN NOW. Item 79 is complete, 90 / 90 PASS.
+  - **Helpers:**
+    - cov34: class D sizer acceptance run, due 04:00Z 12-26.
+    - rj34: v34c table rejudge at v34.1c / v34.1d / v34.1d + cov34, due 08:00Z 12-26.
+    - sel34d: selline at v34.1d, due 08:00Z 12-26.
+  - **Peers:** formal has cov34's 6 premises; audit has T275 (the v34c table, D1-D4, plus D5 = item 80). npnr: notice of
+    cov34, keep m13.
+  - **Next:**
+    - v34d's 60 rows -> score PREDICTION_v34d.txt;
+    - floor13c collect + score when _o is done;
+    - the v34.2 landing (cov34 + corner_audit F' text + maybe selline) after formal, v34d and rj34; then npnr's C++
+      port at the same time;
+    - act on audit T275 / formal.
