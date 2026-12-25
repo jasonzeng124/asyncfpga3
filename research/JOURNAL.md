@@ -27429,3 +27429,21 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   of the start (scratch SHARED with only npnr / research_tc / dyn38 linked, 300 s): no FLOW-FAILED result, sizer state
   created. Prediction in the file. Tasks 111 / 113 / 127 still running; 113 (video_filter x2 s2) reaches its cap about
   06:20Z (a second resume part then if needed).
+- 06:37Z: **h13c landed (13 (c), the owner's "how far are we from the logic limit, and how far is Dynamatic?").**
+  Over 160 routes (20 kernels x 4 seeds x 2 sides, SLOW_MAX, prjxray delays): **ours sits 5.79x above its own routed
+  data floor and Dynamatic 2.73x above its own.** The two floors are about the same logic (F_ours / F_dyn 0.95,
+  0.63-1.60), so the 2.01x between the circuits on these kernels is overhead above the floor. Short recurrences: ours
+  3.9-8.8x, Dynamatic 1.2-2.2x, our cycle mostly handshake wire and control (items 14 / 2). Long recurrences: ours
+  1.8-2.4x, mostly chain (item 11). Exit-test-bound loops need speculation on both sides (the Dynamatic builds have no
+  speculator). Predictions P1 / P2 / P4 inside; P3 (data 25-45 % of our cycle) OUTSIDE, low: median 14 %.
+  **Main's checks:**
+  - MANIFEST 551 / 551.
+  - agg.py reproduces all three tables byte for byte. The helper's per-route cycle files were gone, so farmcyc.py
+    (new) takes the farm's own auto/cyc_<it>.txt, checking sdf 64 / 64 and final iteration 64 / 64. NEG: one altered
+    chain number changes the tables; a wrong task gives MISMATCH, rc 1.
+  - floor.py rerun on ours varshift s2 from $SHARED/rcache: .txt byte-identical; .json equal but for paths and the order
+    of two tied condition arcs.
+  - Not re-done: the other 159 floors, the rebuilds, the NEG / sensitivity runs.
+  research/data/h13c/README.md. The farm drafts (floor13c_o / _d, the other 16 kernels) are NOT filed.
+  Farm at this time: v34c1_l 111 / 113 / 127 still running (113 at 9.0 h of 12;
+  my 06:20Z cap estimate at 03:50Z was wrong, it is ~09:40Z).
