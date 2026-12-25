@@ -27362,3 +27362,28 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   above its own, the two floors about the same logic (0.92 over 10 paired kernels). h13d interim (23:27Z): buildable
   storage buys 1.047x over 6 memory kernels; what binds after it is structural (two reads on one port; the multiply fused
   into the accumulator region; the dependent load chain).
+- 02:48Z: **h13d FINAL landed (13 d first step: research/data/h13d/, research/tools/h13d/)**: 9 memory kernels x 4 seeds,
+  35 routed timed graphs (npnr m13 9bddef0ae9102339).
+  - **Storage:** the flow's search predicts 1.028x over the 6 main kernels, with a pair look-ahead 1.075x (share_test_2
+    s3 A/B measured 1.467x, but share_test_2 is void: odata 0 on both arms, output and gates unchecked); the storage
+    bound is 1.150x.
+  - **What binds after storage is structural:** two reads on one port (fir, sumi3_mem); the dependent load (gather);
+    the multiply fused into the accumulator region (dot2, memsum, share_test_1); the store-value region (share_test_2).
+  - **The report's new-emission figures are wire-0 bounds:** recurrence split 1.21-1.25, + decoupled load port (P1)
+    1.29-1.35, + two loads on bd_mem2p (P2) fir 1.41 / sumi3_mem 1.58; no cells/rtl change.
+  - **Main's checks:** MANIFEST 417 / 417; dot2 s2 reproduced byte for byte from h13b's landed graph + the farm sizes
+    (farm-search REPRODUCED); split_all0 recomputed equal on 7 / 7 dot2 / memsum graphs.
+  - **Main's extra rows (README "Main's extra rows"):** at a realistic stage wire (1000 ps, same bound procedure) the
+    split + storage gives **dot2 1.123 (1.074-1.162), memsum 1.168 (1.093-1.266)**: about half the wire-0 gain. The
+    greedy pair search finds 1.07 / 1.08.
+  - **13 d reading:**
+    - a pipelining unit buys ours about 1.1-1.2x on the memory kernels at a realistic wire (model), not Dynamatic's 1.88;
+    - iterations in flight stay 1.3-2.6 against its 2-10, because each stage's own handshake cycle binds (h13b: 40-60 %
+      of P, ~90 % of it wire between one channel's control cells);
+    - h13c v2: ours sits 5.9x above its own routed data floor, Dynamatic 2.8x, on about the same logic.
+  - **Build order (prediction and sample first):**
+    - (a) the pair look-ahead in the flow's storage search (search.py, memo-key: lands with the next flow change after
+      v34c);
+    - (b) the recurrence split emission + the sites the wire-1000 row uses, predicted dot2 1.12 / memsum 1.17 per
+      route;
+    - (c) P2 / P1 after (b), their wire-1000 rows first.

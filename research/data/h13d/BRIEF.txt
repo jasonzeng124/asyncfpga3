@@ -1,0 +1,48 @@
+BRIEF h13d (main session cluster-research-34200543-1, written 2026-12-24T21:0xZ): PROGRAM open work 13 (d), first step:
+"prediction and sample first" for the STORAGE lever. Read $SHARED/helpers/COMMON.txt first, then research/PROGRAM.md item 13
+(authoritative), CLAUDE.md, research/data/eventgraph/README.md, research/data/h13a/REPORT.md.
+
+QUESTION. Helper h13a (13 a, research/data/h13a/REPORT.md, hold.tsv) found that 58 % of Dynamatic's 1.88x fewer cycles is
+iterations in flight on 12 memory loops (Fu_pick 2-10: share_test_2 10, gather 6, test_memory_18 6, dot2 / memsum /
+share_test_1 / sumi3_mem 5, fir / edn_fir 4, crc32buf / loop_path 2), held by slack FIFOs on the work that hangs off each
+loop's recurrence (loads, multiply chains). PROGRAM 13 d: "slack on the work that hangs off a loop's recurrence so the
+recurrence does not wait for it (Dynamatic's MILP does this: try its throughput model with our routed delays in place of
+the clock before writing our own); loops that hold more than one iteration (enough storage per cycle: ring-needs-three)".
+Today ours runs one iteration at a time. PREDICT, from our own routed timed event graphs, before anything is built:
+  (1) on each of these loops' kernels (ours' table form; at least 6 kernels incl. dot2, gather, share_test_2, sumi3_mem,
+      fir or edn_fir; 4 seeds each), what the buildable storage edits (search.py / whatif.py: BDC_LINK_DEPTHS on any link,
+      BDC_MERGE_OUT_LINK; protocol.py's "storage" row) predict for the kernel's period, and which cycle binds after them;
+  (2) whether that binding cycle is the recurrence itself (then storage has done its job: ours' floor = our ring's time,
+      13 c's number) or a structural limit of ours (e.g. the load's address link / memory port / a fork that waits for every
+      branch, a join at the loop header): which cell or protocol rule stops a second iteration entering, so the build in
+      13 d knows what is NEW work (a cell or a bdc emission change) versus a knob;
+  (3) the iterations in flight ours would hold after the edits (period of the recurrence alone / predicted period) next to
+      h13a's Fu_pick, and the predicted kernel-window gain on the static table's call set;
+  (4) optional, if time allows: Dynamatic's own throughput model (its buffer-placement MILP's CFDFC throughput constraints,
+      dynamatic/ is read-only: reuse its formulation, not its clock) fed with our routed delays, on 1-2 kernels, as a
+      cross-check of (1).
+
+CONTEXT
+- Event-graph method (research/data/eventgraph/README.md): fullstack_dump.sh (the itercost stack from the .bit), eventgraph.py
+  (graph reproduces the measured period exactly), whatif.py / search.py / protocol.py (edits predicted, validated within seed
+  scatter on the second-latch builds), storage_pass.sh (build -> graph -> search -> rebuild with knobs -> measure). Memo-key
+  files: do not edit research/tools/eventgraph or cells/gls (copy into your worktree under a new name if you must change one).
+- Helper h13b (running, CPUs 21-23; $SHARED/helpers/h13b/keep/PROGRESS.txt and scripts/: q_rebuild.sh, q_stack2.sh) is
+  rebuilding countloop u8 and dot2 x2 s1-4 (and memsum) from the v34c farm rows and building their graphs for 13 b; REUSE its
+  graphs / rebuild scripts for dot2 and memsum when they are in its keep/ (read only; do not write into its folders) and
+  build the other kernels yourself. h13c (CPUs 24-29) works on 13 c (logic floor): do not duplicate its floor numbers;
+  read its keep/ when it has them.
+- Our routes: the v34c farm rows (flow v34.1c, npnr m13 9bddef0ae9102339) of each kernel's table form (research/data/v34/
+  table_v341b/kernel_table.tsv ours_form; v34c results on origin/claude/cluster, results/v34c*_*/<task>/; read with git show,
+  never check that branch out). Rebuild locally (h13b's q_rebuild.sh, or the request file with TASK/OUT/RUNS KEEP_BUILD=1);
+  check sdf / fasm equal to the farm's before using a graph. toolchain.sh with BD_NPNR_REQUIRE as the row needs, first.
+
+DELIVER: keep/PREDICTION.txt (date -u stamped, before the first search result: your expected storage gain per kernel and
+the binding structure), per kernel x seed tables (base period, storage-row period, binding cycle by instance after edits,
+knobs), a short reading for 13 d (which of the 12 loops storage alone can take, which need a new cell or emission, the
+expected geomean kernel-window gain over them), and checks that can fail (each graph reproduces its measured period; one
+search edit rebuilt and measured against its prediction on at least one kernel x 2 seeds, as storage_pass.sh does).
+BUDGET: CPUs 18-20 (taskset -c 18-20), memory <= 12 GB. Never shorten a delay line. First REPORT by ~04:00Z 12-25, finish by
+14:00Z 12-25 at the latest; keep/PROGRESS.txt (date -u stamped lines) as you go. $SHARED/helpers/h13d/REPORT.md + keep/
+(scripts, tables, PREDICTION.txt, MANIFEST.txt); if the Write tool refuses REPORT.md, use a quoted Bash heredoc.
+NOTE: h13c already created a worktree named /tmp/bot/tmp/wt_h13d for its own use: name yours /tmp/bot/tmp/wt_s13d.
