@@ -27405,3 +27405,20 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   over 40 kernels = the same 40 at the a21 figure**; left out only varshift and if_loop_3 (still FAIL after repair).
   HEADLINE 1.669 over 42 kernels (lfsrfind in; the 37: 1.508 over 32; validation 2.311 over 10; v34c 4 tasks short).
   Weekly review 1c closed for 40 / 42: Dynamatic's 4.2 figure under our hold rule = its setup figure.
+- **State of play (03:03Z)**:
+  - **Farm:** v34c1_l 4-5 tasks out (if_loop_2 s3, vector_rescale s3, video_filter s2 / s4, countnegative s4; the two
+    oldest near 720 min around 04:30Z: a rerun resumes from $SHARED/v34state). Every other request is done (v34c3_s /
+    _x8, hold3a-c, hold3da, pick2b, pick3a, fibu8*).
+  - **Table at 0a0257a2ea:** HEADLINE 1.669 over 42; hold-repaired 1.658 over 40 = a21.
+  - **Owner's two questions so far:**
+    - "how far from the logic limit": ours 5.9x above its own routed data floor, Dynamatic 2.8x, the same logic
+      (h13c v2, final pending);
+    - "a pipelining unit": modelled 1.1-1.2x on the memory kernels at a realistic wire (h13d + main's rows), not 1.88;
+      the stage's own handshake cycle binds (h13b).
+  - **Helpers:** h13c (final pending), v341d (v34.1d rule part; first report ~03:30Z, final by 12:00Z), cov34 (why the
+    NOT-CLEAN rows are not judged; by 16:00Z), split13 (recurrence split build + flow A/B; by 18:00Z).
+  - **Next:**
+    - when v34c completes: eval_v34c.py final, then the v34c table;
+    - then v34.1d: v341d's rule part + npnr m14 aea5366f9f929858 + search_pairs.patch (13 d (a)), with a prediction
+      per part;
+    - then cov34's / split13's results.
