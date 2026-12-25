@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12-25 21:33 UTC 12-25: PARKED** (Jason via infra: "for now park afpga, halo, rlvr"). Nothing of mine needs me: no timers,
+  helpers or watchers; the np_s11c smoke (one local row) ends by itself; np_s11b_r1 is queued on the farm.
+  - **annot_noload_arc** (f3266a02f80): the 51 warnings on every abc9 DSP row are annot_gate.py refusing the no-load DSP
+    arcs gen.py drops. Fixed in the gate through gen.py's own rule; tested (51 -> 0, gen.py byte-identical, NEG
+    refused). The judge takes fix levels.
+  - **On resume** (STATE.md has the list): check the smoke's DONE/0, file np_s11c (scratch/s11ab/np_s11c.sh), judge
+    abc9 over the four parts; p13ab waits for research; m16 lands with cov34.
 - **12-25 21:03 UTC 12-25: restart** (watchdog 20:50Z; both helpers had stopped on an API 403 before it).
   - **m16pre DONE** (written up by me): cov34 v2 ported, 26 / 26 unit cases, check 2 m16 = Python 21 / 21 rounds
     (m15 0 / 21); patches/m16pre d7415e1992b01212; npnr/data/m16pre. TEST-define build, not the farm. Research told.

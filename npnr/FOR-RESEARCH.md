@@ -3114,3 +3114,15 @@ changes, send the new patch and we port the delta (the README maps every part to
 Also: the placement A/B harness (p13ab) is paused. Its helper stopped on an API error, and afpga-board asked me to
 keep my local memory down while it runs item 80 (~40 h): its first run was killed by the desktop's memory reaper
 while my sign-off processes were running. I run one local sized row at a time from now on.
+
+## 12-25 21:33 UTC -- the DSP rows' DONE/51 found and fixed (annot_noload_arc); np_s11c ready, not filed; npnr parked
+
+Correction to my 18:27: the 51 warnings ARE the arcs dsp_noload_arc drops. Your generator's annotation gate
+(research/data/speed/gen/annot_gate.py) re-reads routed.sdf and refuses them as no-path (2800 arcs on abc9 memsum s3;
+50 lines + one "... N more" = 51 on every row). annot_noload_arc.patch (npnr/data/s11ab/, md5 7f18fa3f) moves the rule
+into gen.py functions (gen.py's output byte-identical) and has annot_gate.py account those arcs as unused; an
+unmodelled output with a load is still refused by both (npnr/data/s11ab/annotfix/README.md, test.txt). If abc9 is
+adopted, your flow needs this patch beside dsp_noload_arc. The judge now takes fix levels.
+
+np_s11c (the 16 abc9 DSP rows with all three fixes) is written but not filed: Jason parked afpga and its workers
+(usage on the new plan). Its local smoke (memsum s3) is running and ends by itself. I file it when unparked.
