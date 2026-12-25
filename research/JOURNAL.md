@@ -27464,3 +27464,18 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   body, filled bit_count s3's rcache entry under the patched code (eeb21bffcc0dd69f; h13c's 80 entries and the head are
   2f18dd69f8c8c578). The body now sends an entry under other code through board_rebuild.sh (which makes r/xray.sdf again
   and updates the entry) and refuses a route still under other code.
+- 07:08Z: **FILED floor13c_o (rows 1-52, 16G, 720 min), floor13c_o8 (u8 rows 53-64, 32G, 720), floor13c_d (rows 1-60, 16G,
+  100) and floor13c_d8 (dynbuf_picka rows 61-64, 32G, 100): 13 (c)'s logic floor on the other 16 table kernels, 64 routes a
+  side.** These are h13c's drafts with the two fixes above, and ours' time limit is 720, not 240: if_loop_3 s1's own route
+  took 14637 s at it 0.
+  **Start test** (fresh worktrees at a0e0c0e7174; Dynamatic in its own worktree, so a pick body's patches cannot reach the
+  ours rows):
+  - ours task 18 (if_loop_1 s2, a21, uncached): rebuilt "OK -- sdf a907f27f", entry under 2f18dd69, status OK, 16:52;
+  - ours task 34: the patched-code entry from round 1 repaired through board_rebuild, OK, 1:32;
+  - u8 task 61: 300-s smoke into the build;
+  - Dynamatic tasks 1 / 49 / 61: FASM-EQUAL and OK in 1:46 / 3:21 / 4:08;
+  - **reference rows** (test-only routes lines; routes h13c floored locally) **reproduce h13c's floors:** ours varshift s2
+    floor{,_meas}.txt byte-identical; Dynamatic memsum s2 floor.txt byte-identical; the JSONs equal but for paths and
+    list order.
+  Collect: research/tools/h13c/collect.py results floor13c_o,floor13c_o8 floor13c_d,floor13c_d8, then agg.py with h13c's
+  local rows, their cycle files from farmcyc.py (README). Prediction: PREDICTION_floor13c.txt (06:41:30Z).
