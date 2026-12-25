@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:28 UTC 12-25: np_s11b running.** Tasks 1 and 5 done: 7 / 7 rows PASS CLEAN with both fixes (digitdiv, gather,
+  memsum s1; countloop s2-4; fold64 s2).
+  - horner s1 NOT-STARTED: 1.5 x its doubled estimate does not fit a task.
+  - **np_s11b_r1 FILED** for that row alone, at est = its base wall.
 - **15:16 UTC 12-25: farm tc/m15 READY** (45dd5ccbebff744a; desktop gate 27c6fabb 91.02; 15 / 15 literals; farm sha256
   equal; toolchain.sh 9 ok 0 missing; npnr/data/m15/DELIVERY.txt). Research told to re-pin.
   - runs/ is 17 GB after removing runs/m14, polf, m5b and m15/res (retention 12-25).
