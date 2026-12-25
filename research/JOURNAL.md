@@ -27396,3 +27396,12 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
   bdc's emission, flow A/B on dot2 / memsum x2 s1-4 against the v34c rows, prediction from the wire-1000 rows (dot2
   1.12, memsum 1.17; decision: >= 1.05 mean on both with every route PASS + CLEAN and GLS PASS). Helpers now: h13c,
   v341d, cov34, split13.
+- 03:02Z: **dynbuf_hold3da done and collected** (research/data/dynhold/RESULT_hold3d.md, cols_hold3d.tsv): 36 / 36 OK,
+  a21 hold FAIL -> PASS 26 / 26, sign-off exactly a21's 36 / 36, GLS 9 / 9 PASS at P / FAIL at P/2, repair <= 3.7 s,
+  npnr hold3 079adeacdd19dff4. PREDICTION 6 of 7 HOLD; **MISSED: fasm = a21's on 3 / 10 hold-PASS rows** (predicted >= 9):
+  all 7 detoured are rolled-form port-B picks (image_resize, mul_example, vector_rescale, video_filter: nextpnr's hold
+  model found 5-36 failing endpoints dynsta passes; sign-off unchanged). Task 3 = the start test's fasm 8 / 8.
+  **Kernel table at 0a0257a2ea, both hold files read (mk_kernel_table.sh's first two-file run): hold-repaired 1.658
+  over 40 kernels = the same 40 at the a21 figure**; left out only varshift and if_loop_3 (still FAIL after repair).
+  HEADLINE 1.669 over 42 kernels (lfsrfind in; the 37: 1.508 over 32; validation 2.311 over 10; v34c 4 tasks short).
+  Weekly review 1c closed for 40 / 42: Dynamatic's 4.2 figure under our hold rule = its setup figure.
