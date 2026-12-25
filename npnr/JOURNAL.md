@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **02:31 UTC 12-25: retention.**
+  - Deleted: tc/polf*, tc/m11*, build/polf*, build/m12*, build/m13*, runs/r34 and runs/fix2 (no live readers).
+  - runs/ 20.9 -> 19.5 GB.
+  - Kept for v34.1d's landing: runs/m14, m15, polf and their references.
 - **02:30 UTC 12-25: m15pre DONE** (npnr-m15 19df1e51 = m14 + polf; patches/m15pre 7b651af949280032; tc/m15pre* = test-define pre-builds,
   NOT farm; npnr/data/m15pre/README.md).
   - Rows = the combined tree's Python on 15 rounds; negative controls differ.
