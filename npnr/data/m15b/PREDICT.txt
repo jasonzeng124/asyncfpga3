@@ -1,0 +1,43 @@
+m15b predictions (helper, 12-25 ~04:50Z). Written after the source edits (uncommitted, unbuilt) and before any build,
+unit case or check result.  What m15b changes on npnr-m15 (19df1e51), per research FOR-NPNR 12-25 04:35 (ca22d22d7d8):
+  1. rule F': a line whose polarity walk finds no path back is a GATING gap (F'-unmeasured), unless the polarity-BLIND
+     walk (shortest_to tail -> src) also finds none and neither walk hit its limit: then F'-nopath, COVERED.
+     (npnr-polf / m15pre wrote such a line as a vacuous row, no verdict line.)
+  2. elem_arc on every through-cell hop of the polarity walk (any primitive), not only SLICE_LUTX hops.
+Flags unchanged: --no-polf / --no-fprime / --no-elem-arc as before (defaults on in the drivers and the pre-builds).
+
+id   prediction                                                                                          conf.
+B1   the drivers and the three pre-builds compile; 0 warnings in xilinx/ (the same 206 upstream lines)    90 %
+B2   toolchain.sh: 10 / 10 ok for tc/m15pre, m15prec, m15pret                                              90 %
+U1   unit cases (scratch/m15b/unit/mkcases.py): every case passes, the 20 kept from polf with e2's       85 %
+     expectation flipped (a CARRY4 / MUXF7 hop now takes its smaller arc: 300, not 330), plus the new ones:
+     nopath (exhaustive, blind none) -> COVERED F'-nopath, verdict PASS, tighten exit 0;
+     blind path, no polarity path -> GATE F'-unmeasured, verdict FAIL, tighten exit 1;
+     polarity walk cut off (400000 states) -> F'-unmeasured, FAIL; blind walk cut off (200000 pins) with the
+     polarity walk exhaustive -> F'-unmeasured, FAIL; MUXF7 and CARRY4 hops at their smaller arc.
+A1   regression, F' / elem_arc off (--no-fprime --no-elem-arc), 15 rounds: p1 RESULT SAME 2 / 2 and 0 DIFFER  95 %
+     lines on every round; rulec_round_compat SAME on the 14 lane rounds but the known in-net candidate list
+     (8 items per round), as m15pre's chk1.  (The off path is the same code: forced-only elem_arc, no F'.)
+Bb1  elem_arc every hop against LUT-only (m15pre's drivers, kept in runs/m15b/old), F' off, every audit run's  75 %
+     F rows at both corners: 0 rows move on all 15 rounds (research: only LUT hops changed anything in their
+     128-route census).  If any move, through a CARRY4 (an S / DI input charged the CI arc), less likely
+     a MUXF7 / FF.
+Bb2  the same for the F' rows (F' on in both): 0 move                                                      75 %
+Bb3  the routes do hold non-LUT cells with an output whose own-instance in-arcs differ (CARRY4 at least), so  80 %
+     the every-hop rule could bind somewhere; it just does not on these walks
+C1   F' on (base run, per corner, both corners the same): measured = m15pre's F' rows (tm_r1 35, tm_r2-4 2,   85 %
+     pr_r1 44, pr_r2-3 10, pr_r4-6 11, cl_r1 158, cl_r4 6, if3_r1 47, a1_r1 111, lf_r1 38: 498 a corner)
+C2   F'-unmeasured: 0 on every round at both corners                                                        85 %
+C3   F'-nopath: one line per round where frdiag marked NA (tm_r1 ulink_n_arg1, pr_r1-6 ulink_n1__0, cl_r1 /  80 %
+     if3_r1 ulink_n1__1), 0 on tm_r2-4 / cl_r4; a1_r1 and lf_r1 one each (an entry link fed by the bridge) --
+     11 a corner; the frdiag NA list (re-run at runs/m15/res) and the C++ nopath list are the same lines,
+     and frdiag's blind t_back is NA on each of them
+C4   with F' on, verdict.tsv against m15pre's full run differs only by the added "COVERED G - G F'-nopath"    80 %
+     lines (and its header count); sizes.vh and negative_sized SAME; tighten exit codes unchanged
+E1   refusals (drv15's 7 trees) and the parallel-arc control: the same rc and words as m15pre's refuse.txt /  90 %
+     drv.log (masked)
+E2   no environment (mul_example task 152, tc/m15pre): fasm e71f3953af2f / npsdf cae4c5558502, hold FAIL;     90 %
+     NEXTPNR_HOLD_FIX=1: PASS, fasm 4c9d7a44fa27 -- = m15pre / m14 with the nextpnr sha masked
+E3   hook faults (tc/m15pret, XRAY_RC_NEGCTL=unresolved + NEXTPNR_SIZER_INPROC_FAIL=3:nojson, tm10 s2):        80 %
+     r1 and r3 fall back, r2 in-process; final 5a313643 / 441a4c48; cmp_round against m15pre's tm_m15c lane
+     VERDICT SAME (if Bb1 holds there is nothing to move it)

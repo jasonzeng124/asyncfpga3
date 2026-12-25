@@ -6901,10 +6901,10 @@ index 00000000..81299d50
 +}
 diff --git a/xilinx/rulec/polf_test.cc b/xilinx/rulec/polf_test.cc
 new file mode 100644
-index 00000000..004a03e3
+index 00000000..d0a0e809
 --- /dev/null
 +++ b/xilinx/rulec/polf_test.cc
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,141 @@
 +// polf_test: npnr-polf's unit driver (a test tool, built by the Makefile; not in nextpnr) for rule F's polarity walk
 +// (shortest_to_pol), rule F' and A124's elem_arc on constructed designs: an SDF in the corner format (one value per arc,
 +// the first of each triple) and a routed JSON beside it (INITs, X_ORIG_PORT records, cell types).
@@ -6912,10 +6912,15 @@ index 00000000..004a03e3
 +//         the walk's length (shortest_to_pol over the graph's corner weights; --half: every arc at half, as a twin;
 +//         --blind: npnr-m13's shortest_to), "None" if the target state is not reached, "None (limit)" at the limit
 +//     polf_test rows SDF JSON [--no-elem-arc] [--no-polf]
-+//         rule F's and rule F''s rows (Ctx::rule_f / rule_fprime, guards 0 as the sign-off's), gaps and vacuous rows
++//         rule F's and rule F''s rows (Ctx::rule_f / rule_fprime, guards 0 as the sign-off's), gap and vacuous rows
++//     polf_test verdict SDF JSON [--no-elem-arc] [--no-polf]   (npnr-m15b)
++//         the same rows put as run_tighten puts them, then the gap triage (Ctx::triage: au.gaps, tighten's exit code):
++//         "gap DISP KIND LABEL | why" per gap, "tighten exit N", and "verdict FAIL (...)" / "verdict PASS" as
++//         Sizer::verdict_rows decides on these rows (a GATE gap, an F' row below 0 (GATE_ONLY) or an F row below 0
++//         (sized) fails it)
 +//     polf_test unate SDF JSON
-+//         the arc unateness map on the graph's arcs, the forced elements and the LUT instances
-+// The cases and their expected values: scratch/polf/unit/mkcases.py.
++//         the arc unateness map on the graph's arcs and the forced elements
++// The cases and their expected values: scratch/polf/unit/mkcases.py (m15b: scratch/m15b/unit/mkcases.py).
 +#include <cstdio>
 +#include <cstdlib>
 +#include <cstring>
@@ -6932,7 +6937,7 @@ index 00000000..004a03e3
 +{
 +    try {
 +        if (argc < 4) {
-+            fprintf(stderr, "usage: polf_test walk|rows|unate SDF JSON ...\n");
++            fprintf(stderr, "usage: polf_test walk|rows|verdict|unate SDF JSON ...\n");
 +            return 2;
 +        }
 +        std::string mode = argv[1], sdf = argv[2], json = argv[3];
@@ -6961,8 +6966,6 @@ index 00000000..004a03e3
 +            for (int i = 0; i < g->ninst(); i++) {
 +                if (ps->forced[i] >= 0)
 +                    printf("forced %s %s\n", g->iname[i].c_str(), ps->forced[i] ? "rise" : "fall");
-+                if (ps->lut[i])
-+                    printf("lut %s\n", g->iname[i].c_str());
 +            }
 +            printf("entries %zu, arcs +1 %zu, -1 %zu\n", ps->n_unate, ps->n_plus, ps->n_minus);
 +            return 0;
@@ -6978,7 +6981,7 @@ index 00000000..004a03e3
 +                for (auto &x : W)
 +                    x = x / 2;
 +            bool limited = false;
-+            ps_t v = blind ? shortest_to(*g, W.data(), s, t)
++            ps_t v = blind ? shortest_to(*g, W.data(), s, t, 200000, &limited)
 +                           : shortest_to_pol(*g, W.data(), *ps, s, pos[1] == "rise", t, pos[3] == "rise", elem, 400000,
 +                                             &limited);
 +            if (v == ABSENT)
@@ -6987,17 +6990,47 @@ index 00000000..004a03e3
 +                printf("walk %s\n", ps_str(v).c_str());
 +            return 0;
 +        }
-+        if (mode == "rows") {
++        if (mode == "rows" || mode == "verdict") {
 +            Options opt;
 +            opt.a_frac = 0; // the sign-off's guards (SS main: --a-frac 0 --a-min 0)
 +            opt.a_min = 0;
-+            opt.elem_arc_lut = elem;
++            opt.elem_arc = elem;
 +            opt.polf = polf;
 +            opt.m3 = false;
 +            WeightConfig wc;
 +            Ctx c(*g, nl, opt, wc, nullptr, nullptr);
 +            c.rule_f();
 +            c.rule_fprime();
++            if (mode == "verdict") { // m15b: run_tighten's order (F rows, then F''s), the triage, verdict_rows' decision
++                for (auto &f : c.f_rows)
++                    c.row("F", f.base, f.margin, nullptr, f.text);
++                for (auto &f : c.fp_rows)
++                    c.row("F'", f.base, f.margin, nullptr, f.text);
++                c.triage();
++                std::string why;
++                int n = 0;
++                for (auto &r : c.au.rows)
++                    if (r.status == "ok" && (r.rule == "F" || r.rule == "F'") && r.margin < 0) {
++                        n++;
++                        why += (why.empty() ? "" : "; ") + r.key + " " + ps_str(r.margin);
++                    }
++                for (auto &gp : c.au.gaps) {
++                    printf("gap %s %s %s | %s\n", gp.disp.c_str(), gp.kind.c_str(), gp.label.c_str(), gp.why.c_str());
++                    if (gp.disp == "GATE") {
++                        n++;
++                        why += (why.empty() ? "" : "; ") + ("G " + gp.kind + " " + gp.label);
++                    }
++                }
++                for (auto &r : c.au.rows)
++                    if (r.status == "ok" && r.rule == "F'")
++                        printf("row %s margin %s\n", r.key.c_str(), ps_str(r.margin).c_str());
++                printf("tighten exit %d\n", c.au.rc[0]);
++                if (n)
++                    printf("verdict FAIL (%d gating: %s)\n", n, why.c_str());
++                else
++                    printf("verdict PASS\n");
++                return 0;
++            }
 +            for (auto &f : c.f_rows)
 +                printf("F %s margin %s | %s\n", f.base.c_str(), ps_str(f.margin).c_str(), f.text.c_str());
 +            for (auto &f : c.fp_rows)
@@ -7007,7 +7040,7 @@ index 00000000..004a03e3
 +                    printf("%s %s %s | %s\n", r.status.c_str(), r.rule.c_str(), r.key.c_str(), r.why.c_str());
 +            return 0;
 +        }
-+        throw std::runtime_error("mode walk|rows|unate");
++        throw std::runtime_error("mode walk|rows|verdict|unate");
 +    } catch (std::exception &e) {
 +        fprintf(stderr, "polf_test: %s\n", e.what());
 +        return 1;
@@ -10293,10 +10326,10 @@ index 00000000..daa5c7ed
 +} // namespace rulec
 diff --git a/xilinx/rulec/rulec.h b/xilinx/rulec/rulec.h
 new file mode 100644
-index 00000000..45159b99
+index 00000000..1b5d1bea
 --- /dev/null
 +++ b/xilinx/rulec/rulec.h
-@@ -0,0 +1,833 @@
+@@ -0,0 +1,848 @@
 +// rulec: the asyncfpga3 delay-line sizing rule (research/tools/corner_audit.py + cells/verify/tighten.py), in C++.
 +//
 +// M2 (afpga-npnr, 2026-12-22): the timing graph, the topology index and tighten.main's base-audit rows (rules A, H,
@@ -10441,9 +10474,12 @@ index 00000000..45159b99
 +    // switchable for the checks against research's partial trees (the rounds take the defaults):
 +    //   polf: rule F's t_back by polarity (shortest_to_pol), else HEAD's blind shortest_to (npnr-m13)
 +    //   fprime: rule F' (formal A124 condition 1, premise P3: a FASTRISE line is filled before its input falls), a
-+    //     gating row per FASTRISE line, F's code with the polarities swapped (PROVISIONAL: research's code not landed)
-+    //   elem_arc_lut: A124 condition 2, every LUT hop of the polarity walk charged elem_arc (PROVISIONAL, as fprime)
-+    bool polf = true, fprime = true, elem_arc_lut = true;
++    //     gating row per FASTRISE line, F's code with the polarities swapped; a line it cannot measure is a gating gap
++    //     (F'-unmeasured), except an exhaustive polarity-BLIND no-path (F'-nopath, covered: research FOR-NPNR 12-25
++    //     04:35; FPRIME_NOPATH below).  PROVISIONAL: research's code not landed
++    //   elem_arc: A124 condition 2, every through-cell hop of the polarity walk (an input -> output arc of one
++    //     instance, any primitive: research FOR-NPNR 12-25 04:35) charged elem_arc (PROVISIONAL, as fprime)
++    bool polf = true, fprime = true, elem_arc = true;
 +};
 +
 +// ----------------------------------------------------------------------------------------------------------- graph
@@ -10767,13 +10803,15 @@ index 00000000..45159b99
 +    const ps_t *W[2]; // wc.of(g, side)
 +};
 +
-+// T:690 shortest_to: point-to-point Dijkstra over the whole graph, through storage (limit 200000 pops)
-+ps_t shortest_to(const Graph &g, const ps_t *w, int start, int target, int limit = 200000);
++// T:690 shortest_to: point-to-point Dijkstra over the whole graph, through storage (limit 200000 pops).  ABSENT if the
++// target is not reached; with the limit reached, also ABSENT and *limited set (npnr-m15b: rule F''s exhaustive blind
++// no-path test; the Python's shortest_to returns None for both)
++ps_t shortest_to(const Graph &g, const ps_t *w, int start, int target, int limit = 200000, bool *limited = nullptr);
 +
 +// polf (research polf_rule_f_polarity.patch b4472d82; SPEC §10.12 / §20.5 step 5, polf_spec_cxx.patch 34889e2f; formal
 +// A124): rule F's back walk follows each transition's polarity.  What the walk reads besides the weights, made once per
-+// graph and netlist (Shared::polsetup): the cell arcs' unateness from the routed INITs, the one-sided taps' forced
-+// elements, and which instances are LUTs (A124's elem_arc).
++// graph and netlist (Shared::polsetup): the cell arcs' unateness from the routed INITs and the one-sided taps' forced
++// elements.
 +struct PolSetup
 +{
 +    // tighten.arc_unateness: per arc id, +1 / -1 where the arc is an input -> output arc of a cell that is unate in that
@@ -10783,9 +10821,6 @@ index 00000000..45159b99
 +    // shortest_to_pol's `forced`: per instance, 1 (RISE) for an element with a FASTFALL side tap, 0 (FALL) for one with
 +    // a FASTRISE tap (the FASTRISE assignment second, so it wins on an element with both), -1 none
 +    std::vector<int8_t> forced;
-+    // A124 condition 2 (provisional until research's code lands): per instance, a SLICE_LUTX cell of the routed netlist
-+    // (canon_routed_cells): a hop through it is charged elem_arc, the smallest live input arc of its output
-+    std::vector<uint8_t> lut;
 +    size_t n_unate = 0, n_plus = 0, n_minus = 0; // map entries (by pin pair, as the Python's dict) and graph arcs
 +};
 +std::shared_ptr<const PolSetup> make_polsetup(const Graph &g, const Netlist &nl);
@@ -10794,12 +10829,13 @@ index 00000000..45159b99
 +// at `target`, over states (pin, rise), through storage, every arc at W (the caller passes the must-be-later side:
 +// arc_later).  A wire keeps the polarity; a cell arc (input -> output of one instance) maps it by `unate` (+1 kept, -1
 +// flipped, 0 both); an arc into a FASTFALL side tap is refused on a rise, into a FASTRISE tap on a fall (amask); the hop
-+// into an element's output on its forced polarity -- and, with `lut_min` (A124 condition 2), every hop through a LUT --
-+// is charged the smallest W of the output's in-arcs from its own instance (elem_arc).  Heap (t, pin name, rise): the
++// into an element's output on its forced polarity -- and, with `every_hop` (A124 condition 2; research FOR-NPNR 12-25
++// 04:35: every primitive, not only LUTs), every through-cell hop -- is charged the smallest W of the output's in-arcs
++// from its own instance (elem_arc).  Heap (t, pin name, rise): the
 +// Python's tuple order.  ABSENT if the target state is not reached; with the expansion limit (400000 pops) reached,
 +// also ABSENT and *limited set (rule F' fails closed on it, formal A124 Q2).
 +ps_t shortest_to_pol(const Graph &g, const ps_t *W, const PolSetup &ps, int start, bool start_rise, int target,
-+                     bool target_rise, bool lut_min, int limit = 400000, bool *limited = nullptr);
++                     bool target_rise, bool every_hop, int limit = 400000, bool *limited = nullptr);
 +
 +// ------------------------------------------------------------------------------------------------------- rows
 +
@@ -10864,6 +10900,12 @@ index 00000000..45159b99
 +    std::vector<std::string> fail;
 +};
 +
++// npnr-m15b (research FOR-NPNR 12-25 04:35, v34.1d's rule F'): the why of an F' gap row that is EXCUSED -- the
++// polarity walk from the line's tail RISE and the polarity-BLIND walk (shortest_to) from its tail both ended without
++// reaching the line's input and without reaching their expansion limits.  Triaged COVERED (kind F'-nopath), not one
++// of tighten's problems; every other F' gap is F'-unmeasured (GATE, a problem).
++static const char FPRIME_NOPATH[] = "no path back, even polarity-blind (exhaustive)";
++
 +struct Row
 +{
 +    std::string rule;   // "A", "H", "I", "F", "B", "C", "D" (room for "E", "J", "A'", ...)
@@ -10894,6 +10936,12 @@ index 00000000..45159b99
 +    bool so_has_b = false;                  // M5c part 2: (b) before the --dip subtraction (SS b_apply's so_b)
 +    ps_t so_b = 0;
 +};
++
++// npnr-m15b: an F' gap row with FPRIME_NOPATH's why (the excused no-path line: COVERED, not a problem)
++inline bool fprime_nopath(const Row &r)
++{
++    return r.rule == "F'" && r.status == "gap" && r.why.compare(0, sizeof(FPRIME_NOPATH) - 1, FPRIME_NOPATH) == 0;
++}
 +
 +// M5b (research 61d6c3a6bd): one gap an audit printed, as corner_audit.gap_triage makes it a row of the verdict
 +struct Gap
@@ -13782,7 +13830,7 @@ index 00000000..d9788b9a
 +} // namespace rulec
 diff --git a/xilinx/rulec/rulec_cli.cc b/xilinx/rulec/rulec_cli.cc
 new file mode 100644
-index 00000000..ea7fdd11
+index 00000000..67aa4ebd
 --- /dev/null
 +++ b/xilinx/rulec/rulec_cli.cc
 @@ -0,0 +1,240 @@
@@ -13891,8 +13939,8 @@ index 00000000..ea7fdd11
 +            opt.polf = false;
 +        else if (a == "--no-fprime") // polf: no rule F' rows (a tree without research's F')
 +            opt.fprime = false;
-+        else if (a == "--no-elem-arc") // polf: LUT hops at their own arc (a tree without A124's elem_arc)
-+            opt.elem_arc_lut = false;
++        else if (a == "--no-elem-arc") // polf: through-cell hops at their own arc (a tree without A124's elem_arc)
++            opt.elem_arc = false;
 +        else if (a == "--set-order") {
 +            std::string v = next();
 +            if (v == "cpython")
@@ -14028,10 +14076,10 @@ index 00000000..ea7fdd11
 +}
 diff --git a/xilinx/rulec/rulec_ctx.h b/xilinx/rulec/rulec_ctx.h
 new file mode 100644
-index 00000000..01bf806c
+index 00000000..196f0a9c
 --- /dev/null
 +++ b/xilinx/rulec/rulec_ctx.h
-@@ -0,0 +1,2115 @@
+@@ -0,0 +1,2129 @@
 +// rulec: the audit context shared by the rule files (M2's tighten rules in rulec_rules.cc; M3's rules E, J, A',
 +// A'm, A'j in rulec_skew.cc, rulec_arb.cc, rulec_aprime.cc).  Internal: included by the rule files only.
 +#pragma once
@@ -15431,7 +15479,7 @@ index 00000000..01bf806c
 +            }
 +            // polf (research b4472d82, SPEC §20.5 step 5): from the tail's FALL to src's next RISE, by polarity;
 +            // opt.polf off: HEAD's blind walk (npnr-m13, the negative control)
-+            ps_t t_back = opt.polf ? shortest_to_pol(g, T.W[EARLY], polsetup(), tail, false, src, true, opt.elem_arc_lut)
++            ps_t t_back = opt.polf ? shortest_to_pol(g, T.W[EARLY], polsetup(), tail, false, src, true, opt.elem_arc)
 +                                   : shortest_to(g, T.W[EARLY], tail, src);
 +            if (t_back == ABSENT) {
 +                note_row("F", base, "gap", "no path from the tail back to its input -- not audited");
@@ -15478,10 +15526,15 @@ index 00000000..01bf806c
 +    //   t_reuse = t_exit (T.early(src)[tail]: the tail's earliest rise, by its tap) + t_back (shortest_to_pol from the
 +    //             tail's RISE to src's next FALL)
 +    //   margin  = t_reuse - t_fill - guard(t_fill)
-+    // Fails closed on every line it cannot time (taps from several nets, a chain not traceable, the walk's expansion
-+    // limit: gaps), except an EXHAUSTIVE no-path-back (A124 Q2: no rule F walk can cross such a line, ARGUMENT 4(e)),
-+    // which is a vacuous row.  PROVISIONAL: research's Python (helper v341d) has not landed; the row text is F's with
-+    // the polarity named, the rule letter "F'" and its gating (GATE_ONLY, gap kind F'-unmeasured) are this port's.
++    // Fails closed on every line it cannot time: taps from several nets, a chain not traceable, and every line whose
++    // polarity walk finds no path back is a gap, kind F'-unmeasured (GATE).  The one exception (research FOR-NPNR 12-25
++    // 04:35: "only an exhaustive, polarity-blind no-path is excused"; npnr-m15b): the polarity walk ended without its
++    // limit AND the polarity-BLIND walk from the tail (shortest_to, tail -> src, every arc at W[EARLY]) also ended
++    // without reaching src and without reaching its limit (200000 pops) -- no rule F walk can cross such a line (A124
++    // Q2, ARGUMENT 4(e)) -- a gap whose why starts FPRIME_NOPATH, kind F'-nopath, COVERED.  A blind path where the
++    // polarity walk found none, or either walk cut off at its limit, is F'-unmeasured.  PROVISIONAL: research's Python
++    // (helper v341d) has not landed; the row text is F's with the polarity named, the rule letter "F'" and its gating
++    // (GATE_ONLY, gap kinds F'-unmeasured / F'-nopath) are this port's.
 +    void rule_fprime()
 +    {
 +        std::map<std::string, std::set<std::pair<int, int>>> side_by_base;
@@ -15556,15 +15609,24 @@ index 00000000..01bf806c
 +                continue;
 +            }
 +            bool limited = false;
-+            ps_t t_back = shortest_to_pol(g, T.W[EARLY], polsetup(), tail, true, src, false, opt.elem_arc_lut, 400000,
++            ps_t t_back = shortest_to_pol(g, T.W[EARLY], polsetup(), tail, true, src, false, opt.elem_arc, 400000,
 +                                          &limited);
 +            if (t_back == ABSENT) {
++                // npnr-m15b (research 12-25 04:35): excused only if the polarity-BLIND walk exhausts its reach too
++                bool blim = false;
++                ps_t blind = limited ? ABSENT : shortest_to(g, T.W[EARLY], tail, src, 200000, &blim);
 +                if (limited)
 +                    note_row("F'", base, "gap", "the walk from the tail's rise back to its input's fall reached its "
 +                                                "limit -- not audited");
-+                else // exhaustive: no path back, so no rule F walk can cross this line (A124 Q2, ARGUMENT 4(e))
-+                    note_row("F'", base, "vacuous", "no path from the tail's rise back to its input's fall (exhaustive): "
-+                                                    "no rule F walk crosses this line");
++                else if (blind != ABSENT)
++                    note_row("F'", base, "gap", "no path from the tail's rise back to its input's fall by polarity, but a "
++                                                "polarity-blind one (" + ps_str(blind) + ") -- not audited");
++                else if (blim)
++                    note_row("F'", base, "gap", "no path from the tail's rise back to its input's fall by polarity, and "
++                                                "the polarity-blind walk reached its limit -- not audited");
++                else // exhaustive and blind: no rule F walk can cross this line (A124 Q2, ARGUMENT 4(e))
++                    note_row("F'", base, "gap", std::string(FPRIME_NOPATH) + ": the tail reaches its input by no path "
++                                                "-- no rule F walk crosses this line");
 +                continue;
 +            }
 +            ps_t t_reuse = t_exit + t_back, gd = guard(t_fill), m = t_reuse - t_fill - gd;
@@ -19391,10 +19453,10 @@ index 00000000..bd96ef89
 +} // namespace rulec
 diff --git a/xilinx/rulec/rulec_round.cc b/xilinx/rulec/rulec_round.cc
 new file mode 100644
-index 00000000..baa60006
+index 00000000..632f4c24
 --- /dev/null
 +++ b/xilinx/rulec/rulec_round.cc
-@@ -0,0 +1,1734 @@
+@@ -0,0 +1,1735 @@
 +// rulec M5: one in-place sizing round in-process (rulec_round.h).  "SS:n" cites research/tools/inplace/size_step.sh,
 +// "SIO:n" research/tools/inplace/size_io.py, "CS:n" research/tools/corner_sdf.py, "CA:n" research/tools/corner_audit.py,
 +// all at research a3cb05fa07 + R1 (M5b: f095e385ee + A115; M5 was of 08a7630309, whose rule files equal 664229dd5e's, M2-M4's
@@ -19406,8 +19468,9 @@ index 00000000..baa60006
 +// name as npnr-m12's.  m14: research ea5c9fd7c4c (v34.1c, = rw's rule files) + sdf_unescape_all (an SDF name's escape
 +// "\c" is c: tighten.py, corner_sdf.py, arb_fork.py and their twins here); ea5c9fd7c4c is refused by name as npnr-m13's.
 +// m15 = npnr-m14 + npnr-polf (research's v34.1d rule part ported ahead: rule F's polarity walk, rule F', elem_arc on
-+// LUT hops, the compat build's name orders); REV / REV34 stay m14's until research's v34.1d files land, so a pre-build
-+// names its test tree at build time (RULEC_TEST_TREE_*), and there m14's own tree is refused by name as npnr-m14's.
++// every through-cell hop (m15b), the compat build's name orders); REV / REV34 stay m14's until research's v34.1d files
++// land, so a pre-build names its test tree at build time (RULEC_TEST_TREE_*), and there m14's own tree is refused by
++// name as npnr-m14's.
 +#include "rulec_round.h"
 +
 +#include <algorithm>
@@ -19964,7 +20027,7 @@ index 00000000..baa60006
 +{
 +    opt->polf = cfg.polf;
 +    opt->fprime = cfg.fprime;
-+    opt->elem_arc_lut = cfg.elem_arc_lut;
++    opt->elem_arc = cfg.elem_arc;
 +}
 +
 +bool plain_number(const std::string &s, double *v)
@@ -21131,7 +21194,7 @@ index 00000000..baa60006
 +} // namespace rulec
 diff --git a/xilinx/rulec/rulec_round.h b/xilinx/rulec/rulec_round.h
 new file mode 100644
-index 00000000..f75c8c37
+index 00000000..7b952245
 --- /dev/null
 +++ b/xilinx/rulec/rulec_round.h
 @@ -0,0 +1,114 @@
@@ -21182,8 +21245,8 @@ index 00000000..f75c8c37
 +    bool check_rev = true;                            // the research checkout must hold the ported revision's files
 +    bool signoff = false; // M5c part 2 (test): v34's sign-off round (RULE_CORNERS "slow fast") without the check
 +    // polf (tests only: rulec_round's flags; the flow takes the defaults): research v34.1d's rule parts (Options::polf,
-+    // fprime, elem_arc_lut) and the line / set orders (-1 the build's, 0 CPython 3.12's, 1 by name)
-+    bool polf = true, fprime = true, elem_arc_lut = true;
++    // fprime, elem_arc) and the line / set orders (-1 the build's, 0 CPython 3.12's, 1 by name)
++    bool polf = true, fprime = true, elem_arc = true;
 +    int order = -1;
 +    std::vector<std::string> notes;                   // what was read, for the log
 +    // read the environment; RoundUnsupported on a value the port does not implement
@@ -21251,7 +21314,7 @@ index 00000000..f75c8c37
 +} // namespace rulec
 diff --git a/xilinx/rulec/rulec_round_cli.cc b/xilinx/rulec/rulec_round_cli.cc
 new file mode 100644
-index 00000000..5f6a653c
+index 00000000..1a7f9d74
 --- /dev/null
 +++ b/xilinx/rulec/rulec_round_cli.cc
 @@ -0,0 +1,136 @@
@@ -21344,8 +21407,8 @@ index 00000000..5f6a653c
 +                pol.polf = false;
 +            else if (a == "--no-fprime") // polf (tests): no rule F' rows
 +                pol.fprime = false;
-+            else if (a == "--no-elem-arc") // polf (tests): LUT hops at their own arc
-+                pol.elem_arc_lut = false;
++            else if (a == "--no-elem-arc") // polf (tests): through-cell hops at their own arc
++                pol.elem_arc = false;
 +            else if (a == "--order") { // polf (tests): cpython | name (default: the build's)
 +                std::string v = next();
 +                pol.order = v == "cpython" ? 0 : v == "name" ? 1 : -2;
@@ -21368,11 +21431,11 @@ index 00000000..5f6a653c
 +        cfg.signoff = so;
 +        cfg.polf = pol.polf;
 +        cfg.fprime = pol.fprime;
-+        cfg.elem_arc_lut = pol.elem_arc_lut;
++        cfg.elem_arc = pol.elem_arc;
 +        cfg.order = pol.order;
-+        if (!pol.polf || !pol.fprime || !pol.elem_arc_lut || pol.order >= 0)
++        if (!pol.polf || !pol.fprime || !pol.elem_arc || pol.order >= 0)
 +            cfg.notes.push_back(std::string("TEST: polf ") + (pol.polf ? "on" : "OFF") + ", F' " + (pol.fprime ? "on" : "OFF") +
-+                                ", elem_arc " + (pol.elem_arc_lut ? "on" : "OFF") + ", orders " +
++                                ", elem_arc " + (pol.elem_arc ? "on" : "OFF") + ", orders " +
 +                                (pol.order < 0 ? "the build's" : pol.order ? "by name" : "CPython's"));
 +        // M7: arcs.tsv handed over in memory as nextpnr's sizer does (--arcs-file: the race check reads the file)
 +        RoundResult r = run_round(dir, round, slurp(json), slurp(xray), cfg, hk,
@@ -24868,7 +24931,7 @@ index 00000000..d1148224
 +} // namespace rulec
 diff --git a/xilinx/rulec/rulec_size_cli.cc b/xilinx/rulec/rulec_size_cli.cc
 new file mode 100644
-index 00000000..ce0dde2e
+index 00000000..d6fc8f00
 --- /dev/null
 +++ b/xilinx/rulec/rulec_size_cli.cc
 @@ -0,0 +1,324 @@
@@ -24978,8 +25041,8 @@ index 00000000..ce0dde2e
 +            opt.polf = false;
 +        else if (a == "--no-fprime") // polf: no rule F' rows (a tree without research's F')
 +            opt.fprime = false;
-+        else if (a == "--no-elem-arc") // polf: LUT hops at their own arc (a tree without A124's elem_arc)
-+            opt.elem_arc_lut = false;
++        else if (a == "--no-elem-arc") // polf: through-cell hops at their own arc (a tree without A124's elem_arc)
++            opt.elem_arc = false;
 +        else if (a == "--line-order") {
 +            std::string m = next();
 +            so.line_order = m == "cpython" ? SizeOptions::CPYTHON : SizeOptions::CANONICAL;
@@ -27228,10 +27291,10 @@ index 00000000..74858be0
 +}
 diff --git a/xilinx/rulec/rulec_verdict.cc b/xilinx/rulec/rulec_verdict.cc
 new file mode 100644
-index 00000000..149337d8
+index 00000000..86394148
 --- /dev/null
 +++ b/xilinx/rulec/rulec_verdict.cc
-@@ -0,0 +1,1576 @@
+@@ -0,0 +1,1584 @@
 +// rulec M5b: rule S (research/tools/station_row.py, "SR:n") and the verdict's inputs -- corner_audit.gap_triage,
 +// _latch_starts, rule_i_cross ("CA:n") and the audits' exit codes -- at research a3cb05fa07 (A115; the port began at
 +// f095e385ee = 0647ce6577's tool code, and A115 changes none of this file's functions but the exit codes).  The verdict rows themselves (verdict_rows, verdict.tsv, negative_sized.tsv's gating rows) are written by
@@ -27793,7 +27856,8 @@ index 00000000..149337d8
 +            if (t == "E" && std::trunc(r.margin) <= 0)
 +                e_bad = true;
 +        } else if (r.status == "gap") {
-+            if (r.rule == "F" || r.rule == "F'" || r.rule == "W") // rw: a W mux not audited is a problem too; polf: F'
++            // rw: a W mux not audited is a problem too; polf: F' (m15b: but not its excused no-path line, F'-nopath)
++            if (r.rule == "F" || (r.rule == "F'" && !fprime_nopath(r)) || r.rule == "W")
 +                prob = true;
 +            if (r.rule == "C" && (r.why.find("RAMs inside") != std::string::npos ||
 +                                  r.why.find("cannot pair") != std::string::npos))
@@ -27817,7 +27881,8 @@ index 00000000..149337d8
 +    // GAP_GATE_WHY (CA:536-550)
 +    static const std::map<std::string, const char *> W = {
 +        {"F-unmeasured", "a fast-fall line's flush (rule F, sized) was not measured"},
-+        // polf (PROVISIONAL, research's text not landed): rule F' fails closed on a line it cannot time (formal A124 Q2)
++        // polf (PROVISIONAL, research's text not landed): rule F' fails closed on a line it cannot time (formal A124 Q2);
++        // m15b: every F' gap but the excused no-path line (F'-nopath, COVERED in triage) is this kind
 +        {"F'-unmeasured", "a fast-rise line's fill (rule F', gated: formal A124 premise P3) was not measured"},
 +        {"L-incomplete", "rule L (sized) could not find the decoupled controller's nodes"},
 +        {"L-unrouted", "rule L (sized) found no routed lt -> ld -> b path"},
@@ -28495,8 +28560,8 @@ index 00000000..149337d8
 +        } else if (r.rule == "F") {
 +            kind = "F-unmeasured";
 +            text = label + " " + r.why;
-+        } else if (r.rule == "F'") { // polf (PROVISIONAL): in F's section
-+            kind = "F'-unmeasured";
++        } else if (r.rule == "F'") { // polf (PROVISIONAL): in F's section; m15b: the excused no-path line apart
++            kind = fprime_nopath(r) ? "F'-nopath" : "F'-unmeasured";
 +            text = label + " " + r.why;
 +        } else if (r.rule == "W") { // rw: GAP_KINDS ("W", "-- not audited", "W-unmeasured"); the line as tighten prints it
 +            kind = "W-unmeasured";
@@ -28747,6 +28812,12 @@ index 00000000..149337d8
 +            add(kind, sec, label, ln, "GATE",
 +                fmt("%d kernel storage node(s) reach its data (e.g. %s); %s", (int)kern.size(), kn[0].c_str(),
 +                    tail.c_str()));
++        } else if (kind == "F'-nopath") {
++            // m15b (research FOR-NPNR 12-25 04:35, PROVISIONAL text): an exhaustive polarity-blind no-path is excused
++            add(kind, sec, label, ln, "COVERED",
++                "rule F' (gated): neither the polarity walk nor the polarity-blind walk from the line's tail reaches "
++                "its input, and neither stopped at its limit: no rule F walk can cross this line (formal A124 Q2, polf "
++                "ARGUMENT 4(e)), so premise P3 is not relied on here");
 +        } else if (kind == "D-unmeasured") {
 +            if (e_parents.count(label))
 +                add(kind, sec, label, ln, "COVERED", "by rule E (sized): the select gate has an E row");
@@ -28810,10 +28881,10 @@ index 00000000..149337d8
 +} // namespace rulec
 diff --git a/xilinx/rulec/rulec_walk.cc b/xilinx/rulec/rulec_walk.cc
 new file mode 100644
-index 00000000..ed4a9155
+index 00000000..d54322be
 --- /dev/null
 +++ b/xilinx/rulec/rulec_walk.cc
-@@ -0,0 +1,729 @@
+@@ -0,0 +1,749 @@
 +// rulec: the topology index (ALGO 3.3) and the walks (ALGO 3.1, 3.6).
 +#include <algorithm>
 +#include <map>
@@ -29298,8 +29369,10 @@ index 00000000..ed4a9155
 +}
 +
 +// T:690 shortest_to
-+ps_t shortest_to(const Graph &g, const ps_t *W, int start, int target, int limit)
++ps_t shortest_to(const Graph &g, const ps_t *W, int start, int target, int limit, bool *limited)
 +{
++    if (limited)
++        *limited = false;
 +    // M7: one ABSENT-filled buffer per thread, reset at the pins this call set (not a fresh O(pins) vector per call)
 +    thread_local std::vector<ps_t> bestv;
 +    thread_local std::vector<int> set_pins;
@@ -29334,8 +29407,11 @@ index 00000000..ed4a9155
 +            return t;
 +        if (best[p] != ABSENT && t > best[p])
 +            continue;
-+        if (++n > limit)
++        if (++n > limit) {
++            if (limited)
++                *limited = true;
 +            return ABSENT;
++        }
 +        for (int k = g.aoff[p]; k < g.aoff[p + 1]; k++) {
 +            int d = g.adst[k];
 +            ps_t v = t + W[k];
@@ -29352,22 +29428,17 @@ index 00000000..ed4a9155
 +
 +// tighten.arc_unateness (polf; SPEC §10.12) over canon_routed_cells (Netlist::ccells: file order, a later duplicate name
 +// replacing the earlier, a bd_c2n_split pair as its O6 half under the base name), each (inst/Ak, inst/O*) pair mapped to
-+// the graph's arcs of that pair; shortest_to_pol's `forced` from the arc masks; the LUT instances (A124).
++// the graph's arcs of that pair; shortest_to_pol's `forced` from the arc masks.
 +std::shared_ptr<const PolSetup> make_polsetup(const Graph &g, const Netlist &nl)
 +{
 +    auto ps = std::make_shared<PolSetup>();
 +    ps->unate.assign(g.narcs, 0);
 +    ps->forced.assign(g.ninst(), -1);
-+    ps->lut.assign(g.ninst(), 0);
 +    std::unordered_map<uint64_t, int8_t> pair; // (src pin, dst pin) -> +1 / -1
 +    if (nl.present) {
 +        for (const Netlist::CCell &c : nl.ccells) {
 +            const JVal *params = c.cell->get("parameters"), *conns = c.cell->get("connections"),
 +                       *attrs = c.cell->get("attributes");
-+            const std::string *ty = c.cell->get_str("type");
-+            int ii = g.inst(c.name);
-+            if (ii >= 0 && ty && *ty == "SLICE_LUTX")
-+                ps->lut[ii] = 1;
 +            const std::string *init = params ? params->get_str("INIT") : nullptr;
 +            std::vector<std::string> outs;
 +            if (conns && conns->kind == JVal::OBJ)
@@ -29433,7 +29504,7 @@ index 00000000..ed4a9155
 +
 +// tighten.shortest_to_pol (polf; SPEC §10.12)
 +ps_t shortest_to_pol(const Graph &g, const ps_t *W, const PolSetup &ps, int start, bool start_rise, int target,
-+                     bool target_rise, bool lut_min, int limit, bool *limited)
++                     bool target_rise, bool every_hop, int limit, bool *limited)
 +{
 +    if (limited)
 +        *limited = false;
@@ -29459,8 +29530,24 @@ index 00000000..ed4a9155
 +        best[st] = v;
 +    };
 +    // elem_arc(inst, out): min over p in back[out] of inst, (out, w) in edges[p], of arc_later(p, out, w); W is the
-+    // arc_later side already, and every in-arc of `out` from its own instance is one such (p, w)
++    // arc_later side already, and every in-arc of `out` from its own instance is one such (p, w).  Memoized per output
++    // for this call (the Python's emin dict; m15b: every through-cell hop asks it, a CARRY4 output has up to 9 in-arcs):
++    // a stamp per pin, this call's generation
++    thread_local std::vector<ps_t> emv;
++    thread_local std::vector<uint32_t> ems;
++    thread_local uint32_t emgen = 0;
++    if ((int)ems.size() < g.npins()) {
++        ems.assign(g.npins(), 0);
++        emv.assign(g.npins(), ABSENT);
++        emgen = 0;
++    }
++    if (++emgen == 0) { // wrapped: no stamp may match a stale entry
++        std::fill(ems.begin(), ems.end(), 0);
++        emgen = 1;
++    }
 +    auto elem_arc = [&](int out) {
++        if (ems[out] == emgen)
++            return emv[out];
 +        ps_t m = ABSENT;
 +        int ii = g.pinst[out];
 +        for (int j = g.ioff[out]; j < g.ioff[out + 1]; j++) {
@@ -29468,6 +29555,8 @@ index 00000000..ed4a9155
 +            if (g.pinst[g.asrc[k]] == ii && (m == ABSENT || W[k] < m))
 +                m = W[k];
 +        }
++        ems[out] = emgen;
++        emv[out] = m;
 +        return m;
 +    };
 +    struct QE
@@ -29529,7 +29618,9 @@ index 00000000..ed4a9155
 +            ps_t w = W[k];
 +            for (int i = 0; i < no; i++) {
 +                bool r2 = outs[i];
-+                bool emin = through && ((lut_min && ps.lut[inst]) || ps.forced[inst] == (int8_t)r2);
++                // A124 condition 2 (research FOR-NPNR 12-25 04:35): EVERY through-cell hop, whatever the primitive
++                // (npnr-polf charged LUT hops only); the forced element's hop on its forced polarity as before
++                bool emin = through && (every_hop || ps.forced[inst] == (int8_t)r2);
 +                ps_t v = t + (emin ? elem_arc(d) : w);
 +                int s2 = 2 * d + r2;
 +                if (best[s2] == ABSENT || v < best[s2]) {

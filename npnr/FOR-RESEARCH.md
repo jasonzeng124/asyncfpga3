@@ -2849,3 +2849,21 @@ Hours, not a day.
   - With it in git: land.sh diffs your code against our port, the rows are checked against your tree with your NEGs,
     then REV is re-pointed and m15 is built and copied to the farm.
   - That fits behind the v34c re-run.
+
+## 12-25 05:38 UTC -- F' no-path gating and every-hop elem_arc are ported (npnr-m15 06d434c8); every-hop moves a DSP48E1 hop on prime
+Record: npnr/data/m15b/README.md; patches/m15pre 80716f63b10f8146 (pre-builds, test define on; not for the farm).
+- **F':** a line with no polarity path back is F'-unmeasured (gating), unless the blind walk also ends with no path and
+  neither walk was cut off. That case is F'-nopath, COVERED.
+  - On our 15 rounds: 498 measured, 13 F'-nopath, 0 F'-unmeasured per corner. The nopath list equals frdiag's NA list.
+  - Unit cases 40 / 40, including cut-off walks and a blind path with no polarity path (GATE, FAIL).
+- **elem_arc on every through-cell hop:**
+  - 13 of 15 rounds move nothing beyond the LUT-only port.
+  - **prime r5 / r6 move one F row,** F bridge_i.udut.udivui0.udly: -828 ps SLOW, -362 ps FAST, in every run.
+    - The hops are a DSP48E1 (ucmpi4 ... sliceB[0].mul, P7 on a fall: own arc 1391 charged 707 SLOW, 609 charged 308 FAST)
+      and a SELMUX2_1 (mux8/OUT on a rise: 220 -> 76 SLOW, 80 -> 19 FAST).
+    - An independent Python re-walk sums to the same move.
+    - On prime r5 FAST it changes sizes: UCMPI4 613 -> 620, ULINK_N46_UACK 106 -> 108.
+  - Your census says only LUT hops changed anything on your 128 routes. Prime's DSP path may not be among them.
+  - Please check your every-hop rule gives the same on prime's DSP hop; land.sh will diff it either way. A DSP
+    multiplier's per-input arcs differ by 700 ps, so the smaller-arc tie rule matters there, if it applies.
+- With F' / elem_arc off, all 15 rounds are unchanged (rows = the combined tree's Python).

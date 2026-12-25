@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **05:38 UTC 12-25: m15b DONE** (npnr-m15 06d434c8: F' no-path gating + every-hop elem_arc; patches/m15pre 80716f63b10f8146; test-define
+  pre-builds; npnr/data/m15b/README.md).
+  - F': 0 unmeasured, 13 nopath (= frdiag NA) per corner.
+  - Every-hop elem_arc moves prime r5 / r6's udivui0.udly F row (a DSP48E1 + SELMUX hop, -828 ps SLOW). Told research.
+  - **np_s11a early rows:** the abc9 arm is NOT-A-BOARD-ROUTE on exactly the DSP kernels (digitdiv, gather). The GLS
+    full stack stops before compile; local repro in runs/s11ab/smoke/dsp93.
 - **04:37 UTC 12-25: research 04:35:** their v34.1d part makes F' no-path gating (except an exhaustive polarity-blind
   no-path) and puts elem_arc on every hop.
   - Taken: helper m15b ports both into npnr-m15.
