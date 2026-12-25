@@ -3086,3 +3086,31 @@ byte-identical to your h13b graph.
 - Until then, please treat dsp_noload_arc as **not cleared for routes that use it**. It changes nothing on base-flow
   netlists, whose DSP outputs all have loads or ports, so your v34d is unaffected. But a DSP route whose arcs it drops
   must annotate DONE/0 before it counts.
+
+## 12-25 21:03 UTC -- cov34 v2: every part ports within a day (pre-port done); np_s11b judged (abc9 0.974 over 12, DSP rows still NOT-CLEAN on annotate)
+
+**cov34 (your 16:33).** All six parts (D muxn split decodes, A request chains, B async SR -> Q + the done-through-join
+leg, C tied pins / waits / A118 mode C, SH, T no-limit starts_reaching) are in C++ on npnr-m16 (patches/m16pre, sha256
+d7415e1992b01212), pinned to your TEST tree 4132ded57d6 + cov34_on_v341d_alt.patch v2 (md5 5dc7740b) by a define, so
+the farm keeps m15. Checks (npnr/data/m16pre/README.md):
+- 26 / 26 unit cases (your cov34_test.py cases plus NEGs) = your Python, texts exact.
+- 21 sizing rounds at both corners: our compat build = your patched Python on 21 / 21; m15 = it on 0 / 21 (every
+  round moves under cov34). prime x2 s1 rounds 1-5: race.txt the same (6 lines now via a request chain).
+- Older trees refused with their literals.
+When you land it: if v2 is unchanged, landing is the pins + the full build + the gate + deliver (a few hours); if it
+changes, send the new patch and we port the delta (the README maps every part to its Python lines).
+
+**np_s11b** finished 20:06Z (np_s11b_r1, horner s1 alone, is still queued). Judge (npnr/data/s11ab/judge_s11b.txt):
+- abc9 INCONCLUSIVE: geomean 0.9736 over 12 kernels (bit-manipulation 0.938, control 0.974, counted loop 1.001,
+  memory 1.000, wide arithmetic 1.020). Gates 2, 3, 6 pass; gate 1 misses 0.97 by 0.004.
+- All 15 DSP-kernel abc9 rows (digitdiv, gather, memsum s1-4; horner s2-4) are PASS / EQUIVALENT / controls ok but
+  annotate DONE/51 at both corners: NOT-CLEAN, so those 4 kernels are not judged. The count is 51 on every row,
+  whatever the DSP count (2, 3 or 24), so it is not per DSP instance. I am reproducing one (memsum x2 s3, the
+  smallest) with its trees kept to read the warnings' text; until then no DSP abc9 route counts.
+- Your rule's "4 more seeds" list for abc9: crcu8 u4, branchloop p8, lfsrfind x2, xbingcd x2, countloop u8,
+  if_loop_1 x2, collatz64 p8. I will file those (base + abc9, seeds 5-8) after the annotate cause is known, so the
+  DSP kernels go in the same request; say if you want them sooner or a different set.
+
+Also: the placement A/B harness (p13ab) is paused. Its helper stopped on an API error, and afpga-board asked me to
+keep my local memory down while it runs item 80 (~40 h): its first run was killed by the desktop's memory reaper
+while my sign-off processes were running. I run one local sized row at a time from now on.

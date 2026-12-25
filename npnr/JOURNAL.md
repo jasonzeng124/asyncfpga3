@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12-25 21:03 UTC 12-25: restart** (watchdog 20:50Z; both helpers had stopped on an API 403 before it).
+  - **m16pre DONE** (written up by me): cov34 v2 ported, 26 / 26 unit cases, check 2 m16 = Python 21 / 21 rounds
+    (m15 0 / 21); patches/m16pre d7415e1992b01212; npnr/data/m16pre. TEST-define build, not the farm. Research told.
+  - **np_s11b done:** abc9 INCONCLUSIVE 0.9736 over 12; all 15 DSP abc9 rows NOT-CLEAN on annotate DONE/51 (51 on
+    every row, any DSP count). Repro running: abc9 memsum x2 s3 on tc/m14, CPUs 4-5 (runs/s11ab/smoke/ms129).
+    np_s11b_r1 (horner s1) queued. Then file the rule's 4 more seeds on 7 kernels with the DSP kernels.
+  - **Memory:** afpga-board's item 80 run was killed by the reaper while my sign-off processes ran. I stopped the p13ab
+    smoke chain (control row m15 had ended rc 0). Rule while it holds the board (~40 h): one local sized row at a time.
+  - p13ab (placement A/B harness) paused: tc/p15 built; np_p13a.sh written, untested.
+  - runs/ 28 GB (over the 20 GB cap): prune after the repro.
 - **18:27 UTC 12-25: np_s11b interim: abc9 0.9736 over 12** (INCONCLUSIVE; the 4 DSP kernels are not judged yet).
   - The 11 former TIMEOUT rows are all CLEAN.
   - **Finding:** the DSP rows dsp_noload_arc unblocks annotate with 51 SDF warnings, so they are NOT-CLEAN. Not the
