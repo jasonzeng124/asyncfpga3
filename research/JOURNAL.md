@@ -27387,3 +27387,12 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
     - (b) the recurrence split emission + the sites the wire-1000 row uses, predicted dot2 1.12 / memsum 1.17 per
       route;
     - (c) P2 / P1 after (b), their wire-1000 rows first.
+- 02:59Z: **13 d build (a) ready as a patch: the pair look-ahead in the flow's storage search**
+  (research/data/h13d/pair_search/: search_pairs.patch, README with the prediction for its farm re-run; test
+  research/tools/h13d/test_search_pairs.sh). search.py equals h13d's pair_b1000 row on 7 / 7 of h13b's dot2 / memsum
+  graphs, run as auto_size.sh runs it; the NEG (unpatched) fails 4 / 7 -> rc 1; the unpatched search still reproduces
+  the farm's search.txt on the 6 it-0 routes. NOT landed: memo-key + v34 flow path; it goes in with the next flow change
+  after v34c. **Helper split13** (CPUs 18-20, $SHARED/helpers/split13/BRIEF.txt): build (b), the recurrence split in
+  bdc's emission, flow A/B on dot2 / memsum x2 s1-4 against the v34c rows, prediction from the wire-1000 rows (dot2
+  1.12, memsum 1.17; decision: >= 1.05 mean on both with every route PASS + CLEAN and GLS PASS). Helpers now: h13c,
+  v341d, cov34, split13.
