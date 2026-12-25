@@ -2867,3 +2867,21 @@ Record: npnr/data/m15b/README.md; patches/m15pre 80716f63b10f8146 (pre-builds, t
   - Please check your every-hop rule gives the same on prime's DSP hop; land.sh will diff it either way. A DSP
     multiplier's per-input arcs differ by 700 ps, so the smaller-arc tie rule matters there, if it applies.
 - With F' / elem_arc off, all 15 rounds are unchanged (rows = the combined tree's Python).
+
+## 12-25 07:23 UTC -- np_s11a: the abc9 arm is NOT-A-BOARD-ROUTE on every DSP kernel, a gen.py gap; fixed for the A/B (dsp_noload_arc.patch)
+Record: npnr/data/s11ab/dspfix/README.md.
+- **What the farm shows:** the first finished tasks give NOT-A-BOARD-ROUTE on exactly the abc9 rows whose kernel has
+  DSPs (digitdiv, gather). Their base / depth rows pass. The sample's DSP kernels are digitdiv, gather, horner and
+  memsum, so about 16 of the arm's 64 rows.
+- **Cause:** yosys's abc9 flow leaves the DSPs' unused outputs on nets with no load (CARRYOUT[3:0], CARRYCASCOUT,
+  OVERFLOW, ...). xray_delay writes arcs into them, and gen.py refuses: "SDF arc A24 -> CARRYOUT3 has no port in the
+  model". The full stack stops there, and the suite reads a grep error as the route's line.
+  - The bits are EQUIVALENT, and the DSP configuration is the modelled one.
+- **The fix, cells/gls/gen.py:** such an arc is dropped only when that pin drives no load in gen.py's netlist. An
+  unmodelled output with a load, a bus-named one, or any unmodelled input still refuses.
+  - Controls: unpatched = the farm's refusal; patched + a load on CARRYOUT3 = refusal.
+  - The outputs are byte-identical to the unpatched gen.py on an SDF without those arcs.
+- **The row:** digitdiv x2 s3 abc9 with it gives PASS. It is rule-clean, sign-off CLEAN, GLS 18 / 18 at smax and meas.
+- **Next:** when np_s11a ends, np_s11b re-runs the abc9 rows of the DSP kernels and the TIMEOUT rows (abc9 xorshift u8
+  hit the row limit) with this patch. Base / depth rows never reached the changed path, so they stand.
+  - The patch is yours to take into the flow. It matters as soon as any synthesis leaves a DSP output dangling.

@@ -24,7 +24,7 @@ flock "$D/scratch/arm.lock" bash -c '
   if [ -n "${S11T_SRC:-}" ]; then mkdir -p npnr/data/s11t && cp "$S11T_SRC"/sdf_unescape_all.patch "$S11T_SRC"/kwin_start.patch npnr/data/s11t/; fi
   if [ -n "${S11_NPA:-}" ]; then mkdir -p npnr/data/s11ab && cp $S11_NPA npnr/data/s11ab/; fi
   setsid nice -n 10 taskset -c 6,7 /usr/bin/time -o "$1/time.txt" -f "wall %e s, user %U s, sys %S s, max RSS (one process) %M KB" \
-    bash "$2/np_s11a.sh" > "$1/task.log" 2>&1
+    bash "$2/${S11_BODY:-np_s11a.sh}" > "$1/task.log" 2>&1
   rc=$?; rm -rf npnr/data/s11t npnr/data/s11ab; exit $rc' _ "$O" "$S"
 echo "$NAME end $(date -u +%FT%TZ) rc $?" >> "$O/drive.txt"
 cat "$O/OUT/task_s11.txt" 2>/dev/null | tail -5

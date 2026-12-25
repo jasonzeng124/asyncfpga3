@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:23 UTC 12-25: np_s11a abc9 x DSP = NOT-A-BOARD-ROUTE, a gen.py gap, fixed** (npnr/data/s11ab/dsp_noload_arc.patch
+  8c5c89da; dspfix/README.md).
+  - Arcs into DSP outputs with no load are dropped; the controls hold; outputs = an SDF without them.
+  - digitdiv x2 s3 abc9 then PASS 18 / 18.
+  - Next: np_s11b (abc9 x DSP kernels + TIMEOUT rows) when np_s11a ends (4 / 13 done at 06:30Z).
 - **05:38 UTC 12-25: m15b DONE** (npnr-m15 06d434c8: F' no-path gating + every-hop elem_arc; patches/m15pre 80716f63b10f8146; test-define
   pre-builds; npnr/data/m15b/README.md).
   - F': 0 unmeasured, 13 nopath (= frdiag NA) per corner.

@@ -1,0 +1,46 @@
+--- a/cells/gls/gen.py
++++ b/cells/gls/gen.py
+@@ -917,19 +917,42 @@
+     # (scale, scatter) draws per arc; both netlists then take the group's
+     # LARGEST arc, so the annotated and the baked build still agree.
+     dsp_group_ps = {}
++    # An SDF arc into a DSP output the model has no port for (CARRYOUT, OVERFLOW, ... : yosys's abc9 flow leaves those
++    # pins on nets with no load, so xray_delay writes their arcs) times nothing when that pin drives no load in THIS
++    # netlist: absent from the cell, unconnected, or on a net no cell input and no top output reads.  Such arcs are
++    # dropped and counted; an unmodelled output that drives a load (or named as a bus, which this cannot
++    # check per bit), or any unmodelled input, is still refused.
++    dsp_loaded = set()
++    for _c in cells.values():
++        for _p, _bits in _c["connections"].items():
++            if _c.get("port_directions", {}).get(_p, "input") != "output":
++                dsp_loaded.update(_b for _b in _bits if isinstance(_b, int))
++    for _pt in top.get("ports", {}).values():
++        if _pt.get("direction") != "input":
++            dsp_loaded.update(_b for _b in _pt["bits"] if isinstance(_b, int))
++    n_dsp_dropped = {}
+     for cname, c in cells.items():
+         if c["type"] != DSP_T or cname not in iopaths:
+             continue
+         g = {}
++        kept = []
+         for a, z, ps in iopaths[cname]:
+             ga, gz = dsp_group(a), dsp_group(z)
++            if ga is not None and gz is None and z.rstrip("0123456789") not in c["connections"] and not any(
++                    isinstance(_b, int) and _b in dsp_loaded for _b in c["connections"].get(z, [])):
++                n_dsp_dropped.setdefault(cname, set()).add(z)
++                continue
+             if ga is None or gz is None:
+                 sys.exit("gen.py: DSP48E1 %s: SDF arc %s -> %s has no port in the "
+                          "model" % (cname, a, z))
+             g[(ga, gz)] = max(g.get((ga, gz), 0), ps)
++            kept.append((a, z, ps))
+         dsp_group_ps[cname] = g
+         iopaths[cname] = [(a, z, g[(dsp_group(a), dsp_group(z))])
+-                          for a, z, _ in iopaths[cname]]
++                          for a, z, _ in kept]
++    if n_dsp_dropped:
++        print("gen.py: DSP48E1 arcs into unmodelled outputs with no load dropped: %s" % "; ".join(
++            "%s %s" % (k, ",".join(sorted(v))) for k, v in sorted(n_dsp_dropped.items())))
+     # The same for a RAMB18E1: prims.v has one clock-to-out per output group
+     # (DOADO, DOPADOP), so each group's arcs all take the group's LARGEST.
+     for cname, c in cells.items():
