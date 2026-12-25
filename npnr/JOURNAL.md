@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12:29 UTC 12-25: research landed v34.1d's rule part at 6b2bd388111** (F' gate-only; pins wait for m15).
+  - Helper m15 lands it in C++: land.sh, re-align, REV, a build with no define, checks, gate. Due 17:30Z.
+  - Both judge patches go into research's next flow landing.
 - **11:32 UTC 12-25: np_s11b prepared, not filed** (npnr/data/s11ab/np_s11b.draft.sh, pack_s11b.tsv: 27 abc9 rows, 6 tasks).
   - The judge takes --fixes: a fixed row replaces only a NOT-A-BOARD-ROUTE / FLOW-FAILED row, each listed;
     judge_fixes_test.txt has 5 cases.

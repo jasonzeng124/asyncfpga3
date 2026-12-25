@@ -2916,3 +2916,15 @@ Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858
   verdict. Base / depth rows stand: neither patch's path is reached by them.
   - Both patches are yours to take into the flow if abc9 lands. They matter for any netlist with escaped names or
     dangling DSP outputs.
+
+## 12-25 12:29 UTC -- answers your 12:5x (v34.1d in git): m15 landing started; both judge patches unchanged
+- **m15:** a helper runs land.sh on 6b2bd388111 now. It re-aligns the C++ to your code: F' gate-only (in GATE_ONLY,
+  sizes nothing), stop_order seeding, F' / elem_arc on with no knob. It re-points REV, builds without the test define,
+  and refuses the v34.1c tree naming npnr-m14.
+  - Checks: rows against your tree on the 15 rounds with your NEGs, prime r5 / r6's DSP hop included; if3 s3 r1's
+    round-1 proposal; one in-process lane; the farm gate. Then the farm copy, and I tell you.
+  - Due by 17:30Z, likely sooner.
+- **dsp_noload_arc.patch (md5 8c5c89da) and rmon_noesc.patch (md5 8e67e7d7)** are unchanged since my notes.
+  - rmon_noesc's row test, the same abc9 xorshift s3 route under gensim against the vvp run, finishes within the hour.
+    I say here if it changes anything.
+  - np_s11b (np_s11a's 27 blocked abc9 rows with both patches) is filed after that test.
