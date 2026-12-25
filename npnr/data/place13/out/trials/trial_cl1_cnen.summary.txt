@@ -1,0 +1,111 @@
+== graph  route countloop_bench_gen_routed.json
+graph: 1036 nodes, 1590 arcs, period 44661 ps, critical cycle 61 arcs; graph cells not in the route: 0
+criticality: 5399 handshake connections at 0.95, 5538 DPATH raises (approximate), data closure 1919 cells, 4238 state cells
+
+-- the binding cycle (step 2): arcs in cycle order, both passes; wire / cell ps at SLOW_MAX (the graph's)
+from (driver)                                              to (cell driven)                                           from site    to site      dist kind           rise w+c    fall w+c  crit
+ucond_br15.uack                                            ulink_n51__3.many.stage[1].u.ctl.u.u$LUT6                  X41Y91       X38Y93          5 linkC          1570+124    1570+124  0.95
+ulink_n51__3.many.stage[1].u.ctl.u.u$LUT6                  uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.chunk[2].u.genbl X38Y93       X38Y93          0 joinC           842+124     842+124  0.95
+uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.chunk[2].u.genbl uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.utop.genblk1.gen X38Y93       X40Y97          6 joinC           977+124     977+124  0.95
+uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.utop.genblk1.gen uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.utop.genblk1.gen X40Y97       X41Y97          1 joinC           711+124     711+124  0.95
+uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.utop.genblk1.gen uxori7.udly.chain.g[40].u                                  X41Y97       X38Y98          4 line                  -    1336+124  0.95
+uxori7.udly.chain.g[40].u                                  ucond_br15_j.u.genblk1.g2.u.u                              X38Y98       X41Y79         22 steerjoin      1169+124    1169+124  0.95
+ucond_br15_j.u.genblk1.g2.u.u                              ucond_br15.u$LUT6                                          X41Y79       X38Y75          7 steer          1147+124    1147+124  0.95
+ucond_br15.u$LUT6                                          ulink_n_trueResult_22.many.stage[0].u.ctl.u.u$LUT6         X38Y75       X38Y78          3 linkC           803+124     803+124  0.00
+ulink_n_trueResult_22.many.stage[0].u.ctl.u.u$LUT6         ulink_n_trueResult_22.many.stage[0].u.uack.chain.g[0].u    X38Y78       X40Y78          2 dack            363+124     363+124  0.44
+ulink_n_trueResult_22.many.stage[0].u.uack.chain.g[0].u    ucond_br15.uack                                            X40Y78       X41Y91         14 steer_ackOR     804+124     804+124  0.95
+uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.utop.genblk1.gen uxori7.uor                                                 X41Y97       X42Y98          2 uor            1268+124           -  0.95
+uxori7.uor                                                 uxori7.udly.chain.g[0].u                                   X42Y98       X43Y98          1 line            292+124           -  0.95
+chain uxori7                                               (40 arcs inside the line)                                                                 line         17429+4960           -      
+cycle sum 44661 ps (= period 44661 x tokens 1); handshake wire 18108 ps (40.5 % of P)
+reference route's binding loop (countloop_s1_max, P 47103): 20 handshake arcs, 19 found here; their wire 20246 ps there (19949 on the arcs found), 16174 ps here (-18.9 % like for like)
+
+-- what pulls each binding-loop cell (step 3).  SA weight = crit^8 per connection (enable 0.95 -> 0.663); groups: n / weight share / their weighted median's distance from the cell
+   enable = latches this C-element enables; loop = the cycle's other control cells; loopline = the cycle's line elements; line = other delay-line elements; data; ctl = other control cells (other channels); ext = harness
+ucond_br15.uack                                                steer_ackOR X41Y91    [single] SA opt X40Y90 (2 away) dom ctl      | HeAP opt X40Y78 (14) dom ctl      ctl 50% loopline 50% | loop n1 SA3% H0% @X38Y93 d5  loopline n1 SA3% H50% @X40Y78 d14  ctl n36 SA95% H50% @X39Y88 d5
+ulink_n51__3.many.stage[1].u.ctl.u.u$LUT6                      linkC      X38Y93    [cl4 C2 lat2] SA opt X29Y90 (12 away) dom enable   | HeAP opt X38Y93 (0) dom line     line 64% enable 13% data 11% | enable n30 SA75% H13% @X28Y89 d14  latch n4 SA0% H8% @X42Y93 d4  loop n3 SA8% H0% @X40Y92 d3  line n7 SA18% H64% @X41Y93 d3  data n6 SA0% H11% @X24Y92 d15  ctl n0 SA0% H3% @- d-  ext n2 SA0% H0% @X8Y50 d73
+uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.chunk[2].u.genblk1.g joinC      X38Y93    [single] SA opt X38Y93 (0 away) dom ctl      | HeAP opt X40Y97 (6) dom loop     loop 73% enable 18% line 7% | enable n0 SA0% H18% @- d-  loop n2 SA40% H73% @X39Y95 d3  line n0 SA0% H7% @- d-  ctl n3 SA60% H2% @X39Y92 d2  ext n1 SA0% H0% @X8Y50 d73
+uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.utop.genblk1.genblk1 joinC      X40Y97    [single] SA opt X40Y94 (3 away) dom ctl      | HeAP opt X40Y94 (3) dom ctl      ctl 62% loop 36% data 1% | loop n2 SA40% H36% @X40Y95 d2  data n0 SA0% H1% @- d-  ctl n3 SA60% H62% @X40Y92 d5  ext n1 SA0% H0% @X8Y50 d79
+uxori7.ujoin.u.genblk1.genblk1.genblk1.gt.utop.genblk1.genblk1 joinC      X41Y97    [single] SA opt X41Y97 (0 away) dom loopline | HeAP opt X40Y97 (1) dom loop     loop 50% enable 45% line 3% | enable n0 SA0% H45% @- d-  loop n2 SA5% H50% @X41Y98 d1  loopline n40 SA93% H2% @X41Y97 d0  line n0 SA0% H3% @- d-  ctl n1 SA2% H0% @X40Y81 d17  ext n1 SA0% H0% @X8Y50 d80
+uxori7.udly.chain.g[40].u                                      line       X38Y98    [single] SA opt X41Y97 (4 away) dom loop     | HeAP opt X41Y97 (4) dom loopline loopline 88% loop 12% | loop n2 SA67% H12% @X41Y88 d13  loopline n1 SA33% H88% @X41Y97 d4
+ucond_br15_j.u.genblk1.g2.u.u                                  steerjoin  X41Y79    [single] SA opt X38Y75 (7 away) dom data     | HeAP opt X38Y79 (3) dom line     line 42% loopline 28% loop 19% | loop n1 SA25% H19% @X38Y75 d7  loopline n1 SA25% H28% @X38Y98 d22  line n1 SA25% H42% @X40Y79 d1  data n1 SA25% H11% @X38Y75 d7  ctl n0 SA0% H0% @- d-  ext n1 SA0% H0% @X8Y50 d62
+ucond_br15.u$LUT6                                              steer      X38Y75    [cl5 C2 data2 lat1 +ulink_n102__5_folink] SA opt X40Y79 (6 away) dom loop     | HeAP opt X40Y79 (6) dom ctl      ctl 41% loop 33% line 22% | latch n1 SA0% H0% @X38Y63 d12  loop n5 SA50% H33% @X41Y85 d13  line n4 SA50% H22% @X39Y68 d8  data n2 SA0% H4% @X39Y74 d2  ctl n3 SA0% H41% @X39Y75 d1  ext n2 SA0% H0% @X8Y50 d55
+ulink_n_trueResult_22.many.stage[0].u.ctl.u.u$LUT6             linkC      X38Y78    [cl4 C2 lat2] SA opt X28Y77 (11 away) dom enable   | HeAP opt X38Y78 (0) dom line     line 75% latch 14% loop 7% | enable n30 SA76% H1% @X28Y77 d11  latch n4 SA0% H14% @X32Y78 d6  loop n2 SA0% H7% @X38Y75 d3  loopline n2 SA0% H0% @X34Y78 d4  line n2 SA14% H75% @X38Y78 d0  data n4 SA0% H3% @X40Y81 d5  ctl n0 SA0% H0% @- d-  ext n2 SA10% H0% @X8Y50 d58
+ulink_n_trueResult_22.many.stage[0].u.uack.chain.g[0].u        dack       X40Y78    [single] SA opt X41Y91 (14 away) dom loop     | HeAP opt X28Y91 (25) dom enable   enable 63% loop 37% loopline 1% | enable n0 SA0% H63% @- d-  loop n2 SA100% H37% @X41Y91 d14  loopline n0 SA0% H1% @- d-
+uxori7.uor                                                     uor        X42Y98    [single] SA opt X41Y97 (2 away) dom loop     | HeAP opt X43Y98 (1) dom loopline loopline 99% loop 1% | loop n1 SA50% H1% @X41Y97 d2  loopline n1 SA50% H99% @X43Y98 d1
+uxori7.udly.chain.g[0].u                                       line       X43Y98    [single] SA opt X42Y98 (1 away) dom loopline | HeAP opt X42Y98 (1) dom loop     loop 73% loopline 27% | loop n1 SA50% H73% @X42Y98 d1  loopline n1 SA50% H27% @X42Y98 d1
+
+-- every channel (step 4): the worst cycle through each link stage's C node (rising), deduplicated; hs wire = its handshake wire (both passes), enable share = that wire on arcs with an end whose SA pull is mainly (> 50 %) enable fanout
+  slack   ratio tok hops hs wire  en SA   en H  c<0.5  link stages                              instances on the cycle
+      0   44661   1   19   18108    40%    13%    13%  ulink_n51__3,ulink_n_trueResult_22       ulink_n_trueResult_22 ucond_br15 ulink_n51__3 uxori7 ucond_br15_j
+    157   44504   1   19   17951    39%    13%    13%  ulink_n51__6                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n51__6
+    182   44479   1   19   17926    39%    13%    13%  ulink_n51__4                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n51__4
+    217   44444   1   19   17891    38%    24%    13%  ulink_n51__1                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n51__1
+    283   44378   1   19   17825    38%    21%    13%  ulink_n54__2                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__2
+    424   44237   1   19   17684    38%    13%    13%  ulink_n54__4                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__4
+    439   44222   1   19   17669    38%    25%    13%  ulink_n51__2                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n51__2
+    516   44145   1   19   17592    42%    22%    13%  ulink_n52                                uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n52
+    544   44117   1   19   17564    38%    13%    13%  ulink_n51__5                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n51__5
+    623   44038   1   19   17485    37%    13%    13%  ulink_n54__5                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__5
+    632   44029   1   19   17476    41%    23%    13%  ulink_n54__8                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__8
+    637   44024   1   19   17471    41%    20%    13%  ulink_n51__8                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n51__8
+    640   44021   1   19   17468    37%    13%    13%  ulink_n54__7                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__7
+    735   43926   1   19   17373    41%    22%    13%  ulink_n51__7                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n51__7
+    914   43747   1   19   17194    36%    24%    14%  ulink_n54__3                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__3
+    955   43706   1   19   17153    36%    14%    14%  ulink_n54__6                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__6
+   1126   43535   1   13   11466    49%    24%    10%  ulink_n59__2                             ulink_n59__2 umux1 ulink_n52 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   1498   43163   1   17   16858    45%    14%    14%  ulink_n54__1                             uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22 ulink_n51__3 ulink_n54__1
+   2060   42601   1   14   12159    57%    22%    10%  ulink_n_trueResult_22                    umux1 ulink_n52 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   4993   39668   1   19   13115    42%    20%     9%  ulink_n54__2                             ulink_n54__2 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   6102   38559   1   18   12130    44%    10%    10%  ulink_n51__3                             ulink_n51__3 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   6441   38220   1   18   11791    42%    10%    10%  ulink_n54__6                             ulink_n54__6 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   6499   38162   1   17   11857    43%    10%    10%  ulink_n54__5                             ulink_n54__5 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   6580   38081   1   17   11776    44%    27%    10%  ulink_n51__2                             ulink_n51__2 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   6831   37830   1   16   11649    46%    10%    10%  ulink_n54__4                             ulink_n54__4 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   6883   37778   1   14   11845    54%    10%    10%  ulink_n51__6                             ulink_n51__6 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   6887   37774   1   15   11717    46%    10%    10%  ulink_n54__7                             ulink_n54__7 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   7321   37340   1   15   11283    47%    28%    10%  ulink_n51__1                             ulink_n51__1 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   7402   37259   1   14   11326    53%    10%    10%  ulink_n51__4                             ulink_n51__4 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   7407   37254   1   16   11073    51%    26%    11%  ulink_n54__8                             ulink_n54__8 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   7452   37209   1   14   11276    54%    10%    10%  ulink_n51__5                             ulink_n51__5 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   7613   37048   1   15   10991    45%    26%    11%  ulink_n54__3                             ulink_n54__3 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   7866   36795   1   14   10862    55%    21%    11%  ulink_n54__1                             ulink_n54__1 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   8328   36333   1   13   10524    61%    22%    11%  ulink_n51__8                             ulink_n51__8 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+   8666   35995   1   14   10062    55%    26%    12%  ulink_n51__7                             ulink_n51__7 uxori7 ucond_br15_j ucond_br15 ulink_n_trueResult_22
+  14279   30382   1   10   10915    31%    15%    13%  ucontrol_merge2_olink,ulink_n101_folink, ucontrol_merge2 ucontrol_merge2_olink ulink_n59__1 umux0 ulink_n51__0 ucmpi2 ulink_n101_folink ucond_br20_j ucond_br20 ulink_n_trueResult_32
+  14739   29922   1   25   17125    15%     0%    15%  ulink_n59__5,ulink_n_trueResult_30       ulink_n_trueResult_30 ucond_br19 ulink_n59__5 umux5 ucond_br19_j
+  16235   28426   1   24   18524    17%     0%     8%  ulink_n59__3,ulink_n_trueResult_24       ulink_n59__3 umux2 ucond_br16_j ucond_br16 ulink_n_trueResult_24 ufork14 ulink_n54__2
+  16953   27708   1   10    9033    27%    13%    16%  ulink_n57__1,ulink_n59__4                ucmpi2 ulink_n101_folink ucond_br20_j ucond_br20 ulink_n_trueResult_32 ucontrol_merge2 ucontrol_merge2_olink ulink_n59__4 umux4 ulink_n57__1
+  16999   27662   1   13   10983    50%    11%    27%  ulink_n_trueResult_28                    ulink_n_trueResult_28 ucond_br18 ulink_n57__0_folink ufork15 ulink_n59__4 umux4 ulink_n57__1 ucmpi2 ulink_n101_folink ucond_br18_j
+  17199   27462   1   23   14913    35%     0%    15%  ulink_n_trueResult_30                    ulink_n_trueResult_30 ucond_br19 ulink_n59__5 umux5 ucond_br19_j
+  17320   27341   1   25   18589    24%     0%     8%  ulink_n_trueResult_24                    umux2 ucond_br16_j ucond_br16 ulink_n_trueResult_24 ufork14 ulink_n59__3 ulink_n54__2
+  17990   26671   1   14   11714    58%    10%    26%  ulink_n_trueResult_28                    umux4 ulink_n57__1 ucmpi2 ulink_n101_folink ucond_br18_j ucond_br18 ulink_n_trueResult_28 ulink_n57__0_folink ufork15
+  18324   26337   1   26   17415    22%     0%    15%  ulink_n_trueResult_30                    umux5 ucond_br19_j ucond_br19 ulink_n_trueResult_30 ulink_n59__5
+  18445   35438   2   44   34298    26%     7%    11%  ulink_n102__5_folink                     ulink_n102__5_folink ufork18 ulink_n101_folink ucond_br16_j ucond_br16 ulink_n_trueResult_24 ufork14 ulink_n59__3 umux2 ulink_n54__5 uxori7 ucond_br15
+  18966   25695   1   11   10915    63%    32%     3%  ulink_n100__0_folink                     ulink_n100__0_folink ucmpi2_fo ulink_n51__0 ufork13 ulink_n59__1 umux0 ucmpi2
+  18974   35174   2   42   31574    16%     4%    10%  ulink_n_trueResult_26                    ulink_n_trueResult_26 ucond_br17 ufork18 ulink_n101_folink ucond_br16_j ucond_br16 ulink_n_trueResult_24 ufork14 ulink_n59__3 umux2 ulink_n54__5 uxori
+  19479   34922   2   48   32768    33%     4%    13%  ulink_n_trueResult_20                    ulink_n_trueResult_20 ucond_br14 ufork18 ulink_n101_folink ucond_br16_j ucond_br16 ulink_n_trueResult_24 ufork14 ulink_n59__3 umux2 ulink_n54__5 uxori
+  19901   24760   1   21   15230    33%     0%    13%  ulink_n_trueResult_24                    ulink_n_trueResult_24 ucond_br16 ufork14 ulink_n59__3 umux2 ucond_br16_j
+  19980   24681   1   13    9848    62%    12%    11%  ulink_n_trueResult_28                    ulink_n_trueResult_28 umux4 ulink_n57__1 ucmpi2 ulink_n101_folink ucond_br18_j ucond_br18
+  20003   24658   1   12   11764    59%    30%     0%  ulink_n_trueResult_20                    umux0 ulink_n51__0 ucmpi2 ulink_n101_folink ucmpi2_fo ufork13 ulink_n_trueResult_20
+  22989   21672   1   22   14156     0%     0%     9%  ulink_n59__0                             ulink_n59__0 umux3 ucond_br17_j ucond_br17 ulink_n_trueResult_26
+  25098   19563   1   11    8502    17%     0%    17%  ulink_n59__5                             ulink_n59__5 umux5 ucond_br19_j ucond_br19 ulink_n_trueResult_30
+  25286   19375   1   23   14522     0%     0%     9%  ulink_n_trueResult_26                    umux3 ucond_br17_j ucond_br17 ulink_n_trueResult_26 ulink_n59__0
+  25318   19343   1   23   16491    20%    13%     9%  ucontrol_merge2_rlink                    ucontrol_merge2_f ucontrol_merge2_olink ulink_n59__1 umux0 ulink_n51__0 ucmpi2 ulink_n101_folink ucond_br20_j ucond_br20 ulink_n_trueResult_32 ucontro
+  25666   18995   1   13   10457    14%     0%    14%  ulink_n59__3                             ulink_n59__3 umux2 ucond_br16_j ucond_br16 ulink_n_trueResult_24 ufork14
+  26609   18052   1   22   15324    45%    11%    20%  ulink_n57__0_folink                      ulink_n57__0_folink ufork15 umux4 ulink_n_trueResult_28 ulink_n57__1 ucmpi2 ulink_n101_folink ucond_br18_j ucond_br18
+  26876   17785   1   15   11137     0%     0%     6%  ulink_n_trueResult_26                    ulink_n_trueResult_26 ucond_br17 ulink_n59__0 umux3 ucond_br17_j
+  30360   14301   1   14   11819     0%     0%     0%  ulink_n59__0                             ulink_n59__0 ufork16 ucontrol_merge2_f ucontrol_merge2_olink ulink_n59__1
+  30387   14274   1   14   11792     0%     0%     0%  ulink_n59__2                             ulink_n59__2 ufork16 ucontrol_merge2_f ucontrol_merge2_olink ulink_n59__1
+all channels: handshake wire 895398 ps; on arcs with an end mainly pulled by enable fanout: SA 318487 ps (36 %), HeAP 111846 ps (12 %); on arcs at crit < 0.5 105221 ps (12 %); cells mainly pulled by enable fanout among the cycles' cells: SA 50, HeAP 6, of 278
+link C-element output LUTs: 179, in the data closure (their handshake connections NOT at 0.95): 50
+
+-- NEXTPNR_ASYNC_GRAPH's view: 1370 handshake arcs; graph crit >= 0.5: 98 (7 %), > 0: 152; template-free crit >= 0.5: 1282; arcs at 0.95 template-free that the graph puts below 0.5: 1180; at < 0.5 template-free that the graph puts >= 0.5: 4; binding loop's handshake arcs: graph crit min 1.00 (template-free min 0.00)
+
+-- wire model on the graph's 1370 handshake arcs: wire_ps = 610 + 45.4 x Manhattan slices
+binding loop: handshake wire 18108 ps, of which free (falling + acknowledge side, not re-matched by the sizer) 12459 ps
+lever now (m13 weights)        loop clusters moved 8 (3 sweeps): handshake wire 18108 -> 20672 ps (+14.2 %); free part 12459 -> 14469; P 44661 -> 46671 ps (+4.5 %: free arcs only, the sizer re-matches the rest); loop arcs at crit < 0.5: 4 / 19
+lever EN_C=0.5                 loop clusters moved 8 (3 sweeps): handshake wire 18108 -> 18674 ps (+3.1 %); free part 12459 -> 13107; P 44661 -> 45309 ps (+1.5 %: free arcs only, the sizer re-matches the rest); loop arcs at crit < 0.5: 4 / 19
+lever CNODE                    loop clusters moved 8 (3 sweeps): handshake wire 18108 -> 20490 ps (+13.2 %); free part 12459 -> 14287; P 44661 -> 46489 ps (+4.1 %: free arcs only, the sizer re-matches the rest); loop arcs at crit < 0.5: 0 / 19
+lever CNODE+EN_C=0.5           loop clusters moved 7 (3 sweeps): handshake wire 18108 -> 16183 ps (-10.6 %); free part 12459 -> 11024; P 44661 -> 43226 ps (-3.2 %: free arcs only, the sizer re-matches the rest); loop arcs at crit < 0.5: 0 / 19
+lever CNODE+EN_C=0.5+LOOP_C=1  loop clusters moved 7 (3 sweeps): handshake wire 18108 -> 16183 ps (-10.6 %); free part 12459 -> 11024; P 44661 -> 43226 ps (-3.2 %: free arcs only, the sizer re-matches the rest); loop arcs at crit < 0.5: 0 / 19

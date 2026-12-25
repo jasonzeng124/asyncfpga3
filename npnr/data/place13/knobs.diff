@@ -1,0 +1,194 @@
+diff --git a/common/async_timing.cc b/common/async_timing.cc
+index c130ec11..09f3c0a7 100644
+--- a/common/async_timing.cc
++++ b/common/async_timing.cc
+@@ -470,6 +470,13 @@ const std::unordered_set<IdString> &data_closure(Context *ctx)
+         if (c == nullptr || !is_kernel(c->name, ctx))
+             return false;
+         const std::string &cn = c->name.str(ctx);
++        // npnr place13 (TEST knob): NEXTPNR_ASYNC_CNODE=1 -- a link stage's C-element (*.ctl.u.u*) is never data.  Its
++        // output LUT (ctl.u.u$LUT6) is not a state cell by is_state (the hold is a separate LUT5, ctl.u.h), so a C
++        // whose request comes from a data-reached LUT (a steer, a mux select) entered the closure, and its enables,
++        // DACK and request line lost the handshake criticality
++        static const bool cnode = env_d("NEXTPNR_ASYNC_CNODE", 0) > 0;
++        if (cnode && cn.find(".ctl.u.u") != std::string::npos)
++            return false;
+         return cn.find(".chain.g[") == std::string::npos && cn.find(".lat.") == std::string::npos && !is_state(c);
+     };
+     auto is_source = [&](const CellInfo *d) {
+@@ -948,7 +955,11 @@ bool tf_criticalities(Context *ctx, NetCriticalityMap *net_crit)
+     // no line is sized against them (test_stdint's DPATH route: 26 % of the cycle is falling edges), so a uniform weight
+     // on all of them is the template-free stand-in for the cycle's own criticality.
+     static const double ctrl_c = kCtrlC;
+-    int nctrl = 0;
++    // npnr place13 (a TEST knob, not a landing): NEXTPNR_ASYNC_EN_C=x gives a handshake connection INTO A LATCH (.lat.:
++    // a link stage C-element's enable fanout) criticality x instead of c; NEXTPNR_ASYNC_LOOP_C=y gives every other
++    // handshake connection (control cell to control cell: the channels' four-phase loops) y.  Unset: c for both.
++    static const double en_c = env_d("NEXTPNR_ASYNC_EN_C", -1), loop_c = env_d("NEXTPNR_ASYNC_LOOP_C", -1);
++    int nctrl = 0, nen = 0;
+     if (ctrl_c > 0) {
+         const auto &dcl = data_closure(ctx);
+         const IdString gnd = ctx->id("$PACKER_GND_NET"), vcc = ctx->id("$PACKER_VCC_NET");
+@@ -969,11 +980,45 @@ bool tf_criticalities(Context *ctx, NetCriticalityMap *net_crit)
+                 nc.slack.assign(ni->users.size(), 0);
+             for (size_t i = 0; i < ni->users.size(); i++)
+                 if (ni->users[i].cell != nullptr && is_kernel(ni->users[i].cell->name, ctx)) {
+-                    nc.criticality[i] = std::max(nc.criticality[i], float(ctrl_c));
++                    double c = ctrl_c;
++                    if (en_c >= 0 || loop_c >= 0) {
++                        bool lat = ni->users[i].cell->name.str(ctx).find(".lat.") != std::string::npos;
++                        if (lat && en_c >= 0)
++                            c = en_c;
++                        else if (!lat && loop_c >= 0)
++                            c = loop_c;
++                        nen += lat;
++                    }
++                    nc.criticality[i] = std::max(nc.criticality[i], float(c));
+                     nctrl++;
+                 }
+         }
+     }
++    // npnr place13 (TEST knob): NEXTPNR_ASYNC_CNODE=1 -- a request INTO a link stage's C-element from a data-reached
++    // LUT (a steer's output, a mux) is a handshake arc of the channel's loop: at least the handshake criticality
++    int ncin = 0;
++    if (ctrl_c > 0 && env_d("NEXTPNR_ASYNC_CNODE", 0) > 0) {
++        const auto &dcl = data_closure(ctx);
++        const double cc = loop_c >= 0 ? loop_c : ctrl_c;
++        for (auto &n : ctx->nets) {
++            NetInfo *ni = n.second.get();
++            const CellInfo *d = ni->driver.cell;
++            if (d == nullptr || !is_kernel(d->name, ctx) || !dcl.count(d->name))
++                continue;
++            for (size_t i = 0; i < ni->users.size(); i++) {
++                const CellInfo *u = ni->users[i].cell;
++                if (u == nullptr || !is_kernel(u->name, ctx) || u->name.str(ctx).find(".ctl.u.u") == std::string::npos)
++                    continue;
++                auto &nc = (*net_crit)[n.first];
++                if (nc.criticality.size() != ni->users.size())
++                    nc.criticality.assign(ni->users.size(), 0.0f);
++                if (nc.slack.size() != ni->users.size())
++                    nc.slack.assign(ni->users.size(), 0);
++                nc.criticality[i] = std::max(nc.criticality[i], float(cc));
++                ncin++;
++            }
++        }
++    }
+     std::unordered_map<std::string, float> unit_crit;
+     for (auto &u : line_units(ctx))
+         unit_crit[u] = float(S.dpath_all);
+@@ -983,6 +1028,12 @@ bool tf_criticalities(Context *ctx, NetCriticalityMap *net_crit)
+                  "data-path connections at %.2f x %.2f, %d handshake connections at %.2f\n",
+                  calls, int(unit_crit.size()), int(data_closure(ctx).size()), pset, S.dpath_k, S.dpath_all, nctrl,
+                  ctrl_c);
++    if ((en_c >= 0 || loop_c >= 0) && (calls <= 3 || (calls % 10) == 0))
++        log_info("async-dpath: place13 knob: %d enable connections (into a latch) at %.2f, the other %d handshake "
++                 "connections at %.2f\n", nen, en_c >= 0 ? en_c : ctrl_c, nctrl - nen, loop_c >= 0 ? loop_c : ctrl_c);
++    if (ncin > 0 && (calls <= 3 || (calls % 10) == 0))
++        log_info("async-dpath: place13 knob CNODE: C-elements kept out of the data closure; %d requests into a C from a "
++                 "data-reached LUT at %.2f\n", ncin, loop_c >= 0 ? loop_c : ctrl_c);
+     return true;
+ }
+ 
+@@ -1284,10 +1335,26 @@ double async_period(Context *ctx, const char *stage)
+     return S.lam;
+ }
+ 
++static bool g_graph_stopped = false;
++// place13 test knob NEXTPNR_ASYNC_GRAPH_PLACE_ONLY=1: graph mode for placement only. router2 calls async_graph_stop()
++// as it starts; from then on the template-free rule is used. (The template's arcs hold NetInfo pointers and user
++// indices taken at load; the in-place sizer deletes line elements between routes, so graph mode crashes the second
++// route: a core dump in router2's main loop, countloop / varshift v34c, npnr m13.)
++void async_graph_stop(Context *ctx)
++{
++    const char *e = getenv("NEXTPNR_ASYNC_GRAPH_PLACE_ONLY");
++    if (e == nullptr || atoi(e) <= 0 || !S.ok)
++        return;
++    S.ok = false;
++    g_graph_stopped = true;
++    log_info("async-timing: place13 knob GRAPH_PLACE_ONLY: graph mode off after %d calls; routing uses the "
++             "template-free rule\n", S.calls);
++}
++
+ bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit)
+ {
+     if (!load(ctx))
+-        return tf_on() ? tf_criticalities(ctx, net_crit) : false;
++        return (tf_on() || g_graph_stopped) ? tf_criticalities(ctx, net_crit) : false;
+     evaluate(ctx);
+     S.calls++;
+     // kernel nets: the graph's criticality replaces the analyser's (it cut every ring)
+diff --git a/common/async_timing.h b/common/async_timing.h
+index ecfc0b72..af7e66d0 100644
+--- a/common/async_timing.h
++++ b/common/async_timing.h
+@@ -24,6 +24,7 @@ bool async_timing_requested();
+ // Replace the criticality of every kernel connection with the cycle-time criticality (see above).  Returns false when
+ // no template is set.
+ bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit);
++void async_graph_stop(Context *ctx);
+ 
+ // The period (ps, in the judge's units) at the current placement / route; -1 when no template is set.
+ double async_period(Context *ctx, const char *stage);
+diff --git a/common/placer_heap.cc b/common/placer_heap.cc
+index 2b1a15c4..1781088a 100644
+--- a/common/placer_heap.cc
++++ b/common/placer_heap.cc
+@@ -761,10 +761,22 @@ class HeAPPlacer
+                 continue;
+             if (cell_locs.at(ni->driver.cell->name).global)
+                 continue;
++            // npnr place13 (a TEST knob, not a landing): NEXTPNR_HEAP_CSTAR=1 -- on a link stage C-element's output net
++            // (driver *.ctl.u.u*: its latch enables plus the channel's next control cells) a sink that is not a latch
++            // hangs on the driver alone, by one arc weighted as on a two-pin net, instead of on the net's bounding box
++            // (which the latches set): the channel's own loop arcs are no longer pulled toward the register's extremes
++            static const bool cstar = getenv("NEXTPNR_HEAP_CSTAR") != nullptr && atoi(getenv("NEXTPNR_HEAP_CSTAR")) > 0;
++            const bool star_net =
++                    cstar && ni->driver.cell->name.str(ctx).find(".ctl.u.u") != std::string::npos;
++            auto star_sink = [&](const PortRef &port, int user_idx) {
++                return star_net && user_idx != -1 && port.cell->name.str(ctx).find(".lat.") == std::string::npos;
++            };
+             // Find the bounds of the net in this axis, and the ports that correspond to these bounds
+             PortRef *lbport = nullptr, *ubport = nullptr;
+             int lbpos = std::numeric_limits<int>::max(), ubpos = std::numeric_limits<int>::min();
+             foreach_port(ni, [&](PortRef &port, int user_idx) {
++                if (star_sink(port, user_idx))
++                    return;
+                 int pos = cell_pos(port.cell);
+                 if (pos < lbpos) {
+                     lbpos = pos;
+@@ -821,6 +833,23 @@ class HeAPPlacer
+                     stamp_equation(*other, *other, weight);
+                     stamp_equation(*other, port, -weight);
+                 };
++                if (star_sink(port, user_idx)) {
++                    int o_pos = cell_pos(ni->driver.cell);
++                    double weight = 1.0 / std::max<double>(1, (yaxis ? cfg.hpwl_scale_y : cfg.hpwl_scale_x) *
++                                                                      std::abs(o_pos - this_pos));
++                    weight *= net_weight(ni);
++                    if (net_crit.count(ni->name)) {
++                        auto &nc = net_crit.at(ni->name);
++                        if (user_idx < int(nc.criticality.size()))
++                            weight *= (1.0 + cfg.timingWeight *
++                                                     std::pow(nc.criticality.at(user_idx), cfg.criticalityExponent));
++                    }
++                    stamp_equation(port, port, weight);
++                    stamp_equation(port, ni->driver, -weight);
++                    stamp_equation(ni->driver, ni->driver, weight);
++                    stamp_equation(ni->driver, port, -weight);
++                    return;
++                }
+                 process_arc(lbport);
+                 process_arc(ubport);
+             });
+diff --git a/common/router2.cc b/common/router2.cc
+index 0946be58..06fd7a16 100644
+--- a/common/router2.cc
++++ b/common/router2.cc
+@@ -1686,6 +1686,7 @@ struct Router2
+ 
+ void router2(Context *ctx, const Router2Cfg &cfg)
+ {
++    async_graph_stop(ctx);
+     Router2 rt(ctx, cfg);
+     rt.ctx = ctx;
+     rt();

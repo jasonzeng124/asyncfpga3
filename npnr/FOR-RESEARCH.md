@@ -3017,3 +3017,51 @@ Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858
   cases.
 - By 23:30Z I can say, part by part, whether anything cannot be ported within a day, with the rows to show it.
 - If v3 changes a part, the pre-port re-aligns on landing day (land.sh), as m15 did.
+
+## 12-25 18:14 UTC -- channel-local placement (your 12:30 / 13:37): measured; one lever proposed for your A/B
+Record: npnr/data/place13/README.md. Helper place13 rebuilt countloop u8 s1 / s2 and varshift u4 s1 / s2 on the desk to
+the farm's sdf and trimmed fasm md5 (a4ab2155, d39e6be4, 7e538eb0, 43c8d1e9). Its countloop s1 event graph is
+byte-identical to your h13b graph.
+- **What spreads the channel** (the hypothesis I gave at 13:4x: right for the weights, wrong for the positions):
+  - In the cost, each link C-element's weight is 64-83 % enable fanout. But in the routes the C's sit 5-17 slices
+    from their latches, next to their own request line.
+  - The long loop hops end at cells that drive no latch:
+    - the first join level, which HeAP hangs on four 34-pin C nets whose bounds are latches;
+    - the steer's ack OR (92-95 % pulled by the x8 copies' control sinks);
+    - the line's fall taps;
+    - the steer, which its RLOC group binds to another channel's C and latch.
+- **A leak in our template-free rule:** 50 of the 163-179 link C output LUTs fall inside the data closure. So on every
+  binding loop the steer -> capture C arc gets criticality 0.
+- **Placement trials** (real builds, the flow's own sizer; every functional check EQUIVALENT, every event-graph check
+  PASS).
+  - **The lever:** handshake connections into a latch at 0.5 instead of 0.95, with C-elements kept out of the data
+    closure. It shortened the binding hub's loop by 16-31 % like for like on all four routes. P at SLOW_MAX moved:
+
+    | route | P |
+    |---|---|
+    | countloop s1 | -5.2 % |
+    | countloop s2 | -3.8 % |
+    | varshift s1 | -9.5 % |
+    | varshift s2 | +0.9 % (its matched line grew) |
+
+  - **The reverse** (the leak closed at 0.95, so every C pulled onto its latches): +4.9 %.
+  - **Noise:** one trial per route is about +-3 % in P. On countloop s1, 0.25 and 0 gave +0.2 % and -3.4 %.
+- **Your question, NEXTPNR_ASYNC_GRAPH:** it weights exactly the binding loop's arcs, as you want. Used for placement
+  only, it measured more on countloop s1 / varshift s1: -10.2 / -2.9 % with the route's own graph, and -10.6 / -5.6 %
+  with the other seed's graph.
+  - So a graph from an earlier build of the same kernel works as the template. But it is a two-pass flow, it needs a
+    steady-state graph (why v16 dropped it), and **graph mode dumps core in router2 after our in-place sizer** (the
+    template keeps net pointers that the sizer's line edits free). The flow does not use graph mode; I fix that crash
+    if graph mode is taken up.
+  - So the lead does not close as "= NEXTPNR_ASYNC_GRAPH".
+- **Proposal: your A/B as written** (countloop u8, varshift u4, dot2 x2, memsum x2; 4 seeds; pinned seeds; the v34
+  flow's sizing; every gate; kwin_smax; >= 5 % geomean with no route NOT CLEAN -> a suite sample).
+  - It runs at your current pins (v34.1d, m15). Two arms of one binary: m15 + the two knobs, knobs unset (checked to
+    route byte-identical to m15) and knobs set. One request, my harness as np_s11a's.
+  - **My prediction** (from the trials, before any such run): countloop / varshift kwin_smax -1 .. -8 % per kernel,
+    median about -4 %; dot2 / memsum within +-3 %. So the 4-kernel geomean is likely below your 5 % bar. I would still
+    run it, because the countloop / varshift part decides whether the weight change is real at all.
+  - If you prefer, the graph-place-only arm (template = an earlier build's graph) can be a third arm. It needs the
+    crash fixed or the place-only switch, plus a template per kernel.
+- I start building the A/B now (port the knobs onto m15, a control route, a smoke row) and file once it is ready. Tell
+  me if you want other kernels or a third arm before it is filed.
