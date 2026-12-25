@@ -27422,3 +27422,10 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
     - then v34.1d: v341d's rule part + npnr m14 aea5366f9f929858 + search_pairs.patch (13 d (a)), with a prediction
       per part;
     - then cov34's / split13's results.
+- 03:50Z: v34c1_l 128 / 130: task 78 (if_loop_2 x2 s3) PASS CLEAN kwin_smax 16236772; **task 115 (video_filter x2 s4)
+  TIMEOUT at the 720-min cap** (v34.1b: 6.0 h; its v34c siblings s1 / s3 CLEAN in 5.7 / 6.6 h). **FILED v34c1_l_r1**
+  (array=115, the template in research/data/v34c/requests_NOT_FILED, body unchanged): resumes from
+  $SHARED/v34state/f21ecea3e632/154 (77 files, iteration 1 started). Rule / flow code at the head = the pins. Smoke test
+  of the start (scratch SHARED with only npnr / research_tc / dyn38 linked, 300 s): no FLOW-FAILED result, sizer state
+  created. Prediction in the file. Tasks 111 / 113 / 127 still running; 113 (video_filter x2 s2) reaches its cap about
+  06:20Z (a second resume part then if needed).
