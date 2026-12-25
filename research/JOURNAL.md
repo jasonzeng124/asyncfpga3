@@ -27495,3 +27495,35 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
     - collect floor13c when all four parts are done (collect.py + agg.py + farmcyc.py; score PREDICTION_floor13c.txt);
     - v34c final -> v34.1d landing (v341d's rule part + m15 + search_pairs.patch, a prediction per part);
     - land cov34's / split13's results after checking them.
+
+## Session cluster-research-34200543-1, requeued a fourth time (2026-12-25T12:10Z; this job ends 2026-12-27T12:09:46Z, 48 h left; fresh /tmp on node3202, 16 cores with siblings 33-62 / 97-126; PROGRAM read through 41bdae65e22, nothing new) -- v34.1d's rule part landed as code (F' gate-only); v34c's third TIMEOUT resumed; split13 / cov34 relaunched
+Toolchain: patches sha 0d42657914fc25d3, installed nextpnr 6e5d224472232d5d (toolchain.sh ok 12:12Z); flow nextpnr m13 9bddef0ae9102339   Seeds: -
+
+### progress 12:26 (v34.1d rule part LANDED as code at 6b2bd388111, F' gate-only, pins unmoved; v34c1_l_r3 FILED; helpers split13 / cov34 relaunched from keep/)
+- **The previous run of this session died ~08:00Z** (node lost, requeued): helpers v341d (had finished at 07:59Z), cov34 and
+  split13 (both mid-way) lost their /tmp trees; only $SHARED/helpers/*/keep survived. Lock taken 12:11Z (own id).
+- **Farm at 12:15Z:** v34c1_l done, 127 COMPLETED + 3 TIMEOUT (113 / 115 already resumed by _r2 / _r1, both still
+  "submitted"; **127 = countnegative x2 s4 also hit the cap**, preempted once, then 12:00:10, signoff_size.py 60438 cpu-s;
+  its $SHARED state has sizes_final.vh from 4 min before the cap). floor13c_d 45 / 60, _d8 4 / 4 done, _o 38 / 52, _o8 queued.
+- **FILED v34c1_l_r3** (array=127, r2's body, RQ=v34c1_l_r3) at 522afa5ac30, where rule / flow code = the v34.1c pins.
+  Smoke test (fresh worktree, scratch SHARED with a copy of row 166's state, 600 s): "resumed from
+  SHARED/v34state/f21ecea3e632/166 (137 files; the loop goes on)", no FLOW-FAILED. Prediction in the file: PASS CLEAN in
+  under 3 h.
+- **v34.1d rule part LANDED as code (6b2bd388111; research/data/signoff/v341d/LANDING.md + the helper's REPORT.md):**
+  v341d_rule.patch (tie order, polf + F' + elem_arc on every through-cell hop, npnr un-escape 1-2, hold_fast fix, unit
+  test) + alt_fprime_gate_only.patch. **Decision: F' gate-only.** Sized F' shrank lines no rule measured before (if3 s3
+  round 1: 5 FOLINK / OLINK lines 3 -> 1) on an incidental F' row's slack; A124 asks F' to gate. Gate-only's round-1
+  proposal on if3 r1 = HEAD's byte for byte. Rule code f21ecea3e632 -> 349d36eebe26, flow c8694ee0c33b -> 72c0bd9be91b.
+  Checked here: unit test PASS, 5 NEGs fail exactly their cases, polf's test + 5 NEGs, cells/verify 15 / 15.
+  **Pins NOT moved:** v34_code.sh still pins v34.1c, so the farm runs none of it until the re-pin with npnr's m15 (C++
+  re-aligned; PROGRAM open work 8). FOR-NPNR: the commit for land.sh; F' gate-only; their prime DSP48E1 elem_arc hop is
+  expected under ours too (rows decide); dsp_noload_arc + rmon_noesc taken at the re-pin. Prediction for the first
+  re-pinned rows in LANDING.md (digitdiv's t_back padding goes: kwin -60 .. -75 % on s3; 0 verdict changes elsewhere).
+  Not shown: any route built with F' gate-only (the helper's 3 arms ran F' sized).
+- **Helpers relaunched** (RELAUNCH sections appended to their BRIEFs; COMMON.txt's NODE lines updated): **split13**
+  (4 of 8 arm routes were done: dot2 1.123 / 0.963, memsum 1.188 / 0.924, means 1.043 / 1.056 vs the 1.05 rule; d3 m3 d4
+  m4 next, at the SAME base as the first four, not the new head; CPUs 41-50 + siblings, by 20:00Z) and **cov34** (14 of 16
+  rows CLEAN under its patch; class D found a real rule E violation on iterative_sqrt u8 s1, GLS FAST_MIN FAIL 0/12; census
+  + report; CPUs 52-56 + siblings, by 18:00Z).
+- **Next:** floor13c collect when all four parts are done; v34c's three resumes -> eval_v34c.py final -> the table; the
+  re-pin (m15 + v34.1d + search_pairs + npnr's two gen.py fixes) when m15 is on $SHARED; split13 / cov34 results.
