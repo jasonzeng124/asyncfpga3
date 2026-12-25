@@ -4,8 +4,8 @@ BOARD-QUEUE item 80 (queue blob 430b5db6), tree a9aadd377b, `PART1.txt` (158 rou
 
 ## Outcome
 **125 of the 158 routes judged PASS (13948 calls, 892672 transactions); no FAIL, no HANG. 33 NOT RUN.** The suite never printed its closing lines ("rebuild sample", "N of N kernels PASS") in either run, so the item's pass line was not reached. Predicted: 158 of 158 PASS in ~5.8 h (range 194-196 of 196 over the whole item).
-- **First run (17:20 - ~18:42 UTC):** killed by the system's memory reaper (the desktop ran low on memory because of other projects' processes) after 117 routes were judged and while `gather_s4` was running. Log: `board_suite_v34c_p1_first.log`, `stage80_p1_first.out`. The killed `gather_s4` is in `killed_partial/gather_s4_first_run/`. No closing ring was run for this run.
-- **Resume (20:59 - 21:38 UTC):** the 40 routes without a judge.txt (`p1b_routes.txt`), same BQ_OUT. `gather_s4` was rerun from scratch and PASSED 109/109. After 8 routes it was stopped (21:32, `stop_suite.sh`: the suite and its children only, `exit 143`) because Jason parked this agent. `if_loop_2_s3` was running then: `killed_partial/if_loop_2_s3/` (no judge.txt).
+- **First run (17:20 - ~18:42 UTC):** killed by the system's memory reaper (the desktop ran low on memory because of other projects' processes) after 118 routes were judged and while `gather_s4` was running. Log: `board_suite_v34c_p1_first.log`, `stage80_p1_first.out`. The killed `gather_s4` is in `killed_partial/gather_s4_first_run/`. No closing ring was run for this run.
+- **Resume (20:59 - 21:38 UTC):** the 40 routes without a judge.txt (`p1b_routes.txt`), same BQ_OUT. `gather_s4` was rerun from scratch and PASSED 109/109. After 7 routes (gather_s4, if_loop_1 s1-4, if_loop_2 s1-2) it was stopped (21:32, `stop_suite.sh`: the suite and its children only, `exit 143`) because Jason parked this agent. `if_loop_2_s3` was running then: `killed_partial/if_loop_2_s3/` (no judge.txt).
 - **NOT RUN: 33 routes** (the last 32 of `p1b_routes.txt` after `if_loop_2_s2`, plus `if_loop_2_s3`, which was cut). For research to re-file.
 - All 125 PASS lines are in `kernels/*/judge.txt`.
 
