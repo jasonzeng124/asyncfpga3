@@ -1,0 +1,114 @@
+--- a/cells/gls/gen.py
++++ b/cells/gls/gen.py
+@@ -163,6 +163,30 @@
+     return None
+ 
+ 
++def loaded_bits(cells, top):
++    """the net bits some cell input (any port not an output) or a top output reads"""
++    loaded = set()
++    for c in cells.values():
++        for p, bits in c["connections"].items():
++            if c.get("port_directions", {}).get(p, "input") != "output":
++                loaded.update(b for b in bits if isinstance(b, int))
++    for pt in top.get("ports", {}).values():
++        if pt.get("direction") != "input":
++            loaded.update(b for b in pt["bits"] if isinstance(b, int))
++    return loaded
++
++
++def dsp_noload_arc(c, a, z, loaded):
++    """True for an SDF arc a -> z on DSP48E1 cell c into an output the model has no port for (CARRYOUT, OVERFLOW, ...:
++    yosys's abc9 flow leaves those pins on nets with no load, so xray_delay writes their arcs) that drives no load in
++    this netlist: absent from the cell, unconnected, or on a net no cell input and no top output reads (LOADED,
++    loaded_bits()).  Such an arc times nothing: gen.py drops it and annot_gate.py accounts it as unused.  An unmodelled
++    output that drives a load (or is named as a bus, which this cannot check per bit), or any unmodelled input, is
++    still refused by both."""
++    return (dsp_group(a) is not None and dsp_group(z) is None and z.rstrip("0123456789") not in c["connections"]
++            and not any(isinstance(b, int) and b in loaded for b in c["connections"].get(z, [])))
++
++
+ # Parameters a routed DSP48E1 of this flow carries, and the value each must
+ # have for the modelled configuration (None = checked separately).  Anything
+ # else -- a parameter not listed, or a listed one with another value -- is
+@@ -917,19 +941,8 @@
+     # (scale, scatter) draws per arc; both netlists then take the group's
+     # LARGEST arc, so the annotated and the baked build still agree.
+     dsp_group_ps = {}
+-    # An SDF arc into a DSP output the model has no port for (CARRYOUT, OVERFLOW, ... : yosys's abc9 flow leaves those
+-    # pins on nets with no load, so xray_delay writes their arcs) times nothing when that pin drives no load in THIS
+-    # netlist: absent from the cell, unconnected, or on a net no cell input and no top output reads.  Such arcs are
+-    # dropped and counted; an unmodelled output that drives a load (or named as a bus, which this cannot
+-    # check per bit), or any unmodelled input, is still refused.
+-    dsp_loaded = set()
+-    for _c in cells.values():
+-        for _p, _bits in _c["connections"].items():
+-            if _c.get("port_directions", {}).get(_p, "input") != "output":
+-                dsp_loaded.update(_b for _b in _bits if isinstance(_b, int))
+-    for _pt in top.get("ports", {}).values():
+-        if _pt.get("direction") != "input":
+-            dsp_loaded.update(_b for _b in _pt["bits"] if isinstance(_b, int))
++    # An arc into an unmodelled DSP output with no load times nothing: dropped and counted (dsp_noload_arc).
++    dsp_loaded = loaded_bits(cells, top)
+     n_dsp_dropped = {}
+     for cname, c in cells.items():
+         if c["type"] != DSP_T or cname not in iopaths:
+@@ -937,11 +950,10 @@
+         g = {}
+         kept = []
+         for a, z, ps in iopaths[cname]:
+-            ga, gz = dsp_group(a), dsp_group(z)
+-            if ga is not None and gz is None and z.rstrip("0123456789") not in c["connections"] and not any(
+-                    isinstance(_b, int) and _b in dsp_loaded for _b in c["connections"].get(z, [])):
++            if dsp_noload_arc(c, a, z, dsp_loaded):
+                 n_dsp_dropped.setdefault(cname, set()).add(z)
+                 continue
++            ga, gz = dsp_group(a), dsp_group(z)
+             if ga is None or gz is None:
+                 sys.exit("gen.py: DSP48E1 %s: SDF arc %s -> %s has no port in the "
+                          "model" % (cname, a, z))
+--- a/research/data/speed/gen/annot_gate.py
++++ b/research/data/speed/gen/annot_gate.py
+@@ -25,7 +25,9 @@
+  B. per IOPATH: the CELL's INSTANCE is a cell of routed.json (`missing-instance`), its CELLTYPE is that cell's type
+     (`celltype`), the arc has a parameter in the generator's model of that cell (`no-path`: LUT A1-A6 -> its driven
+     output (A1-A5 for O5), F7/F8 D0/D1/S0 -> OUT, the 52 CARRY4 arcs, FF CK -> Q, latch CK -> Q, BUFG I0 -> O, DSP48E1
+-    group -> group of the model, RAMB18 CLKARDCLK -> DOADO / DOPADOP), annot.sdf carries it on the renamed cell
++    group -> group of the model, RAMB18 CLKARDCLK -> DOADO / DOPADOP; an arc into a DSP48E1 output the model has no
++    port for that drives no load is accounted `unused`, as gen.py drops it: gen.dsp_noload_arc), annot.sdf carries it
++    on the renamed cell
+     (`not-annotated`), and the NETLIST instance has that parameter at annot.sdf's number (`value`; DSP / RAM: the
+     group's largest, as gen.py bakes it).  A cell absent from NETLIST is refused (`not-simulated`) unless CLASS_TSV
+     says interior (cycle level).
+@@ -409,6 +411,7 @@
+             spec[mod][(pa, pz)].add(pe)
+     top = json.load(open(os.path.join(W, "routed.json")))["modules"]["top"]
+     cells = top["cells"]
++    loaded = gen.loaded_bits(cells, top)
+     newname, icmap, icdst = {}, {}, {}
+     for l in open(os.path.join(W, "names.map")):
+         if l.startswith("#"):
+@@ -483,6 +486,11 @@
+                 continue
+             c = cells[inst]
+             p, why = slot(c, ct, a, z)
++            if p is None and c["type"] == gen.DSP_T and gen.dsp_noload_arc(c, a, z, loaded):
++                n["IOPATH unused (DSP output with no load)"] += 1
++                unused.setdefault("IOPATH into a DSP48E1 output the model has no port for, on no load (gen.py drops "
++                                  "it: dsp_noload_arc)", []).append("%s %s -> %s" % (inst, a, z))
++                continue
+             if p is None:
+                 rf("no-path", where, "IOPATH %s -> %s on %s (%s): %s" % (a, z, inst, c["type"], why))
+                 n["IOPATH refused"] += 1
+@@ -757,9 +765,10 @@
+     rf.flush()
+     for why, ex in sorted(unused.items()):
+         print("unused (named, not refused): %d x %s; e.g. %s" % (len(ex), why, "; ".join(ex[:3])))
+-    print("GENANNOT %s: routed.sdf %d IOPATH (placed %d, cycle-level %d), %d INTERCONNECT (placed %d, cycle-level %d, unused tie %d), "
++    print("GENANNOT %s: routed.sdf %d IOPATH (placed %d, cycle-level %d, unused DSP no-load %d), %d INTERCONNECT (placed %d, cycle-level %d, unused tie %d), "
+           "%d SETUPHOLD (placed %d, cycle-level %d, unused: latch %d, port-B-off %d); annot.sdf %d CELLs, %d IOPATH; %s" % (
+               "DONE" if tot == 0 else "REFUSED", n["IOPATH"], n["IOPATH placed"], n["IOPATH cycle-level"],
++              n["IOPATH unused (DSP output with no load)"],
+               n["INTERCONNECT"], n["INTERCONNECT placed"], n["INTERCONNECT cycle-level"],
+               n["INTERCONNECT unused (constant into a pin the model has no port for)"], n["SETUPHOLD"],
+               n["SETUPHOLD placed"], n["SETUPHOLD cycle-level"], n["SETUPHOLD unused (latch: no check in the model)"],

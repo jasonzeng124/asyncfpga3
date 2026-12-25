@@ -1,0 +1,23 @@
+== A: the route as built
+ orig:
+  warn 51, 1 ANNOTATE_DONE, rc 1
+  GENANNOT REFUSED: routed.sdf 63558 IOPATH (placed 46735, cycle-level 14023), 34870 INTERCONNECT (placed 10195, cycle-level 24573, unused tie 102), 10168 SETUPHOLD (placed 1332, cycle-level 8828, unused: latch 8, port-B-off 0); annot.sdf 41246 CELLs, 95628 IOPA
+ new:
+  warn 0, 1 ANNOTATE_DONE, rc 0
+  GENANNOT DONE: routed.sdf 63558 IOPATH (placed 46735, cycle-level 14023, unused DSP no-load 2800), 34870 INTERCONNECT (placed 10195, cycle-level 24573, unused tie 102), 10168 SETUPHOLD (placed 1332, cycle-level 8828, unused: latch 8, port-B-off 0); annot.sdf 4
+  unused (named, not refused): 2800 x IOPATH into a DSP48E1 output the model has no port for, on no load (gen.py drops it: dsp_noload_arc); e.g. DSP48_X0Y27/DSP48E1 CARRYINSEL1 -> CARRYOUT3; DSP48_X0Y27
+== B: gen.py orig vs new (GLS_WORK = a copy of routed.json / routed.sdf)
+  files: 7 / 7; IDENTICAL
+  stdout: IDENTICAL; 9 lines; gen.py: DSP48E1 arcs into unmodelled outputs with no load dropped: DSP48_X0Y26/DSP48E1 CARRYCASCOUT,CARRYOUT0,CARRYOUT1,CARRYOUT2,CARRYOUT3,MULTSIGNOUT,OVERFLOW,PATTERNBDETECT,PATTERNDETECT,UNDERFLOW; rc 0 
+== loaded: DSP48_X0Y27 CARRYOUT3 on a new net read by a top output
+  warn 51, 1 ANNOTATE_DONE, rc 1
+  GENANNOT REFUSED: routed.sdf 63558 IOPATH (placed 46735, cycle-level 14023, unused DSP no-load 2627), 34870 INTERCONNECT (placed 10195, cycle-level 24573, unused tie 102), 10168 SETUPHOLD (placed 1332, cycle-level 8828, unused: latch 8, port-B-off 0); annot.sd
+  unused (named, not refused): 2627 x IOPATH into a DSP48E1 output the model has no port for, on no load (gen.py drops it: dsp_noload_arc); e.g. DSP48_X0Y27/DSP48E1 CARRYINSEL1 -> CARRYOUT2; DSP48_X0Y27
+  SDF WARNING: routed.sdf:46812: no-path: IOPATH CARRYINSEL1 -> CARRYOUT3 on DSP48_X0Y27/DSP48E1 (DSP48E1_DSP48E1): no DSP48E1 group arc CARRYINSEL -> None in the model
+  SDF WARNING: routed.sdf:46813: no-path: IOPATH CARRYINSEL0 -> CARRYOUT3 on DSP48_X0Y27/DSP48E1 (DSP48E1_DSP48E1): no DSP48E1 group arc CARRYINSEL -> None in the model
+  gen.py new: gen.py: DSP48E1 DSP48_X0Y27/DSP48E1: SDF arc CARRYINSEL1 -> CARRYOUT3 has no port in the model rc 1 
+== noload: DSP48_X0Y27 CARRYOUT3 on a new net with no reader
+  warn 0, 1 ANNOTATE_DONE, rc 0
+  GENANNOT DONE: routed.sdf 63558 IOPATH (placed 46735, cycle-level 14023, unused DSP no-load 2800), 34870 INTERCONNECT (placed 10195, cycle-level 24573, unused tie 102), 10168 SETUPHOLD (placed 1332, cycle-level 8828, unused: latch 8, port-B-off 0); annot.sdf 4
+  unused (named, not refused): 2800 x IOPATH into a DSP48E1 output the model has no port for, on no load (gen.py drops it: dsp_noload_arc); e.g. DSP48_X0Y27/DSP48E1 CARRYINSEL1 -> CARRYOUT3; DSP48_X0Y27
+  gen.py new: gen.py: DSP48E1 arcs into unmodelled outputs with no load dropped: DSP48_X0Y26/DSP48E1 CARRYCASCOUT,CARRYOUT0,CARRYOUT1,CARRYOUT2,CARRYOUT3,MULTSIGNOUT,OVERFLOW,PATTERNBDETECT,PATTERNDETECT,UNDERFLOW; gen.py: DSP48E1 DSP48_X0Y27/DSP48E1: output CARRYOUT3 is connected and not modelled -- prims.v models only the configurations of cells/gls/dsp_model.py (see its DSP48E1_DSP48E1 header); refusing rathe rc 1 

@@ -6,9 +6,11 @@ re-derives CLEAN), then research's decision rule (research/data/synth11/PREDICTI
 RESULTS_DIR: results/np_np_s11a as claude/cluster has it (TASK/<arm>_r<row>/result.txt), or a desktop OUT dir
 (<arm>_r<row>/result.txt).  A later dir (a resume part) may give a row only where the earlier ones left it without a
 verdict (TIMEOUT / NOT-STARTED / no result.txt); any other duplicate is refused (exit 1, nothing judged).
---fixes A,B (np_s11b): a later part's rows that carry every named judge-fix patch may also replace an earlier
-NOT-A-BOARD-ROUTE / FLOW-FAILED row (each listed); s11_head / flow_code may then differ between the fixed rows and the
-others (one value per group), and s11_patches are compared without the fixes.
+--fixes A,B,C (np_s11b: dsp_noload_arc,rmon_noesc; np_s11c: + annot_noload_arc): a row's fix level is how many of the
+named judge-fix patches it carries.  A later part's row with a higher level may also replace an earlier
+NOT-A-BOARD-ROUTE / FLOW-FAILED row, or one whose SDF annotation gate warned (annot_smax / annot_meas not DONE/0: the
+failure annot_noload_arc addresses); each replacement is listed.  s11_head / flow_code may differ between fix levels
+(one value per level), and s11_patches are compared without the fixes.
 
 A row is CLEAN iff: status PASS, clean=CLEAN, so_slow and so_fast CLEAN(...), rj CLEAN with rj_code = rule_code,
 verdict_smax / verdict_meas PASS with kwin_smax_status / kwin_meas_status ok, nextpnr = --nextpnr (else one value on
@@ -41,17 +43,29 @@ while args[:1] in (["--rows"], ["--nextpnr"], ["--fixes"]):
     else:
         NPNR.add(args[1])
     args = args[2:]
-# --fixes: a row whose s11_patches carry every named fix is a FIXED row.  Its tree differs from the earlier part's only
-# by those patches (judge files: cells/gls), so s11_head and flow_code may take one value per group (rows without the
-# fixes / rows with all of them) and s11_patches are compared without the fixes.  A fixed row in a later dir may replace
-# an earlier row whose status is one of SUPERSEDABLE (the failures those fixes address), besides a row without a verdict;
-# every replacement is listed.  Without --fixes nothing changes.
+# --fixes: a row's fix level is how many named fixes its s11_patches carry; a row with all of them is FIXED.  Its tree
+# differs from the earlier parts' only by those patches (judge files: cells/gls, the annotation gate), so s11_head and
+# flow_code may take one value per level, and s11_patches are compared without the fixes.  A row in a later dir with a
+# higher level may replace an earlier row that failed one of the ways those fixes address (superseded()), besides a row
+# without a verdict; every replacement is listed.  Without --fixes nothing changes.
 SUPERSEDABLE = ("NOT-A-BOARD-ROUTE", "FLOW-FAILED")
 
 
-def fixed(line):
+def level(line):
     pt = (re.search(r"\bs11_patches=(\S+)", line) or [None, ""])[1]
-    return bool(FIXES) and all((x + ":") in pt for x in FIXES)
+    return sum((x + ":") in pt for x in FIXES)
+
+
+def fixed(line):
+    return bool(FIXES) and level(line) == len(FIXES)
+
+
+def superseded(prev):
+    """an earlier row's failure that a judge fix addresses: SUPERSEDABLE status, or the annotation gate warned"""
+    if any(prev.startswith("status=" + s) for s in SUPERSEDABLE):
+        return True
+    k = dict(re.findall(r"(\w+)=(\S+)", prev.split(" || ", 1)[0]))
+    return any(k.get(c, "DONE/0") != "DONE/0" for c in ("annot_smax", "annot_meas"))
 
 
 def strip_fixes(pt):
@@ -81,15 +95,15 @@ for d in args:
             prev = got[key]["line"]
             if any(prev.startswith("status=" + s) for s in NOVERDICT):
                 pass
-            elif fixed(line) and not fixed(prev) and any(prev.startswith("status=" + s) for s in SUPERSEDABLE):
+            elif level(line) > level(prev) and superseded(prev):
                 replaced.append("%s_r%d: %s -> %s" % (key + (prev.split()[0], line.split()[0])))
-            elif FIXES and any(line.startswith("status=" + s) for s in NOVERDICT) and any(prev.startswith("status=" + s) for s in SUPERSEDABLE):
+            elif FIXES and any(line.startswith("status=" + s) for s in NOVERDICT) and superseded(prev):
                 # a later part filed to re-run this row left it without a verdict (TIMEOUT / NOT-STARTED): the row is
                 # pending (WAITING) until a part gives it a verdict; the earlier failure no longer stands
                 replaced.append("%s_r%d: %s -> %s (pending)" % (key + (prev.split()[0], line.split()[0])))
             else:
                 sys.exit("duplicate row %s_r%d: %s and %s (only a row left without a verdict%s may be given again)" % (
-                    key + (got[key]["src"], f, ", or a %s row by a row with --fixes %s" % ("/".join(SUPERSEDABLE), ",".join(FIXES)) if FIXES else "")))
+                    key + (got[key]["src"], f, ", or a %s / annotate-warned row by a row with more of --fixes %s" % ("/".join(SUPERSEDABLE), ",".join(FIXES)) if FIXES else "")))
         got[key] = dict(line=line, src=f)
 if not got:
     sys.exit("no rows under " + " ".join(args))
@@ -99,7 +113,7 @@ for (a, n), g in got.items():
     k, _ = kv(g["line"])
     if any(g["line"].startswith("status=" + s) for s in NOVERDICT):
         continue   # a row without a verdict has nothing to compare (a NOT-STARTED row never built a tree)
-    grp = "+fixes" if fixed(g["line"]) else ""
+    grp = "+fixes%d" % level(g["line"]) if level(g["line"]) else ""
     for c in ("s11_head", "s11_patches", "rule_code", "flow_code", "nextpnr"):
         if c in k:
             v = strip_fixes(k[c]) if c == "s11_patches" else k[c]
