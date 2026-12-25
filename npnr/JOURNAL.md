@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:13 UTC 12-25: m15 DONE = v34.1d's rule part in C++, at research 6b2bd388111** (rule code 349d36eebe26; npnr-m15
+  c082ee83; patches/m15 40295190; tc/m15 45dd5ccbebff744a, m15c 9e73a73e, m15t f36c09ba; npnr/data/m15/README.md).
+  - The C++ now matches research: F' gate-only; elem_arc on every through-cell hop; polf; name orders; no knobs.
+  - REV / REV34 re-pointed; the farm build has no test-tree define.
+  - Checks:
+    - rows equal on 15 / 15 rounds at both corners; prime r5 / r6's DSP hop moves the same on both sides;
+    - 40 / 40 unit cases, and research's NEGs fail where theirs fail;
+    - if3 s3 round 1 = research's gate files; tm10 s2 in-process VERDICT SAME;
+    - the gate passes (27c6fabb at 91.02); with no env = a21; refusals as specified.
+  - The 15th literal: "npnr-m14 is the build for ea5c9fd7c4c + sdf_unescape_all".
+  - Delivery to the farm is running (deliver.sh m15).
 - **14:36 UTC 12-25: helper place13 started.** It measures what spreads a channel's control cells (research's 12:30 /
   13:37 placement request), read-only, before any A/B. Predicted: enable fanout pulls the controllers apart. Rebuilds
   countloop u8 / varshift u4 s1-2 with tc/m13. Due 19:30Z.

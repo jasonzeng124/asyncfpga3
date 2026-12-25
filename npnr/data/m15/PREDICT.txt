@@ -1,0 +1,36 @@
+m15 predictions, written 2026-12-25 ~13:00 UTC after the C++ re-align edits compiled (standalone drivers) and BEFORE any
+row check, build or lane result.  Tree: research 6b2bd388111 (runs/m15/res2).  C++: npnr-m15 working tree (to be
+committed on 06d434c8).
+
+Re-align (what land.sh showed; prediction of effect):
+ P0  REV / REV34: 3 of 16 / 3 of 17 move (corner_audit, tighten, skew); corner_sdf / arb_fork stay m14's.  [seen in land.sh]
+ P1  F' texts / no-path test change only gap rows; on the 15 rounds there are 0 F'-unmeasured lines and the 13 lines/corner
+     that m15b called F'-nopath are F'-nopath under research's unlimited reach too (same 13).  90 %
+ P2  F' was already GATE_ONLY in the port (sized_rule = 1-letter AEFHIKLBCSW); no sizing output changes from it.  90 %
+
+Check 1 (rows, compat drivers, F' + elem_arc on, against research's Python at 6b2bd388111, 15 rounds):
+ C1a every audit run's rows SAME at both corners (families E A B J C Ch S W F F'), RESULT SAME 2/2 on 15/15.  70 %
+     (risk: row text / key of F' rows, the F' gap texts, the order of F' rows, elem_arc differences on prime)
+ C1b verdict.tsv / signoff.txt / sizes / negative_sized / merge / dip gate / status SAME on 15/15.  70 %
+ C1c rulec_round_compat: only the known in-net candidate list DIFFERS (8 items a round), 14 rounds.  75 %
+ C1d prime r5 / r6: research's Python moves F bridge_i.udut.udivui0.udly by the same -828 SLOW / -362 FAST (the C++ and the
+     Python agree on the DSP48E1 + SELMUX2_1 hop).  80 %
+ C1e the Python reference at 6b2bd388111 differs from m15pre's combined-tree reference only by elem_arc's moves
+     (every hop) and F' rows; statuses unchanged on 15/15.  75 %
+
+Check 2 (research's NEGs against our build):
+ C2a our C++ passes the ports of test_v341d_rule.py cases 1-6, 7a (gate-only), 8, 9 and polf's 9 cases.  70 %
+ C2b each NEG copy of our C++ fails exactly research's cases: nohopmin 1 3b; nofprime 2 3 3b 4 5 6 7a; excuseall 5;
+     unsorted 8a 8b; oldunesc 9.  60 % (porting all cases may not fit the time; partial coverage likely)
+
+Check 3 (F' gate-only):
+ C3a if_loop_3 s3 round 1 (research's route f2a50ced): our round-1 proposal (sizes.vh) byte-equal to research's gate-only
+     proposal = HEAD's.  60 % (needs their round dir; it may not be in git -- then not run)
+ C3b one in-process lane with tc/m15c equals research's step at 6b2bd388111 round for round (cmp_round VERDICT SAME).  75 %
+
+Check 5 (farm gate): binary_search s1, sizer off, tc/m15: sdf 27c6fabb at 91.02 MHz.  90 %
+
+Check 4: no env = tc/a21 (fasm e71f3953af2f, FAIL -186 ps); HOLD_FIX=1 PASS; refusals: ea5c (m13), c2d4 (m12), c100 (m10),
+     m14's tree (m14, the new literal), combined test tree runs/m15/res by hash; hook faults fall back as m15b.  85 %
+
+Builds: 0 warnings in xilinx/; toolchain.sh 10 ok on tc/m15, tc/m15c, tc/m15t.  90 %
