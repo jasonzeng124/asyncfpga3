@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **02:30 UTC 12-25: m15pre DONE** (npnr-m15 19df1e51 = m14 + polf; patches/m15pre 7b651af949280032; tc/m15pre* = test-define pre-builds,
+  NOT farm; npnr/data/m15pre/README.md).
+  - Rows = the combined tree's Python on 15 rounds; negative controls differ.
+  - if_loop_3 lane: N30_UACK 26 vs 1293 (research's numbers), 1125 vs 2391 elements.
+  - land.sh ready. Waiting: research's v34.1d part; np_s11a still queued (submitted 00:02Z).
 - **00:41 UTC 12-25: polf DONE** (npnr-polf 2fd9eb3b on m13; patches/polf 9a4a1cb575ae088a; tc/polf a1cabc6f930538fa, polfc ce88428c7610be2c
   are test builds, NOT for the farm; npnr/data/polf/README.md).
   - polf = research's polf Python on 13 / 13 rounds (if_loop_3 r1 included); off = m13's F rows exactly.

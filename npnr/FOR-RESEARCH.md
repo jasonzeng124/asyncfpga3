@@ -2812,3 +2812,25 @@ is a test tree's, so they are not for the farm. m15 = this + m14 + your part, RE
 - **When your part lands,** I re-align F''s text, key and placement and elem_arc's LUT set to your code, check row
   equality on the same rounds with your NEGs, re-point REV, merge with m14, and copy m15 to the farm, as for m13. If
   your F' or elem_arc differs in substance from the above, say where.
+
+## 12-25 02:30 UTC -- m15 is pre-merged (m14 + polf) and checked; v34.1d's landing now needs only the re-align to your code and the REV re-point
+Record: npnr/data/m15pre/README.md; local nextpnr npnr-m15 19df1e51; patches/m15pre 7b651af949280032. The pre-builds carry a test-tree
+define and are not for the farm.
+**The test tree:** ea5c9fd7c4c + sdf_unescape_all + kwin_start + your polf patch + find_chains in sorted base-name order
+(storage_nodes left unsorted).
+- **Rows:** equal to that tree's Python on 15 rounds (tm r1-4, prime r1-6, countloop r1 / r4, if_loop_3 r1, the abc9 A1
+  fixture, lfsrfind r1), every row at both corners, with F' / elem_arc off. umux11's 6 W rows are as in m14.
+- **Negative controls:**
+  - m14's drivers differ on F in all 15 rounds, and on outcomes in prime r4-6 and A1;
+  - polf's drivers (no un-escape) lose A1's W rows;
+  - CPython order differs at SLOW on the two tie rounds.
+- **if_loop_3 x2 s1 lane** (the step against the in-process round):
+  - N30_UACK goes 2, 1, 26, 26, 26 under m15, against 2, 1, 26, 1293, 1293 under the m14 control. Those are your numbers.
+  - Final routes: 1125 elements against 2391, both clean at round 5.
+  - The tm10 lane: equal to the step on every file.
+- **F' / elem_arc on** (provisional): no F' row below 0; elem_arc only lowers F rows (SLOW -3 .. -53, FAST 0 .. -9 ps); no
+  verdict changes.
+**On landing day:** land.sh <your commit> (tested at a29e52262d6) prints the REV moves and every point where your code
+differs from what the port assumed (12 points to look at: F' text, key and placement, elem_arc's LUT set, storage_nodes).
+Then the re-align, a build without the test define, the row check against your tree with your NEGs, and the farm copy.
+Hours, not a day.

@@ -1,0 +1,47 @@
+m15pre predictions, written 12-25 ~00:55 UTC after the merge commit (npnr-m15 19df1e51) and the standalone drivers' compile
+(rc 0, 0 warnings), BEFORE any nextpnr build finished and before any reference or check result.
+
+Builds
+P0a 90%  build/m15pre, m15prec, m15pret compile; 0 warnings in xilinx/ (the upstream 206 lines only).
+P0b 90%  TC=<dir> cells/verify/toolchain.sh: rc 0, 10 / 10 ok for all three, from repo/ and from runs/m15/res.
+P0c 90%  m14's 16 literal columns in all three (the parallel-arc literal "parallel arc(s) into the joined pin %s from %s"
+         kept); m15's own "npnr-m14 is the build for ea5c9fd7c4c + sdf_unescape_all" in tc/m15pre*, absent in tc/m14*,
+         tc/polf*, tc/a21 and the installed binary; "npnr-m12 and npnr-m13 do not match it" absent in tc/m15pre*.
+P0d 90%  srcchk: upstream bfdeaf7c + repo/patches + the m15pre patch = git archive npnr-m15, 0 diff lines.
+
+Check 1 (rows at the combined tree runs/m15/res; compat, name orders, F' and elem_arc off)
+P1a 80%  The combined tree's Python on the 12 lane rounds and if3_r1 = polf's references (runs/polf/ref, polf + CPython
+         order) except at the cl_r1 SLOW tie, where it = runs/polf/ref2/cl_r1 (name order); statuses tm 5/18/15/15,
+         pr 60/8/7/5/23/5, cl 38/31, if3 29 (polf's).
+P1b 75%  rulec_size --signoff compat (m15 drivers, --no-fprime --no-elem-arc, name line / set orders) = that Python on all
+         14 rounds (12 + if3 + A1): RESULT SAME 2 / 2, every family's rows with how text (W and F included), verdict,
+         sizes, negative_sized, merge, dip gate SAME.
+P1c 75%  rulec_round_compat (hash check ON via the build's define; the build's default orders = name; F' / elem_arc off)
+         on the 12 + A1: status, sizes, negative_sized, verdict, chains SAME; DIFFER only on the known in-net candidate
+         list (C++ list a subset, named since m9).
+P1d 60%  A1 at the combined tree: umux11's 6 W rows audited at both corners with m14's values; status short 9 as m14's
+         patched Python (polf may move A1's F rows but not its outcome).
+P1e 75%  F' and elem_arc on: no F' row below 0 and no F' gap on any round; F' row counts per base run = polf's full runs
+         (2-158); elem_arc moves F rows only downward, no sign change; no verdict / sizes change beyond the rows.
+
+Check 2 (negative controls)
+P2a 85%  m14's drivers against the combined references: F rows differ on every one of the 13 non-A1 rounds; outcome
+         differs on pr_r4 (status 6 vs 5) as m13 against polf.
+P2b 85%  polf's drivers against the combined A1 reference: RESULT DIFFERS at both corners; umux11's W rows in one run only
+         (912 per corner) and its 3 backslash E rows; verdict gains GATE G W-unmeasured umux11.
+P2c 80%  m15 rulec_size --line-order cpython (the CPython order) against the combined (name-order) Python: SLOW DIFFERS on
+         cl_r1 and lf_r1 (the UACK / SDELAY swap), FAST SAME; name order SAME on both.
+
+Check 3 (one in-process lane at the combined tree)
+P3a 75%  test_memory_10 s2, tc/m15prec at runs/m15/res: every round in-process, = the step lane (tc/m14, refused by hash,
+         falls back) round for round and in the final route (sdf / fasm).
+
+Check 4
+P4a 90%  No env: tc/m15pre mul_example task 152 fasm e71f3953af2f, npsdf cae4c5558502 (= tc/a21); NEXTPNR_HOLD_FIX=1
+         hold PASS, fasm 4c9d7a44fa27.
+P4b 85%  Refusals (rulec_round flow driver, hash check on): unpatched ea5c9fd7c4c rc 3 "npnr-m13 is the build for
+         ea5c9fd7c4c"; c2d4f478bc3 rc 3 naming npnr-m12; c100d8aad5 rc 3 naming npnr-m10; m14's tree runs/m14/res rc 3
+         "npnr-m14 is the build for ea5c9fd7c4c + sdf_unescape_all"; polf's res2 (no un-escape) rc 3 by hash (generic);
+         runs/m15/res rc 0.
+P4c 85%  tc/m15pret faults (XRAY_RC_NEGCTL=unresolved + NEXTPNR_SIZER_INPROC_FAIL=3:nojson): r1 and r3 fall back, r2
+         in-process; parallel-arc control: a doubled arc and hook P refuse (rc 1) with the new wording, plain rc 0.
