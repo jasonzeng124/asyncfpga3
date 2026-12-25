@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:32 UTC 12-25: np_s11b prepared, not filed** (npnr/data/s11ab/np_s11b.draft.sh, pack_s11b.tsv: 27 abc9 rows, 6 tasks).
+  - The judge takes --fixes: a fixed row replaces only a NOT-A-BOARD-ROUTE / FLOW-FAILED row, each listed;
+    judge_fixes_test.txt has 5 cases.
+  - Filing waits for the rmon_noesc row test (xs340 vvp, then xs340f gensim).
 - **11:29 UTC 12-25: np_s11a DONE.**
   - **depth REJECT** (geomean 1.001 / 16).
   - **abc9 interim 0.963 / 8 kernels** (gates 1-3, 6 pass). 27 rows blocked by two judge gaps:

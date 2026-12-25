@@ -6,6 +6,9 @@ re-derives CLEAN), then research's decision rule (research/data/synth11/PREDICTI
 RESULTS_DIR: results/np_np_s11a as claude/cluster has it (TASK/<arm>_r<row>/result.txt), or a desktop OUT dir
 (<arm>_r<row>/result.txt).  A later dir (a resume part) may give a row only where the earlier ones left it without a
 verdict (TIMEOUT / NOT-STARTED / no result.txt); any other duplicate is refused (exit 1, nothing judged).
+--fixes A,B (np_s11b): a later part's rows that carry every named judge-fix patch may also replace an earlier
+NOT-A-BOARD-ROUTE / FLOW-FAILED row (each listed); s11_head / flow_code may then differ between the fixed rows and the
+others (one value per group), and s11_patches are compared without the fixes.
 
 A row is CLEAN iff: status PASS, clean=CLEAN, so_slow and so_fast CLEAN(...), rj CLEAN with rj_code = rule_code,
 verdict_smax / verdict_meas PASS with kwin_smax_status / kwin_meas_status ok, nextpnr = --nextpnr (else one value on
@@ -29,12 +32,33 @@ NOVERDICT = ("TIMEOUT", "NOT-STARTED")
 
 args = sys.argv[1:]
 rows_out = None
-while args[:1] in (["--rows"], ["--nextpnr"]):
+FIXES = []   # --fixes A,B: judge-fix patches a later part carries (np_s11b: dsp_noload_arc,rmon_noesc)
+while args[:1] in (["--rows"], ["--nextpnr"], ["--fixes"]):
     if args[0] == "--rows":
         rows_out = args[1]
+    elif args[0] == "--fixes":
+        FIXES = [x for x in args[1].split(",") if x]
     else:
         NPNR.add(args[1])
     args = args[2:]
+# --fixes: a row whose s11_patches carry every named fix is a FIXED row.  Its tree differs from the earlier part's only
+# by those patches (judge files: cells/gls), so s11_head and flow_code may take one value per group (rows without the
+# fixes / rows with all of them) and s11_patches are compared without the fixes.  A fixed row in a later dir may replace
+# an earlier row whose status is one of SUPERSEDABLE (the failures those fixes address), besides a row without a verdict;
+# every replacement is listed.  Without --fixes nothing changes.
+SUPERSEDABLE = ("NOT-A-BOARD-ROUTE", "FLOW-FAILED")
+
+
+def fixed(line):
+    pt = (re.search(r"\bs11_patches=(\S+)", line) or [None, ""])[1]
+    return bool(FIXES) and all((x + ":") in pt for x in FIXES)
+
+
+def strip_fixes(pt):
+    return ",".join(x for x in pt.split(",") if x.split(":")[0] not in FIXES)
+
+
+replaced = []
 if not args:
     sys.exit(__doc__)
 
@@ -55,8 +79,13 @@ for d in args:
         line = open(f).readline().strip()
         if key in got:
             prev = got[key]["line"]
-            if not any(prev.startswith("status=" + s) for s in NOVERDICT):
-                sys.exit("duplicate row %s_r%d: %s and %s (only a row left without a verdict may be given again)" % (key + (got[key]["src"], f)))
+            if any(prev.startswith("status=" + s) for s in NOVERDICT):
+                pass
+            elif fixed(line) and not fixed(prev) and any(prev.startswith("status=" + s) for s in SUPERSEDABLE):
+                replaced.append("%s_r%d: %s -> %s" % (key + (prev.split()[0], line.split()[0])))
+            else:
+                sys.exit("duplicate row %s_r%d: %s and %s (only a row left without a verdict%s may be given again)" % (
+                    key + (got[key]["src"], f, ", or a %s row by a row with --fixes %s" % ("/".join(SUPERSEDABLE), ",".join(FIXES)) if FIXES else "")))
         got[key] = dict(line=line, src=f)
 if not got:
     sys.exit("no rows under " + " ".join(args))
@@ -64,9 +93,11 @@ if not got:
 ident = collections.defaultdict(collections.Counter)
 for (a, n), g in got.items():
     k, _ = kv(g["line"])
+    grp = "+fixes" if fixed(g["line"]) else ""
     for c in ("s11_head", "s11_patches", "rule_code", "flow_code", "nextpnr"):
         if c in k:
-            ident[c][k[c]] += 1
+            v = strip_fixes(k[c]) if c == "s11_patches" else k[c]
+            ident[c + grp if c in ("s11_head", "flow_code") and FIXES else c][v] += 1
 mixed = {c: dict(v) for c, v in ident.items() if len(v) > 1}
 if not NPNR:
     NPNR.update(v for v in ident["nextpnr"] if v != "NA")
@@ -136,6 +167,11 @@ if mixed:
     print("REFUSED: rows of different trees / codes: %s" % mixed)
     sys.exit(1)
 print("tree: " + " ".join("%s=%s" % (c, next(iter(v))) for c, v in sorted(ident.items())))
+if FIXES:
+    print("fixes %s: %d fixed rows (%s); %d earlier rows replaced: %s" % (
+        ",".join(FIXES), sum(fixed(g["line"]) for g in got.values()),
+        ", ".join("%s %d" % (a, sum(fixed(g["line"]) for (aa, _), g in got.items() if aa == a)) for a in ARMS),
+        len(replaced), "; ".join(sorted(replaced)) or "-"))
 for a in ARMS:
     rs = [r for r in R if r["arm"] == a]
     if rs:
