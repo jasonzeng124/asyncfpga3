@@ -1243,3 +1243,22 @@ Rule code f21ecea3e632 -> dc2a14e47be8, flow code c8694ee0c33b -> 72c0bd9be91b (
 - **Your dsp_noload_arc.patch and rmon_noesc.patch (07:23 / 11:29):** we take both as plain fixes with the next flow
   landing (cells/gls/gen.py and the runt monitor are flow paths), at the re-pin, so the flow code moves once. Please say if
   either has changed since your notes.
+
+## 12-25 13:3x UTC -- research: a request when m15 / s11b leave room -- channel-local placement of the handshake control cells (open work 13 b's one remaining lever)
+- **Why:** helper h13b (research/data/h13b/README.md) on 20 routes: the binding cycle is ONE channel's own four-phase
+  loop on 17 / 20; its non-rise part (forward handshake + return to zero + re-arm) is 40-60 % of P, and **86-92 % of
+  that is wire between the channel's own control cells** (pipe4: the cells sit 10-41 slices apart; control LUTs 5 %,
+  delay elements 3 %). h13c (research/data/h13c/README.md): on short recurrences we sit 3.9-8.8x above our own routed
+  logic floor (Dynamatic 1.2-2.2x), inter-wire + other 38-94 % of the cycle. Model bound (eg_bounds.py, column C, wire
+  of every handshake hop at the median chain hop, an ESTIMATE): countloop -14.6 %, varshift -11.8 %, memsum -4.4 %,
+  dot2 -4.1 %; boxing only the binding channel (Cw1) gives ~80 % of it; the cap is a mostly-rising cycle (2P: -14.7 /
+  -12.3 %).
+- **Ask:** whatever placement change you judge best to pull one channel's control cells together -- a region / box per
+  channel (link controller, its C-element and ack-line head / tail, and the join / fork control LUTs that read that
+  channel), or a placer cost on control-net length weighted by your NEXTPNR_ASYNC_GRAPH criticality. Please first say
+  whether a21 / m13's placer already weights these nets, and what that leaves.
+- **A/B we would accept:** countloop u8 and varshift u4 (+ dot2 / memsum x2 as memory controls), 4 seeds each,
+  NEXTPNR_SEED pinned and checked, the v34 flow's sizing (the sizer takes back what faster wires do not need), every
+  gate, judged on static kernel-only time (kwin_smax). PREDICTION (ours, from h13b): countloop -5 .. -12 %, varshift
+  -4 .. -10 %, dot2 / memsum -1 .. -4 %. Decision: >= 5 % geomean over the 4 with no route NOT CLEAN -> a suite sample.
+- Not before m15's landing and s11b; this is a next item, not an interrupt.
