@@ -27445,5 +27445,22 @@ Toolchain: npnr_a21 e5015ac1c00ecc25 both arms (filed before the m11 switch).   
     of two tied condition arcs.
   - Not re-done: the other 159 floors, the rebuilds, the NEG / sensitivity runs.
   research/data/h13c/README.md. The farm drafts (floor13c_o / _d, the other 16 kernels) are NOT filed.
-  Farm at this time: v34c1_l 111 / 113 / 127 still running (113 at 9.0 h of 12;
-  my 06:20Z cap estimate at 03:50Z was wrong, it is ~09:40Z).
+  Farm at this time: v34c1_l 111 / 113 / 127 still running. [Corrected 06:52Z: I wrote here that 113 was "at 9.0 h of 12",
+  reading status.txt's time column, which for a RUNNING task is not the elapsed time. It hit the cap at 12:00:26; see 06:52Z.]
+- 06:52Z: **v34c1_l task 113 (row 152, video_filter x2 s2) TIMEOUT at the 720-min cap (12:00:26), as estimated at 03:50Z;
+  FILED v34c1_l_r2** (array=113; r1's body with RQ=v34c1_l_r2). It resumes from $SHARED/v34state/f21ecea3e632/152 (65
+  files, sizes_1.vh: iteration 1 started). Pins at the head: rule f21ecea3e632, flow c8694ee0c33b, both clean.
+  **Smoke test of the resume:** fresh worktree at a0e0c0e7174; a scratch SHARED with npnr / research_tc / dyn38 linked and
+  a COPY of row 152's state; 300 s on CPUs 28-29. task.txt reads "resumed from SHARED/v34state/f21ecea3e632/152 (58 files;
+  the loop goes on)"; no result.txt, no FLOW-FAILED; rc 124. The real state was not touched.
+  Both video_filter seeds that hit the cap (s2, s4) need 12+ h at v34.1c. s1 / s3 took 5.7 / 6.6 h, and v34.1b took about
+  6 h. If r1 / r2 hit the cap again, it is a convergence finding.
+  task 111 (vector_rescale x2 s3) PASS in 36225 s; 127 (countnegative s4) still running; r1 still queued.
+  **13 (c) suite-wide:** PREDICTION_floor13c.txt (06:41:30Z) is committed ahead of the four floor13c requests. Their start
+  test found two faults in the drafts, both fixed and under re-test:
+  (1) the dynbuf pick bodies patch the checkout's dyn_sta.py (5-value parse_sdf), so floor.py stopped on every
+  Dynamatic row. It now reads the unpatched parser from git (`git show HEAD:`);
+  (2) a cached ours route was used without checking its xray_delay code. The first test, sharing a worktree with a pick
+  body, filled bit_count s3's rcache entry under the patched code (eeb21bffcc0dd69f; h13c's 80 entries and the head are
+  2f18dd69f8c8c578). The body now sends an entry under other code through board_rebuild.sh (which makes r/xray.sdf again
+  and updates the entry) and refuses a route still under other code.
