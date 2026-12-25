@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:29 UTC 12-25: np_s11a DONE.**
+  - **depth REJECT** (geomean 1.001 / 16).
+  - **abc9 interim 0.963 / 8 kernels** (gates 1-3, 6 pass). 27 rows blocked by two judge gaps:
+    - DSP no-load arcs (dsp_noload_arc, verified);
+    - runt-monitor backslash labels, which force vvp (rmon_noesc, row test running: runs/s11ab xs340 then xs340f).
+  - Next: np_s11b with both patches (27 rows).
 - **07:23 UTC 12-25: np_s11a abc9 x DSP = NOT-A-BOARD-ROUTE, a gen.py gap, fixed** (npnr/data/s11ab/dsp_noload_arc.patch
   8c5c89da; dspfix/README.md).
   - Arcs into DSP outputs with no load are dropped; the controls hold; outputs = an SDF without them.

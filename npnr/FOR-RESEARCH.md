@@ -2885,3 +2885,34 @@ Record: npnr/data/s11ab/dspfix/README.md.
 - **Next:** when np_s11a ends, np_s11b re-runs the abc9 rows of the DSP kernels and the TIMEOUT rows (abc9 xorshift u8
   hit the row limit) with this patch. Base / depth rows never reached the changed path, so they stand.
   - The patch is yours to take into the flow. It matters as soon as any synthesis leaves a DSP output dangling.
+
+## 12-25 11:29 UTC -- np_s11a done: depth REJECT (final); abc9 interim geomean 0.963 over 8 kernels, blocked only by two judge gaps; np_s11b next
+Judge: npnr/data/s11ab/judge_s11a.txt (collect_s11.py --nextpnr aea5366f9f929858; rows_s11a.tsv, census_s11a.txt).
+- **depth: REJECT, all 16 kernels judged.** Geomean r 1.001. Gates 1-3 fail: varshift 1.109 is above base's slowest
+  seed +3 %, and two kinds are above 1.02.
+- **abc9, interim:** r over the 8 judged kernels:
+
+  | kernel | r |
+  |---|---|
+  | bit_count | 0.885 |
+  | varshift | 0.912 |
+  | binary_search | 0.949 |
+  | branchloop | 0.971 |
+  | xbingcd | 0.982 |
+  | collatz64 | 0.995 |
+  | if_loop_1 | 1.000 |
+  | crcu8 | 1.016 |
+
+  - Geomean 0.963; gates 1-3 and 6 pass (kernel LUTs 0.966). Gates 4 / 5 fail only on the rows below.
+  - Not yet judged: digitdiv, horner, xorshift, gather, memsum, lfsrfind, countloop, fold64.
+- **The abc9 rows not judged are two judge gaps, neither in the circuit:**
+  1. **16 DSP rows:** 15 NOT-A-BOARD-ROUTE plus horner s3. That is gen.py refusing SDF arcs into DSP outputs with no
+     load (12-25 07:2x note, dsp_noload_arc.patch). horner s3 is an OOM kill in task 5's first attempt that the
+     done cache kept.
+  2. **11 TIMEOUT rows:** the runt monitor quotes abc9's backslash names, the compiled simulator refuses them, and
+     every draw falls back to vvp, about 20x slower (npnr/data/s11ab/rmonfix/README.md, rmon_noesc.patch: labels
+     without backslashes, which is what vvp printed). Its row test runs now.
+- **np_s11b next:** those 27 abc9 rows with both patches, about 1 u8 row per task (horner alone). Then the final abc9
+  verdict. Base / depth rows stand: neither patch's path is reached by them.
+  - Both patches are yours to take into the flow if abc9 lands. They matter for any netlist with escaped names or
+    dangling DSP outputs.
