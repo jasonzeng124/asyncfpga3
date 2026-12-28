@@ -1,0 +1,24 @@
+== lut3 with A103's RT_UHOLD (z_ack's rise at I1 before joined's fall at I0): the new pin breaks nothing: 108672 reachable states, 0 deadlocked; violated: none -- as expected
+   liveness: 'c rises' reachable from ALL reachable states
+   liveness: 'c falls' reachable from ALL reachable states
+== lut3 with no race assumption on uhold (false by construction? no if this fails): 618112 reachable states, 0 deadlocked; violated: ['P1', 'P2'] -- as expected
+   P1 (n30 D pin Dp0 changes while its latch enable is 1; c = 1)
+   shortest trace (29 firings): envr_A+ cs_A+ envr_A- qs_A+ envr_B+ cs_B+ envr_B- qs_B+ joined+ jw_u+ tp0+ tp1+ tp2+ D0+ Dp0+ zreq+ c+ enw+ zack+ zw_A+ cs_A- zw_B+ cs_B- joined- jw_u- tp0- tp2- D0- Dp0-
+   P2 (uhold output tp[0] changes while n30's node c is 1)
+   shortest trace (25 firings): envr_A+ cs_A+ envr_A- qs_A+ envr_B+ cs_B+ envr_B- qs_B+ joined+ jw_u+ tp0+ tp1+ tp2+ D0+ Dp0+ zreq+ c+ zack+ zw_A+ cs_A- zw_B+ cs_B- joined- jw_u- tp0-
+== lut3 with the races the new pin offers instead: RT_ZRISE (z_req's rise at I2 before joined's fall at I0) + RT_UHOLD3 (z_req's fall at I2 after z_ack's rise at I1): 109440 reachable states, 0 deadlocked; violated: none -- as expected
+   liveness: 'c rises' reachable from ALL reachable states
+   liveness: 'c falls' reachable from ALL reachable states
+== lut3 with RT_UHOLD3 alone: 527424 reachable states, 0 deadlocked; violated: ['P1', 'P2'] -- as expected
+   P1 (n30 D pin Dp0 changes while its latch enable is 1; c = 1)
+   shortest trace (29 firings): envr_A+ cs_A+ envr_A- qs_A+ envr_B+ cs_B+ envr_B- qs_B+ joined+ jw_u+ tp0+ tp1+ tp2+ D0+ Dp0+ zreq+ c+ enw+ zack+ zw_A+ cs_A- zw_B+ cs_B- joined- jw_u- tp0- tp2- D0- Dp0-
+   P2 (uhold output tp[0] changes while n30's node c is 1)
+   shortest trace (25 firings): envr_A+ cs_A+ envr_A- qs_A+ envr_B+ cs_B+ envr_B- qs_B+ joined+ jw_u+ tp0+ tp1+ tp2+ D0+ Dp0+ zreq+ c+ zack+ zw_A+ cs_A- zw_B+ cs_B- joined- jw_u- tp0-
+== lut3 with RT_ZRISE + RT_UHOLD3, without RT_H_N30 (control: must fail): 136448 reachable states, 0 deadlocked; violated: ['P1'] -- as expected
+   P1 (n30 D pin Dp0 changes while its latch enable is 1; c = 0)
+   shortest trace (34 firings): envr_A+ cs_A+ envr_A- qs_A+ envr_B+ cs_B+ envr_B- qs_B+ joined+ jw_u+ tp0+ tp1+ tp2+ D0+ Dp0+ zreq+ c+ enw+ zack+ zw_A+ cs_A- envr_A+ zw_B+ cs_B- joined- zreq- ao+ c- zack- zw_A- cs_A+ qs_A- D0- Dp0-
+RESULT: PASS (every expectation held)
+
+real	0m18.127s
+user	0m17.067s
+sys	0m0.143s

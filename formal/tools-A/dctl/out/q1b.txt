@@ -1,0 +1,42 @@
+# formal A112 Q1, part 2: research's exact abstraction, and ENV narrowed to LTA. 2026-12-23T01:20:16Z
+## research's exact abstraction (zero-skew; RBUNDLE = research's bundle, a dctl's own bits exempt; ENV; CAP; A)
+MDM region=1 holder=0 bits=1 M=3 rt=A,CAP,ENV,RBUNDLE broad=1 zero-skew: 163 states  hazards 0  data 0  deadlocks 0  unlive 0  PASS
+MDM region=1 holder=0 bits=1 M=4 rt=A,CAP,ENV,RBUNDLE broad=1 zero-skew: 208 states  hazards 0  data 0  deadlocks 0  unlive 0  PASS
+MDM region=1 holder=0 bits=1 M=3 rt=A,ENV,RBUNDLE broad=1 zero-skew: 163 states  hazards 0  data 12  deadlocks 0  unlive 0  FAIL
+  first data error: stage 1 bit 0 closed on X, expected 1 (visit 0) (firing lt1)
+    path: R_0=1 ld1+ Z+ b1+ lt1
+MDM region=1 holder=0 bits=1 M=3 rt=A,CAP,RBUNDLE broad=1 zero-skew: 1238 states  hazards 4  data 162  deadlocks 3  unlive 266  FAIL
+  first data error: stage 1 bit 0 closed on X, expected 1 (visit 0) (firing lt1)
+    path: R_0=1 ld1+ Z+ b1+ a1+ c0- ld1- c2+ Z- a1- c0+ Q0_0=X R_0=X lt1
+  first deadlock: {'c0': 0, 'b1': 0, 'a1': 0, 'ld1': 1, 'lt1': 1, 'c2': 0, 'Z': 0}
+MDM region=1 holder=0 bits=1 M=3 rt=A,CAP,ENV,RBUNDLE broad=0 zero-skew: 301 states  hazards 0  data 24  deadlocks 0  unlive 0  FAIL
+  first data error: stage 2 bit 0 closed on 2, expected 1 (visit 0) (firing c2)
+    path: R_0=1 ld1+ Z+ b1+ a1+ ld1- Q1_0=1 lt1- c0- c2+ Q2_0=1 b1- Z- a1- lt1+ c0+ Q0_0=1 R_0=2 Q1_0=2 Q2_0=2 Q0_0=2 R_0=0 c2
+## per-bit enable wires, the narrow set: A, CAP, HOLD, PW, LTA (in place of ENV), BUNDLE
+MDM region=1 holder=0 bits=2 M=3 rt=A,BUNDLE,CAP,HOLD,LTA,PW broad=1 wires: 14930 states  hazards 0  data 0  deadlocks 0  unlive 0  PASS
+MDM region=1 holder=0 bits=2 M=4 rt=A,BUNDLE,CAP,HOLD,LTA,PW broad=1 wires: 19263 states  hazards 0  data 0  deadlocks 0  unlive 0  PASS
+### without A
+[first failure] MDM region=1 holder=0 bits=2 M=3 rt=BUNDLE,CAP,HOLD,LTA,PW broad=1 wires: 3836 states  hazards 0  data 2  deadlocks 0  unlive 3153  FAIL
+  first data error: stage 1 bit 0 closed on 1, expected 2 (visit 1) (firing e1_0)
+    path: R_0=1 Q1_0=1 R_1=1 Q1_1=1 ld1+ Z+ b1+ a1+ c0- ld1- lt1- c2+ b1- Z- a1- e0_0- e0_1- c0+ Z+ e1_0- e1_1- e2_0+ Q2_0=1 e2_1+ Q2_1=1 c2- lt1+ ld1+ b1+ e1_0+ e1_1+ lt1- e1_0
+### without CAP
+[first failure] MDM region=1 holder=0 bits=2 M=3 rt=A,BUNDLE,HOLD,LTA,PW broad=1 wires: 2881 states  hazards 0  data 2  deadlocks 0  unlive 765  FAIL
+  first data error: stage 1 bit 0 closed on 1, expected 2 (visit 1) (firing e1_0)
+    path: R_0=1 Q1_0=1 R_1=1 Q1_1=1 ld1+ Z+ b1+ a1+ c0- ld1- lt1- c2+ b1- Z- a1- e0_0- e0_1- c0+ e1_0- e1_1- e2_0+ Q2_0=1 e0_0+ Q0_0=1 R_0=2 e2_1+ Q2_1=1 e0_1+ Q0_1=1 R_1=2 Z+ c2- lt1+ ld1+ b1+ e1_0+ e1_1+ lt1- e1_0
+### without HOLD
+[first failure] MDM region=1 holder=0 bits=2 M=3 rt=A,BUNDLE,CAP,LTA,PW broad=1 wires: 1475 states  hazards 0  data 1  deadlocks 0  unlive 1475  FAIL
+  first data error: stage 1 bit 0 closed on X, expected 1 (visit 0) (firing e1_0)
+    path: R_0=1 Q1_0=1 R_1=1 Q1_1=1 ld1+ Z+ b1+ a1+ c0- ld1- lt1- c2+ Z- a1- e0_0- e0_1- c0+ e0_0+ Q0_0=X R_0=X Q1_0=X e1_0
+### without PW
+[first failure] MDM region=1 holder=0 bits=2 M=3 rt=A,BUNDLE,CAP,HOLD,LTA broad=1 wires: 342 states  hazards 2  data 0  deadlocks 0  unlive 342  FAIL
+  hazard: c0 disables e0_1 after R_0=1 Q1_0=1 R_1=1 Q1_1=1 ld1+ Z+ b1+ a1+ c0- ld1- lt1- c2+ Z- a1-
+  hazard: c0 disables e0_0 after R_0=1 Q1_0=1 R_1=1 Q1_1=1 ld1+ Z+ b1+ a1+ c0- ld1- lt1- c2+ Z- a1-
+### without LTA
+[first failure] MDM region=1 holder=0 bits=2 M=3 rt=A,BUNDLE,CAP,HOLD,PW broad=1 wires: 137 states  hazards 1  data 0  deadlocks 0  unlive 137  FAIL
+  hazard: lt1 disables ld1 after R_0=1 Q1_0=1 R_1=1 Q1_1=1 ld1+ Z+ b1+ a1+ c0- ld1- Z- a1-
+### without BUNDLE
+[first failure] MDM region=1 holder=0 bits=2 M=3 rt=A,CAP,HOLD,LTA,PW broad=1 wires: 3244 states  hazards 0  data 2  deadlocks 0  unlive 3098  FAIL
+  first data error: stage 2 bit 0 closed on X, expected 1 (visit 0) (firing e2_0)
+    path: ld1+ R_0=1 R_1=1 Z+ b1+ a1+ c0- ld1- lt1- c2+ b1- Z- a1- e0_0- e0_1- c0+ e2_0+ e2_1+ c2- e2_0
+## BROAD=0 under the narrow set (HOLD now decides rule H at B1)
+MDM region=1 holder=0 bits=2 M=3 rt=A,BUNDLE,CAP,HOLD,LTA,PW broad=0 wires: 17754 states  hazards 0  data 0  deadlocks 0  unlive 0  PASS

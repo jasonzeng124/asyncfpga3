@@ -1,0 +1,34 @@
+## ptcheck tree rs
+loop_path: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+single_loop: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+nested_loop: mem_controller3: PATTERN exitjoin slt_exit_mem_controller3 (x=falseResult_14) -> exitjoin_after_stores (orig_exit_after: the per-block join's guarantee at x's reader); stores=['store2'] T=cond_br5
+if_convert: mem_controller2: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br2 x=falseResult_4 xb_pos=1; no data result (the call's end is the memEnd ports)
+## ptcheck tree rsp
+loop_path: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+single_loop: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+nested_loop: mem_controller3: PATTERN exitjoin slt_exit_mem_controller3 (x=falseResult_14) -> exitjoin_after_stores (orig_exit_after: the per-block join's guarantee at x's reader); stores=['store2'] T=cond_br5
+if_convert: mem_controller2: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br2 x=falseResult_4 xb_pos=1; no data result (the call's end is the memEnd ports)
+# ptcheck.py (A70) --level 2 + flow v30 env, research 42f9e2f848, base (rs) and patched (rsp): PATTERN on all 4 in both (ExitD x3, exitjoin nested_loop)
+== ptcheck patched --mutate nojoin
+loop_path: mem_controller3: FAIL a completion has {'addressResult_5_stdone': 0} readers, expected 1 (joinS)
+single_loop: mem_controller3: FAIL a completion has {'addressResult_5_stdone': 0} readers, expected 1 (joinS)
+nested_loop: mem_controller3: FAIL a completion has {'addressResult_7_stdone': 0} readers, expected 1 (joinS)
+if_convert: mem_controller2: FAIL a completion has {'addressResult_1_stdone': 0} readers, expected 1 (joinS)
+== ptcheck patched --mutate end
+loop_path: mem_controller3: FAIL the ring's exit has 0 readers
+single_loop: mem_controller3: FAIL the ring's exit has 0 readers
+nested_loop: mem_controller3: PATTERN exitjoin slt_exit_mem_controller3 (x=falseResult_14) -> exitjoin_after_stores (orig_exit_after: the per-block join's guarantee at x's rea
+if_convert: mem_controller2: FAIL the ring's exit has 0 readers
+
+# tokcheck.py (A76) on the patched tree, --loops 3 --calls 2
+loop_path: runs 13 (judged 9, cut by --loops 4, quiescent before the last call ended 0, untracked values 0); violations 0
+single_loop: runs 13 (judged 9, cut by --loops 4, quiescent before the last call ended 0, untracked values 0); violations 0
+nested_loop: runs 113 (judged 49, cut by --loops 64, quiescent before the last call ended 0, untracked values 0); violations 0
+if_convert: runs 13 (judged 9, cut by --loops 4, quiescent before the last call ended 0, untracked values 0); violations 0
+exit 0
+# control: BDC_STORE_NOJOIN=1
+loop_path: runs 13 (judged 9, cut by --loops 4, quiescent before the last call ended 0, untracked values 0); violations 36 mem_controller3: store2 escapes memEnd
+single_loop: runs 13 (judged 9, cut by --loops 4, quiescent before the last call ended 0, untracked values 0); violations 36 mem_controller3: store2 escapes memEnd
+nested_loop: runs 113 (judged 49, cut by --loops 64, quiescent before the last call ended 0, untracked values 0); violations 238 mem_controller3: store2 escapes memEnd
+if_convert: runs 13 (judged 9, cut by --loops 4, quiescent before the last call ended 0, untracked values 0); violations 36 mem_controller2: store1 escapes memEnd
+exit 1
