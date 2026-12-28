@@ -1,0 +1,257 @@
+# a114 tests, final code: trees = git archive / snapshot of research/tools cells/verify cells/gls
+#   base = 5636d4ccfe + research/data/signoff/xray_fastmax.patch (= research HEAD f44179b926 for these files) ; a113 = base + a113.patch ; v2 = base + a113v2.patch (md5 7cce2f4744b512202301c18ef15aff03)
+# run by tools/run_tests.sh 2026-12-23 on cores 16-18; '[tag] HH:MM:SS' = date -u at start
+
+## A114 F2: offpath / onpath (constructed walks)
+[offpath base] 08:15:47
+FAIL A114 offpath: corners +10 / +10, true minimum over t -80; no join bound in this tree -> +10, PASSES the row
+exit 1
+[offpath a113] 08:15:47
+FAIL A114 offpath: corners +10 / +10, true minimum over t -80; A113 capture-path dip 0 (joins on the capture path: 0) -> +10, PASSES the row
+exit 1
+[offpath v2] 08:15:47
+PASS A114 offpath: corners +10 / +10, true minimum over t -80; recursion dip 90 (A114: 90), gate -80, verdict FAIL
+exit 0
+[offpath v2 NEG] 08:15:48
+FAIL A114 offpath: corners +10 / +10, true minimum over t -80; recursion dip 0 (A114: 90), gate 10, verdict pass
+exit 1
+[onpath base] 08:15:48
+FAIL A114 onpath: corners +10 / +10, true minimum over t -90; no join bound in this tree -> +10, PASSES the row
+exit 1
+[onpath a113] 08:15:48
+PASS A114 onpath: corners +10 / +10, true minimum over t -90; A113 capture-path dip 100 (joins on the capture path: 1) -> -90, gated
+exit 0
+[onpath v2] 08:15:48
+PASS A114 onpath: corners +10 / +10, true minimum over t -90; recursion dip 100 (A114: 100), gate -90, verdict FAIL
+exit 0
+[onpath v2 NEG] 08:15:48
+FAIL A114 onpath: corners +10 / +10, true minimum over t -90; recursion dip 0 (A114: 100), gate 10, verdict pass
+exit 1
+## A114 F2: fail closed (v2 records of gather_s4 and lfsr_s1)
+[failclosed gather_s4 v2] 08:15:49
+ok  broken (the SLOW record removed): ref FAIL dip 0 -> FAIL dip '' note 'no dip record at SLOW'
+ok  untouched A'j uandi0: identical
+ok  broken (a node dropped from ulink_n1__1.ctl.u.u/O6's own walk): ref pass dip 0 -> FAIL dip '' note 'walks differ in size between the corners'
+ok  broken (every pair margin +1 ps): ref pass dip 0 -> FAIL dip '' note "pair margins (17998 / 16804) are not the row's (17998 / 16803)"
+PASS A114 fail-closed: 4 row(s), 3 broken, 0 wrong
+exit 0
+[failclosed gather_s4 v2 NEG] 08:15:49
+BAD broken (the SLOW record removed): ref FAIL dip 0 -> FAIL dip '0' note ''
+ok  untouched A'j uandi0: identical
+BAD broken (a node dropped from ulink_n1__1.ctl.u.u/O6's own walk): ref pass dip 0 -> pass dip '0' note ''
+BAD broken (every pair margin +1 ps): ref pass dip 0 -> pass dip '0' note ''
+FAIL A114 fail-closed: 4 row(s), 3 broken, 3 wrong
+exit 1
+[failclosed lfsr_s1 v2] 08:15:49
+ok  broken (a node dropped from ulink_n30__1.many.stage[1].u.ctl.u.u/O6's own walk): ref pass dip 0 -> FAIL dip '' note 'walks differ in size between the corners'
+ok  broken (every pair margin +1 ps): ref pass dip 0 -> FAIL dip '' note "pair margins (494 / 1183) are not the row's (494 / 1182)"
+ok  untouched A'j ucmpi2: identical
+ok  broken (the SLOW record removed): ref pass dip 0 -> FAIL dip '' note 'no dip record at SLOW'
+ok  untouched A'j umux3: identical
+ok  untouched A'j uxori1: identical
+PASS A114 fail-closed: 6 row(s), 3 broken, 0 wrong
+exit 0
+[failclosed lfsr_s1 v2 NEG] 08:15:50
+BAD broken (a node dropped from ulink_n30__1.many.stage[1].u.ctl.u.u/O6's own walk): ref pass dip 0 -> pass dip '0' note ''
+BAD broken (every pair margin +1 ps): ref pass dip 0 -> pass dip '0' note ''
+ok  untouched A'j ucmpi2: identical
+BAD broken (the SLOW record removed): ref pass dip 0 -> pass dip '0' note ''
+ok  untouched A'j umux3: identical
+ok  untouched A'j uxori1: identical
+FAIL A114 fail-closed: 6 row(s), 3 broken, 3 wrong
+exit 1
+## A114 Ch: fast-fall uco lines (gather_s4 fast/max band SDF)
+[ch base] 08:15:50
+BAD umem_controller3_uport.umem0.uco: 11 link(s) with a fast-fall side tap; best 2331; bound 2x = 4662 (want 1x = 2331)
+BAD umem_controller2_uport.umem1.uco: 11 link(s) with a fast-fall side tap; best 2416; bound 2x = 4832 (want 1x = 2416)
+BAD umem_controller3_uport.umem1.uco: 9 link(s) with a fast-fall side tap; best 2233; bound 2x = 4466 (want 1x = 2233)
+BAD umem_controller2_uport.umem0.uco: 10 link(s) with a fast-fall side tap; best 2201; bound 2x = 4402 (want 1x = 2201)
+FAIL A114 Ch: 4 uco line(s), 4 fast-fall, 4 wrong
+exit 1
+[ch a113] 08:16:03
+BAD umem_controller3_uport.umem0.uco: 11 link(s) with a fast-fall side tap; best 2331; bound 2x = 4662 (want 1x = 2331)
+BAD umem_controller2_uport.umem1.uco: 11 link(s) with a fast-fall side tap; best 2416; bound 2x = 4832 (want 1x = 2416)
+BAD umem_controller3_uport.umem1.uco: 9 link(s) with a fast-fall side tap; best 2233; bound 2x = 4466 (want 1x = 2233)
+BAD umem_controller2_uport.umem0.uco: 10 link(s) with a fast-fall side tap; best 2201; bound 2x = 4402 (want 1x = 2201)
+FAIL A114 Ch: 4 uco line(s), 4 fast-fall, 4 wrong
+exit 1
+[ch v2] 08:16:15
+ok  umem_controller3_uport.umem0.uco: 11 link(s) with a fast-fall side tap; best 2331; bound 1x = 2331 (want 1x = 2331)
+ok  umem_controller2_uport.umem1.uco: 11 link(s) with a fast-fall side tap; best 2416; bound 1x = 2416 (want 1x = 2416)
+ok  umem_controller3_uport.umem1.uco: 9 link(s) with a fast-fall side tap; best 2233; bound 1x = 2233 (want 1x = 2233)
+ok  umem_controller2_uport.umem0.uco: 10 link(s) with a fast-fall side tap; best 2201; bound 1x = 2201 (want 1x = 2201)
+PASS A114 Ch: 4 uco line(s), 4 fast-fall, 0 wrong
+exit 0
+[ch v2 NEG] 08:16:28
+BAD umem_controller3_uport.umem0.uco: 11 link(s) with a fast-fall side tap; best -4871; bound 2x = -9742 (want 1x = -4871)
+BAD umem_controller2_uport.umem1.uco: 11 link(s) with a fast-fall side tap; best -1311; bound 2x = -2622 (want 1x = -1311)
+BAD umem_controller3_uport.umem1.uco: 9 link(s) with a fast-fall side tap; best -3844; bound 2x = -7688 (want 1x = -3844)
+BAD umem_controller2_uport.umem0.uco: 10 link(s) with a fast-fall side tap; best -1003; bound 2x = -2006 (want 1x = -1003)
+FAIL A114 Ch: 4 uco line(s), 4 fast-fall, 4 wrong
+exit 1
+## A114 F1: rule C X-relative (gather_s4 sign-off)
+[C base] 08:16:39
+BAD slow umem_controller2_uport.umem0.uco: a 2008, b +2008, bridge-only -; nocrpr
+BAD slow umem_controller2_uport.umem1.uco: a 2509, b +2509, bridge-only -; nocrpr
+BAD slow umem_controller3_uport.umem0.uco: a 2266, b +2266, bridge-only -; nocrpr
+BAD slow umem_controller3_uport.umem1.uco: a 2037, b +2037, bridge-only -; nocrpr
+BAD fast umem_controller2_uport.umem0.uco: a 709, b +709, bridge-only -; nocrpr
+BAD fast umem_controller2_uport.umem1.uco: a 851, b +851, bridge-only -; nocrpr
+BAD fast umem_controller3_uport.umem0.uco: a 831, b +831, bridge-only -; nocrpr
+BAD fast umem_controller3_uport.umem1.uco: a 720, b +720, bridge-only -; nocrpr
+FAIL A114 F1 rule C X-relative: 8 C row(s) at the two corners, 8 not X-relative-and-passing
+exit 1
+[C a113] 08:18:02
+BAD slow umem_controller2_uport.umem0.uco: a 682, b +870, bridge-only +870; C: clock longest, ack shortest (A113); 4 of 16 shared arc(s) bridges (188 ps) at the best start of 3; X-dominator credit (not the gate) 1192 ps -> +18
+BAD slow umem_controller2_uport.umem1.uco: a 1138, b +1356, bridge-only +1356; C: clock longest, ack shortest (A113); 4 of 14 shared arc(s) bridges (218 ps) at the best start of 3; X-dominator credit (not the gate) 1171 ps -> +23
+BAD slow umem_controller3_uport.umem0.uco: a -524, b -338, bridge-only -338; C: clock longest, ack shortest (A113); 4 of 44 shared arc(s) bridges (186 ps) at the best start of 3; X-dominator credit (not the gate) 2578 ps -> +20
+BAD slow umem_controller3_uport.umem1.uco: a -600, b -362, bridge-only -362; C: clock longest, ack shortest (A113); 4 of 38 shared arc(s) bridges (238 ps) at the best start of 3; X-dominator credit (not the gate) 2464 ps -> +18
+BAD fast umem_controller2_uport.umem0.uco: a -18, b +39, bridge-only +39; C: clock longest, ack shortest (A113); 4 of 16 shared arc(s) bridges (57 ps) at the best start of 3; X-dominator credit (not the gate) 666 ps -> +648
+BAD fast umem_controller2_uport.umem1.uco: a 104, b +171, bridge-only +171; C: clock longest, ack shortest (A113); 4 of 14 shared arc(s) bridges (67 ps) at the best start of 3; X-dominator credit (not the gate) 657 ps -> +761
+BAD fast umem_controller3_uport.umem0.uco: a -494, b -439, bridge-only -439; C: clock longest, ack shortest (A113); 4 of 44 shared arc(s) bridges (55 ps) at the best start of 3; X-dominator credit (not the gate) 1230 ps -> +736
+BAD fast umem_controller3_uport.umem1.uco: a -544, b -468, bridge-only -468; C: clock longest, ack shortest (A113); 4 of 38 shared arc(s) bridges (76 ps) at the best start of 3; X-dominator credit (not the gate) 1190 ps -> +646
+FAIL A114 F1 rule C X-relative: 8 C row(s) at the two corners, 8 not X-relative-and-passing
+exit 1
+[C v2] 08:19:40
+ok  slow umem_controller2_uport.umem0.uco: a 682, b +1874, bridge-only +870; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller2_uport.umem0.gplain.ubuf/O6 (+1040 ps); X-relative on 3 of 3 s
+ok  slow umem_controller2_uport.umem1.uco: a 1138, b +2309, bridge-only +1356; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller2_uport.umem1.gplain.ubuf/O6 (+1019 ps); X-relative on 3 of 3 s
+ok  slow umem_controller3_uport.umem0.uco: a -524, b +2054, bridge-only -338; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller3_uport.umem0.gplain.ubuf/O6 (+2263 ps); X-relative on 3 of 3 s
+ok  slow umem_controller3_uport.umem1.uco: a -600, b +1864, bridge-only -362; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller3_uport.umem1.gplain.ubuf/O6 (+2149 ps); X-relative on 3 of 3 s
+ok  fast umem_controller2_uport.umem0.uco: a -18, b +648, bridge-only +39; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller2_uport.umem0.gplain.ubuf/O6 (+418 ps); X-relative on 3 of 3 st
+ok  fast umem_controller2_uport.umem1.uco: a 104, b +761, bridge-only +171; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller2_uport.umem1.gplain.ubuf/O6 (+409 ps); X-relative on 3 of 3 st
+ok  fast umem_controller3_uport.umem0.uco: a -494, b +736, bridge-only -439; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller3_uport.umem0.gplain.ubuf/O6 (+918 ps); X-relative on 3 of 3 st
+ok  fast umem_controller3_uport.umem1.uco: a -544, b +646, bridge-only -468; C: clock longest, ack shortest (A113); best start of 3: X-relative from umem_controller3_uport.umem1.gplain.ubuf/O6 (+878 ps); X-relative on 3 of 3 st
+PASS A114 F1 rule C X-relative: 8 C row(s) at the two corners, 0 not X-relative-and-passing
+exit 0
+[C v2 NEG, first run: died in the TEST before checking (its raw-name lookup did not know split LUT6/LUT5 pins); fixed and re-run below] 08:21:09
+a114_c_test: no raw SDF name for ['bridge_i.udut.ulink_n11__0_folink.ctl.u.u/O6']
+exit 1
+## a113's and stage B's tests at v2
+[qs1 gather v2] 08:21:09
+PASS I: 13 row(s), 0 wrong
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+PASS C: 4 row(s), 0 wrong
+PASS A'j: 3 row(s), 0 wrong
+exit 0
+[qs1 gather v2 NEG] 08:21:41
+FAIL I: 13 row(s), 13 wrong: I bridge_i.udut.ulink_n11__2.many.stage[1].u.ctl.u.u = 278; I bridge_i.udut.ulink_n19__1.many.stage[1].u.ctl.u.u = 361; I bridge_i.udut.ulink_n7.many.stage[1].u.ctl.u.u = 321
+SKIP K: no rows on this route
+SKIP L: no rows on this route
+PASS C: 4 row(s), 0 wrong
+FAIL A'j: 3 row(s), 2 wrong: A'j bridge_i.udut.uaddi1 = 56; A'j bridge_i.udut.uandi0 = 56
+exit 1
+[qs2 v2] 08:22:06
+PASS Q-S2 critical-pair credit: twin margin -50 vs true worst over the box -40 (no-CRPR -50); must not exceed it
+exit 0
+[qs2 --bridge v2] 08:22:07
+PASS Q-S2 bridge kept (s->x on every path): twin margin +50 vs true worst over the box +50 (no-CRPR -50); must equal it
+exit 0
+[qs2 v2 NEG] 08:22:07
+FAIL Q-S2 critical-pair credit: twin margin +50 vs true worst over the box -40 (no-CRPR -50); must not exceed it
+exit 1
+[qs4 v2] 08:22:07
+PASS Q-S4 return at MIN / loop at MAX (loop 310, return 240, margin -70; today's guarded one-column reading: +12)
+exit 0
+[qs4 v2 NEG] 08:22:07
+FAIL Q-S4 return at MIN / loop at MAX: fast corner: loop 150 return 240 margin 90 (want 310 / 240 / -70)
+exit 1
+[qs5 v2 (A113 format: superseded by offpath --case onpath)] 08:22:07
+FAIL Q-S5 join dip: corners +10 / +10, tool dip None, b - dip None, verdict None (true minimum over t -90); tool exit 1: signoff_joindip: /tmp/bot/tmp/a114_tres/qs5/so has no aj_dip (a twin run from before A114's capture, or no twin run)
+
+exit 1
+[stage-B ch_test.sh v2 (inject_ca ch_short)] 08:22:07
+PASS ch_short: Ch	-567	Ch bridge_i.udut.umem_controller3_uport.umem0.uco	unfixable
+exit 0
+## dipdiag (v2 records)
+[dipdiag gather_s4] 08:22:22
+uaddi1: pairs 192, launches 3, nodes 834, joins 12, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uandi0: pairs 8, launches 2, nodes 168, joins 4, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi0: pairs 6, launches 1, nodes 82, joins 8, crossing 0, max join D 0.0, max node D 0.0, floors 0
+umux3: pairs 192, launches 3, nodes 118, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+exit 0
+[dipdiag brl_s4] 08:22:22
+uaddi8: pairs 32, launches 1, nodes 102, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uaddi9: pairs 64, launches 1, nodes 178, joins 2, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uandi16: pairs 95, launches 2, nodes 290, joins 4, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi0: pairs 6, launches 1, nodes 70, joins 6, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi1: pairs 6, launches 1, nodes 46, joins 6, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi11: pairs 6, launches 1, nodes 74, joins 6, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi2: pairs 6, launches 1, nodes 38, joins 6, crossing 0, max join D 0.0, max node D 0.0, floors 0
+umux8: pairs 192, launches 3, nodes 122, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+exit 0
+[dipdiag lfsr_s1] 08:22:22
+uaddi0: pairs 9, launches 1, nodes 44, joins 4, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi0: pairs 14, launches 2, nodes 176, joins 16, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi2: pairs 6, launches 2, nodes 454, joins 8, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi4: pairs 9, launches 1, nodes 68, joins 2, crossing 0, max join D 0.0, max node D 0.0, floors 0
+umux3: pairs 72, launches 4, nodes 204, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uxori1: pairs 4, launches 1, nodes 38, joins 6, crossing 0, max join D 0.0, max node D 0.0, floors 0
+exit 0
+[dipdiag lfsr_s2] 08:22:23
+uaddi0: pairs 9, launches 1, nodes 44, joins 4, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uaddi1: pairs 8, launches 1, nodes 38, joins 2, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uaddi2: pairs 9, launches 1, nodes 40, joins 2, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi0: pairs 14, launches 2, nodes 160, joins 16, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi2: pairs 6, launches 2, nodes 414, joins 8, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi4: pairs 6, launches 2, nodes 422, joins 8, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi6: pairs 6, launches 2, nodes 430, joins 8, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi8: pairs 8, launches 1, nodes 58, joins 2, crossing 0, max join D 0.0, max node D 0.0, floors 0
+umux3: pairs 108, launches 6, nodes 304, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uxori3: pairs 4, launches 1, nodes 38, joins 6, crossing 0, max join D 0.0, max node D 0.0, floors 0
+exit 0
+done 08:22:23
+
+[C v2 NEG, rerun after the test's raw-name fix (split LUT6/LUT5 pins)] 08:28:18
+NEG: 12 bypass arc(s) start -> ack added
+BAD slow umem_controller2_uport.umem0.uco: a 682, b +682, bridge-only +682; C: clock longest, ack shortest (A113); best start of 3: 0 of 16 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+BAD slow umem_controller2_uport.umem1.uco: a 1138, b +1138, bridge-only +1138; C: clock longest, ack shortest (A113); best start of 3: 0 of 14 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+BAD slow umem_controller3_uport.umem0.uco: a -524, b -524, bridge-only -524; C: clock longest, ack shortest (A113); best start of 3: 0 of 44 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+BAD slow umem_controller3_uport.umem1.uco: a -600, b -600, bridge-only -600; C: clock longest, ack shortest (A113); best start of 3: 0 of 38 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+BAD fast umem_controller2_uport.umem0.uco: a -18, b -18, bridge-only -18; C: clock longest, ack shortest (A113); best start of 3: 0 of 16 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+BAD fast umem_controller2_uport.umem1.uco: a 104, b +104, bridge-only +104; C: clock longest, ack shortest (A113); best start of 3: 0 of 14 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+BAD fast umem_controller3_uport.umem0.uco: a -494, b -494, bridge-only -494; C: clock longest, ack shortest (A113); best start of 3: 0 of 44 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+BAD fast umem_controller3_uport.umem1.uco: a -544, b -544, bridge-only -544; C: clock longest, ack shortest (A113); best start of 3: 0 of 38 shared arc(s) bridges (0 ps); X-relative on 0 of 3 start(s), bridge credit on the rest
+FAIL A114 F1 rule C X-relative: 8 C row(s) at the two corners, 8 not X-relative-and-passing
+exit 1
+
+## A114 F2 credit term (constructed walk; no sample row takes the credit at both corners)
+[credit base] 08:31:12
+FAIL A114 credit: corners +10 / +10, true minimum over t -90; no join bound in this tree -> +10, PASSES the row
+exit 1
+[credit a113] 08:31:13
+FAIL A114 credit: corners +10 / +10, true minimum over t -90; A113 capture-path dip 0 (joins with >= 2 inputs on the capture path: 0) -> +10, PASSES the row
+exit 1
+[credit v2] 08:31:13
+PASS A114 credit: corners +10 / +10 (floor 1200 / 2600), true minimum over t -90; mode cred, D capture 0.0 + D credit 100.0, dip 100 (A114: 100), gate -90, verdict FAIL
+exit 0
+[credit v2 NEG] 08:31:13
+FAIL A114 credit: corners +10 / +10 (floor 1200 / 2600), true minimum over t -90; mode cred, D capture 0.0 + D credit 0.0, dip 0 (A114: 100), gate 10, verdict pass
+exit 1
+
+## dipdiag, the two routes run after the suite (v2 records)
+[dipdiag mul_s1] 08:47:07
+ucmpi0: pairs 8, launches 1, nodes 54, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+umuli1: pairs 32, launches 1, nodes 238, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+umuli3: pairs 32, launches 1, nodes 238, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+exit 0
+[dipdiag horner_s2] 08:47:07
+uaddi16: pairs 1632, launches 17, nodes 14034, joins 132, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uaddi18: pairs 29, launches 1, nodes 104, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+uaddi20: pairs 128, launches 3, nodes 602, joins 6, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi0: pairs 8, launches 1, nodes 78, joins 10, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi1: pairs 10, launches 1, nodes 126, joins 12, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi2: pairs 31, launches 2, nodes 182, joins 4, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi3: pairs 14, launches 1, nodes 78, joins 16, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ucmpi4: pairs 34, launches 2, nodes 180, joins 4, crossing 0, max join D 0.0, max node D 0.0, floors 0
+umux16: pairs 256, launches 4, nodes 180, joins 0, crossing 0, max join D 0.0, max node D 0.0, floors 0
+ushli0: pairs 122, launches 2, nodes 344, joins 4, crossing 0, max join D 0.0, max node D 0.0, floors 0
+exit 0
+
+## join fan-in census of the A'j request walks (v2 FAST records): inputs per AND seed / in-edges per first arrival
+brl_s4: AND seeds by inputs {1: 15}; first arrivals by in-edges (3 = 3+) {1: 433, 2: 1}; launches with a credit floor 0
+lfsr_s1: AND seeds by inputs {1: 18}; first arrivals by in-edges (3 = 3+) {1: 440, 2: 10, 3: 13}; launches with a credit floor 0
+lfsr_s2: AND seeds by inputs {1: 28}; first arrivals by in-edges (3 = 3+) {1: 860, 2: 30, 3: 37}; launches with a credit floor 0
+mul_s1: AND seeds by inputs {}; first arrivals by in-edges (3 = 3+) {1: 262}; launches with a credit floor 0
+gather_s4: AND seeds by inputs {1: 12}; first arrivals by in-edges (3 = 3+) {1: 579, 2: 1}; launches with a credit floor 0
+horner_s2: AND seeds by inputs {1: 94}; first arrivals by in-edges (3 = 3+) {1: 7825, 3: 1}; launches with a credit floor 0

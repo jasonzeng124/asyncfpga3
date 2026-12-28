@@ -1,0 +1,140 @@
+sosize v4 RESULTS -- why walk_derive read 67 ps more than its inputs on lfsr_s1's round-2 route
+Written by helper sosize; times from date -u. PREDICTION.txt written 2026-12-23T15:00:05Z, before any reading or run.
+HEAD = 9e9ff1bd6a (git -C /tmp/bot/repo log -1). nextpnr npnr_a18, sha256 8eb763d9512916cd (cells/verify/toolchain.sh
+rc 0 at 15:00Z, results/toolchain_a18.txt). CPUs 25 and 32 only; walls contended.
+
+== 0. THE ROUTES HAD TO BE REBUILT ==
+v3's cleanup (as briefed) deleted the r2check route and the shipped routes; none of them is in $SHARED/rcache (it keeps
+only a spec's last round). I rebuilt both in-place runs exactly as v3 did (tools/e2e_build.sh; lane worktree and sizer
+at b959b62212 + sosize_combined; same paths, fixtures md5 6cf97849 / ff8b139e). The rebuilds are the same runs:
+  lfsr_s1: rounds identical to v3 (short 16 / 1 / 11 / clean 0, same moves); round 2's sizer line identical, word for
+    word ("... ulink_n52__0_folink.ctl.u.u/O6 at level 3 is 7074, its inputs give 7007 (m)"); shipped sdf 78037b12,
+    fasm c9159820, routed 732df694 = v3's. Round-2 route kept: routed d6f34130, nextpnr.sdf 70d7b5ba, xray.sdf 4b96ac3d
+    (made again with xray_delay.py, as v3's r2check did), in routes/lfsr_s1_r2.tar.zst.
+  mul_s1: rounds identical to v3 (short 11 / 1 / 1 / clean 0); shipped sdf 93cf9ff3, fasm 0081ff86, routed b09633b0 =
+    v3's (= v1's after-route).
+  Rebuild costs (contended, both at once plus the runs below): lfsr 929 s wall / 738 s CPU; mul 3333 s wall / 3688 s
+  CPU.
+
+== 1. DIAGNOSIS ==
+The record is right; the re-derivation is wrong; it is a bug in the caller, not in walk_derive or walk_floor.
+Where: research/tools/corner_audit.py, rule_a_joined, HEAD lines 1432 and 1434:
+    own_d = derive(S, (ea, eap), None, False, sorted(tg))
+    "cred": derive(S, (ef, efp), floor, False, sorted(tg))
+The walks ea / ef are wk(S, False) / wk(S, False, floor): wk's default ro=True, i.e. walk_floor with req_only =
+req_pin (CA_JOINAWARE, since c0fa65c298 2026-11-17: on a capture walk a link C node is seeded from its request pin
+alone -- C(req_in, ~c_next) cannot rise before its request). The derive calls pass ro=False, so walk_derive gets
+req_only=None and re-reads such a node over ALL its in-edges, c_next included. The two calls came with a113v2
+(0647ce6577, 12-23 04:25Z). walk_derive's own docstring requires "made with these same arguments". a115.patch's credit
+derivations (dvs[L0] = derive(L0, (e2, e2p), None, L0 in anc, [ip])) already pass their walk's own ro.
+
+The exact edge and numbers (SLOW twin run on the round-2 route; diag_derive.py, results/diag/diag_head_slow.txt):
+  A'j bridge_i.udut.ucmpi2, launch S = ulink_n33.ctl.u.u/O6, node ulink_n52__0_folink.ctl.u.u/O6 (a bd_c2n link C node;
+  logical I0 req_in = pin A5, I1 c_next = pin A4), seeded at level 3 from level 2:
+    A5 (request, the req_only pin)  6974 ps at level 2 + arc 100 = 7074   <- the walk's predecessor and value
+    A4 (c_next, an acknowledge)     6907 ps at level 2 + arc 100 = 7007   <- the minimum walk_derive re-read
+    A3 (a feed edge), A1 (not reached).
+  The two inputs' paths from S: the request through ucmpi2's join (ulink_n33.ctl > ucmpi2.ujoin chunk[0].g4 >
+  ucmpi2.ujoin.utop.g2 > A5); the acknowledge through the stage behind (ulink_n33.ctl > ulink_n33.lat.pair[10] >
+  ulink_n54_folink.lat.odd > A4) -- a lap.
+  67 ps = 6974 - 6907: the gap between two input arrivals at level 2. It is not one arc, and not a MIN against a MAX
+  (signoff_audit's twin hands walk_floor and walk_derive the same MIN-twinned graph). No floor or credit is involved:
+  floor none on this walk, and the failing derivation is the "own" one.
+  At FAST the same node does not fail: A5 2999 < A4 3082 ps, so the request is the minimum either way (3044).
+  The order of the two inputs flips between the corners; HEAD fails only where c_next arrives first.
+On this route the twin made 11 own/cred derivations per corner; all 11 were walks with req_only and derivations
+without; 1 raised (SLOW). With the patch: 11 of 11 with req_only, 0 raised, at both corners.
+
+Is fail-closed right there? No: the walk is consistent (7074 is its request + arc, as req_only defines it), so the
+row failed closed on a correct record. With the patch, a real inconsistency still fails closed (tests below).
+
+== 2. PATCH ==
+derive_ro.patch (against HEAD 9e9ff1bd6a; research/tools/corner_audit.py only, a memo-key file: patch only, nothing
+landed): the two derive calls pass ro=True (the walks' own), plus a comment. 6+/2-.
+Applies:
+  HEAD 9e9ff1bd6a: yes.
+  R1's stack in order (divack_recut_noknob, racemc_sd0, a115_raw, rulefast/combined_at_R1, then derive_ro): yes on
+  HEAD (tree 9dfa94de76) and on R1's base 94f45315d6 (tree f6287d9616). None of the four touches those lines.
+  a115.patch: already landed at a3cb05fa07 (in HEAD). It added credit_paths_ok after walk_derive and the dvs credit
+  derivations. No textual conflict (different hunks; the patch applies on top) and no semantic one: a115's credit
+  derivations already use their walk's ro; credit_paths_ok reads only those, not own / cred.
+  The same patch applies to b959b62212 + sosize_combined (corner_audit.py is the same file there), used for section 4.
+
+== 3. TESTS ==
+Files: tools/test_derive_ro.py TREE [--neg]; tools/test_derive_ro_route.sh TREE ROUTE_DIR OUT [--neg] (ROUTE_DIR = the
+unpacked routes/lfsr_s1_r2.tar.zst; it calls tools/so_jd.sh). Logs: results/tests/. HEAD = 9e9ff1bd6a; patched = HEAD +
+derive_ro.patch.
+test                                   HEAD                          patched        NEG
+test_derive_ro.py (constructed +       FAIL (check 2: derive(ea,     PASS (5/5)     FAIL (1d without the +67
+  caller check)                        eap) and derive(ef, efp) pass                ps does not raise; 2 with
+                                       ro=False for ro=True walks)                  HEAD's False put back)
+test_derive_ro_route.sh on the         FAIL (1 failed closed: A'j    PASS (0 failed FAIL (+67 ps injected at
+  round-2 route (routes/lfsr_s1_r2)    ucmpi2, 7074 vs 7007)         closed)        every req_only link C node
+                                                                                    of a derivation: 5 of 6 A'j
+                                                                                    rows fail closed, ucmpi2
+                                                                                    among them, each "+67")
+test_derive_ro.py part 1 is a constructed walk (link C node X/O, c_next at 1000 ps, request at 1067 ps): the walk
+seeds X/O at 1067; derived with its req_only it passes; derived without (HEAD's call) it raises "X/O at level 1 is
+1067, its inputs give 1000 (m)", the same 67 ps mechanism; with the record raised +67 ps (1134) and the right req_only
+it raises (fail-closed stays). Part 2 reads rule_a_joined from the source (ast) and checks that each derive() of a wk()
+walk passes that walk's ro (3 calls: own, cred and the a115 credit derivation). It is a source-level check of
+this patch, so a refactor that renames the walk variables will need it updated.
+The route test is the real one. It runs TREE's signoff_audit at both corners and signoff_joindip on the kept route,
+about 100-300 s wall per tree on 2 contended CPUs. Its NEG is the fail-closed check asked for: the patched code with
+a +67 ps mismatch still fails closed.
+
+== 4. BEFORE / AFTER (signoff_audit at SLOW and FAST + signoff_joindip; rule()'s env) ==
+Route                       HEAD                                   patched                                same?
+lfsr_s1 round 2 (r2check)   6 A'j rows, 0 dip > 0, 1 FAILED CLOSED  6 A'j rows, 0 dip > 0, 0 failed closed  slow.tsv / fast.tsv identical;
+                            (ucmpi2, 7074 vs 7007)                  ucmpi2: dip 0, b_dip 293, pass          joindip.tsv differs in the ucmpi2
+                                                                    (6 pairs, max pair dip 0)               row only
+lfsr_s1 shipped (v3's,      6 A'j rows, 0 dip > 0, 0 failed closed  the same                               joindip.tsv and both corner TSVs
+  sdf 78037b12)                                                                                             byte-identical
+mul_s1 shipped (sdf         3 A'j rows, 0 dip > 0, 0 failed closed  the same                               joindip.tsv and both corner TSVs
+  93cf9ff3)                                                                                                 byte-identical
+The shipped dips stay 0. The patch changes only the derivation records, never a margin.
+Walls (SLOW / FAST sign-off, contended): lfsr r2 HEAD 170 / 153 s (43 / 44 s CPU), patched 51 / 51 s (39 / 40 s CPU);
+lfsr shipped 104 / 95 s and 121 / 104 s; mul shipped 80 / 80 s and 87 / 86 s (80 / 86 s CPU). The patch adds no
+measurable cost.
+At HEAD every own / cred derivation is made with the mismatch: 11 per corner on both lfsr routes, 4 per corner on
+mul (results/diag). It raised only once, on the round-2 route at SLOW. Where HEAD does not raise, the extra in-edge
+(c_next) is no earlier than the request at either corner (an earlier one raises), so it is never the minimum, and the
+tables come out the same. On these
+routes, then, the bug showed only as a false fail-closed, never as a wrong dip, and the fix makes no row less strict
+than HEAD measured it.
+
+The in-place flow with the patch (not asked for; cheap, and it shows what the fix changes):
+  Replay of round 2's rule + dip-gate steps on the kept route (tools/rnd2.sh: size_step.sh lines 20-41, no race
+  step): sizer tree b959 + sosize_combined: rule rows 0, dip gate 1 failed closed -> "short 1" (v3's round 2 again);
+  the same tree + derive_ro.patch: rule rows 0, dip gate 0 -> "clean 0", so size_step's race step runs in round 2.
+  The whole lfsr_s1 in-place build with the patched sizer tree (tools/e2e_build_fix.sh; 15:30-15:41Z, 671 s wall,
+  555 s CPU): r1 short 16, r2 short 11 (up 2, down 4: the race step's R rows plus the rule's down moves, v1's round 2
+  exactly), r3 clean 0 final, 155 elements. 3 rounds, not 4. Final sizes identical to v1 and v3. The shipped route is
+  v1's after-route byte for byte: sdf 8d6b5610, fasm 646c0a1e, routed 6449cdd0. B's joindip on it (patched tree): 6
+  A'j rows, 0 dip > 0, 0 failed closed. So v3's extra round and its different shipped route (78037b12) both came from
+  this false fail-closed.
+
+== 5. PREDICTION vs OUTCOME ==
+  cause A, an in-edge set mismatch from the req_only filter   P 0.40   category RIGHT, direction WRONG: I wrote that
+                                                                       the re-derivation misses an input; it has one too
+                                                                       many (c_next), because its caller dropped req_only
+  B corner / credit 0.30, C floor 0.20, D other 0.10                   WRONG (none involved)
+  a bug                                                       P 0.65   RIGHT
+  the fix is in the record (0.6) or in walk_derive (0.4)               WRONG: in the caller (rule_a_joined's two
+                                                                       derive() arguments)
+  shipped lfsr_s1 / mul_s1 dips stay 0 after a fix            P 0.9    RIGHT (outputs byte-identical)
+  the fix removes the r2 fail-closed                          P 0.6    RIGHT
+  the rebuild gives the same route                            P 0.85   RIGHT (same round-2 line, same shipped md5s)
+  Not predicted: with the fix, lfsr's in-place loop follows v1's 3 rounds and ships v1's exact route.
+
+== 6. WHAT IS NOT SHOWN ==
+- The diagnosis is on one route, at the one node that failed. The cause is structural (any req_only link C node whose
+  c_next reaches it before its request at the level before, in an own / cred derivation), and the diagnostic counted
+  how often the mismatched call occurs. The fix was not run on other kernels' routes beyond lfsr_s1 and mul_s1.
+- The route test needs the kept route (routes/lfsr_s1_r2.tar.zst, 1.8 MB) and about 2-6 min. The cheap test's part 2
+  is a source check.
+- The tools in tools/ assume this helper's /tmp/bot/tmp/s3 layout (env.sh, paths); the trees they name were removed.
+- No board, no GLS: this changes only the dip records (A114 F2), and no margin, row or verdict on the shipped routes.
+- I did not touch walk_floor, walk_derive or the C walk. Whether the compiled walk and the Python loop treat req_only
+  the same was checked only where it mattered: the patched derivations re-read all 22 own / cred walks on the round-2
+  route (11 per corner) without a raise.

@@ -1,0 +1,20 @@
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index 60fb81a..0293032 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -996,9 +996,13 @@ def is_const(pin):
+     return pin_split(pin)[0] in CONST_DRV
+ 
+ 
+-def starts_reaching(back, pin, stops, limit=20000):
++def starts_reaching(back, pin, stops, limit=None):
++    """The storage nodes and primary inputs whose combinational fan-out reaches `pin` (constants dropped).  limit None
++    (the default since helper cov34, 2026-12-25): the exact set.  The old default stopped at 20000 visited pins and
++    marked the pin CUT, which gap_triage gates ("G S-cut"): varshift u8 s1's shifter cones reach past it on 180 latch
++    pins, so a route was NOT CLEAN for a walk's size, not for a timing.  An explicit limit keeps the old behaviour."""
+     seen, out, work = {pin}, set(), [pin]
+-    while work and len(seen) < limit:
++    while work and (limit is None or len(seen) < limit):
+         p = work.pop()
+         srcs = back.get(p, ())
+         if not srcs:

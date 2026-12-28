@@ -1,0 +1,17 @@
+# gendport: the negative controls (far-side checks that MUST fail). Each is a generator copy with ONE injected defect,
+# compared with vvp on cells/gls/prims.v (harness) or with a fresh vvp of the routed design (route). Files under research/data/speed/gen/stage7_dport/checks/.
+harness (harness/controls.txt), every net at every time step + printed lines:
+  pre-adder sign wrong (AD = D - A)       dspcomb_dport 12/12 DIFF (191-287 nets)
+  D ignored (AD = A)                      dspcomb_dport 12/12 DIFF (193-289 nets)
+  D path one ACTIVE event late            dspcomb_dport 8/8 DIFF (4-208 nets; first 2 netlists)
+  MREG ignored (mv follows the multiply)  dspreg_m 8/8 DIFF (193-289 nets)
+  CEM ignored (mr loads at every edge)    dspreg_m 8/8 DIFF (193-289 nets)
+route share_test_2 s2 x2 (routes/s2_s7, ncrun_dport.sh: the run's own code with the defect vs vvp's whole-run log):
+  D - A, D ignored: DIFFERENT on ship_m0, ke1_m0, ke_m0; the clean rebuild IDENTICAL on each
+route edn_fir s4 x2 (routes/edn_s4x2/nc_*, ncrun_dyn.sh):
+  MREG ignored: run log + memory dumps IDENTICAL (handshakes absorb the latency), net trace [0, 3 us] DIFFERENT (1123
+    nets) at both periods; clean IDENTICAL -> caught by the trace window, not by the log
+  CEM ignored: IDENTICAL on log and trace (CEM never low at an edge on this route) -> NOT caught on the route; the
+    harness control above is the only one that catches it
+refusal classes (must REFUSE): dport_refused (DPORT on a registered cell) 1/1, mreg_refused (MREG with PREG 0; with
+  BREG 0) 2/2 REFUSED, in every full harness run (bae54b94a8 tree, 351bcd89f8, ed9b82cc92)

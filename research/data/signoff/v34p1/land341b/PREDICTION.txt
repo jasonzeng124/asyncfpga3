@@ -1,0 +1,39 @@
+# land341b PREDICTION, written 2026-12-23T18:46:40Z (before any start-test / equivalence result of the stack)
+Stack = claude/research head 7fb5cbe78b (cb000df19a: journal only) + B1 b716482e + B2 dd6d3965 + B3 a2e9ef93 (+ B4 later).
+1. Our side, B1 alone (READ_FIRST): on our routes (rcache, npnr_a18 8eb763d9512916cd) xray_delay.py, gen.py and fasm2net.py
+   outputs byte-identical HEAD vs +B1. Reason: our RAMs are port-A only (ram_checks_b never asked) or bd_mem2p WRITE_FIRST
+   (mode defaults to WRITE_FIRST = old _WF entry); gen.py's WRITE_MODE_B check only refuses, never writes.
+   Decision rule: any differing byte = B1 changes our side -> report to main, B1 does not land as is.
+   With B3 our xray.sdf gains "IOPATH DIx" lines on every route with a CARRY4 whose DI is a routed net (carrydi's measurement).
+2. Start-tests at the stack (npnr_a21 e5015ac1c00ecc25), farm-like, fresh worktree:
+   - dynbuf_f22clk task 342: status=OK, 9/9 dynsta patches applied, patches=15be91e1b0da, fasm_md5=abdddb055aea,
+     sta_meas_old 4344.7, sta_meas 4374.1, ctl_neg=ok ctl_flip=ok (= dyntool st_clk342b, B2+B3 without B1; B1 is a no-op on
+     a non-PORTB row).
+   - dynbuf_f20clk task 489: status=OK, patches=15be91e1b0da, fasm 244cf9db0529, sta_meas_old 6907.1, sta_meas 6914.2,
+     ctl ok (= dyntool st_a489di).
+   - dynbuf_ednarc task 8 (plain body): status=OK, 9/9 applied, patches=15be91e1b0da (was 79eab0fba0d5), fasm 6c017ddb4b53 and
+     npsdf 0d7839caa186 unchanged from main's c100d8aad5 start-test; sta_meas within [6290, 6650] (clock band moves rows
+     -40..+30 ps, DI 0..+300 ps); sta_meas_old may move only through DI arcs. Decision rule: status != OK, a patch that
+     neither applies nor is present, or a different fasm = the stack breaks a plain body.
+3. Rule code moves 38b998c0e8d1 -> d65496bf088c with B1-B3 (computed already; not a prediction); B4 moves it again if it
+   touches race_find.py / any RULE_PATHS file.
+4. pin38.sh's pin commit unchanged (found by tree id of the pinned paths; wrap38.py edit moves research/tools/dyn38's tree,
+   so if dyn38 is among the pinned trees the NEXT pin search fails to find HEAD's tree at old commits - to be checked).
+
+# ADDENDUM 2026-12-23T19:01:45Z (before the portb672 and ceret results)
+5. Start-test dynbuf_f22clk body, task 672 (video_filter x2, WRAP38_PORTB=1: the B1 row; not one of the draft's rows):
+   status=OK, fasm_md5 = dyntool's b672rf READ_FIRST rebuild fcee717ef0c5 (B1 changes the bitstream of a PORTB row; B2/B3
+   only the STA), hold=FAIL as b672rf (2 DIB pins by 13 / 7 ps), sta_meas within 7366.3 - 40 .. + 300 ps.
+6. (written after digitdiv and mul_example were already seen: both ok, so only 3 of 5 are predicted) ceret_both on 5 shipped routes (digitdiv, mul_example, prime, sumi3_mem, test_memory_12 s1; rcache, npnr_a18):
+   no route gates under either form (v34's farm rows had no Q rows on them); corner-form worst above band-form worst
+   (guards 1.0 vs 0.772 / 1.155 outweigh the MIN/MAX split). Decision rule: a route that gates under corner only is the
+   V-14 hole made real; report it.
+
+# ADDENDUM (after the requeue) 2026-12-23T19:49:14Z, before the result it predicts
+7. Start-test dynbuf_f22clk body task 672 (video_filter x2, WRAP38_PORTB=1) at n6r (n6 landing a916bd82 at 2fa02a000f,
+   npnr_a21 e5015ac1c00ecc25, CPUs 80,82): status=OK, fasm_md5 fcee717ef0c5 and npsdf b087aef1a6ce (= portb672_b123: the
+   DI part and the re-cut change only the STA, never the bitstream), hold FAIL hold_exact -33.0 / 3 pins, ctl ok/ok,
+   patches=902edb1d502b (was 15be91e1b0da at b123). sta_* = b123's (7366.3 / 7366.3 / sta_rule 8319.3 / so_crpr_u 14261.9)
+   unless a CARRY4 DI path is critical, where carrydi's bound over CY0 sources (vs dyntool's O5 / BX value) may raise it
+   by 0..+100 ps. Decision rule: another fasm or npsdf = the stack changes a PORTB bitstream beyond READ_FIRST -> report,
+   do not land as is; an sta difference outside DI paths = a stack interaction to explain before landing.

@@ -1,0 +1,71 @@
+edge38_scan.patch (edgesave helper, 2026-12-22) -- research/tools/dyn38/edge38.sh at 8acc13adfc: the refinement window
+walked top down with a stop (research/data/speed/search/README.md, saving (a)). Apply in the body's worktree at 8acc13adfc
+after its tree-id check (`git apply`); alone the result must match edge38_scan.sha256, together with edge38_cache.patch
+(either order) edge38_cache_scan.sha256. Record-stub replay of every farm task (355; 352 reproduced by today's code):
+EDGE / FIRST_FAIL equal on all 352, runs 15267 -> 13376. What changes: edge.txt's nonmonotone_passes, runs, sim_wall_s
+(so result.txt's runs / sim_wall_s), the set of sweep rows, edge.log's "refinement converged" text. Evidence:
+research/data/speed/search/edgesave/.
+--- a/research/tools/dyn38/edge38.sh
++++ b/research/tools/dyn38/edge38.sh
+@@ -87,20 +87,52 @@
+ fi
+ [ "$eA" = NA ] && { echo "no passing period on the ladder (up to 3 x STA)"; printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\tNA\tNA\tNA\t%s\t-\t-\t-\t%s\t-\t-\n' \
+   "$K" "$S" "$pn" "$sn" "$sm" "$ma" "$mb" "$(wc -l < "$B/vec.exp")" "$(wc -l < "$O/sweep/sweep.tsv")" | tee "$O/edge.txt"; exit 1; }
+-# refinement: edge.sh's loop (window fixed per iteration), skipping later META_SEEDs on a step that has failed
++# refinement, walked top down (research/tools/dyn38c/edge38_scan.patch, 2026-12-22; replaces edge.sh's loop, whose
++#   window was fixed per iteration and run whole at META_SEED 0, then 1, then 2). Each batch is the next DYN38_J
++#   (period, META_SEED) pairs from the top: EDGE's META_SEEDs not yet run, then the window's steps (every 25 ps step
++#   strictly between FIRST_FAIL and EDGE) highest first, each at META_SEED 0, 1 and 2; edge_of is re-read after every
++#   batch, and the walk ends when EDGE has passed all three and no step lies between FIRST_FAIL and EDGE.
++#   Why it ends at edge.sh's EDGE / FIRST_FAIL: a step's verdict is the AND over its runs and a run is deterministic in
++#   period and META_SEED. An iteration of edge.sh's loop ends at the highest failing step of its window (or moves up
++#   when EDGE itself fails a later META_SEED), whatever it ran below that step; the walk runs the same steps from the
++#   top and stops at the same failure, so edge_of sees edge.sh's states on every step at or above FIRST_FAIL. What
++#   differs: steps below FIRST_FAIL run only if they share its batch, and such a step may pass the META_SEEDs run there
++#   but fail one not run, so edge.txt's nonmonotone_passes (passes below FIRST_FAIL) can differ either way (farm replay:
++#   higher on 44 of 352 tasks, lower on 8); runs and sim_wall_s are 12 % / 15 % smaller in total, but a batch can hold
++#   META_SEEDs of a step that fails, so a task can run 1-2 more. Replay of every recorded farm task:
++#   research/data/speed/search/edgesave/.
++next_batch() {   # sweep.tsv -> the walk's next batch: lines "META_SEED period", at most $J, highest period first
++  python3 - "$O/sweep/sweep.tsv" "$J" <<'PY'
++import sys, collections
++ok = collections.defaultdict(lambda: True); ran = set()
++for ln in open(sys.argv[1]):
++    f = ln.split("\t")
++    ok[int(f[0])] &= (f[2] == "PASS"); ran.add((int(f[0]), int(f[1])))
++edge, ff = None, None
++for p in sorted(ok, reverse=True):
++    if ok[p]:
++        edge = p
++    else:
++        ff = p
++        break
++if edge is not None:
++    steps = [edge] + (sorted(range(ff + 25, edge, 25), reverse=True) if ff is not None else [])
++    pairs = [(m, p) for p in steps if ok.get(p, True) for m in (0, 1, 2) if (p, m) not in ran]
++    for m, p in pairs[:int(sys.argv[2])]:
++        print(m, p)
++PY
++}
+ conv=no
+-for it in 1 2 3 4 5 6 7 8 9 10 11 12; do
++for it in $(seq 1 1000); do
+   read -r E FF _ _ < <(edge_of)
+   [ "$E" = NA ] && break   # the only passing step failed at a later META_SEED
+-  Bp="$E"
+-  [ "$FF" != NA ] && Bp="$(python3 -c "print(' '.join(str(p) for p in range($FF + 25, $E, 25)))") $E"
+-  todo=0
++  nb=$(next_batch)
++  [ -n "$nb" ] || { conv="yes, top-down walk, batch $it"; break; }
+   for ms in 0 1 2; do
+-    u=$(untested "$ms" $(not_failed $Bp) | tr '\n' ' ')
+-    [ -n "${u// /}" ] || continue
+-    todo=1; sw "$ms" $u
++    u=$(awk -v m="$ms" '$1 == m {print $2}' <<< "$nb" | tr '\n' ' ')
++    [ -n "${u// /}" ] && sw "$ms" $u &
+   done
+-  [ "$todo" = 0 ] && { conv="yes, iteration $it"; break; }
++  wait
+ done
+ read -r E FF NM NML < <(edge_of)
+ [ "$E" = NA ] && { echo "no period passed at every META_SEED"; printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\tNA\t%s\tNA\t%s\t-\t-\t-\t%s\t-\t-\n' \

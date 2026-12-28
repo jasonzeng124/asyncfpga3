@@ -1,0 +1,33 @@
+VALIDATION SET (research/data/validation/README.md): beside the headline's 37, never merged into it; flow v30, 2026-12-23T18:10:11Z
+ours: bench-inclusive (latmin x 12 ns; these rows carry no kernel window)
+
+| kernel | routes ours / dyn | ours at edge (ns, call set) | Dynamatic at edge | **ours / Dynamatic at edge** | range (extreme routes) | same, ours less 36 ns / call | ours with the bench's handshake / Dynamatic at edge | ours ship | Dynamatic at nextpnr | shipped ratio | ours ship / edge | Dynamatic nextpnr / edge |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| bit_count | 4 / 4 | 2211 | 1627 | **1.359** | 1.246-1.498 | 1.049 | 1.359 | 2439 | 3516 | 0.694 | 1.103 | 2.161 |
+| countnegative | 4 / 4 | 152556 | 112936 | **1.351** | 1.256-1.409 | 1.348 | 1.351 | 161124 | 181546 | 0.888 | 1.056 | 1.608 |
+| crc32buf | 4 / 4 | 25449 | 20903 | **1.217** | 0.983-1.470 | 1.197 | 1.217 | 26067 | 43778 | 0.595 | 1.024 | 2.094 |
+| crcu8 | 4 / 4 | 720 (floor) | 646 | **1.115** | 1.101-1.146 | 0.446 | 1.115 | 828 | 908 | 0.912 | 1.150 | 1.405 |
+| edn_fir | 4 / 4 | 362352 | 532099 | **0.681** | 0.492-0.986 | 0.680 | 0.681 | 397512 | 966435 | 0.411 | 1.097 | 1.816 |
+| fibcall | 4 / 4 | 1983 | 1031 | **1.923** **>1.5** | 1.855-1.988 | 1.469 | 1.923 | 2139 | 1906 | 1.122 | 1.079 | 1.848 |
+| if_loop_3 | 4 / 4 | 143187 | 19922 | **7.187** **>1.5** | 5.924-8.160 | 7.169 | 7.187 | 143244 | 33625 | 4.260 | 1.000 | 1.688 |
+| modul64 | 4 / 0 | 9867 | - | - | | | | | | | | |
+| ns_search | 4 / 4 | 160125 | 113335 | **1.413** | 1.330-1.508 | 1.409 | 1.413 | 173073 | 152341 | 1.136 | 1.081 | 1.344 |
+| prime | 4 / 4 | 435120 | 564601 | **0.771** | 0.688-0.967 | 0.770 | 0.771 | 524931 | 1261215 | 0.416 | 1.206 | 2.234 |
+| test_memory_10 | 4 / 4 | 966 | 299 | **3.233** **>1.5** | 2.972-3.523 | 2.389 | 3.233 | 996 | 539 | 1.849 | 1.031 | 1.803 |
+| test_memory_12 | 4 / 4 | 360 | 99 | **3.632** **>1.5** | 3.247-3.955 | 2.542 | 3.632 | 369 | 185 | 1.997 | 1.025 | 1.864 |
+| test_memory_18 | 4 / 3 | 924 | 338 | **2.730** **>1.5** | 2.522-3.101 | 2.305 | 2.730 | 960 | 566 | 1.695 | 1.039 | 1.674 |
+| usqrt | 4 / 4 | 3654 | 2957 | **1.236** | 1.028-1.436 | 1.065 | 1.236 | 4200 | 6053 | 0.694 | 1.149 | 2.047 |
+| xbingcd | 4 / 4 | 10995 | 10669 | **1.031** | 0.977-1.125 | 0.987 | 1.031 | 12291 | 16791 | 0.732 | 1.118 | 1.574 |
+
+geomean over 14 kernels (one row for: none): **ours / Dynamatic, both at the GLS edge: 1.643**; shipped column 0.999
+diagnostic, ours less the bench's fixed 36 ns per call: 1.375 (not the headline)
+ours with the bench's handshake / Dynamatic at edge (geomean; = the headline here): 1.643
+kernels above 1.5x at the edge: 5 (fibcall, if_loop_3, test_memory_10, test_memory_12, test_memory_18)
+
+No ratio (refusals.txt):
+  test_constant_array	no row	bdc refuses it: its parser has no handshake.ram (the constant array as a ROM); neither side built
+  matvec	no row	bdc refuses it: m[100][100] is 16384 words of address space, one bd_mem is 1024; neither side built
+  complexdiv	no row	Dynamatic's frontend refuses it (Not implemented llvm intrinsic function handling); neither side builds
+  external_integration	no row	Dynamatic's frontend refuses it (Not implemented llvm intrinsic function handling); neither side builds
+  expint	no row	no shipped route on our side. Ours: s1 x2 PNR-TIMEOUT, s2 x2 BUILD-FAILED, s3 x2 PNR-TIMEOUT, s4 x2 PNR-TIMEOUT. Dynamatic: s1 x2 BUILD-FAILED; s2 x2 BUILD-FAILED; s3 x2 BUILD-FAILED; s4 x2 BUILD-FAILED
+  matrix	no row	not measurable by the headline's harness: one call is 27000 multiply-adds (~1.35 ms), over the GLS judge's 1.2 ms batch bound (README 'matrix', PREDICTION 08:40 held). Ours: s1 u4 FAIL, s1 x2 FAIL, s2 x2 FAIL, s3 x2 FAIL. Dynamatic: s1 x2 NOT-FILED; s2 x2 NOT-FILED; s3 x2 NOT-FILED; s4 x2 NOT-FILED; s1 u4 NOT-FILED; s2 u4 NOT-FILED; s3 u4 NOT-FILED; s4 u4 NOT-FILED

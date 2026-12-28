@@ -1,0 +1,22 @@
+diff --git a/research/tools/signoff_audit.py b/research/tools/signoff_audit.py
+index 370cc5a7cf..fdff0431b7 100644
+--- a/research/tools/signoff_audit.py
++++ b/research/tools/signoff_audit.py
+@@ -185,6 +185,17 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
+     def wd(skew_, walked_edges, stops, binc, feed, *a, **k):
+         return o_wd(skew_, twin(walked_edges, False), stops, twin(binc, False, True), feed, *a, **k)
+     CA.walk_derive = wd
++    # row Ix's chain check (corner_audit._leg_pins, ixrow v2 / formal A116) re-derives a one-edge walk's pin chain by its own
++    # shortest search over timing.early_edges / fall_edges and requires it to equal the walk's table (timing.early /
++    # early_fall, made by T.walk, i.e. on the MIN twin): it must search the same MIN twin, or every leg "could not be
++    # rebuilt pin by pin" and fails closed (land34, 12-23: digitdiv s1 Ix -118 ns at SLOW under the corner rule)
++    o_lp = getattr(CA, "_leg_pins", None)
++    if o_lp is not None:
++        class _LegView:
++            def __init__(self, t):
++                self.early_edges, self.fall_edges = twin(t.early_edges, False), twin(t.fall_edges, False)
++                self.early, self.early_fall, self.stops = t.early, t.early_fall, t.stops
++        CA._leg_pins = lambda timing, nodes, falls: o_lp(_LegView(timing), nodes, falls)
+     CA.DIP_CAPTURE = True
+ 
+     def credit(path):       # [(level, node)...] of the shared prefix -> sum of MAX - MIN over its arcs

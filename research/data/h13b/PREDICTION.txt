@@ -1,0 +1,42 @@
+PREDICTION (helper h13b, PROGRAM 13 b), written 2026-12-24T20:11:30Z, before any arc decomposition (only the phase 2 reproduction
+and phase 2's own channel probe were seen: pipe4 s1 period 26355 ps, n27_u_req high 5762 / low 20593).
+
+Definitions used for every number below:
+- The binding cycle = the cycle found by walking GLS causality backwards (each output edge -> the input edge whose
+  arrival + its pin/wire delay equals the output time) until an event repeats; its arcs sum to (tokens x period).
+- RISE part = the region's matched delay rising: join C node rise -> uor -> chain g[0..N-1] -> z_req rise, wires inside.
+- RTZ + RE-ARM part = every other arc of the binding cycle.
+- Classes: wire (ICBUF between cells), ctl LUT (link C-element, join C, fork C-tree, uor, the gate tap), delay element
+  (DACK / SDELAY / link DELAY / region chain), env (testbench source SETUP, sink CAP).
+
+1. pipe4 straight, SLOW_MAX, seeds 1-4 (and FAST_MIN s1):
+   - The binding cycle is the local four-phase loop of ONE region channel (usubi2 or usubi1, the 12-13 element
+     regions): J+ -> chain -> z+ -> next link stage C+ -> its ack (DACK, fast rise) + -> input link C- -> J- -> gate tap
+     -> z- -> next link C- -> DACK fall -> ack- -> input link C+ -> J+.  One token.  No testbench arc on >= 3 of 4 seeds.
+   - RISE part: 11-14 ns.  RTZ + re-arm: 11-14 ns (phase 2 said ~12-13), split:
+       inter-cell wire      60-75 %  (7-10 ns)
+       ctl LUT arcs         12-22 %  (1.5-2.8 ns)
+       delay elements        5-15 %  (DACK fall, SDELAY if on the cycle; 0.6-2 ns)
+       waits that cross a link to its other side (a stage waiting on its successor or predecessor): 0-15 %
+   - FAST_MIN s1: the same arcs, every number ~2.3-2.6x smaller (interval 10460 ps).
+
+2. Loop kernels (v34c routes, 4 seeds each; countloop u8 = fast fall on; one memory kernel = fast fall off):
+   - countloop: fall / re-arm 35-50 % of the cycle, wire 55-70 % of that; the binding cycle is one channel's own
+     four-phase loop (as dctl / trace38 found at x4), so A < 5 %; B = 0 (fast fall already on); every falling arc 0
+     ("two-phase", owner-excluded, as a reference only): 12-20 %.
+   - memory kernel: fall / re-arm 35-55 %; slow-fall link / mux lines on the binding cycle 0-15 % of it.
+
+3. Decision rule between the options (per kernel, on >= 3 of 4 seeds):
+   (A) decoupled controller: bound = arcs of the binding cycle that are a stage waiting across a link on its OTHER
+       handshake (C falling waits for c_next, or C rising waits for req_in, through a neighbour); a channel's own
+       return to zero stays with any four-phase controller.  A points if the bound >= 15 % of the cycle; excluded < 5 %.
+   (B) fast fall in memory kernels: bound = (slow-fall line elements on the falling pass of the binding cycle - 1 per
+       line) x their measured element delay.  B points if >= 10 % of the cycle.
+   (C) something else: if A < 10 % and B < 10 % and wire >= 50 % of RTZ + re-arm, C = the hop count x wire of the
+       re-arm (placement of the handshake cells / fewer hops per handshake), named by its arcs.
+   My call: pipe4 -> C (A < 5 %, B < 5 %); countloop -> C; memory kernel -> B only if its fall line sits on the
+   binding cycle, else C.
+
+4. The check: the arcs of each traced cycle sum to tokens x the measured steady period within max(1 %, 100 ps) per
+   period (period = gls_stream's interval and the trace's own repeat time); a planted dropped arc (largest wire) and
+   a planted +1 ns offset must both fail it.

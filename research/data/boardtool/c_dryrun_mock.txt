@@ -1,0 +1,164 @@
+# (c) dry run of the item's command: board_suite.sh (patched) with BQ_MOCK=1 BQ_SKIP_REBUILD=1 BQ_NRUNS=64
+# BQ_VEC_DIR=research/data/suite/board/v32s234/vec on the 114 seed-2-4 specs (wt research/data/suite/board/v32s234:
+# the source specs copied, NO BIT= yet -- the shipped bits come from the farm; so this checks vectors, nruns, oracle,
+# judge and the mock bench, not the shipped-bits path, which a_dryrun_R2/NEG check). Tree 0d4af59b0d + the patch.
+# Result: 114 of 114 PASS, 12204 calls (each at 64 transactions; image_resize at 65, its K.nruns), exit 0, 294 s.
+# Negatives (one route each, same command): MOCK_CORRUPT=j (scalar and memory return word), MOCK_CORRUPT_MEM=j (an
+# array word read back), MOCK_HANG=j: each FAILS exactly call j, exit 1.
+# NOT shown: silicon; the mock answers with the C's own values, so this cannot fail on timing.
+
+## cmock/run.sh
+#!/bin/bash
+# (c) dry run: the item's command with BQ_MOCK=1 BQ_SKIP_REBUILD=1 on the 114 v32s234 specs (no BIT= yet: the shipped bits
+# come from the farm), BQ_NRUNS=64, BQ_VEC_DIR=research/data/suite/board/v32s234/vec (= rvall/vec2: randvec.py --n 100
+# --nruns 64 --seed 1 for the 38 kernels); then the negatives, each on one route: MOCK_CORRUPT=j (scalar), MOCK_CORRUPT=j
+# (memory: the return word), MOCK_CORRUPT_MEM=j (memory: an array word read back), MOCK_HANG=j (scalar).
+cd /tmp/bot/tmp/boardtool/wt || exit 1
+export TMPDIR=/tmp/bot/tmp/boardtool/tmp
+SD=research/data/suite/board/v32s234; C=/tmp/bot/tmp/boardtool/cmock
+rm -rf $SD/vec && mkdir -p $SD/vec && cp /tmp/bot/tmp/boardtool/rvall/vec2/*.{hex,nruns,why} $SD/vec/ || exit 1
+echo "start $(date -u +%FT%TZ) tree $(git rev-parse --short HEAD) + the patch (uncommitted); $(ls $SD/*.spec | wc -l) specs, $(ls $SD/vec/*.hex | wc -l) vector files"
+t0=$(date -u +%s)
+BQ_MOCK=1 BQ_SKIP_REBUILD=1 BQ_NRUNS=64 BQ_VEC_DIR=$SD/vec BQ_OUT=$C/out research/tools/suite/board_suite.sh $SD > $C/all.log 2>&1
+echo "all: exit $? $(( $(date -u +%s) - t0 )) s; $(tail -1 $C/all.log)"
+neg() {  # neg NAME ENV ROUTE
+  t0=$(date -u +%s)
+  env $2 BQ_MOCK=1 BQ_SKIP_REBUILD=1 BQ_NRUNS=64 BQ_VEC_DIR=$SD/vec BQ_OUT=$C/neg_$1 research/tools/suite/board_suite.sh $SD $3 > $C/neg_$1.log 2>&1
+  echo "NEG $1 ($2 on $3): exit $? $(( $(date -u +%s) - t0 )) s :: $(grep "^$3: " $C/neg_$1.log | cut -c1-200) :: $(tail -1 $C/neg_$1.log)"
+  grep -h -i 'fail\|hang\|call' $C/neg_$1/$3/judge.txt | head -4 | cut -c1-250
+}
+neg scalar MOCK_CORRUPT=53 collatz_s3
+neg mem_ret MOCK_CORRUPT=41 fir_s2
+neg mem_arr MOCK_CORRUPT_MEM=41 fir_s2
+neg hang MOCK_HANG=7 countloop_s4
+echo "end $(date -u +%FT%TZ)"
+
+## run.log
+start 2026-12-23T01:26:46Z tree 0d4af59b0d + the patch (uncommitted); 114 specs, 38 vector files
+all: exit 0 294 s; board_suite: 114 of 114 kernels PASS
+NEG scalar (MOCK_CORRUPT=53 on collatz_s3): exit 1 0 s :: collatz_s3: FAIL 116/117 | 53: odata 00000037, the C says 00000036 :: board_suite: 0 of 1 kernels PASS
+FAIL 116/117 | 53: odata 00000037, the C says 00000036
+NEG mem_ret (MOCK_CORRUPT=41 on fir_s2): exit 1 5 s :: fir_s2: FAIL 101/102 | 41: odata ff29afb4, the C says ff29afb5 :: board_suite: 0 of 1 kernels PASS
+FAIL 101/102 | 41: odata ff29afb4, the C says ff29afb5
+NEG mem_arr (MOCK_CORRUPT_MEM=41 on fir_s2): exit 1 4 s :: fir_s2: FAIL 101/102 | 41: array 0 after the call differs from the C's :: board_suite: 0 of 1 kernels PASS
+FAIL 101/102 | 41: array 0 after the call differs from the C's
+NEG hang (MOCK_HANG=7 on countloop_s4): exit 1 4 s :: countloop_s4: FAIL 109/110 | 7: 1/64 runs completed, HANG :: board_suite: 0 of 1 kernels PASS
+FAIL 109/110 | 7: 1/64 runs completed, HANG
+end 2026-12-23T01:31:55Z
+
+## all.log (board_suite.sh output)
+binary_search_s2: PASS 107/107
+binary_search_s3: PASS 107/107
+binary_search_s4: PASS 107/107
+branchloop_s2: PASS 114/114
+branchloop_s3: PASS 114/114
+branchloop_s4: PASS 114/114
+collatz64_s2: PASS 118/118
+collatz64_s3: PASS 118/118
+collatz64_s4: PASS 118/118
+collatz_s2: PASS 117/117
+collatz_s3: PASS 117/117
+collatz_s4: PASS 117/117
+countloop_s2: PASS 110/110
+countloop_s3: PASS 110/110
+countloop_s4: PASS 110/110
+digitdiv_s2: PASS 118/118
+digitdiv_s3: PASS 118/118
+digitdiv_s4: PASS 118/118
+digitsum_s2: PASS 118/118
+digitsum_s3: PASS 118/118
+digitsum_s4: PASS 118/118
+dot2_s2: PASS 108/108
+dot2_s3: PASS 108/108
+dot2_s4: PASS 108/108
+fill_s2: PASS 105/105
+fill_s3: PASS 105/105
+fill_s4: PASS 105/105
+fir_s2: PASS 102/102
+fir_s3: PASS 102/102
+fir_s4: PASS 102/102
+fold64_s2: PASS 110/110
+fold64_s3: PASS 110/110
+fold64_s4: PASS 110/110
+gather_s2: PASS 109/109
+gather_s3: PASS 109/109
+gather_s4: PASS 109/109
+horner_s2: PASS 111/111
+horner_s3: PASS 111/111
+horner_s4: PASS 111/111
+if_convert_s2: PASS 103/103
+if_convert_s3: PASS 103/103
+if_convert_s4: PASS 103/103
+if_loop_1_s2: PASS 108/108
+if_loop_1_s3: PASS 108/108
+if_loop_1_s4: PASS 108/108
+if_loop_2_s2: PASS 108/108
+if_loop_2_s3: PASS 108/108
+if_loop_2_s4: PASS 108/108
+iir_s2: PASS 101/101
+iir_s3: PASS 101/101
+iir_s4: PASS 101/101
+image_resize_s2: PASS 102/102
+image_resize_s3: PASS 102/102
+image_resize_s4: PASS 102/102
+ipow_s2: PASS 117/117
+ipow_s3: PASS 117/117
+ipow_s4: PASS 117/117
+iterative_division_s2: PASS 115/115
+iterative_division_s3: PASS 115/115
+iterative_division_s4: PASS 115/115
+iterative_sqrt_s2: PASS 112/112
+iterative_sqrt_s3: PASS 112/112
+iterative_sqrt_s4: PASS 112/112
+lfsrfind_s2: PASS 110/110
+lfsrfind_s3: PASS 110/110
+lfsrfind_s4: PASS 110/110
+loop_path_s2: PASS 87/87
+loop_path_s3: PASS 87/87
+loop_path_s4: PASS 87/87
+memsum_s2: PASS 105/105
+memsum_s3: PASS 105/105
+memsum_s4: PASS 105/105
+mul_example_s2: PASS 103/103
+mul_example_s3: PASS 103/103
+mul_example_s4: PASS 103/103
+nested_loop_s2: PASS 87/87
+nested_loop_s3: PASS 87/87
+nested_loop_s4: PASS 87/87
+quadrec_s2: PASS 110/110
+quadrec_s3: PASS 110/110
+quadrec_s4: PASS 110/110
+share_test_1_s2: PASS 101/101
+share_test_1_s3: PASS 101/101
+share_test_1_s4: PASS 101/101
+share_test_2_s2: PASS 103/103
+share_test_2_s3: PASS 103/103
+share_test_2_s4: PASS 103/103
+single_loop_s2: PASS 87/87
+single_loop_s3: PASS 87/87
+single_loop_s4: PASS 87/87
+sqrtsub_s2: PASS 113/113
+sqrtsub_s3: PASS 113/113
+sqrtsub_s4: PASS 113/113
+sumi3_mem_s2: PASS 103/103
+sumi3_mem_s3: PASS 103/103
+sumi3_mem_s4: PASS 103/103
+twoloops_s2: PASS 111/111
+twoloops_s3: PASS 111/111
+twoloops_s4: PASS 111/111
+varshift_s2: PASS 110/110
+varshift_s3: PASS 110/110
+varshift_s4: PASS 110/110
+vector_rescale_s2: PASS 102/102
+vector_rescale_s3: PASS 102/102
+vector_rescale_s4: PASS 102/102
+video_filter_s2: PASS 97/97
+video_filter_s3: PASS 97/97
+video_filter_s4: PASS 97/97
+while_loop_3_s2: PASS 107/107
+while_loop_3_s3: PASS 107/107
+while_loop_3_s4: PASS 107/107
+xorshift_s2: PASS 119/119
+xorshift_s3: PASS 119/119
+xorshift_s4: PASS 119/119
+board_suite: 114 of 114 kernels PASS

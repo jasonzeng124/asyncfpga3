@@ -1,0 +1,20 @@
+1246a1247,1251
+> /* NEGATIVE CONTROL (rulefast helper; never to land): +1 ps on ONE arc in the compiled tighten walk: the first arc into a
+>  * pin named .../CLKARDCLK (a RAM's read clock) that any twalk relaxes in this process, every time any twalk relaxes it.
+>  * Rule C reads that pin's LONGEST arrival (the clock leg) and rule S / Ch build on rule C's best. */
+> static int32_t neg_p = -1, neg_d = -1;
+> 
+1333c1338,1348
+<                 int64_t v = t + R->w[a];
+---
+>                 int64_t wneg = R->w[a];
+>                 if (neg_d < 0) {
+>                     PyObject *suf = PyUnicode_FromString("/CLKARDCLK");
+>                     Py_ssize_t tm = suf ? PyUnicode_Tailmatch(PyList_GET_ITEM(names, d), suf, 0, PY_SSIZE_T_MAX, 1) : -1;
+>                     Py_XDECREF(suf);
+>                     if (tm < 0)
+>                         return NULL;
+>                     if (tm == 1) { neg_p = p; neg_d = d; }
+>                 }
+>                 if (p == neg_p && d == neg_d) wneg += 1;
+>                 int64_t v = t + wneg;

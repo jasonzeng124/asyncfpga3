@@ -1,0 +1,28 @@
+# written 2026-12-24T21:03:56Z
+PREDICTION (helper h13d, PROGRAM 13 d first step), written before any search / whatif result of this helper.
+Known when writing: h13a's hold.tsv (Fu_pick 2-10 on 12 memory loops); h13b's dot2 x2 s1 graph reading (critical cycle
+= one-channel loop through the load's address link + mux + memory port; rise 40 %, handshake 60 %); the flow already
+runs search.py --all-sites --buildable-only --wire 1000 on every route (auto_size.sh search phase) and ships its
+structure when it gains (seen: dot2 s1 search "chosen: -", memsum s2 1.063x shipped).  No other search output read.
+
+Scope: the v34c table-form routes (x2; npnr m13 9bddef0ae9102339), flow column graphs, 4 seeds per kernel, kernels
+dot2, memsum (h13b's graphs), gather, share_test_2, sumi3_mem, fir (+ share_test_1, crc32buf, loop_path,
+test_memory_18 if time).
+
+P1 (storage row, buildable knobs only, second round on the SHIPPED route's graph, flow settings --wire 1000):
+    per-kernel mean gain 1.00-1.05x on every kernel; on most seeds the search stops at step 1 ("< 300 ps").
+    With --wire 0 (the graph's optimistic charge): <= 1.10x per kernel mean.
+    All-sites including NEEDS-BDC sites (storage bdc cannot emit today): <= 1.15x per kernel mean.
+P2 (what binds after the edits): on >= 4 of the 6 main kernels the critical cycle passes through a memory port
+    (bd_mem: address link -> port lines usetup / uco -> data / ack), as a local handshake loop of one or two channels,
+    not the loop's recurrence ring; i.e. a structural limit (the port takes one access per full four-phase cycle,
+    return to zero included).  On the remaining kernels: the loop-control ring (index add -> compare -> branch -> merge)
+    coupled to the address path by the fork that waits for every branch.  On 0-1 kernels the accumulator recurrence
+    itself binds.
+P3 (iterations in flight after the edits, ours): 1.0-1.5 on every loop (h13a: Fu_pick 2-10); predicted kernel-window
+    gain over the 6+ kernels' call sets from buildable storage: geomean 1.00-1.05x.
+Decision rule: if P1 and P2 hold (storage knobs < 1.05x and the port or a fork/join binds), 13 d's build is NEW WORK
+    (a memory port that takes the next address before the previous access has returned to zero, i.e. a decoupled /
+    pipelined bd_mem or an output latch on the port, and/or emission that decouples the index ring from the address
+    path), not a knob; the report names the cell / rule per loop.  If storage knobs predict >= 1.10x on >= 3 kernels,
+    the first 13 d build is those knobs (storage_pass.sh rebuild of 2 seeds) and the port analysis comes second.

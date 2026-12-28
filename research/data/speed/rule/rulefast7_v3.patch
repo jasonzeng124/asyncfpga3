@@ -1,0 +1,131 @@
+diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
+index d5317ddff6..a5340e92a3 100644
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -777,6 +777,28 @@ def install(T, skew, ca):
+         lambda timing, back, confine, links, srcs: (_fp_timing(timing), fp_back(back), confine, tuple(links),
+                                                     fp_small(srcs)), None, prints=True)
+ 
++    def guard_key(g):          # rulefast7: a guard function by what it computes -- its code, its closure's values
++        code = getattr(g, "__code__", None)
++        if code is None or getattr(g, "__defaults__", None) or getattr(g, "__kwdefaults__", None):
++            return None
++        try:
++            vals = tuple(c.cell_contents for c in (g.__closure__ or ()))
++            hash(vals)
++        except (TypeError, ValueError):
++            return None
++        return (code, vals, getattr(T, "SLACK", None))
++
++    def ck_key(timing, srcs, late_pins, early_pin, guard_of, confine=None):
++        gk = guard_key(guard_of)
++        if gk is None:
++            return None
++        return (_fp_timing(timing), fp_small(srcs), fp_small(late_pins), early_pin, gk, confine)
++    # rulefast7: rule A's pairing per site (tighten.main calls check / check_bundled by their module names): a
++    # composite of the walk tables it reads, as upstream_data_lag; a forked run reuses the base run's result while no
++    # table it read holds a changed pin
++    T.check = memo_weight("check", T.check, ck_key, None)
++    T.check_bundled = memo_weight("check_bundled", T.check_bundled, ck_key, None)
++
+     def sw_key(we, stops, binc, feed, launch, longest, term=None, floor=None, fhit=None):
+         if floor is not None or fhit is not None:
+             return None
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 9f02d454bc..40d11f7fe5 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -397,6 +397,22 @@ def worker(sdf, spec):
+     return out
+ 
+ 
++_OUTS = {}      # CA_FAST: (graph topology, cell) -> its output pins, made once per route and inherited by every fork
++
++
++def _outs_under(T, edges, parent):
++    """[every output pin of an instance under `parent`.] in the graph's order -- topology only (rulefast7: the A' / A'j
++    sites scanned every pin of the route for it, once per site and per forked run)."""
++    if not FAST:
++        return [p for p in edges if T.is_output(p) and T.pin_split(p)[0].startswith(parent + ".")]
++    import ca_fast
++    k = (ca_fast.fp_graph(edges), parent)
++    r = _OUTS.get(k)
++    if r is None:
++        r = _OUTS[k] = [p for p in edges if T.is_output(p) and T.pin_split(p)[0].startswith(parent + ".")]
++    return r
++
++
+ def rule_a_from_link(T, skew, sdf):
+     """Rule A at a cell tighten.py can only pair as a BUNDLED CHANNEL (request and data on different nets, every
+     boundary net launched at t=0: its own docstring calls that strictly more pessimistic than a common start, "a
+@@ -447,15 +463,16 @@ def rule_a_from_link(T, skew, sdf):
+             build()
+         timing = X["timing"]
+         downstream = T.downstream_of(edges, stops, parent, tail)     # inside the cell (BD_PEERS_CELL; tighten.py)
+-        upstream = {p for p in edges if T.is_output(p) and head in T.reaches(edges, p, stops)}
++        cand = _outs_under(T, edges, parent)    # rulefast7: the peers below are these; `upstream` is read only for them
++        upstream = {p for p in cand if head in T.reaches(edges, p, stops)}
+         own = set(links)
+         # the cell's own request join (parent.ujoin.*) is the request path, not data: its inner C nodes reach the chain
+         # head only through the join's top C node (a stop), so the 'upstream' test above misses them, and every request
+         # or reset feeding the join then looked like a foreign data launch (2026-11-16: refused A' at collatz's uselect0
+         # for the reset flop and the folded constant's request, which reach nothing but the join).  CA_JOIN_PEERS=1: old.
+         join_pfx = parent + ".ujoin."
+-        peers = sorted({p for p in edges if T.is_output(p) and T.pin_split(p)[0].startswith(parent + ".")
+-                        and T.pin_split(p)[0] not in own and p not in downstream and p not in upstream
++        peers = sorted({p for p in cand
++                        if T.pin_split(p)[0] not in own and p not in downstream and p not in upstream
+                         and (os.environ.get("CA_JOIN_PEERS") == "1" or not T.pin_split(p)[0].startswith(join_pfx))})
+         if not peers:
+             return None
+@@ -480,21 +497,37 @@ def rule_a_from_link(T, skew, sdf):
+             unc = []
+             if ups and os.environ.get("CA_MUX_PEERS") != "0":
+                 conf = region
+-                unc = [p for p in peers if not any(p in timing.late(s, conf) and tail in timing.early(s, conf)
+-                                                   for s in srcs)]
++                # each table looked up once per site (rulefast7): the same distinct calls, first made in the same order
++                lt_, et_ = {}, {}
++
++                def late_(s):
++                    if s not in lt_:
++                        lt_[s] = timing.late(s, conf)
++                    return lt_[s]
++
++                def early_(s):
++                    if s not in et_:
++                        et_[s] = timing.early(s, conf)
++                    return et_[s]
++                unc = [p for p in peers if not any(p in late_(s) and tail in early_(s) for s in srcs)]
+             if not unc:
+                 if os.environ.get("CA_DEBUG_FOREIGN"):
+                     with open(os.environ["CA_DEBUG_FOREIGN"], "a") as dbg:
+                         print("A' not tried at %s: %s" % (parent, "no upstream link" if not ups else "common source"), file=dbg)
+                 return None                            # common-source pairing: tighten's A is already exact
+             peers, partial = unc, True
+-        inside = lambda p: any(T.pin_split(p)[0] == r or T.pin_split(p)[0].startswith(r + ".") for r in region)
++        def inside(p):
++            i = T.pin_split(p)[0]
++            return any(i == r or i.startswith(r + ".") for r in region)
+         # a source outside the region that reaches a peer WITHOUT crossing one of the links' latches would launch
+         # data this measurement does not see: then keep tighten's A
+         # (an outside combinational source -- logic fused between the link and the cell -- is fine when everything
+         # that drives it is itself one of the region's storage nodes, which the walk crosses)
+         def foreign(s):
+-            if inside(s) or T.is_const(s) or not any(p in timing.late(s, region) for p in peers):
++            if inside(s) or T.is_const(s) or not peers:
++                return False
++            lt = timing.late(s, region)     # rulefast7: one lookup per source, not one per peer
++            if not any(p in lt for p in peers):
+                 return False
+             return s in stops or any(not inside(x) for x in T.starts_reaching(back, s, stops))
+         if any(foreign(s) for s in srcs):
+@@ -750,7 +783,7 @@ def rule_a_joined(T, skew, sdf, aprime):
+ 
+     def site(parent, head, tail, links):              # one operator's A'j row (or its "j" row)
+         own = set(links)
+-        inside = [p for p in edges if T.is_output(p) and T.pin_split(p)[0].startswith(parent + ".")]
++        inside = _outs_under(T, edges, parent)          # rulefast7: made once per route, not per site and fork
+         downstream = T.downstream_of(edges, stops, parent, tail)     # inside the cell (BD_PEERS_CELL; tighten.py)
+         upstream = {p for p in inside if head in T.reaches(edges, p, stops)}
+         peers = sorted(p for p in inside if T.pin_split(p)[0] not in own and p not in downstream and p not in upstream

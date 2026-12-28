@@ -1,0 +1,44 @@
+(A) edn_fir s1 (dynsta_a21a row 64): the GLS at P = 5340 ps logged 2 RAMB18 SETUP violations on ADDR and still PASSed.
+Helper sta, 2026-12-23, read only. Kept build: /tmp/bot/tmp/sta/hc/out/64 (KEEP_BUILD rerun, = farm fasm ea7bf34bfba3).
+nextpnr e5015ac1c00ecc25 (npnr_a21); STA = dyn_sta.py at ec1908c88c + the 9 dynsta patches (md5 b52ce8af1757).
+
+1. WHICH PIN AND ARC. sweep/p5340_m0.log, the only 2 violation lines of that run:
+     RAMB18 SETUP VIOLATION tb_ps.dut.c_000012.viol ADDR at 3524 (input moved 472 ps before the edge, needs 566 ps)
+     RAMB18 SETUP VIOLATION tb_ps.dut.c_000010.viol ADDR at 3524 (input moved 419 ps before the edge, needs 566 ps)
+   names.map: c_000010 = RAMB18_X0Y20 = mem_coeff_0, c_000012 = RAMB18_X0Y25 = mem_array1_0. These are the wrapper's
+   input memories (dynsil_top.v:56-75), with port A ADDRARDADDR driven by the kernel's load address. The check is the
+   SDF's (SETUPHOLD (posedge ADDRARDADDRn) (posedge CLKARDCLK) (566:566:566) (360:360:360)) against CLKARDCLK.
+   Both violations are at t = 3524 ps, the FIRST clock edge of the simulation. The clock insertion to both RAMs
+   at the GLS band 0.2305 is 854.3 ps from arcs.tsv: PS7 FCLKCLK0 -> BUFG 377.3, BUFG I0 -> O 43.3, BUFG ->
+   CLKARDCLK 433.7. So 3524 = P/2 + 854 is the first rising edge; the P/2 run's first violations are at 2189 =
+   1335 + 854, the same thing. The address moved at 3052 / 3105 ps after time 0: the power-up settling of the address
+   cone from the flops' initial values, not a value launched by any clock edge. dyn_sta's own arrivals for these
+   pins from Q at t=0 are 3085-4725 ps. No violation occurs at any later edge in the 8 calls.
+   Across all 22 GLS-sample rows of dynsta_a21a, edn_fir's two are the only violation lines at P
+   (A_gls_violations_at_P.tsv).
+
+2. DOES THE STA CARRY RAMB18 ADDR SETUP? YES. xray_delay writes RAMB18E1 SETUPHOLD for ADDR (566/360), DI/DIP
+   (737/667), WE (532/197), EN (443/227) and RST (359/453): 56 ADDR lines in xray_sta.sdf. dyn_sta captures every
+   pin with a SETUPHOLD against a clock pin. Rerunning sta_meas through a probe (tools/ramprobe.py: dyn_sta.main()
+   unchanged, sta() wrapped to dump every capture pin) reproduces the farm's sta_meas.txt byte for byte (5335.9 ps,
+   "capture analysed 1824 of 2078", identical critical path). Every live ADDR pin is analysed: mem_coeff_0 6 of 14,
+   mem_array1_0 7 of 14. The rest are tied to GND and have no launch ("noarr"); the 254 not-analysed pins are all
+   noarr, 0 unsorted. Worst ADDR endpoint: mem_array1_0/ADDRARDADDR9, arrival 4725.0 + setup 566 = 5291.0 ps, 44.9 ps
+   under the period. mem_coeff_0's worst is ADDRARDADDR6 at 4205.4. The period's own endpoint is a flop CE
+   (slice$4844/CE, 5335.9). (A_edn_fir_capture_pins.tsv: pin, status, arrival, arrival + setup.)
+   SIZE ON edn_fir: sta_meas recomputed with ADDR setup included = 5335.9 ps, unchanged, because it was already
+   included. NO HOLE: the GLS flag is a power-up artefact at the first edge, not a period path. For completeness:
+   59 of the 124 dynsta_a21a rows have a RAMB18 (area.tsv ramb18 > 0).
+
+3. DOES THE GLS VERDICT IGNORE TIMING-CHECK VIOLATIONS? The verdict never reads the violation lines; a violation
+   acts on the simulated values. judge38.py's header (research/tools/dyn38/judge38.py:2-8) judges results only: a
+   call is right iff DONE, echo ok, result = the C's, cycles = the estimator's, no collision, arrays equal. research/tools/dyn38/
+   (gls38.sh, sweep38.sh, judge38.py, edge38.sh ...) contains no 'violation' string. The violation's effect is in the simulator, research/data/speed/
+   gen/rt_ext.c. ram_viol() (line 70-72) prints the line. ram_clk() then poisons what that edge did (DO goes X; the
+   written word, or every word for an unknown address, goes X), EXCEPT at line 98: "if (eqc(en, 0) && !ve &&
+   clean)" means a disabled port with a clean EN does nothing. The flop hold window is modelled the same way, as a
+   metastable-like resolve (rt.c:644 ff_dcs_thread). So an ADDR violation is harmless when the RAM is disabled at
+   that edge, and the 8/8 PASS says nothing went X into a result. I did not trace EN at t=3524; the absence of an EN
+   violation line and the PASS are consistent with EN = 0 under reset (the wrapper's rs = 3'b111 at power-up).
+NOT SHOWN: EN's value at the first edge (no waveform). Whether the board shows anything at power-up (on silicon the
+flops are at INIT long before FCLK starts, so this edge has no counterpart).

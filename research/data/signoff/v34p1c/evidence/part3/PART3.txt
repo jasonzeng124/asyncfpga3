@@ -1,0 +1,37 @@
+Part 3: why the sizer pads if_loop_3 x2 s1's divider rule F through ULINK_N30_UACK (diagnosis only, no patch)
+
+Data: research/data/selline/routed2.tar.xz, if3_ctl (the v34.1b control route of the selline A/B, npnr_a21 e5015ac1c00ecc25,
+sizer rounds r1-r5 + final judge). Extracts in part3/evidence.txt. No routed netlist is kept in that tarball, so the walk
+itself was not re-run; the mechanism below is read from the code (tighten.py at 203da2033c2) and checked against the
+numbers the sizer printed.
+
+Rule F (tighten.py:820-871, request-line flush) compares t_flush (the fall rippling through udivsi0.udly) with
+t_reuse = t_exit + t_back, where t_back = shortest_to(edges, tail, src) (tighten.py:864) walks the RAW edge graph. It does
+not say which transition it follows. The return path from the divider's line tail to its request input runs through the
+divider's input link n30: the line's fall at the tail -> the divider acknowledges n30 with a FALL -> n30.uack ->
+n30's sender raises the request again -> src. n30.uack is a Muller ack-hold line, FASTRISE (is_fastrise_line,
+tighten.py:380): its rise goes by the side tap of the last stage, and its fall ripples through every element. The
+transition on that segment of t_back is the ack's fall, but shortest_to also walks the rise-only side tap (Timing.fall_edges,
+tighten.py:1037, drops those taps. Rule F does not use it). So the line's ~505 ps per element (lines_slow.tsv: 1293 elements,
+D 653325 ps) barely reaches t_back. Only the routing of the growing tap net does. The numbers agree:
+  - r2: F -2481 slow / -2238 fast, N30 at 1 element -> PAD 1->13 slow, 1->26 fast (merged to 26).
+  - r3 at 26: F -1072 slow / -1433 fast, "depends on: N30_UACK" only (the divider line sits on both sides of F, so it is
+    never a pad candidate; N30_UACK was the only one). The in-route pad bought about 1.1 ps per element (FAST 26->123:
+    -1433 -> -1326; 1268->1281: -198 -> -183). The slow pad stopped at 451 (STALL, +8 ps). The fast pad ran to 1293 and
+    was still short (-171). CA_PAD_STALL_PS=10 did not stop it because each step bought ~100 ps. pad_target floors the
+    slope at nominal 1.0 element, which hides how small the observed credit per element was.
+  - merge by max -> 1293 in r4. r5 clean. Final judge F +7513 slow / +4383 fast, "depends on: N30_UACK(-10070)" (slow):
+    about 7.8 ps per element over 1293 elements of 505 ps. That is ~1.5% of the delay the sizer added.
+  - r4's shrink pass has the mirror error: "1293 -> 1279 bound by F (434 ps left)" debits the full ~505 ps per element on
+    the way down. The pad credited ~1.1 ps per element on the way up.
+
+Is this what the rule should want? No. If t_back followed the fall through n30.uack (a polarity-aware walk:
+fall_edges on the acknowledge's fall segment), each element would count its ~505 ps, so 26 elements (~13 ns) would already
+exceed the -1072 ps shortfall. Not shown: the route is not kept, and another return path not crossing the ripple may be
+shorter. The 1293 elements also put ~653 ns (slow) on n30's acknowledge fall, which is on the divider's token cycle.
+Whether that shows in the kernel's window is not measured (the farm's if_loop_3 row 87, v34w1s_l task 27, was still
+RUNNING at 03:2xZ). Suggested fix, not written: rule F's t_back as a polarity-tracking walk (rise segments on early_edges,
+the acknowledge-fall segment on fall_edges), or as a smaller step a sizer refusal when a pad's observed credit is below a
+stated fraction of its nominal delay (the slope floor hides it now). Both touch memo-key files (tighten.py, signoff_size.py),
+so they wait for the refresh. A polarity-aware F can only lower t_back's credit where the walk now uses a rise-only tap for a
+fall. So it can turn current passes into fails, and it needs its own census before it gates.

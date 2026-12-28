@@ -1,0 +1,30 @@
+# FINDING (helper dynpack, 2026-12-24T19:34:04Z): dynbuf_pick2a (FILED 93f37c7c66b, running) routes the held-out seeds of 3 picks with the WRONG wrapper
+# their seed-1 picks were routed with WRAP38_PORTB=1 (rolled/rtl_scan.tsv decision 'portb': the default wrapper COLLIDES):
+image_resize	rolled	front_milp/front__fpl22_8	portb	portb: default COLLISION 1740 elements
+vector_rescale	rolled	front_milp/front__fpl22_8	portb	portb: default COLLISION 1990 elements
+mul_example	rolled	front_milp/front__fpga20_16	portb	portb: default COLLISION 249 elements
+# the picks' p1 rows (seed 1):
+image_resize	1	rolled	front_milp/front__fpl22_8	WRAP38_PORTB=1	dynbuf_f22:fpl22:8
+vector_rescale	1	rolled	front_milp/front__fpl22_8	WRAP38_PORTB=1	dynbuf_f22:fpl22:8
+mul_example	1	rolled	front_milp/front__fpga20_16	WRAP38_PORTB=1	dynbuf_alt:fpga20:16
+# dynbuf_pick2a's rows for them (env '-' = default single-port wrapper):
+9	image_resize	2	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8,gls
+10	image_resize	3	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8
+11	image_resize	4	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8
+12	image_resize	5	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8
+17	mul_example	2	rolled	front_milp/front__fpga20_16	-	dynbuf_pick:fpga20:16,gls
+18	mul_example	3	rolled	front_milp/front__fpga20_16	-	dynbuf_pick:fpga20:16
+19	mul_example	4	rolled	front_milp/front__fpga20_16	-	dynbuf_pick:fpga20:16
+20	mul_example	5	rolled	front_milp/front__fpga20_16	-	dynbuf_pick:fpga20:16
+21	vector_rescale	2	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8,gls
+22	vector_rescale	3	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8
+23	vector_rescale	4	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8
+24	vector_rescale	5	rolled	front_milp/front__fpl22_8	-	dynbuf_pick:fpl22:8
+# cause: mkreq.py pick was run with OUTDIR=research/data/dynbuf, so SCAN = research/data/dynbuf/rtl_scan.tsv only; the rolled
+# placements' decisions are in research/data/dynbuf/rolled/rtl_scan.tsv (the regeneration log says '0 with WRAP38_PORTB=1 from rtl_scan.tsv').
+# consequence 1: those 12 rows route another circuit than the pick (the default wrapper the RTL scan refused).
+# consequence 2: pass2.py (HEAD's and patched) exits 1 as soon as one of those rows has a result dir (p2_by_wrapper). Simulated:
+#   results at origin/claude/cluster a93775206fe + a fake dynbuf_pick2a/9/result.txt (image_resize s2 NO-CHECK) -> pass2.py rc=1:
+pass2.py: results/dynbuf_pick2a/9: image_resize front_milp/front__fpl22_8 env - is neither its p1 env WRAP38_PORTB=1 nor that with WRAP38_PORTB=1
+# fix (main session's call): withdraw dynbuf_pick2a's pending tasks 9-12 / 17-24 and re-route those 12 rows with env WRAP38_PORTB=1
+# (mkreq.py pick with the rolled scan joined into OUTDIR's rtl_scan.tsv, or a pick wave whose OUTDIR is the rolled scope).

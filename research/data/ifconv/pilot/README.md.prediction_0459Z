@@ -1,0 +1,93 @@
+# ifconv: if-converting a loop body's if/else diamond in the frontend (valslow M7; helper ifconv, 2026-12-22): prepared,
+NOT applied
+
+ifconv.patch (adds bdc/fe_ifconv.py and bdc/frontend.sh step 4f, before 4d / 4e; no knob; FE_IFCONV_NEG=1 is the
+negative control) applies at HEAD. REPORT.md is the helper's report; MANIFEST.txt maps the files.
+
+## Why the diamond survives today (measured with opt variants on Dynamatic's LLVM 18)
+- **if_loop_1 / if_loop_2 have no diamond**: LLVM already folds them into a select (fixtures: 3 blocks, 1 select).
+  valslow's M7 attribution of their 1.16 / 1.04 to this shape is wrong.
+- if_loop_3 keeps its branch because an arm divides by `dist`, which can be 0: rightly kept.
+- countnegative keeps it for two reasons, either sufficient: each arm reloads Array[o][i] (the frontend's pass list has
+  no CSE and no dereferenceability, so LLVM can neither reuse nor speculate the load); and its join has 4 phis while
+  SimplifyCFG folds at most 3 at any -two-entry-phi-node-folding-threshold, so no opt flag fixes it.
+
+## The condition (fe_ifconv.py's docstring is exact)
+A two-armed diamond or a triangle becomes selects only if every arm instruction is a pure integer op or a reload of an
+address the branching block already loaded with no store, call or fence after that load. Refused: stores, calls,
+dividers, any other load. No memory access is speculated: reloads are removed, never added. Joins shared with an
+enclosing if/else are handled.
+
+## Scan (125 kernels: 111 fixtures + the suite list + the validation's 21; x2 form; scan_out.txt)
+7 change: countnegative (4 selects, loads per element 3 -> 1), xbingcd (its loop then predicated x4 by step 4e),
+cmpchain, brhash, test_loop_free, nested_conditionals_1 / _2 (LSQ before and after: bdc emits neither). 15 refused
+(a divide: if_loop_3, complexdiv; a store: 11; a call: wrap_if; a load the branching block never made: kmp,
+test_memory_8). **None of the headline 37 changes**; if_loop_1, if_loop_3, kmp rebuilt with step 4f are byte-identical
+to the committed fixtures (identity.txt).
+
+## Correctness (zero-delay RTL; expected values recomputed from the C, = the committed vec.exp)
+countnegative 10/10, brhash 10/10, cmpchain 17/17, xbingcd 13/13, test_loop_free 8/8 PASS. IR-level differential
+(converted IR compiled vs the C on random inputs): countnegative 0 / 5000 mismatches; a nested shared-join test 0 / 20000,
+its control (one select's operands swapped) 19998 / 20000. Negative control kernel ifneg (a store in the if-arm,
+negctl/): refused and PASS 6/6; under FE_IFCONV_NEG=1 FAIL 1/6 (memory wrong in 5 batches).
+RTL bench cycles at 500 ps per arc, new / base (a crude predictor, not speed): countnegative 0.78, brhash 0.88, cmpchain
+0.73, xbingcd 0.71 (x4 predication included).
+
+## Not shown / next
+No route, GLS or edge for any changed kernel (valslow's ESTIMATE, countnegative 38 -> 15-20 ns per element, untested);
+x2 form only (u4 / p8 not regenerated); formal not asked. The condition bounds safety, not cost: brhash's arms are
+unequal (one multiplies), so every trip now waits for the longer arm -- only a route shows whether that loses.
+Next: an A/B on the emitted changed kernels (countnegative, xbingcd, cmpchain, brhash, test_loop_free), x2, seeds 1-4,
+with a PREDICTION, in the ffm_ab2 style (patch committed in a private worktree, fixtures regenerated there).
+
+## The A/B (helper ifab, 2026-12-22 ~05:00 UTC; PREPARED, not filed): if_ab.sh, tasks.txt, gen_fx.sh
+
+**PREDICTION and design written before any arm result** (the local pilot below started after this section was written).
+
+- **Kernels:** the five bdc emits whose fixture step 4f changes (scan_out.txt): countnegative, xbingcd (validation; set v),
+  brhash, cmpchain, test_loop_free (suite kernels outside the 37; set s). Not a sample: all of them (owner 02:00: time only
+  what a change changes). None of the headline 37 changes, so the 37 need no timing.
+- **Arm (if):** flow v30's per-kernel step (suite_x4.sh: x2, then each other form, the faster PASSING one ships) on the
+  fixtures HEAD's frontend + ifconv.patch makes, seeds 1-4: 20 tasks. The patch and the arm's fixtures are committed in a
+  private worktree of the task (ffm_ab.sh's pattern), so the lanes build them; built_from.txt shows the lane's head, the
+  fixture each form compiled, and the selects in bdc's input and in the netlists.
+- **The farm has no Dynamatic** (cloud/setup-toolchain.sh), so no task can run the frontend. gen_fx.sh made every form
+  here (gen_fx.txt): each kernel's x2 is fixtures_x2/K byte for byte; the other forms are kept where they differ from x2
+  (as cloud/fixtures/frontend_u4 / _p8): **brhash u4** (fixtures_u4/brhash) and **xbingcd p8** (fixtures_p8/xbingcd, new: the
+  if-converted loop is one block, so step 4e predicates it, x4 by default and x8 as the p8 form); countnegative, cmpchain,
+  test_loop_free have no other form. HEAD's frontend WITHOUT the patch remakes every control fixture of the five (x2, and
+  brhash's u4; no other forms, as the control has none) byte for byte, so arm and control differ by step 4f alone.
+- **Form changes to know when reading:** countnegative's control x2 has its inner loop unrolled x2 (58 -> 82 instructions);
+  the arm's is ROLLED (4d's criterion C refuses the unrolled select form: unroll.txt), so its trip is one element.
+  xbingcd's control is the rolled loop (no form); the arm ships K = 4 predication or K = 8.
+- **Memo:** arm tasks read cache_if.tsv = cache_val.tsv (itself cache_v11.tsv + the validation rows) + one row
+  "none ... ifconv" per arm fixture (7): no proved rewrite, the fixture as it is, as the unroll4 / pred8 / unroll8 rows.
+  The control's rows for these five kernels (x2 and brhash u4) are all none, so no rewrite differs between the arms.
+- **Control:** countnegative / xbingcd: v30's own build of the same (kernel, seed), lat_call_sum_ns of the farm task each
+  research/data/validation/specs/x2/K_sS.spec names (specs/routes.tsv: countnegative 170244 / 167748 / 161328 / 166038,
+  xbingcd 12756 / 13032 / 12462 / 12828 ns), plus one ctl task each (seed 1) that checks today's checkout rebuilds it.
+  brhash / cmpchain / test_loop_free have no v30 build record: ctl tasks on all 4 seeds (12). 34 tasks in all.
+
+### PREDICTION (ratio = arm / control lat_call_sum_ns of the shipped route, per kernel the geomean over 4 seeds)
+
+Priors: the RTL bench at 500 ps per arc (a crude predictor, not speed: countnegative 0.78, brhash 0.88, cmpchain 0.73,
+xbingcd 0.71 with 4e's x4); valslow's ESTIMATE for countnegative, 38.7 -> ~15-20 ns per element (0.39-0.52; it assumes
+trips overlap once the index ring leaves load -> test -> branch -> join, bounded by the load port, ~14 ns with its return).
+
+| kernel | central (range) | why |
+|---|---|---|
+| countnegative | 0.65 (0.45-0.85) | the join's control_merge + mux and the if/else steer leave the element's cycle (valslow: ~21 of 38 ns are such parts); the 4 accumulators now ring through add -> select, which waits for the element's load -> compare; the load (10.8 ns) stays on every element, and the arm's trip is one element where the control's is two (rolled), so less than valslow's bound |
+| xbingcd | 0.75 (0.55-0.95) | the diamond goes, and the now one-block loop is predicated (K = 4, or 8 if p8 ships); RTL 0.71 |
+| brhash | 0.88 (0.72-1.05) | each trip loses a steer + join but pays the LONGER arm (the mul-by-17 arm, h + (h << 4)) where the control pays the taken one (h & 1: about half the trips); RTL 0.88. **Named risk: unequal arms** -- above 1.03 would mean the select's wait for the long arm costs more than the control it removes; the condition bounds safety, not cost |
+| cmpchain | 0.75 (0.55-0.95) | straight line: the if / else-if ladder's 4 remaining triangles (LLVM had made 2 selects) become selects, so the tests run in parallel and a chain of selects replaces the steered path; RTL 0.73 |
+| test_loop_free | 0.92 (0.75-1.05) | straight line: its one remaining diamond (a > 0 ? b + c + d : the select LLVM already made) becomes a select, so the function has no branch; the call is short, little to remove |
+
+Correctness, every task: status PASS, bits EQUIVALENT, rule clean wherever the control is.
+
+**Decision rule (fixed now):** adopt step 4f (ifconv.patch, no knob) as the next flow version's frontend if (1) no
+(kernel, seed) loses PASS, EQUIVALENT or a clean rule against its control, and (2) no kernel's 4-seed geomean ratio is above
+1.03. A gain is not required (owner 02:00: it removes a cost the circuit should not pay -- steering every value through
+the arms and merging it back -- with nothing speculated that could fault). If only brhash is above 1.03, the step is
+adopted with a cost bound on unequal arms (brhash's shape refused) only after that bound is checked on brhash; it is not
+adopted as is. On adoption the fixtures are regenerated with the step (the five kernels' x2, brhash u4, the new xbingcd p8)
+and their memo rows added; the validation table is not re-scored (owner 02:05).

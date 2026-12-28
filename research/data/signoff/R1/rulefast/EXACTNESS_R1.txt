@@ -1,0 +1,71 @@
+EXACTNESS_R1 (helper rulefast, written 2026-12-23T14:12:54Z); prediction: PREDICTION_R1.txt (12:37:54Z, before any result)
+
+TREES (trees_md5.txt: md5 of the 7 touched files per tree)
+  R1  = ec90a65008 (rule code 6ad3ba5224b9) + divack_recut_noknob.patch 37584dd1 + racemc_sd0.patch b1fa0f6f + a115_raw.patch
+        1955e5b6, applied in that order with git apply (a115_raw: corner_audit hunk 2 at offset 205; otherwise clean).
+  R1F = R1 + combined_at_R1.patch (b7e561b9).
+APPLY: combined_at_a3cb.patch (d15e2a76) does NOT apply on R1: 1 conflict, corner_audit.py hunk 1 (my _OUTS / _outs_under
+  insertion before rule_a_from_link).  Its context was "return rows / gap_triage" + "def rule_a_from_link(T, skew, sdf):";
+  on R1 the ack-cut block (ACKCUT ... install_ackcut) sits between gap_triage and rule_a_from_link, and rule_a_from_link
+  gained hrows=None.  Resolution: the same 16 lines inserted right before "def rule_a_from_link(T, skew, sdf, hrows=None):"
+  (after install_ackcut).  Every other hunk applies as is (offsets 193 / 204).  combined_at_R1.patch = git diff R1 -> R1F;
+  its +/- lines are byte-identical to combined_at_a3cb.patch's (only context and line numbers differ); git apply --check
+  on R1: OK.  No semantic change to my patch was needed: R1's ack cut wraps skew.walk / walk_floor at module level (above
+  my compiled walks and memo composites); my patch touches neither wrapper nor ack_cut.
+TOOLCHAIN: cells/verify/toolchain.sh passed first; nextpnr npnr_a18 8eb763d9512916cd for every route.  CPUs 16-18
+  (taskset), shared with the main session's kwin_hr and with my own concurrent route builds: CPU = user+sys, contended.
+
+METHOD (scripts/: cmp_rule3.sh = EXACTNESS.txt's cmp_rule.sh + CA_DEBUG_FOREIGN=<arm>/dbg/foreign.txt in every arm)
+  Every regular file each arm leaves (out dir, its RUNS tree, stdout) compared after the same normalisation as before (arm
+  dirs, tree roots, ISO stamps, WALL, "walk() compiled", J's code ids / wall_s, xray.log seconds).  NEW: dbg/foreign.txt is
+  appended concurrently by the two band processes and their forked workers, so its line ORDER differs run to run; it is
+  compared byte for byte first and, if only the order differs, as sorted lines (reported "dbg-order-only" / "same-sorted").
+  Modes: S = the tree's auto_size.sh rule() unmodified (0.20 + 0.31, sizing on, CA_JOINAWARE=1 as rule() sets it),
+  J = the tree's rejudge_rule.sh, K = ke_rule.sh.
+
+RESULTS  R1 vs R1F (per route: exact/<route>/recmp.txt, md5_<mode>.tsv, row.tsv, ackcut_<mode>_<arm>.txt)
+  bs  binary_search s1 (rcache, sdf 46615871)  S SAME 62 files  J SAME 77  K SAME 14
+  mul mul_example s1   (rcache, sdf c0c21080)  S SAME 62        J SAME 61  K SAME 14
+  ms  memsum s1        (rcache, sdf cf4c536b)  S SAME 61        J SAME 64  K SAME 14
+  il3 if_loop_3 s1 REBUILT by R1's tree (bdc/compute.py: udivsi0.uhold$LUT5/$LUT6 in one site, SLICE_X33Y34 A5/A6;
+      sdf 76ae595b, not the spec's 04844af4 (old bdc); used untrimmed, TRIMS=-)  S SAME 61  J SAME 74  K SAME 14
+  pr  prime s1 REBUILT by R1's tree (validation spec without BUILD/PIN, BUILD's MLIR a15a9076 = the PIN, sizes/trims =
+      the PIN; udivui0.uhold$LUT5/$LUT6 in SLICE_X16Y50 A5/A6; sdf cce83a25, not 8a83762f; untrimmed)  S SAME 61  J SAME 56
+      (K not run on pr)
+  dbg/foreign.txt: same lines in every mode (order-only differences); all other files byte-identical after the norm.
+
+THE ACK CUT FIRED (CA_DEBUG_FOREIGN lines; identical counts and lines in both arms)
+  bs/mul/ms: ACKCUT-walk / ACKCUT-walk_floor / ACKCUT <site> lines, all "no ack site" (no divider): wrappers called, no cut.
+  il3 S: 184 x "ACKCUT bridge_i.udut.umux3 at ulink_n30.ctl.u.u/O6: cut 1 arc(s) into ['bridge_i.udut.udivsi0.uhold$LUT5']"
+      (J 2, K 97).  This cut is BINDING: line BD_SZ_BRIDGE_I_UDUT_UMUX3 "bound by A'm umux3 (155 ps left)".  The A'm cut walk
+      runs through CA_FAST's memoised skew.walk on the cut graph (the wrapper sees the already-cut graph: "no ack site").
+      The wrappers' own cut branches did not fire on il3.
+  pr S: 142 x "ACKCUT bridge_i.udut.ucmpi4 at ulink_n46...: cut 1 arc(s) into [udivui0.uhold$LUT5]", 30 x "ACKCUT-walk ...: cut"
+      (the skew.walk wrapper's raw walk, which bypasses the memo) and 142 x "ACKCUT-walk_floor ...: cut" (the walk_floor
+      wrapper: memo with _resume dropped).  So all three cut paths ran in both arms.  On pr these cut walks do not bind
+      a reported row (ucmpi4 is bound by E; its A'j worst launch is ulink_n36__1), so the outputs alone do not check their
+      values.  Hence the DIGEST check below.
+  DIGEST (digest/, pt digest.py: the same diagnosis-only print added to BOTH arms' install_ackcut: md5 of the cut walk's
+      whole result (every level's arrival table + predecessor map, read through the list's own iteration) per wrapper cut):
+      pr S, R1+digest vs R1F+digest: SAME 61 files; 172 digests per arm (30 walk + 142 walk_floor, 122 distinct values),
+      the same multiset in both arms.
+
+NEGATIVE CONTROLS (neg/, digest/dgneg_pr; each run with the same harness, NEW arm = R1F + a defect)
+  NEG-b (negb_delta.txt: +1 ps on one CLKARDCLK arc inside _walkc twalk), bs S: DIFFERENT (20 files): rule B uram clk
+      3389 -> 3390, rule C ack 2772 -> 2771, Ch bound 5704 -> 5703 (neg/negb_bs/tighten_020_diff.txt).
+  NEG-c (negc_delta.txt: +1 ps on every arc out of the launch pin of every cut graph, in rule_a_from_link and in
+      install_ackcut's cut_graph), il3 S: DIFFERENT (17 files): A'm umux3 data 1908 -> 1909 / 2156 -> 2157, line
+      UMUX3 "155 ps left" -> "154 ps left" (neg/negc_il3/amumux3_diff.txt).
+      pr S: DIFFERENT only in dbg/foreign.txt (also as sorted lines: 142 A' ucmpi4/ulink_n46 rows, data +1 ps); outputs
+      the same, as expected for a non-binding cut.  With the digest in both arms (dgneg_pr): all 172 digests differ.
+CPU (NEW/OLD, user+sys, contended; cpu_r1.txt)
+  S: n=5 mean 0.60, range 0.44-0.73, pooled 0.52 (1618 -> 844 s); il3 0.44, pr 0.51
+  J: n=5 mean 0.78, range 0.46-1.00 (bs/mul/ms ~1.0; il3 0.46, pr 0.48)
+  K: n=4 mean 0.68, range 0.38-0.84 (il3 0.38)
+  Max RSS within 4% of OLD (max 3.2 GB, il3 K).  S as predicted (0.4-0.8); J and K on the divider routes (0.38-0.48)
+  are faster than predicted (J 0.95-1.0, K 0.8-0.9).
+
+NOT SHOWN
+  One seed per kernel; the two divider routes are R1 rebuilds, not shipped routes (no shipped route has the new uhold yet).
+  pr's cut values are checked by the instrumented digest run, not by the plain outputs.  No signoff_audit / tests /
+  in-nextpnr end-to-end rebuild from R1F in this pass (both divider rebuilds ran R1's sizer only).  ixrow v2 not included.

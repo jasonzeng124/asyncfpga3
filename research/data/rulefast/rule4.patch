@@ -1,0 +1,171 @@
+diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
+index 6519fc390e..008e7831bc 100644
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -152,10 +152,13 @@ class Memo:
+         self.gen = 0             # 0: the base run (the parent); 1: a forked run
+         self.changed = frozenset()
+         self.decrease_only = False   # every scaled line at a factor <= 1 (a sensitivity run): weights only fall
+-        self.acc = []            # read-set accumulators of the composites being computed
++        self.acc = []            # read-set accumulators of the composites being computed (innermost last)
++        self.accn = []           # each one's serial (_push), for _Walk.touch
++        self.nacc = 0
+         self._stale = None
+         self._stw = None         # (stale_keys(), its twalk index): _stale_twalk
+         self.stats = collections.Counter()
++        self.kept = []           # a forked run's replaced base-run entries (_put)
+ 
+ 
+ M = Memo()
+@@ -187,14 +190,45 @@ def _stale_twalk():
+     return M._stw[1]
+ 
+ 
++def _put(key, v):
++    """M.store[key] = v.  A forked run keeps the base run's entry it replaces (in M.kept, which nothing reads)
++    instead of freeing it.  The entry and everything it holds (a read set, a walk's tables) are the parent's memory:
++    freeing them in the fork writes every object's count, a copy-on-write fault per page, to give back memory
++    os._exit gives back anyway."""
++    if M.gen:
++        old = M.store.get(key)
++        if old is not None and old[0] == 0:
++            M.kept.append(old)
++    M.store[key] = v
++
++
+ def _valid(e):
+     return e[1] is None or e[0] != 0 or M.gen == 0 or e[1].isdisjoint(M.changed)
+ 
+ 
+ def _note(rs):
++    """Add rs to the innermost composite's read set only: each composite hands its whole read set to the one around
++    it when it ends (_pop and the _note after it), so every enclosing one ends with the same set as when each note
++    went to all of them."""
+     if rs and M.acc:
+-        for a in M.acc:
+-            a.update(rs)
++        M.acc[-1].update(rs)
++
++
++def _push():
++    acc = set()
++    M.nacc += 1
++    M.acc.append(acc)
++    M.accn.append(M.nacc)
++    return acc
++
++
++def _pop(acc, ok):
++    """ok: the caller notes the finished read set itself; on an exception the enclosing composite still gets what
++    this one read (as it did when notes went to every composite at once)."""
++    M.acc.pop()
++    M.accn.pop()
++    if not ok and acc and M.acc:
++        M.acc[-1].update(acc)
+ 
+ 
+ def memo_topo(name, fn, keyf, copy=None):
+@@ -207,7 +241,7 @@ def memo_topo(name, fn, keyf, copy=None):
+         if e is None:
+             M.stats[name + " miss"] += 1
+             r = fn(*a, **k)
+-            M.store[key] = (M.gen, None, r, None)
++            _put(key, (M.gen, None, r, None))
+         else:
+             M.stats[name + " hit"] += 1
+             r = e[2]
+@@ -231,8 +265,8 @@ def memo_weight(name, fn, keyf, readset, prints=False):
+                 sys.stdout.write(e[3])
+             return e[2]
+         M.stats[name + (" miss" if e is None else " stale")] += 1
+-        acc = set()
+-        M.acc.append(acc)
++        acc = _push()
++        ok = False
+         try:
+             if prints:
+                 buf = io.StringIO()
+@@ -242,13 +276,14 @@ def memo_weight(name, fn, keyf, readset, prints=False):
+                 sys.stdout.write(txt)
+             else:
+                 r, txt = fn(*a, **k), None
++            ok = True
+         finally:
+-            M.acc.pop()
++            _pop(acc, ok)
+         own = readset(r, a, k) if readset else None
+         if own:
+             acc.update(own)
+         rs = frozenset(acc)
+-        M.store[key] = (M.gen, rs, r, txt or None)
++        _put(key, (M.gen, rs, r, txt or None))
+         _note(rs)
+         return r
+     wrapped.__wrapped__ = fn
+@@ -285,6 +320,7 @@ class _Walk:
+     def __init__(self, r, upto=None, redo=None):
+         self.out, self.pred = r
+         self.upto, self.redo = upto, redo
++        self.noted = None        # (serial of the composite, k): levels 0..k are already in its read set
+         self.views = (_Lv(), _Lv())
+         list.extend(self.views[0], self.out)
+         list.extend(self.views[1], self.pred)
+@@ -298,14 +334,19 @@ class _Walk:
+         if self.upto is not None and k > self.upto:
+             M.stats["walk redo"] += 1
+             self.out, self.pred = self.redo()
+-            self.upto = self.redo = None
++            self.upto = self.redo = self.noted = None
+             list.__setitem__(self.views[0], slice(None), self.out)
+             list.__setitem__(self.views[1], slice(None), self.pred)
+         if M.acc:
+-            rs = set()
+-            for tab in self.out[:k + 1]:
+-                rs.update(tab)
+-            _note(rs)
++            # Levels 0..k into the innermost composite's read set; the levels this composite already has from this
++            # walk are not added again (a read set only grows, and these tables change only by the redo above).
++            n = M.accn[-1]
++            k0 = self.noted[1] if self.noted is not None and self.noted[0] == n else -1
++            if k > k0:
++                a = M.acc[-1]
++                for tab in self.out[k0 + 1:k + 1]:
++                    a.update(tab)
++                self.noted = (n, k)
+ 
+     def first_stale(self, C):
+         for i, tab in enumerate(self.out):
+@@ -341,11 +382,11 @@ def memo_levels(name, fn, keyf):
+                     W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k, _resume=pre))
+                 else:
+                     W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
+-                M.store[key] = (M.gen, None, W2, None)
++                _put(key, (M.gen, None, W2, None))
+                 return W2.views
+         M.stats[name + (" miss" if e is None else " stale")] += 1
+         W = _Walk(fn(*a, **k))
+-        M.store[key] = (M.gen, None, W, None)
++        _put(key, (M.gen, None, W, None))
+         return W.views
+     wrapped.__wrapped__ = fn
+     return wrapped
+@@ -631,14 +672,15 @@ def call(key, fn, *a):
+         _note(e[1])
+         return e[2]
+     M.stats["site " + ("miss" if e is None else "stale")] += 1
+-    acc = set()
+-    M.acc.append(acc)
++    acc = _push()
++    ok = False
+     try:
+         r = fn(*a)
++        ok = True
+     finally:
+-        M.acc.pop()
++        _pop(acc, ok)
+     rs = frozenset(acc)
+-    M.store[key] = (M.gen, rs, r, None)
++    _put(key, (M.gen, rs, r, None))
+     _note(rs)
+     return r
+ 

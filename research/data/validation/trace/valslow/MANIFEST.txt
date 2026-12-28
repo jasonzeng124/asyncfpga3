@@ -1,0 +1,24 @@
+valslow helper scripts (suggested repo path: research/data/validation/trace/). All run from the helper worktree
+($SHARED/helpers/valslow/wt) with WD=$SHARED/helpers/valslow; nothing here edits the repo.
+
+rebuild.sh FORM K S        board_rebuild.sh of research/data/validation/specs/FORM/K_sS.spec (INPLACE sizer, spec ENV,
+                           TC=npnr_a18), sdf md5 checked against the spec -> $WD/rebuild.log. TMPDIR must be local
+                           (/tmp/bot/tmp/valslow): yosys 0.62's abc hung with TMPDIR on the scratch NFS (12-22 01:56).
+sched.sh                   (stopped) ran up to 2 rebuild.sh at once; 2 nextpnr lanes exceed a 3-core cap.
+mkedge.sh FORM K S TASK [RUNG]  the farm edge task's rung rebuilt from the rebuilt route with the farm's own trims
+                           (research/tools/ouredge/mkrung.sh); trimmed fasm md5 checked against TASK/rows.tsv -> rung.log.
+meas_dump.sh RUNGHW K VEC WORK  fullstack_dump.sh at the edge judge's corner (margin_gate `meas` bands), every kernel
+                           net dumped; also the annotate gate (ANNOTATE_DONE, SDF warning count) -> WORK/annotate.txt.
+trace_one.sh FORM K S TASK VEC  mkedge + meas_dump + calltrace for one kernel -> $WD/gls/K_sS_RUNG, $WD/trace.log.
+calltrace.py WORK RJ [--calls] [--hops]  per call: req_core rise -> core_o_req rise, walked back cause by cause
+                           (itercost/trace.py, fid: exact hops), time charged per kernel instance x rise/fall.
+rawhops.py WORK RJ CALL [--win T0,T1]  the same walk, every hop with its logical cell and ps.
+ctnets.py                  start/done net finder for the two above (req_core flop Q, core_o_req).
+emitscan.sh OUT            bdc/emit.py on 53 fixtures (the 37 + validation) with the flow's BDC knobs; stderr kept:
+                           the emitter's per-kernel memory / link decisions (OUT/<K>.err, OUT/summary.txt).
+percall.py FARM DYN        per call ours (edge rung latmin x 12 ns, mean of seeds, less 36) vs Dynamatic (cycles x edge).
+fibfit.py FARM             fibcall u4: per call = const + main iterations + remainder trips, both sides.
+chain2.sh                  the run order used for fibcall and countnegative (rebuild, trace).
+dyn_vals.tsv               Dynamatic's per-kernel rows used by percall.py.
+out/                       outputs of percall.py, fibfit.py and dynamatic_est.py (<K>.est.txt).
+fibgls.py CALLTRACE        fibcall's GLS kernel windows fitted per call / loop entered / main iteration / remainder trip.

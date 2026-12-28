@@ -1,0 +1,18 @@
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 0db73db200d..d427ef35bf9 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -810,8 +810,11 @@ def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl, o
+     Not covered by any leg (A116, shipped and patched alike): time borrowing at up's latch (its D settling after up
+     opened) and data derived from the request (a C-element's output reaching ctl's D).
+     -> (margin, guard, t_close, t_data, up, note) for the worst upstream stage, or None."""
+-    enables = T.latch_enables(edges, ctl)
+-    t_close_rel = min(d + min((a for _, a in edges.get(p, ())), default=0) for p, d in enables)
++    # the close is a must-be-LATER term: its enable arcs and latch LUT arc read through tighten.arc_later (the corner's
++    # MIN under the sign-off; the identity under the band rule), as tighten's rule I and rule S read the same close
++    # (npnr review2 #2: read at MAX it made the Ix row optimistic)
++    enables = T.latch_enables(edges, ctl, later=True)
++    t_close_rel = min(d + min((T.arc_later(p, q, a) for q, a in edges.get(p, ())), default=0) for p, d in enables)
+     ups = {}
+     for f in kernel_starts:
+         c = lat_ctl.get(T.pin_split(f)[0])

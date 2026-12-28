@@ -1,0 +1,34 @@
+PREDICTION (idxreset, written 2026-12-22T22:12:46Z, before any routed result with BDC_SEL_RST=1: build B started 22:09Z, no route,
+no draw yet. Read before this was written: B's seed-4 build FAILED in placement -- nextpnr 'Unable to find legal
+placement' for a DSP48 cascade cell of ucmpi1's multiplier, the failure u8b_v30's own s1 / s3 controls had (BUILD-FAILED,
+'PNR FAILED on attempt 1/1'); so B is retried on seeds 104, 204, ... and the first that places is the pilot)
+
+Local pilot B (iterative_sqrt s4 x8, the first of seeds 104 / 204 / 304 / 404 / 504 that places, u8b_v30 task 17's start sizes, in-place sizing, BDC_SEL_RST=1):
+- the route differs from fb9daeec (4 select links are now bd_latch_rst: 3 x W1, 1 x W5 N2; netlist differs);
+- draws 10401-10404 (m50, x start-up, GATE_RUNTS=1): PASS 4/4, cycles within 700-820 (the control's 735-774);
+- the runts field's x count on mux nets is 0 on every draw (the control on 12-21: x 9 / 10 / - / 10 on umux3), while
+  defined runts on umux3's select nets may remain (the control: <1000 ps 18-19 a draw);
+- the index latch (ulink_n_index_179, last stage) is 0 from the harness reset (< 5 ns) to its first token; the control
+  holds x there until ~2.33 us (xchain_d10403.txt).
+- GATE_ANNOTATE on 10403: ANNOTATE_DONE, 0 SDF warnings.
+
+A/B (not filed; ratio = arm / same-checkout ctl lat_call_sum_ns at ship, per kernel the geomean over 4 seeds):
+- every sampled kernel 1.00 (0.97-1.03); LUTs +0 to +0.3 % (a W1 select latch is one LUT6 either way: lat.odd.u vs
+  lat.gbit[0].u; a W2..W5 one costs one LUT per bit instead of per two);
+- correctness: no (kernel, seed) loses PASS, EQUIVALENT or a clean rule against its ctl; no x on any mux net in any arm
+  draw; iterative_sqrt x8 s4: ctl FAIL 3/4 (reproduces sdf fb9daeec), arm BUILD-FAILED (CORRECTED 22:17:02Z, still before
+  any routed result: the arm's seed-4 netlist is the one that failed placement locally at 22:12, and build() does not
+  re-seed an 'Unable to find legal placement'; so the farm A/B cannot show the class gone on that route, the local pilot
+  on another seed is where it is shown); iterative_sqrt x8 s2: both PASS; s1 / s3: as the ctl (BUILD-FAILED in u8b_v30,
+  placement; the arm's netlist may place or not -- no prediction).
+
+ADDENDUM 2026-12-22T22:45:00Z (still before any routed arm result: B's seed-204 route is in nextpnr, no rebuild result, no draw): the
+A/B's speed figure restated for the owner's 22:34 / 22:38 UTC measure (research/PROGRAM.md). The figure is the
+KERNEL-ONLY time per call of each arm's SHIPPED route (GLS kernel window: core request rise to done rise, helper kwin's
+field), with lines as the static sizing rule set them (never on lines GLS-trimmed below the rule); no edges. Ratio =
+arm / same-checkout ctl per (kernel, seed), per kernel the geomean over the seeds where both built.
+- every sampled set-h kernel's geomean 1.00, within 0.96-1.04 (wider than the 0.97-1.03 written above for the
+  bench-inclusive figure: the bench's constant ~36 ns no longer damps the routing scatter). Why ~1.00: a W1 select
+  latch is one LUT6 either way and the mux decode reads it the same way; the reset adds one pin of fan-out on rst, which
+  is off every handshake path; W2-W5 index links take one LUT per bit instead of per two, which moves placement a little.
+- the correctness predictions above are unchanged.

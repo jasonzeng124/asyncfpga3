@@ -1,0 +1,55 @@
+# (c) board time of the 114-route item, estimated (NOT measured): JTAG accesses per call counted from
+# cells/hw/xsdb_bench_vec.tcl's loop (c_est_board.py; scalar call ~20 accesses; a memory call adds 3 per array word:
+# one fill write, then a step write + a read per word in the dump), x the calls in research/data/suite/board/v32s234/vec
+# (randvec.py --n 100 --nruns 64 --seed 1 at tree 0d4af59b0d + the patch). The access time is NOT known: cells/hw/
+# xsdb_bench_vec.tcl says '~ms', cells/hw/xsdb_ipow_sweep.tcl 'about 10 ms'; no board log records it. The patched
+# board_suite.sh writes K_sS/time.txt (programming to the last call) so the first run measures it.
+# nruns does not change these counts (the runs are on chip: 64 x a few us per call).
+
+kernel routes calls array_words/call jtag/route nruns
+binary_search 3 107 101 35203 64
+branchloop 3 114 0 2280 64
+collatz 3 117 0 2340 64
+collatz64 3 118 0 2360 64
+countloop 3 110 0 2200 64
+digitdiv 3 118 0 2360 64
+digitsum 3 118 0 2360 64
+dot2 3 108 64 23760 64
+fill 3 105 32 12810 64
+fir 3 102 2000 614856 64
+fold64 3 110 0 2200 64
+gather 3 109 64 23980 64
+horner 3 111 0 2220 64
+if_convert 3 103 400 126484 64
+if_loop_1 3 108 100 35208 64
+if_loop_2 3 108 100 35208 64
+iir 3 101 2000 608828 64
+image_resize 3 102 900 278052 65
+ipow 3 117 0 2340 64
+iterative_division 3 115 0 2300 64
+iterative_sqrt 3 112 0 2240 64
+lfsrfind 3 110 0 2200 64
+loop_path 3 87 3000 785610 64
+memsum 3 105 32 12810 64
+mul_example 3 103 100 33578 64
+nested_loop 3 87 3000 785610 64
+quadrec 3 110 0 2200 64
+share_test_1 3 101 2000 608828 64
+share_test_2 3 103 100 33578 64
+single_loop 3 87 3000 785610 64
+sqrtsub 3 113 0 2260 64
+sumi3_mem 3 103 1000 311678 64
+twoloops 3 111 0 2220 64
+varshift 3 110 0 2200 64
+vector_rescale 3 102 1000 308652 64
+video_filter 3 97 2700 788610 64
+while_loop_3 3 107 100 34882 64
+xorshift 3 119 0 2380 64
+TOTAL 114 routes, 18967485 JTAG accesses: 5.3 h at 1 ms, 52.7 h at 10 ms, + 0.5 h programming (15 s per route)
+
+SPLIT (a suggestion, research decides):
+  part 1: 84 routes (28 kernels: scalar + arrays <= 400 words), 1338483 accesses: 0.37 h at 1 ms, 3.7 h at 10 ms, + 0.35 h programming
+  part 2: 30 routes (10 kernels with 900-3000 array words per call: fir iir image_resize loop_path nested_loop share_test_1 single_loop sumi3_mem vector_rescale video_filter), 17629002 accesses: 4.9 h at 1 ms, 49.0 h at 10 ms
+  + the rebuild sample (one route: 15-40 min on the desk) and the ring before and after.
+  Part 2 at 10 ms would be ~2 days: run part 1 first; its time.txt files give the access time, and with it part 2's
+  length (or fewer calls for those 10 kernels: randvec.py --n, which is linear in this count).

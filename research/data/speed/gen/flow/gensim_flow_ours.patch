@@ -1,0 +1,241 @@
+diff --git a/research/tools/auto/trim_shrink.sh b/research/tools/auto/trim_shrink.sh
+index 58669ca1a6..2f6983cc57 100755
+--- a/research/tools/auto/trim_shrink.sh
++++ b/research/tools/auto/trim_shrink.sh
+@@ -38,5 +38,8 @@ for k in "$@"; do
+       echo "draw $key :: $g" > "$W/draw_$key.txt"; rm -rf "$W/d$key/draw_$key" ) &
+   done; wait
+   for key in $KEYS; do v="$v $key:$(sed 's/.*:: //' "$W/draw_$key.txt" | awk '{print $1, $2}')"; done
++  # a draw the compiled simulator does not cover (bench_gate.sh "GENSIM-REFUSED ..." / "GENSIM-FAILED ...") is no verdict
++  gr=$(grep -h ':: GENSIM-' "$W"/draw_*.txt 2>/dev/null | head -1)
++  [ -z "$gr" ] || { echo "k=$k GENSIM-REFUSED: $gr"; exit 3; }
+   echo "k=$k lines=$(grep -c '^trim ' "$W/trim.log") refused=$(grep -c '^REFUSED' "$W/trim.log") |$v"
+ done
+diff --git a/research/tools/eventgraph/bench_gate.sh b/research/tools/eventgraph/bench_gate.sh
+index 52e59a12eb..f4be90a8fb 100755
+--- a/research/tools/eventgraph/bench_gate.sh
++++ b/research/tools/eventgraph/bench_gate.sh
+@@ -63,13 +63,35 @@ case $COL in
+        [ -n "${GLS_SDF_FIELD:-}" ] || { echo "COL env: export GLS_SDF_FIELD (and the band settings) first"; exit 2; };;
+   *) echo "COL?"; exit 2;;
+ esac
+-# one compile at a time on the machine: build_ps.sh's iverilog peaks at several GB (OOM kills lose runs)
+ CD=${COL/:/_}
+ if [ -n "${GATE_RUNTS:-}" ]; then
+   export PS_RUNTS=1; IFS=, read -r RT1 RT2 RT3 <<< "${GATE_RUNTS_T:-150,500,1000}"
+ fi
+-"$R/research/tools/compile_slot.sh" "$G/ps/build_ps.sh" "$HW" "$W/$CD" "" bit > "$W/$CD.build.log" 2>&1
++# The run is the compiled simulator (research/tools/eventgraph/gensim.sh; research/data/speed/gen), not iverilog + vvp
++# (owner 2026-12-21 22:37 UTC: "then vvp leaves the path, with no switch"). build_ps.sh stops after gen.py and the
++# monitors (PS_NO_RUN=1: no iverilog, so no compile slot); the split is build_ps.sh's own line (the same netlist_split.v
++# and monitors); the generator makes this draw's delay table and the binary for its structure, compiled once per route
++# structure into the route's HWDIR/gls_cache/gensim (GENSIM_CACHE: another place, e.g. one cache for an edge task's
++# rungs). A netlist or a run the generator does not cover ends this script with ONE line "GENSIM-REFUSED <reason>"
++# (exit 3), never a verdict and never a fallback to vvp; a simulator crash: "GENSIM-FAILED rc N ..." (exit 3).
++TIMEFORMAT='%R %U %S'
++tph() { local it=$1 tf rc; shift; tf=$(mktemp "$W/.tm.XXXXXX"); { time "$@" 2>&3 ; } 3>&2 2> "$tf"; rc=$?
++  printf '%s\t%s\n' "$it" "$(tail -1 "$tf" | tr ' ' '\t')" >> "$W/$CD.timing.tsv"; rm -f "$tf"; return $rc; }
++rm -f "$W/$CD.timing.tsv"
++# the generator reads the monitors present beside the netlist; vvp's run took them from the environment: a monitor file
++# left in a reused directory must not join a run that did not ask for it
++rm -f "$W/$CD/runt_mon.v" "$W/$CD/mon_gen.v" "$W/$CD/bundle_mon.v"
++tph build_ps env PS_NO_RUN=1 "$G/ps/build_ps.sh" "$HW" "$W/$CD" "" bit > "$W/$CD.build.log" 2>&1
+ cd "$W/$CD"
++MON=""; [ -n "${PS_MON_GEN:-}" ] && MON=mon_gen.v; [ "${PS_BUNDLE:-0}" = 1 ] && MON="$MON bundle_mon.v"
++[ "${PS_RUNTS:-0}" = 1 ] && MON="$MON runt_mon.v"
++# shellcheck disable=SC2086
++tph gsplit python3 "$G/ps/gsplit.py" "$W/$CD" "$HW/${D}_routed.json" netlist_split.v $MON > gsplit.log
++if ! GS=$(tph gensim-build "$R/research/tools/eventgraph/gensim.sh" build . netlist_split.v "$HW/gls_cache/gensim" 2>&1); then
++  echo "$GS" >> "$W/$CD.build.log"; echo "$GS" | tail -1; exit 3
++fi
++echo "$GS" >> "$W/$CD.build.log"; cat timing.tsv >> "$W/$CD.timing.tsv" 2>/dev/null; rm -f timing.tsv
++rm -rf gensim
+ # GATE_ANNOTATE=1: also run gate.vvp (cells/gls/build.sh: the SDF through iverilog's annotator, which names every arc it
+ # cannot place) -- it must print ANNOTATE_DONE with no SDF warning or error (CLAUDE.md); the verdict line says which.
+ ANN=""
+@@ -85,8 +107,16 @@ fi
+ rm -f gate.vvp
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
+-vvp run_baked.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} > run.log 2>&1 || true   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
+-rm -f run_baked.vvp
++# run.log is the simulator's stdout, as vvp's (whose stderr is empty on a normal run); the generator's own stderr (its
++# "gensim: N events ..." summary, a refusal's reason) goes to gensim.err
++GRC=0
++GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v tph run "$R/research/tools/eventgraph/gensim.sh" run . +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} > run.log 2> gensim.err || GRC=$?   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
++rm -f delays.bin gensim.bin
++case $GRC in
++  0) ;;
++  4) echo "GENSIM-REFUSED run: $(grep -v '^\s*$' gensim.err | tail -1 | cut -c1-200)"; exit 3;;
++  *) echo "GENSIM-FAILED rc $GRC: $(grep -v '^\s*$' gensim.err | tail -1 | cut -c1-200)"; exit 3;;
++esac
+ python3 - "$EXP" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' fid/equiv.txt | head -1)" "${GATE_MEMEXP:-}" "$ANN" \
+     ${GATE_RUNTS:+"$GATE_RUNTS" "${GATE_RUNTS_CLASSES:-}"} <<'PY'
+ import sys, re
+diff --git a/research/tools/eventgraph/gensim.sh b/research/tools/eventgraph/gensim.sh
+new file mode 100755
+index 0000000000..a8855127c2
+--- /dev/null
++++ b/research/tools/eventgraph/gensim.sh
+@@ -0,0 +1,76 @@
++#!/usr/bin/env bash
++# gensim.sh -- the compiled simulator (research/data/speed/gen: gen_sim.py, netparse.py, ext.py, rt.c, rt_ext.c, bench.c,
++# bench_dyn.c) in the place iverilog + vvp held in the flow's judges (owner 2026-12-21 22:37 UTC: once it meets the bar,
++# "vvp leaves the path, with no switch").  Two steps, as iverilog and vvp were:
++#   gensim.sh build WORK NETLIST [CACHE]
++#       gen_sim.py code NETLIST -> WORK/gensim/net_gen.c and WORK/delays.bin (this netlist's own delays: the draw, the
++#       rung, the corner); then WORK/gensim.bin names the binary compiled for that code:
++#       CACHE/<structure hash, 16>_<code key, 12>/gensim.  The code key is the md5 of net_gen.c, the runtime sources
++#       (rt.c rt_ext.c bench.c bench_dyn.c), `gcc --version` and the gcc options; the structure hash is the generator's
++#       own (a table from another structure is refused by the binary at load).  gcc runs once per key (flock on the key,
++#       under compile_slot.sh as iverilog did); every later draw / rung / period of the same structure reuses it.
++#       CACHE: $GENSIM_CACHE, else the 3rd argument, else WORK/../gensim_cache.  The NETLIST is netlist_split.v (runt_mon.v
++#       beside it is read when present), or Dynamatic's netlist_baked.v with GENSIM_HOST=dyn38 GENSIM_DYN_HOST
++#       GENSIM_DYN_MEM.  A netlist the generator does not cover: prints ONE line "GENSIM-REFUSED generate: <reason>",
++#       exit 3; gcc failing: "GENSIM-REFUSED gcc: <last line>", exit 3.  There is no fallback to vvp.
++#   gensim.sh run WORK PLUSARGS...
++#       WORK/gensim.bin -d WORK/delays.bin PLUSARGS (vvp's plusargs, unchanged), stdout + stderr as vvp's (the caller
++#       redirects).  Exit 0 as vvp after $finish; 4 = refused at run time (the reason is the output's last line, e.g. "bs[1]
++#       is x: the DONE/HANG string merge is not covered"); anything else is a failure of the simulator.
++#       GENSIM_BENCH_SRC / GENSIM_TB_SRC: the source paths the bench prints in its "$finish called" / $readmemh lines, which
++#       the caller sets to the paths iverilog was given, so the output is the same bytes.
++# GENSIM_OPT (default -O2), GENSIM_SRC (default this checkout's research/data/speed/gen).
++# timing.tsv in WORK: phase wall / user / sys seconds (gen, gcc or cache-hit) for the before / after phase tables.
++set -uo pipefail
++R=$(cd "$(dirname "$0")/../../.." && pwd)
++GEN=${GENSIM_SRC:-$R/research/data/speed/gen}
++OPT=${GENSIM_OPT:--O2}
++TIMEFORMAT='%R %U %S'
++cmd=${1:-}; shift || true
++case $cmd in
++build)
++  W=$(cd "$1" && pwd); N=$(readlink -f "$2"); C=${GENSIM_CACHE:-${3:-$W/../gensim_cache}}
++  mkdir -p "$C"; C=$(cd "$C" && pwd); rm -f "$W/gensim.bin"
++  for f in gen_sim.py netparse.py ext.py rt.c rt_ext.c bench.c bench_dyn.c; do
++    [ -f "$GEN/$f" ] || { echo "GENSIM-REFUSED generate: $GEN/$f missing"; exit 3; }
++  done
++  tf=$(mktemp "$W/.tm.XXXXXX")
++  { time python3 -I "$GEN/gen_sim.py" code "$N" "$W/gensim" > "$W/gensim.gen.log" 2>&1 ; } 2> "$tf"; rc=$?
++  printf 'gen\t%s\n' "$(tail -1 "$tf" | tr ' ' '\t')" >> "$W/timing.tsv"
++  if [ $rc != 0 ] || [ ! -s "$W/gensim/net_gen.c" ] || [ ! -s "$W/gensim/delays.bin" ]; then
++    rm -f "$tf"; echo "GENSIM-REFUSED generate: $(grep -v '^\s*$' "$W/gensim.gen.log" | tail -1 | cut -c1-240)"; exit 3
++  fi
++  mv -f "$W/gensim/delays.bin" "$W/delays.bin"
++  H=$(sed -n 's/^hash \([0-9a-f]*\) .*/\1/p' "$W/gensim.gen.log" | head -1)
++  [ -n "$H" ] || { rm -f "$tf"; echo "GENSIM-REFUSED generate: no structure hash in gen_sim.py's output"; exit 3; }
++  KEY=$( { cat "$W/gensim/net_gen.c"; for f in rt.c rt_ext.c bench.c bench_dyn.c; do cat "$GEN/$f"; done
++           gcc --version 2>&1 | head -1; echo "$OPT"; } | md5sum | cut -c1-12)
++  B=$C/${H}_$KEY
++  (
++    flock 9
++    if [ -x "$B/gensim" ]; then
++      printf 'gcc-cached\t0\t0\t0\n' >> "$W/timing.tsv"
++    else
++      rm -rf "$B.tmp"; mkdir -p "$B.tmp"
++      cp "$W/gensim/net_gen.c" "$B.tmp/"; for f in rt.c rt_ext.c bench.c bench_dyn.c; do cp "$GEN/$f" "$B.tmp/"; done
++      { time "$R/research/tools/compile_slot.sh" gcc $OPT -w -o "$B.tmp/gensim" "$B.tmp/rt.c" -lm > "$B.tmp/gcc.log" 2>&1 ; } 2> "$tf"
++      printf 'gcc\t%s\n' "$(tail -1 "$tf" | tr ' ' '\t')" >> "$W/timing.tsv"
++      if [ -x "$B.tmp/gensim" ]; then
++        rm -f "$B.tmp/net_gen.c"; rm -rf "$B"; mv "$B.tmp" "$B"
++      else
++        cp "$B.tmp/gcc.log" "$W/gensim.gcc.log" 2>/dev/null; rm -rf "$B.tmp"
++      fi
++    fi
++  ) 9> "$B.lock"
++  rm -f "$tf"
++  [ -x "$B/gensim" ] || { echo "GENSIM-REFUSED gcc: $(tail -1 "$W/gensim.gcc.log" 2>/dev/null | cut -c1-200)"; exit 3; }
++  echo "$B/gensim" > "$W/gensim.bin"
++  echo "gensim: structure $H, binary $B/gensim ($(tail -1 "$W/timing.tsv" | cut -f1))"
++  ;;
++run)
++  W=$(cd "$1" && pwd); shift
++  [ -s "$W/gensim.bin" ] && [ -s "$W/delays.bin" ] || { echo "GENSIM-REFUSED run: no gensim.bin / delays.bin in $W (gensim.sh build first)"; exit 3; }
++  exec "$(cat "$W/gensim.bin")" -d "$W/delays.bin" "$@"
++  ;;
++*) echo "usage: gensim.sh build WORK NETLIST [CACHE] | run WORK PLUSARGS..." >&2; exit 2;;
++esac
+diff --git a/research/tools/ouredge/edge_task.sh b/research/tools/ouredge/edge_task.sh
+index 65d0c758b7..222eabff80 100755
+--- a/research/tools/ouredge/edge_task.sh
++++ b/research/tools/ouredge/edge_task.sh
+@@ -24,7 +24,7 @@
+ #      passing META 0; FIRST_FAIL = the rung below it, whose failing run is the task's demonstrated failure (the
+ #      negative control: the judge must be seen to fail on this route). No failing rung down to all1: EDGE-AT-FLOOR
+ #      (the edge is a bound: the trimmable lines are not what limits this route).
+-# result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED, then
++# result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED|GENSIM-REFUSED, then
+ #   kernel seed edge first_fail removed (kernel elements edge removes against ship) lat_ship lat_edge (suite_one.sh's
+ #   lat_call_sum_ns: per call latmin x 12 ns, summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
+ #   call) ratio (lat_edge / lat_ship) ship_repro ke nextpnr runs. rows.tsv: one line per GLS run (rung, META, verdict, cycles, lat sum, fasm md5).
+@@ -48,7 +48,14 @@ esac
+ J=${OE_J:-2}
+ NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
+ log() { echo "$(date -u +%FT%TZ) $*" >> "$O/log.txt"; }
+-res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt"; log "RESULT $(cat "$O/result.txt")"; exit 0; }
++res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt"; log "RESULT $(cat "$O/result.txt")"; rm -rf "$O/gensim_cache"; exit 0; }
++# The rungs' runs are the compiled simulator's (bench_gate.sh -> research/tools/eventgraph/gensim.sh): one binary per route
++# structure, shared by the task's rungs and META seeds here. A run the generator does not cover has the verdict line
++# "GENSIM-REFUSED ..." (or "GENSIM-FAILED ..."), which is not a failing rung: the task stops with status GENSIM-REFUSED,
++# naming the rung and the reason, and never reads it as the edge.
++export GENSIM_CACHE=$O/gensim_cache
++refused() { local f; f=$(grep -l '^GENSIM-' "$O"/g/*/verdict.txt 2>/dev/null | head -1)
++  [ -z "$f" ] || res GENSIM-REFUSED "($(basename "$(dirname "$f")"): $(head -1 "$f" | cut -c1-200))"; }
+ log "edge_task $K s$S spec $SPEC TC $TC nextpnr $NP J $J corner $OCOR${KE_BAND:+ (ke band $KE_BAND chain ${KE_CHAIN:-=band} cells ${KE_CELL:-default})}"
+ 
+ # 1. the route
+@@ -138,7 +145,7 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
+     [ $try -lt 3 ] && { rm -rf "$W/meas"; sleep $((${OE_JUDGE_RETRY_SLEEP:-30} * try)); }
+   done
+   grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' "$W/meas/env/run.log" > "$W/benchres.txt" 2>/dev/null
+-  find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' \) -delete 2>/dev/null
++  find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name 'delays.bin' \) -delete 2>/dev/null
+   find "$W/meas" -type d -name fid -exec rm -rf {} + 2>/dev/null
+   printf '%s\t%s\t%s\t%s\t%s\n' "$r" "$m" "$(head -1 "$W/verdict.txt" | cut -c1-160)" "$(latsum "$W/benchres.txt")" \
+     "$(awk '{print $4}' "$O/h/$r/md5.txt")" >> "$O/rows.tsv"
+@@ -187,6 +194,7 @@ batch() {   # batch TBATCH_NS RUNG... : judge the rungs (longest first) at META
+ cyc() { head -1 "$O/g/${1}_m$2/verdict.txt" | sed -n 's/.* cycles \([0-9]*\).*/\1/p'; }
+ 
+ mk ship; judge ship 0 1200000
++refused
+ pass ship 0 || res SHIP-FAILED "($(head -1 "$O/g/ship_m0/verdict.txt" | cut -c1-120))"
+ MB=$(awk -F'\t' -v k="$K" -v s="$S" '$1 == k && $2 == s {print $3}' "$R/research/data/corner/measband_v16/gls_rows.tsv" | head -1 | sed -n 's/.* cycles \([0-9]*\).*/\1/p')
+ REPRO=none; [ "$OCOR" = meas ] || { REPRO=na; MB=; }; [ -n "$MB" ] && { [ "$MB" = "$(cyc ship 0)" ] && REPRO=same || REPRO="different($MB)"; }
+@@ -204,12 +212,14 @@ while [ $i -lt $N ] && [ -z "$ff" ]; do
+   B=("${L[@]:$i:$J}")
+   for r in "${B[@]}"; do mk "$r"; done
+   batch "$TB" "${B[@]}"
++  refused
+   for k in "${!B[@]}"; do pass "${B[$k]}" 0 || { ff=$((i + k)); break; }; done
+   i=$((i + J))
+ done
+ c=$(( ${ff:-$N} - 1 ))
+ while [ $c -ge 0 ]; do
+   judge "${L[$c]}" 1 "$TB" & judge "${L[$c]}" 2 "$TB" & wait
++  refused
+   pass "${L[$c]}" 1 && pass "${L[$c]}" 2 && break
+   c=$((c - 1))
+ done
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index 030488e0e5..376c6349e9 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -203,7 +203,7 @@ if [ "$eq" != EQUIVALENT ] || [ "$ff" != ffmux-clean ]; then fin "status=NOT-A-B
+ # never kept.
+ dck_key() { { cat "$HW/$D.fasm" "$HW/${D}_routed.json" "$RD/xray.sdf" "$R/$V" "$O/exp.txt" "${GATE_MEMEXP:-/dev/null}" 2>/dev/null
+   echo "draw:$1 runts=${GATE_RUNTS-1}"; env | grep -E '^(GATE_|GLS_)' | grep -v '^GATE_MEMEXP=' | sort   # its content is above; its path is not
+-  for p in research/tools/eventgraph cells/gls research/tools/band_inst_list.py research/tools/compile_slot.sh; do
++  for p in research/tools/eventgraph cells/gls research/tools/band_inst_list.py research/tools/compile_slot.sh research/data/speed/gen; do
+     git -C "$R" rev-parse "HEAD:$p" 2>/dev/null || echo "?"; done; declare -f draw; } \
+   | md5sum | cut -c1-16; }
+ draw() { local k=$1 g key="" A=$RUNS/auto/$N
+@@ -294,6 +294,10 @@ for j in $(seq 1 "$ND"); do
+ done; wait
+ pass=0
+ for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); cat "$O/draw_$k.txt" >> "$O/draws.txt"; grep -q ":: PASS " "$O/draw_$k.txt" && pass=$((pass + 1)); done
++# a draw the compiled simulator does not cover (bench_gate.sh's "GENSIM-REFUSED ..." / "GENSIM-FAILED ...") is no verdict:
++# the route is not judged, and the task says why instead of counting it as a failing draw
++gr=$(grep -h ':: GENSIM-' "$O"/draw_*.txt 2>/dev/null | head -1)
++[ -z "$gr" ] || fin "status=GENSIM-REFUSED ($(echo "$gr" | sed 's/.*:: //' | cut -c1-200); draw $(echo "$gr" | awk '{print $2}'))"
+ st=PASS; [ "$pass" = "$ND" ] || st=FAIL
+ # latency per call under the draws: per vector the median over draws of latmin (host cycles of 12 ns), then the median
+ # and the sum over the vectors

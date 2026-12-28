@@ -1,0 +1,58 @@
+gen_s5 keep/: stage 5 of research/data/speed/gen (registered DSP48E1; RAMB18 port B, opt-in).
+Generator base: the helper's worktree at 7df5a771a7. research/data/speed/gen is unchanged from there to 6d764e24ac,
+which only adds prim/.
+
+PATCHES (apply at the repo root with `git apply` or `patch -p1`)
+  gen_s5.patch                     -> research/data/speed/gen/{README.md,ext.py,gen_sim.py,rt.c,rt_ext.c,census.tsv}
+                                      and new stage5/*. Checked: `git apply --check` on HEAD's research/data/speed/gen.
+  prim/runall_s5.patch             -> research/data/speed/gen/prim/runall.py (adds `import cases_s5`; prim/ is in the
+                                      repo since 6d764e24ac)
+  combo/gen_prim_on_s5.patch       gen_prim's fix_vvp_functor_order + fix_collapse_default_off, applied AFTER
+                                      gen_s5.patch. Two hunks of fix_vvp_functor_order conflict with gen_s5.patch;
+                                      they are hand-resolved here. rt.c and rt_ext.c only.
+  combo/s5_on_gen_prim.patch       the other order: stage 5 (gen + prim/cases_s5.py + runall.py) on top of
+                                      HEAD + prim/patches/fix_vvp_functor_order.patch + fix_collapse_default_off.patch.
+                                      Checked with `git apply --check`. Both orders give the same rt.c / rt_ext.c.
+
+FILES (the same content as the patches, as plain copies)
+  gen/README.md gen/ext.py gen/gen_sim.py gen/rt.c gen/rt_ext.c gen/census.tsv
+                                   -> research/data/speed/gen/
+  gen/stage5/*                     -> research/data/speed/gen/stage5/
+                                      (iverilog 12 toys: ramb_order.v, ramb_order0.v, ramb_ddrb.v, xor_order.v,
+                                      dsp_t1/3/4.v; vvpgraph.py)
+  prim/cases_s5.py                 -> research/data/speed/gen/prim/cases_s5.py (classes dspreg, ramb18b, ramb18b_nc)
+
+CHECK OUTPUTS (suggested: research/data/speed/gen/stage5/checks/; all text)
+  checks/routes/provenance.txt     for dot2 / memsum / digitsum s1: md5 of the bit, the route SDF, annot.sdf and
+                                   netlist_baked.v, plus the nextpnr fingerprint
+  checks/routes/<r>/vvp/           vvp references: run.log, judge38, .time, memory dumps
+  checks/routes/<r>/gen_sweep.txt  the generator's META-0 period sweep
+  checks/routes/<r>/toolchain.*    toolchain.sh output of the build
+  checks/final/                    the final generator rerun on every reference (verdicts.txt; logs and judges)
+  checks/trace/dot2_6450.out       cmp_trace.py's whole-run net comparison
+  checks/neg/                      dot2_tclk_* (netlist-edit control: vvp and generator outputs plus their compare);
+                                   defect_nc_gen{,2,3}.diff with dot2_model_defects.txt (model-defect controls)
+  checks/prim/                     harness logs and results.jsonl: res_final (dspreg, ramb18, dsp48e1),
+                                   res_final_pb (ramb18b, ramb18b_nc), res_nc* (controls), res_combo (gen_prim stack),
+                                   res1 / res1b / res2 (development runs)
+  checks/combo/                    dot2 / memsum compares and the harness on the gen_prim stack
+  checks/reg1/, checks/reg2/       stage 1-4 regression verdicts (reg2 = final code)
+
+  checks/portb_route/              RAMB18 port B on a route: our fill x2 s1 (provenance.txt: nextpnr 8eb763d9512916cd,
+                                   bit / route SDF / xray.sdf / netlist_split.v md5), vvp.log = gs.log; nc/ = the TSU_DIB
+                                   netlist-edit control (156 port B SETUP lines, generator = vvp); ncpar/ = the
+                                   parity-reversed defect on the route (not caught)
+
+STAGE 5b (apply AFTER gen_s5.patch, prim/runall_s5.patch and prim/cases_s5.py; checked: the chain reproduces the
+helper's b0 copy byte for byte; it also applies (offsets) on top of combo/gen_prim_on_s5.patch, which was NOT run)
+  b0/gen_s5b.patch                 registered DSP48E1 with BREG = BCASCREG = 0 and BCASC = 1 (share_test_2): ext.py,
+                                   gen_sim.py, rt_ext.c, README.md (Stage 5b section), census.tsv (flag 0 1), and
+                                   prim/cases_s5.py (classes dspreg_b0, dspreg_bcasc)
+  b0/gen/*, b0/prim/cases_s5.py    the same files as plain copies
+  b0/checks/                       provenance.txt (share_test_2 s1 / s2: bit, route SDF, annot.sdf md5, nextpnr);
+                                   share_test_2_s{1,2}/ (vvp references, cmp.txt, gen_sweep.txt, toolchain.*);
+                                   prim/ (harness), final/ (stage 5 references with 5b code), reg/ (stage 1-4 regression)
+
+SCRIPTS (helper-local paths; suggested: research/data/speed/gen/stage5/scripts/)
+  scripts/*.sh, census_s5.py, vvpgraph.py: build_dyn / gen_dyn / run_dyn / run_vvp / vq / cmpall / trace_dyn /
+  gs_sweep / reg_s5 / final_s5 / harness_final / portb_route / portb_nc / b0_checks / build_dyn_seed / census_s5

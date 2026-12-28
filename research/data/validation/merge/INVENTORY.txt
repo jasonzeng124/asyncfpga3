@@ -1,0 +1,90 @@
+suitejoin inventory: every list / script / table that defines "the suite", "the headline", "the 37" / "the 38", and what the
+merge (keep/suitejoin.patch) changes in it. Base: claude/research e22a9ab2d5; the patch applies unchanged at c3196c55af
+(checked with git apply --cached --check on a scratch index; none of the 3 newer commits touches a patched file).
+
+LISTS
+- research/tools/suite/kernels.txt (62 -> 83 names). CHANGED: +21 in a last section (14 with a ratio + modul64 + the
+  6 refusals, each refusal's reason in a comment); the "Not listed: matrix" comment now says matrix is listed as a refusal.
+  Readers: run_suite.sh (default list: now 83), suite_table.py --kernels (a row per listed kernel), dyn_status.py ("in the
+  suite"), research/data/pred8v29/capdiff_run.sh and v30_adopt/codediff.sh (old-vs-new emission over every suite form: the
+  owner's 02:00 "compare emission first" tool now covers the 21; a kernel with no fixture is skipped, matvec /
+  test_constant_array give EMIT-FAILED), vbuild.sh / vedge.sh / ffm_ab.sh (guards, below). research/data/loadoplink/rtl.sh
+  reads its own kernels.txt: untouched.
+- research/data/dynsil/k38.txt (the 38 names, derived by research/tools/dyn38/k38.sh from the v16 table). UNCHANGED: it is
+  the 37's definition and stays so (the 37's figure is reported beside the full suite's).
+- research/tools/headline38/suite_full.txt. NEW: the headline's 59 names / 58 rows: kernel, group (h37 = k38.txt's 38,
+  val = the 21), row (ratio / ours-only / refused) and the reason. Version-part request bodies (KS=(...) lists, e.g.
+  suite13t_s<seed><a|b>_v*.sh, suite_v26.sh, u8_v30.sh) are typed per request: future ones take KS from this file;
+  no existing body is edited.
+- research/tools/suite/local_part.sh: reads KS from the request body, no list of its own. UNCHANGED (dry run: finds 59/59
+  on a body built from suite_full.txt).
+- research/tools/suite/suite_x4.sh: no list; a kernel's forms = which of cloud/fixtures/frontend_u4|_p8/K exist.
+  UNCHANGED; it sees the 21's forms through the moved fixtures (dry run: x4 on fibcall, usqrt, crcu8, edn_fir,
+  test_memory_12, matrix; p8 on bit_count = the validation's genfx_forms.txt KEPT lines).
+- research/tools/suite/run_suite.sh, suite_one.sh: UNCHANGED (suite_one.sh finds vectors at kernels/K/vec.hex, else
+  research/data/suite/vec/K.hex).
+
+FIXTURES (cloud/fixtures, where suite_one.sh / suite_x4.sh / request bodies / rebuilds read them)
+- frontend/K/comp (the suite's 6 files): +12 public kernels. if_loop_3, matrix, test_memory_10, test_memory_18: already
+  there, 6 files identical: unchanged. test_memory_12: REPLACED (cloud held fdd48ac9 = HEAD's x4 form; now fe687f15, the
+  x2 fixture the validation built from). matvec / test_constant_array: already there (07f2ae7bea), no memo row (the flow
+  stops at "no memo" before bdc's refusal; a refusal row either way). complexdiv / external_integration: none (frontend).
+- frontend_u4/K/comp/handshake_transformed.mlir: +crcu8, edn_fir, fibcall, matrix, test_memory_12, usqrt.
+- frontend_p8: +bit_count. frontend_u8: none exists (v30 tries no x8); validation/fixtures/frontend_u8 stays, to join
+  cloud/fixtures/frontend_u8 if u8m is adopted.
+- research/data/validation/fixtures: UNCHANGED (the record).
+- build/frontend (untracked): request bodies refresh it from cloud/fixtures; local runs must refresh it (MEMORY: stale).
+
+MEMO
+- research/data/autorw/cache_v11.tsv (the headline's AUTO_PROVED_RW_CACHE): +27 rows = research/data/validation/autorw/
+  cache_val.tsv's rows 130-156, so the file is now byte-identical to cache_val.tsv (what every validation build read). All
+  `none`. One md5 repeats (matrix x4 16c8a5fa: the unrollmem row stays first, as it was first in cache_val.tsv).
+- cache_val.tsv: UNCHANGED.
+
+VECTORS
+- research/data/suite/vec/if_loop_3.hex: NEW, = research/data/validation/vec/if_loop_3.hex (vbuild.sh / vedge.sh /
+  ffm_ab.sh copied it there at run time). test_memory_10/12/18 and matrix (+ matrix_rtl.hex): already there. The 12 public:
+  kernels/K/vec.hex (+ vec.exp / vec.memexp). vec/crcu8.dyn.hex: stays (Dynamatic's layout, read by vstage.sh).
+- kernels/<name>/ of the 12 ported kernels: UNCHANGED (sources already there); kernels/README.md's "never added" section
+  rewritten; kernels/SUITE.md gets a short section pointing at the validation README for their descriptions.
+- research/data/suite/dynsrc/: already has if_loop_3, matrix, test_memory_10/12/18 C. UNCHANGED.
+
+GUARDS THAT KEPT THE 21 OUT
+- research/data/validation/vbuild.sh:34 and vedge.sh:21 ("is a suite kernel" -> FLOW-FAILED): REMOVED (comment says why;
+  both stay as the record of how the table was built).
+- research/data/ffmem/ffm_ab.sh:63 (same refusal) REMOVED, and its set-v step that fails when cloud/fixtures/frontend_u4|p8/K
+  exists now accepts a byte-identical file there (else fails as before). Needed: ffm_ab2 (waiting, takes HEAD at
+  submission) runs edn_fir and test_memory_12 in set v, which now have committed u4 fixtures. Tested: edn_fir /
+  test_memory_12 / bit_count / prime pass the block on the patched tree; a changed cloud fixture FAILS it (negative control).
+- Statements "never join" in research/cluster/requests/val_* comments and in the README's earlier sections: history, left.
+
+HEADLINE TABLES
+- research/tools/headline38/{table38.py, assemble_v30.sh, assemble_u8m.sh, ...}: UNCHANGED.
+- research/data/headline38/ours_v30.tsv, dyn_v30s.tsv, dyn_v30best.tsv, table_v30*.txt: UNCHANGED (read).
+- research/data/validation/table/*: UNCHANGED (read; never re-scored).
+- research/tools/headline38/assemble_full_v30.sh: NEW. -> research/data/headline38/full_v30/ (NOT in the patch: run it
+  after applying; today's outputs in keep/checks/full_v30).
+- research/data/headline38/README.md: + a "full suite" section.
+
+DYNAMATIC'S EDGES (research/tools/dyn38)
+- UNCHANGED. dyn38's front.sh checks research/data/suite/dynamatic/routed/K/hw_mlir_md5.txt, which none of the 21 has;
+  their Dynamatic side runs through research/data/validation/vdyn.sh / vdynr.sh / vstage.sh (exports staged at
+  $SHARED/dyn38/front_val[_u4|_p8], manifests in validation/dyn/, wide_args.patch for expint / xbingcd, narrow_args.patch
+  for crcu8, a worktree at 8acc13adfc). A Dynamatic edge request for the 21 uses that path until dyn38 takes them; folding
+  the two arg patches into dyn38 is a separate change (dyn38's tree id is pinned by vdyn.sh / dynedge bodies).
+
+IN-FLIGHT REQUESTS (origin/claude/cluster status.txt, 2026-12-22 ~03:35 UTC; only requests whose file exists at HEAD)
+- submitted / running, commit fixed at submission: val_dyn_pr (397709279b; vdynr.sh), dynedge38_u4bc (29c8542f),
+  dynedge38_u8ru (e4b2ad8a), dynedge38_u8v (edd65b0e). Unaffected: they run their own commit; and none of their bodies
+  (vdynr.sh, vdyn.sh, dynedge38_u4b_body.sh, unroll8/dynedge38_u8.sh, local_tools/job_dyn.sh) reads a patched file.
+- waiting (take HEAD when the farm submits them, possibly after the merge):
+  - ffm_ab2 (ffm_ab.sh): READS kernels.txt and cloud/fixtures/frontend_u4|p8. Without the ffm_ab.sh change in the patch,
+    all 6 set-v tasks would FLOW-FAIL on a merged HEAD; with it, they read the same fixture bytes (cmp), the same memo
+    (cache_val.tsv) and the same vectors as before. Set-h tasks read cloud/fixtures of headline kernels (unchanged) and
+    cache_v11.tsv (only appended rows; lookups by md5, first match: no existing kernel's row changes).
+  - racefind_v1 (rf_task.sh) and ruleval_v3 (rv3_task.sh): rebuild the 175 routes of rv3_routes.txt, all headline
+    kernels (0 validation kernels, no test_memory_12); they read cloud/fixtures/frontend/K of those kernels (unchanged) and
+    the specs' memo (appended rows only). Unaffected.
+- memo keys of AUTO_CKPT flows (eventgraph, cells/gls, lane2_run.sh, ffmux_scan.py, band_inst_list.py, compile_slot.sh,
+  bench_gate_m*.sh, rule() / draw() text): no patched file is among them; a draw key hashes the vector file's content, and
+  if_loop_3.hex's content is unchanged.

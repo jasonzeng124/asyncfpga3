@@ -1,0 +1,122 @@
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index b2f6a33cdf..47f171fb16 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -572,13 +572,57 @@ def _latch_starts(T, edges, back, stops, label, prefix):
+     return insts, kinds, ctl[0], d_pins
+ 
+ 
+-def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl):
++def _reach_one_edge(timing, start, falls, target, skip=frozenset()):
++    """earliest_disturbance()'s walk (a Dijkstra over the storage nodes, each firing the moment it is reached) along
++    ONE transition of the FORWARD request: every node's table is the start's (Timing.early for a rising edge,
++    Timing.early_fall for a falling one) instead of early_any from the second node on, and no node of `skip` is
++    crossed (it may be the target).  -> the shortest arrival at `target`, or None.
++    Why it is still a lower bound for rule I's rise and fall legs (up -> ctl, two link stages with combinational data
++    between their latches): the request from `up` to `ctl` -- `up`'s node -> joins / steer and merge C-elements ->
++    delay lines -> forks -> `ctl`'s node -- (a) has only non-inverting elements, so the chain of events that makes `ctl`
++    rise (fall) after `up` rose (fell) is rising (falling) all the way, and every arc on it is in that polarity's
++    table: the arcs left out are the one-transition side taps (Timing's docstring) -- a FASTFALL tap (a bd_delay
++    FASTFALL line's, bd_delay_gated's gate) carries only the fall (its element is prev AND tap, and the line is drained
++    when the next rise starts: bd_delay_gated's gate forces it, rule F checks a FASTFALL line), a FASTRISE tap (a Muller
++    link's uack) only the rise; (b) crosses no other link stage's controller and no latch (rule_i_cross's `skip`): the
++    data leaves `up`'s latch and reaches `ctl`'s with no latch between, so no link stage is between them on the
++    request either, and a latch's output is data, not a request.  Each element on that chain fires after its input on
++    it (C-elements wait for every input, a merge's OR for its first: the one the walk takes or an earlier one), so
++    the shortest walk over a set that contains the chain is a lower bound ((a) and (b) for every structure bdc emits
++    are what research/ONCALL/formal.md Q-IX1 asks formal to confirm).  As shipped (early_any after the first node,
++    every node crossed) the walk let a RISING request through every FASTFALL tap after the first C-element, i.e. past
++    a fused cell's whole matched delay, and through link controllers' inverting acknowledge inputs and latches into
++    the neighbouring handshakes (the fofall Ix rows).  Ends when `target` is popped (its label is final then)."""
++    import heapq
++    tab_of = timing.early_fall if falls else timing.early
++    best, heap = {start: 0}, [(0, start)]
++    while heap:
++        t, s = heapq.heappop(heap)
++        if t > best.get(s, t):
++            continue
++        if s == target:
++            return t
++        for pin, d in tab_of(s).items():
++            at = t + d
++            if pin in timing.stops and pin != s and at < best.get(pin, math.inf) and (pin == target or pin not in skip):
++                best[pin] = at
++                heapq.heappush(heap, (at, pin))
++    return None
++
++
++def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl, one_edge=True):
+     """Rule I where tighten's own walk cannot pair the stage (its request crosses a join / steer C-element on the way):
+     the same arithmetic (tighten.py rule I: close = rise + ack + fall + the nearest bit's close; data = the upstream
+     node -> its latch -> this latch's D, the farthest bit, its arc and loop wire; guard req_guard), with the three
+-    request-side legs taken by earliest_disturbance() -- through any storage node, each firing the moment it is
+-    reached, a LOWER bound on the close (the must-be-later side) -- and the data leg by the same longest walk rule I
+-    uses (no storage on it).  -> (margin, guard, t_close, t_data, up) for the worst upstream stage, or None."""
++    request-side legs taken through any storage node, each firing the moment it is reached, a LOWER bound on the close
++    (the must-be-later side): the rise and fall legs (up -> ctl, the forward request) following one transition and
++    crossing no other link controller and no latch (_reach_one_edge: rule I's own early() / early_fall() tables at
++    every node; where no such walk reaches ctl, the same tables through every node, never a skipped stage), the
++    acknowledge leg (ctl -> up, which ends on the inverting input of up's C-element and in general may cross one) by
++    earliest_disturbance() (early_any from the second node on: every arc, a superset of either polarity's); and the
++    data leg by the same longest walk rule I uses (no storage on it).  one_edge=False: the rise and fall legs by
++    earliest_disturbance() too (the walk before 2026-12-23, kept for gap_triage's load-station decision only).
++    -> (margin, guard, t_close, t_data, up) for the worst upstream stage, or None."""
+     enables = T.latch_enables(edges, ctl)
+     t_close_rel = min(d + min((a for _, a in edges.get(p, ())), default=0) for p, d in enables)
+     ups = {}
+@@ -587,20 +631,27 @@ def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl):
+         if c is not None and c != ctl:
+             ups.setdefault(c, set()).add(f)
+     dc = T.dc_link_of(ctl)
++    # what a forward request between two link stages never crosses: another stage's controller, a latch
++    skip = set(lat_ctl.values()) | {s for s in stops if T.pin_split(s)[0] in lat_ctl}
++
++    def fwd(up, falls):
++        t = _reach_one_edge(timing, up, falls, ctl, skip)
++        return t if t is not None else _reach_one_edge(timing, up, falls, ctl)
+     worst = None
+     for up, feeders in sorted(ups.items()):
+-        _, b1 = T.earliest_disturbance(timing, up, set(), lambda p: False, falls=False)
+-        t_rise = b1.get(ctl)
++        t_rise = fwd(up, False) if one_edge else \
++            T.earliest_disturbance(timing, up, set(), lambda p: False, falls=False)[1].get(ctl)
+         if t_rise is None:
+             continue
+         if dc is not None:
+             t_close = t_rise + t_close_rel
+         else:
+             _, b2 = T.earliest_disturbance(timing, ctl, set(), lambda p: False, falls=False)
+-            _, b3 = T.earliest_disturbance(timing, up, set(), lambda p: False, falls=True)
+-            if b2.get(up) is None or b3.get(ctl) is None:
++            t_fall = fwd(up, True) if one_edge else \
++                T.earliest_disturbance(timing, up, set(), lambda p: False, falls=True)[1].get(ctl)
++            if b2.get(up) is None or t_fall is None:
+                 continue
+-            t_close = t_rise + b2[up] + b3[ctl] + t_close_rel
++            t_close = t_rise + b2[up] + t_fall + t_close_rel
+         l_up = timing.late(up)
+         arrivals = []
+         for f in feeders:
+@@ -701,14 +752,20 @@ def gap_triage(T, sdf, out, prefix):
+                     add(kind, sec, label, ln, "COVERED", "by %s (rule S, sized): the station's data from its RAM clock "
+                         "edge against this latch's close (research/tools/station_row.py)" % srow[1])
+                     continue
+-                if kind != "H-nodata" and st_ and (ix is None or ix[0] < 0):
++                ix0 = ix
++                if kind != "H-nodata" and st_:
++                    # the load-station decision exactly as before the one-edge legs (rule_i_cross's one_edge): those
++                    # legs are argued for forward requests between link controllers, not through a station, so they
++                    # must not turn this gate into a measurement (rule S is the station-aware row)
++                    ix0 = rule_i_cross(T, X["timing"], edges, stops, ctl, d_pins, ks["kernel"], lat_ctl, one_edge=False)
++                if kind != "H-nodata" and st_ and (ix0 is None or ix0[0] < 0):
+                     # data from a load station (its capture latch, or the RAM output its done selects): the crossing
+                     # bound is not causal through the station (each node "fires when reached", but the station's
+                     # response waits for its clock-to-out line, rule C), so it is not a measurement either way
+                     add("I-capture", sec, label, ln, "GATE", "data from a load station (%s): not measured; %s; rule S "
+                         "did not pair: %s" % (", ".join(st_[:2]),
+                         "the crossing bound (rule_i_cross, not causal through the station) gives close >= %d ps vs "
+-                        "data <= %d ps from %s" % (ix[2], ix[3], ix[4]) if ix is not None else
++                        "data <= %d ps from %s" % (ix0[2], ix0[3], ix0[4]) if ix0 is not None else
+                         "no crossing bound either (rule_i_cross found no timed upstream stage)",
+                         srow[1] if srow else "no rule S status for this controller"))
+                     continue

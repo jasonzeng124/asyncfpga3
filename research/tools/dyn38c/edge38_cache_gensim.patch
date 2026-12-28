@@ -1,0 +1,121 @@
+edge38_cache_gensim.patch (helper gen_switch, 2026-12-22) -- research/tools/dyn38c/edge38_cache.patch (resume semantics only; its
+header says why) rebased onto the SWITCHED research/tools/dyn38/edge38.sh (gensim_switch.patch: sw() stops on a GENSIM-
+REFUSED / GENSIM-FAILED row). edge38_cache.patch itself does not apply there (its sw() hunk), and this one does not apply to
+8acc13adfc's or the unswitched edge38.sh (checked), so a body applies the one that matches its edge38.sh. The only change
+from edge38_cache.patch: its sw() keeps the switch's refusal check after its sweep38.sh call (a cached row with GENSIM- in
+its verdict column stops the search too). Result sha256: edge38_cache_gensim.sha256; edge38_scan.patch applies on top
+(result sha256 0bea68fff63a7e29648cee3a284ad56b25778de755c57a07c7ab61635a5ab685). For a Dynamatic body re-pinned to the
+switch commit, under DYN38_RESUME=1, as vdyn.sh / dynedge38_u8.sh apply edge38_cache.patch at 8acc13adfc today.
+Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused and control rows, DYN38_RESUME=1).
+v2 (helper dynrepin, 2026-12-22, with the re-pin of the Dynamatic bodies to the switch commit, research/tools/dyn38c/pin38.sh):
+ONE PIN PER CACHE. The route does not change with a re-pin (build38.sh and nextpnr are the same), so the resume wrappers'
+fasm / sdf md5 check would let a sweep saved under 8acc13adfc's vvp into a re-pinned search. Now OUT/sweep/sim.txt
+("gensim COMMIT", the commit edge38.sh runs in) is written on every DYN38_RESUME=1 start and saved with the rows; saved rows
+without it, or of another commit, are moved to OUT/sweep_other and the search runs from scratch (cache.txt says so);
+DYN38_SEED_ROWS needs a sim.txt beside it naming the same commit. Everything else is v1. Result sha256:
+edge38_cache_gensim.sha256 (v1's was 37b0b908...). Tests: research/data/speed/held/switch/repin/ (stamp.txt).
+--- a/research/tools/dyn38/edge38.sh
++++ b/research/tools/dyn38/edge38.sh
+@@ -21,6 +21,17 @@
+ #   Negative controls: 0.5 x STA(b) must FAIL (run if the ladder stopped above it); judge38.py --flip J (J = calls / 2)
+ #     on EDGE's META_SEED 0 run must FAIL exactly one call.
+ # DYN38_RESUME=1 keeps OUT/sweep/ (a task restarted from the top re-runs only what is missing).
++# Resume cache (research/tools/dyn38c/edge38_cache.patch, 2026-12-21): with DYN38_RESUME=1 the rows an earlier start
++#   left (OUT/sweep/sweep.tsv and OUT/sweep/cache.tsv, plus DYN38_SEED_ROWS if set) are only a CACHE of run results: the
++#   search restarts at the top of the ladder with an empty sweep.tsv, and sw() takes a (period, META_SEED) from the cache
++#   when it is there and runs it otherwise. edge_of / failed_any / untested see only the rows this search asked for, so a
++#   resumed search is the uninterrupted one (8acc13adfc's resume re-derived the window from a half-finished iteration's
++#   rows and could stop with periods of that window unrun: an EDGE too low if one of them fails). DYN38_SEED_ROWS (a
++#   sweep_sorted.tsv) is used only if this route's STA columns equal DYN38_SEED_STA ("nextpnr sdf slowmax meas gls").
++#   OUT/cache.txt counts the rows replayed and run; EDGE's META_SEED-0 log is judged as found, or rerun (OUT/fliprun) if
++#   it is missing or does not give its row, and the rerun must give the same row (else flip_BAD).
++#   One pin per cache (dynrepin, 2026-12-22): OUT/sweep/sim.txt ("gensim COMMIT", the checkout edge38.sh runs in: the pin
++#   commit in the Dynamatic bodies) travels with the saved rows; rows without it or of another commit are not used.
+ # Writes OUT/{sta.txt, sweep/, edge.txt}; edge.txt's last line is one TSV row:
+ #   kernel seed nextpnr_ps sta_nextpnr_sdf_ps sta_slowmax_ps sta_meas_dyncorner_ps sta_meas_gls_ps edge_ps first_fail_ps
+ #   edge/sta_meas_gls calls nonmonotone_passes negctl flipctl runs sim_wall_s cycles_sum
+@@ -46,6 +57,31 @@
+ NEG=$(per 0.50)
+ if [ "${DYN38_RESUME:-0}" != 1 ]; then rm -rf "$O/sweep"; fi
+ mkdir -p "$O/sweep"; touch "$O/sweep/sweep.tsv"
++C=$O/sweep/cache.tsv
++if [ "${DYN38_RESUME:-0}" = 1 ]; then
++  # one pin per cache (research/tools/dyn38c/pin38.sh): OUT/sweep/sim.txt names the commit whose dyn38 + cells/gls + generator
++  # made the rows (saved and restored with sweep/ by the resume wrappers). Saved rows without it (8acc13adfc's vvp) or of
++  # another commit are set aside in OUT/sweep_other and the search runs from scratch; seed rows need a matching sim.txt.
++  SIM="gensim $(git -C "$R" rev-parse HEAD 2>/dev/null || echo no-commit)"; OTHER=""
++  if { [ -s "$O/sweep/sweep.tsv" ] || [ -s "$C" ]; } && [ "$(cat "$O/sweep/sim.txt" 2>/dev/null)" != "$SIM" ]; then
++    OTHER="$(cat "$O/sweep/sim.txt" 2>/dev/null || echo "no sim.txt: 8acc13adfc's vvp")"
++    rm -rf "$O/sweep_other"; mv "$O/sweep" "$O/sweep_other"; mkdir -p "$O/sweep"; touch "$O/sweep/sweep.tsv"
++  fi
++  echo "$SIM" > "$O/sweep/sim.txt"
++  if [ -n "${DYN38_SEED_ROWS:-}" ]; then
++    [ "$(cat "$(dirname "$DYN38_SEED_ROWS")/sim.txt" 2>/dev/null)" = "$SIM" ] \
++      || { echo "DYN38_SEED_ROWS refused: no sim.txt beside it naming '$SIM' (rows of another simulator or pin)"; exit 1; }
++    [ "$pn $sn $sm $ma $mb" = "${DYN38_SEED_STA:-}" ] \
++      || { echo "DYN38_SEED_ROWS refused: this route's STA ($pn $sn $sm $ma $mb) is not the seed's (${DYN38_SEED_STA:-unset})"; exit 1; }
++    cut -f1-13 "$DYN38_SEED_ROWS" >> "$C"
++  fi
++  cat "$O/sweep/sweep.tsv" >> "$C"; : > "$O/sweep/sweep.tsv"; touch "$C"
++  awk -F'\t' '{k = $1 FS $2; v = $3; for (i = 4; i <= 12; i++) v = v FS $i; if ((k in s) && s[k] != v) {print "resume cache: conflicting rows at " k; bad = 1}; s[k] = v} END {exit bad}' "$C" \
++    || { echo "resume cache refused: two rows of one (period, META_SEED) differ"; exit 1; }
++  awk -F'\t' '!seen[$1 FS $2]++' "$C" > "$C.u" && mv "$C.u" "$C"
++  echo "resume cache: $(wc -l < "$C") rows" > "$O/cache.txt"
++  [ -z "$OTHER" ] || echo "resume cache refused: the saved rows were made by '$OTHER', not '$SIM' (set aside in OUT/sweep_other; this search runs from scratch)" >> "$O/cache.txt"
++fi
+ untested() {   # periods (args) not yet run at META_SEED $1
+   local ms=$1; shift
+   for p in "$@"; do awk -v p="$p" -v m="$ms" '$1 == p && $2 == m {f = 1} END {exit !f}' "$O/sweep/sweep.tsv" || echo "$p"; done
+@@ -56,11 +92,19 @@
+ not_failed() {  # the periods given with no FAIL yet
+   local p; for p in "$@"; do failed_any "$p" || echo "$p"; done
+ }
+-sw() { DYN38_META_SEED=$1 DYN38_J=$J "$D/sweep38.sh" "$B" "$O/sweep" "${@:2}" > /dev/null
+-  # a period the compiled simulator refused (sweep38.sh's GENSIM-REFUSED / GENSIM-FAILED row) is no verdict: stop, never
+-  # read it as a failing period
++sw() {   # run periods ($2...) at META_SEED $1; with DYN38_RESUME=1 a period the cache holds is taken from it
++  local ms=$1 p run=(); shift
++  for p in "$@"; do
++    if [ "${DYN38_RESUME:-0}" = 1 ] && awk -F'\t' -v p="$p" -v m="$ms" '$1 == p && $2 == m {print; f = 1; exit} END {exit !f}' "$C" >> "$O/sweep/sweep.tsv"; then
++      echo "cache $p $ms" >> "$O/cache_use.txt"
++    else run+=("$p"); [ "${DYN38_RESUME:-0}" = 1 ] && echo "run $p $ms" >> "$O/cache_use.txt"; fi
++  done
++  DYN38_META_SEED=$ms DYN38_J=$J "$D/sweep38.sh" "$B" "$O/sweep" "${run[@]}" > /dev/null
++  # a period the compiled simulator refused (sweep38.sh's GENSIM-REFUSED / GENSIM-FAILED row; a cached row too) is no
++  # verdict: stop, never read it as a failing period
+   local gr; gr=$(awk -F'\t' '$3 ~ /^GENSIM-/ {print $1 "_m" $2; exit}' "$O/sweep/sweep.tsv")
+-  [ -z "$gr" ] || { echo "GENSIM-REFUSED period p$gr: $(head -1 "$O/sweep/p$gr.judge" | sed 's/^VERDICT //' | cut -c1-200)"; exit 1; }; }
++  [ -z "$gr" ] || { echo "GENSIM-REFUSED period p$gr: $(head -1 "$O/sweep/p$gr.judge" | sed 's/^VERDICT //' | cut -c1-200)"; exit 1; }
++}
+ edge_of() {   # sweep.tsv -> "edge first_fail nonmono list" (edge.sh's definition)
+   python3 - "$O/sweep/sweep.tsv" <<'PY'
+ import sys, collections
+@@ -116,9 +160,26 @@
+ sw 0 $(untested 0 "$NEG")
+ neg=$(awk -v p="$NEG" '$1 == p && $2 == 0 {print $3}' "$O/sweep/sweep.tsv" | head -1)
+ n=$(wc -l < "$B/vec.exp"); fj=$(( n / 2 ))
+-python3 "$D/judge38.py" "$O/sweep/p${E}_m0.log" "$B" "$B/est.txt" --memout "$O/sweep/mem_p${E}_m0" --flip "$fj" > "$O/flip.judge" 2>&1
++FL=$O/sweep/p${E}_m0.log; FM=$O/sweep/mem_p${E}_m0; fre=ok
++if [ "${DYN38_RESUME:-0}" = 1 ]; then
++  hrow() { local h; h=$(head -1); printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(grep -oP 'VERDICT \K\w+' <<< "$h")" \
++    "$(grep -oP 'calls=\K\d+' <<< "$h")" "$(grep -oP 'right=\K\d+' <<< "$h")" "$(grep -oP 'wrong_result=\K\d+' <<< "$h")" \
++    "$(grep -oP 'wrong_cycles=\K\d+' <<< "$h")" "$(grep -oP 'hang=\K\d+' <<< "$h")" "$(grep -oP 'echo_bad=\K\d+' <<< "$h")" \
++    "$(grep -oP 'collision=\K\d+' <<< "$h")" "$(grep -oP 'wrong_array=\K\d+' <<< "$h")" "$(grep -oP 'ran=\K\d+' <<< "$h")"; }
++  want=$(awk -F'\t' -v p="$E" '$1 == p && $2 == 0' "$O/sweep/sweep.tsv" | head -1 | cut -f3-12)
++  have=-; [ -s "$FL" ] && [ -d "$FM" ] && have=$(python3 "$D/judge38.py" "$FL" "$B" "$B/est.txt" --memout "$FM" 2>/dev/null | hrow)
++  if [ "$have" != "$want" ]; then
++    rm -rf "$O/fliprun"; DYN38_META_SEED=0 DYN38_J=1 "$D/sweep38.sh" "$B" "$O/fliprun" "$E" > /dev/null
++    FL=$O/fliprun/p${E}_m0.log; FM=$O/fliprun/mem_p${E}_m0
++    got=$(head -1 "$O/fliprun/sweep.tsv" | cut -f3-12)
++    [ "$got" = "$want" ] || fre=BAD
++    echo "EDGE's META_SEED-0 log rerun (OUT/fliprun): row $( [ $fre = ok ] && echo equals || echo DIFFERS FROM) the cached one ($got | $want)" >> "$O/cache.txt"
++  fi
++  echo "rows this search asked for: $(wc -l < "$O/sweep/sweep.tsv"); taken from the cache: $(grep -c '^cache' "$O/cache_use.txt" 2>/dev/null); run: $(grep -c '^run' "$O/cache_use.txt" 2>/dev/null)" >> "$O/cache.txt"
++fi
++python3 "$D/judge38.py" "$FL" "$B" "$B/est.txt" --memout "$FM" --flip "$fj" > "$O/flip.judge" 2>&1
+ fr=$(grep -oP 'right=\K\d+' "$O/flip.judge" | head -1)
+-flip="BAD"; grep -q "VERDICT FAIL" "$O/flip.judge" && [ "$fr" = $(( n - 1 )) ] && grep -q "^  call $fj " "$O/flip.judge" && flip="ok"
++flip="BAD"; [ $fre = ok ] && grep -q "VERDICT FAIL" "$O/flip.judge" && [ "$fr" = $(( n - 1 )) ] && grep -q "^  call $fj " "$O/flip.judge" && flip="ok"
+ r=$(python3 -c "print('%.3f' % ($E / $mb))")
+ sort -n -k1,1 -k2,2 "$O/sweep/sweep.tsv" > "$O/sweep/sweep_sorted.tsv"
+ runs=$(wc -l < "$O/sweep/sweep.tsv"); wall=$(awk '{s += $13} END {print s + 0}' "$O/sweep/sweep.tsv")

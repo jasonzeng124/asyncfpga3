@@ -1,0 +1,25 @@
+PREDICTION (helper tlfail), written 2026-12-23T11:00:35Z, before any local run of twoloops s1 x8 (sdf 74c3cb5c, fasm 1cde5295,
+nextpnr npnr_a18 8eb763d9512916cd). Inputs seen so far: farm kwin_ship_x8/12 and sm_u8s1/3 results only.
+
+Q1 reproduce (SLOW_MAX):
+  P1a kw_task smax: FAIL, stopped at batch 1 (hold_fallback), BENCHRES lines byte-identical to the farm's
+      benchres_smax.txt. Confidence 85%. Decision: identical -> "deterministic"; any difference -> look for an input
+      difference (sdf / fasm / exp / simulator stamp) before calling it nondeterministic.
+  P1b bench_gate max WITHOUT the stage monitor: FAIL 7/11, hold_fallback in batches 1,4,9,10, cycles 2849, i.e. the
+      same verdict line as sm_u8s1/3's max column (the monitor is passive). Confidence 75%. If it PASSES or differs,
+      the monitor perturbs the run (a monitor bug, itself a finding).
+  P1c ANNOTATE_DONE printed with no SDF warning/error in both.
+Q2 localize: a loop-exit race in loop 2 (the second ring: the j < m exit), with a select/steer (cond_br) output to the
+  exit side glitching before the condition's data settles at SLOW_MAX: the runt propagates to the result's request
+  (o_req). Failing vectors all have 1 <= m <= 15 (vectors 1,4,9,10: m = 5,10,4,15) -- i.e. short second loops, where
+  the x8 remainder / exit path is taken soon after the loop's entry. Confidence the race is at a loop exit: 70%; that it
+  is loop 2 rather than loop 1 or the handover between them: 60%.
+Q3 HEAD's static rule (rj_task --no-size), both bands: does NOT flag it (60%). If it does not, the missed constraint is
+  a glitch / hold-type (no-runt) condition on a steer's output, which the bundling (setup) rule does not model; the
+  flow's draws passed because the race's margin at the measured band (~0.288) is positive and only goes negative at
+  SLOW_MAX's absolute delays (draws were at the band, not at SLOW_MAX).
+Q4 class: other shipped routes with a steer whose exit-side output drives the kernel's end/return request through
+  fewer storage stages than the condition's data path; expect few (0-5) in other forms, because only x8 has this
+  route PASS at band and FAIL at SLOW_MAX so far.
+Decision rule for "the check works": it must FAIL twoloops s1 x8, PASS twoloops s2 and s3 x8, and its NEG (an injected
+  defect larger than the harness can hide) must FAIL.

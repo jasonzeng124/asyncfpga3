@@ -1,0 +1,30 @@
+# a18 vs 6e5d A/B (PROGRAM 23:16 item 3c), helper sta, 2026-12-23T00:18:27Z. Routes: research/tools/static/dynsta_task.sh rows of
+# research/data/static/dyn_routes.tsv, TC=$SHARED/research_tc/npnr_a18 (nextpnr sha256 8eb763d9512916cd, toolchain.sh pass), arm a18 = as is,
+# a18off = NEXTPNR_ROUTER_CRITW=0 NEXTPNR_ASYNC_PREDICT=0 (the always-on parts of the patch stay on). Same yosys, same seed per row.
+# Re-timed by dyn_sta.py (helper sta's DSP patch) on xray_delay.py's SDF: meas = band 0.2305 (+ cell bands), smax = band 1, so_slow = --signoff slow U=0.
+# 6e5d reference: 'fill' = re-timed locally on the 6e5d route (research/data/static/local/cols_local.tsv, dyn_cols_local.tsv);
+# 'rec' = recorded value (research/data/headline38/dyn_u8ms.tsv / dyn_smax.tsv; binary_search has no DSP48E1, so the fill does not change it).
+# 3 routes (4 a18, 4 a18off, 177 a18) first failed as REBUILD-FAILED because the helper edited build38.sh in place while they ran; rerun, OK.
+kernel	seed	arm	6e5d_meas	a18_meas	ratio_meas	6e5d_smax	a18_smax	ratio_smax	a18_so_slow	ref
+binary_search	1	a18	7660.2	7167.7	0.936	14546.0	13348.0	0.918	-	fill
+binary_search	1	a18off	7660.2	7733.2	1.010	14546.0	14568.0	1.002	14717.0	fill
+binary_search	2	a18	8149.9	7330.8	0.899	15275.0	14002.0	0.917	14151.0	rec
+binary_search	2	a18off	8149.9	7701.1	0.945	15275.0	14714.0	0.963	14863.0	rec
+binary_search	3	a18	7448.3	7427.8	0.997	13907.0	13884.0	0.998	14033.0	rec
+binary_search	3	a18off	7448.3	7499.1	1.007	13907.0	14141.0	1.017	14286.0	rec
+binary_search	4	a18	8005.6	7540.6	0.942	15146.0	13859.0	0.915	13990.0	rec
+binary_search	4	a18off	8005.6	7884.7	0.985	15146.0	15074.0	0.995	15190.0	rec
+share_test_2	1	a18	8282.4	7939.4	0.959	15964.0	14993.0	0.939	15146.0	fill
+share_test_2	1	a18off	8282.4	7761.4	0.937	15964.0	15139.0	0.948	15292.0	fill
+share_test_2	2	a18	7753.9	7857.8	1.013	15239.0	15368.0	1.008	15521.0	fill
+share_test_2	2	a18off	7753.9	7811.0	1.007	15239.0	15341.0	1.007	15494.0	fill
+share_test_2	3	a18	8883.5	8035.3	0.905	17173.0	15404.0	0.897	15557.0	fill
+share_test_2	3	a18off	8883.5	7998.2	0.900	17173.0	15291.0	0.890	15444.0	fill
+share_test_2	4	a18	8083.9	7677.2	0.950	15785.0	14937.0	0.946	15090.0	fill
+share_test_2	4	a18off	8083.9	7598.0	0.940	15785.0	15006.0	0.951	15159.0	fill
+
+kernel	arm	n	mean a18/6e5d meas	range	mean a18/6e5d smax	range
+binary_search	a18	4	0.944	0.899..0.997	0.937	0.915..0.998
+binary_search	a18off	4	0.987	0.945..1.010	0.994	0.963..1.017
+share_test_2	a18	4	0.957	0.905..1.013	0.948	0.897..1.008
+share_test_2	a18off	4	0.946	0.900..1.007	0.949	0.890..1.007

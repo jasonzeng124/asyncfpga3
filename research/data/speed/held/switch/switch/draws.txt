@@ -1,0 +1,28 @@
+bench_gate draws, vvp arm vs switched arm (job_vvp.sh / job_gen.sh; one worktree, the same route dirs; ours nextpnr 8eb763d9512916cd).
+Routes: gen_flow's (lfsr = lfsrfind s1 x2, hor2s = horner s2 x8 with DSP48E1, bs1 = binary_search s1 x2 with GATE_MEMEXP), the suite_one.sh draw() call (GATE_RUNTS=1, draw:K).
+vvp arm = the base's bench_gate.sh (+ phase timers: bench_gate_vvp_timed.sh); switched arm = the patched bench_gate.sh. Byte compares (cmp), NO normalization:
+
+lfsr draw:10101 verdict=same run.log=same(104l,md5 66b11ea5) runts.txt=same(9l,md5 54065bc9) draw_10101.txt=same(1l,md5 7217785b) | PASS 10/10 cycles 1052 VERDICT: EQUIVALENT  | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 288 nets, nar
+lfsr draw:10102 verdict=same run.log=same(104l,md5 ae2440ea) runts.txt=same(9l,md5 493b026c) draw_10102.txt=same(1l,md5 2c05df41) | PASS 10/10 cycles 1050 VERDICT: EQUIVALENT  | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 288 nets, nar
+hor2s draw:10201 verdict=same run.log=same(114l,md5 3863b7ed) runts.txt=same(9l,md5 288c9e02) draw_10201.txt=same(1l,md5 c82c46be) | PASS 11/11 cycles 804 VERDICT: EQUIVALENT  | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 882 nets, narr
+hor2s draw:10202 verdict=same run.log=same(114l,md5 5063a32d) runts.txt=same(9l,md5 b000b206) draw_10202.txt=same(1l,md5 4ced8f51) | PASS 11/11 cycles 796 VERDICT: EQUIVALENT  | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 882 nets, narr
+bs1 draw:10101 verdict=same run.log=same(88l,md5 9401075a) runts.txt=same(9l,md5 66c60dd8) draw_10101.txt=same(1l,md5 7217785b) | PASS 7/7 cycles 2594 VERDICT: EQUIVALENT  | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 424 nets, narro
+bs1 draw:10102: switched arm only (the binary reused: gcc-cached): PASS 7/7 cycles 2562 VERDICT: EQUIVALENT  | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 424 nets, narro
+
+Every other file of the draw dirs (annot.sdf, netlist_split.v, fid/*, gsplit.log, ps_vec.hex, ...): identical in all 5 pairs, except provenance.txt (one path: .../routes/R/vvp/dK/xray.sdf vs .../gen/dK/xray.sdf). Switched-only files: gensim.err (the simulator's own stderr: event count), gensim.gen.log.
+
+time per draw (/usr/bin/time wall s / user s; node load 35-50 on 16 CPUs; one sample each):
+  lfsr vvp d10101: 145.58 108.44 | build_ps+gsplit+iverilog 62.272 52.296 0.811;vvp 81.970 55.966 0.739;
+  lfsr vvp d10102: 133.46 106.76 | build_ps+gsplit+iverilog 66.189 52.468 0.964;vvp 65.447 54.094 0.478;
+  lfsr gen d10101: 87.54 75.49 | build_ps 50.141 42.760 0.215;gsplit 1.749 1.249 0.053;gensim-build 33.710 30.705 0.485;gen 0.607 0.514 0.024;gcc 32.415 30.167 0.409;run 0.608 0.591 0.007;
+  lfsr gen d10102: 46.11 45.04 | build_ps 43.204 42.598 0.208;gsplit 1.269 1.182 0.053;gensim-build 0.607 0.486 0.059;gen 0.536 0.469 0.039;gcc-cached 0 0 0;run 0.615 0.597 0.010;
+  hor2s vvp d10201: 359.98 265.48 | build_ps+gsplit+iverilog 243.531 184.110 4.654;vvp 113.264 80.946 2.683;
+  hor2s vvp d10202: 494.92 270.76 | build_ps+gsplit+iverilog 372.822 189.031 5.116;vvp 118.452 81.325 2.305;
+  hor2s gen d10201: 188.35 165.25 | build_ps 149.944 129.208 0.569;gsplit 2.486 2.308 0.115;gensim-build 34.291 32.589 0.546;gen 1.918 1.791 0.094;gcc 32.274 30.763 0.415;run 0.779 0.739 0.015;
+  hor2s gen d10202: 136.36 134.01 | build_ps 130.419 128.644 0.579;gsplit 2.538 2.393 0.107;gensim-build 2.023 1.828 0.127;gen 1.932 1.804 0.091;gcc-cached 0 0 0;run 0.767 0.747 0.011;
+  bs1 vvp d10101: 646.91 444.25 | build_ps+gsplit+iverilog 117.637 73.002 1.320;vvp 525.754 371.009 1.591;
+  bs1 gen d10101: 102.81 99.37 | build_ps 60.333 59.035 0.257;gsplit 1.655 1.564 0.059;gensim-build 36.025 34.676 0.446;gen 0.683 0.623 0.040;gcc 34.932 34.029 0.364;run 4.085 3.861 0.031;
+  bs1 gen d10102: 68.32 66.02 | build_ps 61.021 59.830 0.280;gsplit 1.629 1.507 0.069;gensim-build 1.002 0.618 0.062;gen 0.707 0.598 0.035;gcc-cached 0 0 0;run 3.918 3.836 0.024;
+  (timing.tsv columns: phase wall user sys. vvp arm: build_ps+gsplit+iverilog, vvp. switched: build_ps, gsplit, gensim-build = gen (gen_sim.py) + gcc -O1 or gcc-cached, run)
+
+vvp / iverilog calls (PATH shims): switched arm 0 (6 draws); vvp arm 10 = 5 draws x (iverilog -o run_baked.vvp from build_ps.sh + vvp run_baked.vvp, per draw).

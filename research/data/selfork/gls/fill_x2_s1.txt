@@ -1,0 +1,21 @@
+fill x2 seed 1 + BDC_SEL_INIT=1 (spec research/data/tripfuse/board_cutall/fill_s1.spec + ENV BDC_SEL_INIT=1, CA_JOBS=1 DRAW_JOBS=1), worktree commit 3e2aa2309e (base 50388a0c84 + selinit.patch)
+nextpnr 8eb763d9512916cd (TC=$SHARED/research_tc/npnr_a18, toolchain.sh ok)
+2026-12-23T00:47:49Z start fill_sel /tmp/bot/tmp/selfork/specs/fill_sel_s1.spec wt 3e2aa2309e
+toolchain ok nextpnr 8eb763d9512916cd
+2026-12-23T01:21:43Z rebuild rc=0 board_rebuild: trimmed fasm 472707ed NOT CHECKED (the spec names no judged fasm; BQ_FASM_REPORT=1) board_rebuild: fill seed 1 OK -- sdf 1807b811, trimmed fasm 472707ed, bit 55bf5793 in cells/build/hw/fill_bench_gen/ (an older bit there: fill_bench_gen.bit.before_bq) 
+sizer rounds:
+round 1 short 32 up 4 down 141 added 24 removed 281 refused 0 elements 368 seconds 365.736 bench_clock 83.4516
+round 2 short 4 up 2 down 20 added 2 removed 35 refused 0 elements 335 seconds 297.493 bench_clock 83.4516
+round 3 short 19 up 6 down 0 added 7 removed 0 refused 0 elements 342 seconds 349.666 bench_clock 83.4516
+round 4 clean 0 up 0 down 0 added 0 removed 0 refused 0 elements 342 seconds 342.276 bench_clock 83.4516 final
+md5: sdf 1807b811 fasm 472707ed bit 55bf5793; init links in the netlist: 1
+GLS (research/tools/eventgraph/bench_gate.sh, GATE_ANNOTATE=1 GATE_RUNTS=1 GATE_NRUNS=2; vectors VEC=/tmp/bot/tmp/selfork/wt/kernels/fill/vec.hex; expected from the C via oracle_mem.sh):
+2026-12-23T01:24:54Z fill_sel fill max :: PASS 5/5 cycles 402 VERDICT: EQUIVALENT  | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 490 nets, narrowest 4436 ps, loops <= 1265 ps
+2026-12-23T01:26:17Z fill_sel fill min :: PASS 5/5 cycles 208 VERDICT: EQUIVALENT  | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 490 nets, narrowest 1602 ps, loops <= 445 ps
+NEGATIVE CONTROL (same route, only the init link's two latch reset bits inverted: scripts/wrong_bits.py + fasm2frames + xc7frames2bit):
+flip bridge_i.udut.ulink_n_slt_cond_mem_controller1__2.many.stage[0].u.lat.gbit[0].u: reset 0 -> 1 (INIT 0000000010111000000000001011100000000000101110000000000010111000 -> 1111111110111000111111111011100011111111101110001111111110111000)
+flip bridge_i.udut.ulink_n_slt_cond_mem_controller1__2.many.stage[1].u.lat.gbit[0].u: reset 0 -> 1 (INIT 0000000010111000000000001011100000000000101110000000000010111000 -> 1111111110111000111111111011100011111111101110001111111110111000)
+wrong_bits: 2 latch cell(s) flipped, 2 FASM LUT INIT line(s) changed
+2026-12-23T01:27:17Z bits: arm 55bf5793203e wrong 6275bdcdd292; fasm lines differing 2
+2026-12-23T01:31:12Z fill_sel WRONG fill max :: FAIL 1/5 cycles 32 VERDICT: EQUIVALENT  | MEMORY wrong in batch(es) 0,1,2,3 | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 490 nets, narrowest 6599 ps, loops <= 1265 ps
+2026-12-23T01:33:18Z fill_sel WRONG fill min :: FAIL 1/5 cycles 24 VERDICT: EQUIVALENT  | MEMORY wrong in batch(es) 0,1,2,3 | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 490 nets, narrowest 2482 ps, loops <= 445 ps

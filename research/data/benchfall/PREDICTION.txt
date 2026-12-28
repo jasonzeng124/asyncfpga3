@@ -1,0 +1,42 @@
+benchfall PREDICTION, written 2026-12-24T17:03:42Z (date -u), BEFORE any GLS run or rebuild of this helper.
+Owner's weekly review 2026-12-24 16:20 item 1b (M11: the bench's request fall inside our kernel window).
+
+What I read before writing this (code only, no measurement):
+- cells/hw/gen_bench.py: req_core is cleared ASYNCHRONOUSLY by the kernel's acknowledge:
+    wire req_clr = i_ack_pl | ~aresetn;  always @(posedge aclk or posedge req_clr) if (req_clr) req_core <= 0; ...
+  and "req_clr above asynchronously drops i_req the instant i_ack rises" (comment at S_WAIT_ACK). The 12 ns aclk and
+  the i_ack synchronizer (sync_i_ackl) only move the FSM; they are NOT on the request's fall.
+- i_ack_pl = the bridge's bd_fork ufork's C-tree over ALL kernel inputs' acks (every data arg, memStart controls,
+  start). So req falls when the LAST kernel input has acknowledged, plus the clear path
+  (i_ack_pl route -> req_clr LUT -> route -> FF SR -> Q), then the Q net's routes to the kernel's sinks.
+- gsplit.py keeps the req_core flop (a boundary flop) and its async-SR cone at gate level: the fall is simulated
+  with routed delays.
+- trace37 / trace38's "+20.4 ns" (quadrec s1 d1, meas) is req RISE -> req FALL. By the RTL above, most of it is the
+  time the kernel takes to acknowledge all of its inputs (kernel time), not bench time.
+
+Definition I will measure (a): an IDEAL bench = the request falls at the instant i_ack_pl (the C-tree's output, the
+driver net) rises: a force on the req_core Q net in a GLS-side monitor (PS_MON_GEN), nothing in cells/rtl or the
+kernel netlist. What it removes = the clear path only (route + LUT + route + FF SR->Q). It does NOT remove the
+kernel's own acknowledge time, nor the coupling of the args through the bench's one request (a per-arg environment;
+reported separately as an upper-bound estimate if the trace shows args acknowledged far apart).
+
+PREDICTION (per looping call, kernel window shortened by the ideal bench):
+- at SLOW_MAX (the table's corner): 2-6 ns per looping call (clear path at slow_max: ~1-3 ns of routing + ~0.2 ns LUT +
+  ~0.5-1 ns of SR->Q, all of it on the critical chain because the loop's first loop-back waits for the entry token's
+  return to zero behind the request's fall); at the measured band about half: 1-3 ns.
+- non-looping calls (n = 0 / only a remainder trip that does not loop back): ~0 (|delta| < 0.5 ns).
+- per kernel (sum of calls, SLOW_MAX): quadrec u8 and varshift u4 -0.1 to -0.4 % (long calls, 4.3 / 5.6 us over 10
+  calls); while_loop_3 p8, test_memory_10 x2, test_memory_12 x2 -0.5 to -3 % (short calls: 150-1000 ns per call set).
+  Far less than the review's "up to 15-17 %".
+- headline (ours / Dynamatic geomean, 1.754 or the crpr_u 1.718): -0.1 to -0.6 %, i.e. 1.754 -> ~1.745-1.752; NOT
+  1.67-1.70. If the per-arg coupling (upper bound) is counted, maybe up to -1.5 %.
+- NEG (+50 ns on the bench's fall: req held 50 ns after i_ack_pl rises): looping calls +(50 - clear path) ns each,
+  i.e. ~+44 to +48 ns at SLOW_MAX; non-looping calls ~0. If the NEG does not lengthen looping calls by about that, my
+  model of the mechanism is wrong.
+- (b) the cheap way: per call from the trace, the clear-path delay (i_ack_pl rise -> req Q fall) reproduces (a)'s
+  per-call delta within ~0.5 ns on looping calls (the kernel is stalled for all of it), and (a)'s delta is ~0 where
+  the call does not loop. The farm's kwin_*.tsv hold only per-call windows, not i_ack / req-fall times, so (c) will
+  need either a monitor line (cheap: two more nets in kwin_mon.v) or a static clear-path figure from the SDF.
+- Risk to the prediction: if the ideal bench moves a DIFFERENT chain onto the critical path, the saving is below the
+  clear path (never above it). If the routing from the kernel's ack to the bench's LUT is long (bench far from the
+  kernel), the clear path could reach 5-8 ns at SLOW_MAX.

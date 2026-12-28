@@ -1,0 +1,65 @@
+diff --git a/research/tools/eventgraph/search.py b/research/tools/eventgraph/search.py
+index 92498af12d4..098b135c580 100644
+--- a/research/tools/eventgraph/search.py
++++ b/research/tools/eventgraph/search.py
+@@ -7,8 +7,13 @@ Candidates are only edits bdc can already build, each with the parameters the bu
+                          link is already a pipe, else bdc's STAGE_PAD 3)
+   stage:Z_REQ:Z_ACK:4:6:fastrise   BDC_MERGE_OUT_LINK=MERGE (a bd_link with SELECT_PAD 4 / ACK_PAD 6) per bdc_amerge
+   fastfall:BDC           BDC_LINK_FASTFALL=1 (single-stage links' rdly and 2-input muxes' udly fall in one element)
+-Each step takes the candidate with the lowest predicted period; it stops when no candidate gains 300 ps (a third of
+-the ~1 ns seed scatter) or after --steps.  Prints each step's period, cycle and polarity changes, and the floor.
++Each step takes the candidate with the lowest predicted period.  When no single candidate gains 300 ps (a third of
++the ~1 ns seed scatter), the step looks one edit further: every pair (A, B) with A a candidate that moves the critical
++cycle (its own binding cycle differs from the current one) and B any modelled candidate; the best pair is taken if it
++gains 300 ps (helper h13d, research/data/h13d: a fork's branches often need two stages at once -- share_test_2 s3 built
++1.467x where no single edit gained; the reference is research/tools/h13d/s13d_storage.py greedy(pairs=True)).  It stops
++when neither gains 300 ps or after --steps (default 8).  Prints each step's period, cycle and polarity changes, and the
++floor.
+ --depth-only: only the depth candidates (BDC_LINK_DEPTHS), for a graph of a BDC_AUTO=1 route (research/tools/auto/
+ auto_size.sh AUTO_SEARCH=1): the automatic structure already has fast fall and rule M's merge links, and an env knob
+ naming a merge would REPLACE rule M's set (bdc/emit.py _auto_apply reads the env first); fast fall is refused on
+@@ -70,7 +75,7 @@ def predict(base, eds):
+ 
+ def main():
+     d, sizes = sys.argv[1], sys.argv[2]
+-    steps = int(sys.argv[sys.argv.index("--steps") + 1]) if "--steps" in sys.argv else 4
++    steps = int(sys.argv[sys.argv.index("--steps") + 1]) if "--steps" in sys.argv else 8
+     g = G(d)
+     if ALL:
+         g.use_aliases = True; g.stage_wire = WIRE
+@@ -98,7 +103,34 @@ def main():
+         print("step %d: best %-60s %.0f ps (%+.0f); runner-up %s %.0f" % (step + 1, c, lam, lam - cur,
+               res[1][1] if len(res) > 1 else "-", res[1][0] if len(res) > 1 else 0))
+         if cur - lam < 300:
+-            print("  stop: < 300 ps gain"); break
++            # pair look-ahead: A moves the critical cycle, B is any modelled candidate (h13d's greedy(pairs=True))
++            (_, c0), g0 = predict(g, chosen)
++            key0 = frozenset((g0.arcs[i]["u"], g0.arcs[i]["v"]) for i in c0)
++            movers = [r[1] for r in res if frozenset((r[2].arcs[i]["u"], r[2].arcs[i]["v"]) for i in r[3]) != key0]
++            bestp = None
++            for a in movers:
++                for r in res:
++                    b = r[1]
++                    if b == a:
++                        continue
++                    try:
++                        (lp, cp), gp = predict(g, chosen + [a, b])
++                    except (ValueError, KeyError, IndexError):
++                        continue
++                    if bestp is None or lp < bestp[0]:
++                        bestp = (lp, a, b, gp, cp)
++            if bestp is None or cur - bestp[0] < 300:
++                print("  stop: < 300 ps gain (best pair %s; %d movers x %d modelled)" % (
++                    "%.0f ps" % bestp[0] if bestp else "-", len(movers), len(res))); break
++            lam, a, b, g2, cyc = bestp
++            print("  pair: %s + %s %.0f ps (%+.0f)" % (a, b, lam, lam - cur))
++            by, flips = g2.describe(cyc)
++            print("  cycle: %s; polarity changes %d" % (", ".join(by), len(flips)))
++            if ALL:
++                f2 = polarity_floor(g2); l2, _ = g2.copy().nofall().period()
++                print("  knob: %s + %s; floor R %.0f; two-phase bound %.0f" % (knob_of(g, a), knob_of(g, b), f2["R"][0], l2))
++            chosen += [a, b]; cur = lam
++            continue
+         by, flips = g2.describe(cyc)
+         print("  cycle: %s; polarity changes %d" % (", ".join(by), len(flips)))
+         if ALL:

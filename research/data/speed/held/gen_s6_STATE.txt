@@ -1,0 +1,19 @@
+gen_s6 working state (the tool refused a REPORT.md, so this file holds the STATE section)
+updated 06:45 UTC 2026-12-22 -- STAGE 6 COMPLETE, deliverables in $WD/keep
+
+DELIVERED: keep/gen_s6.patch (against 9ec2733f40; checked to apply to origin/claude/research b9653d2c1d, 87 files equal
+keep/files/), keep/MANIFEST.txt (sha256 + repo path), README.md "Stage 6" section in the patch, evidence under
+research/data/speed/gen/stage6/checks/, scripts under stage6/scripts/ (launch, vvpfull, ncrun, reg_s6, mkkeep, census_s6,
+undriven). Rebuild keep/: bash $WD/mkkeep.sh.
+
+RESULTS (nextpnr 8eb763d9512916cd, toolchain.sh ok, routes rebuilt with sdf md5 = spec, gs_task from wt_run gen_md5 0d0e3c77):
+ item 1 (x DONE/HANG merge -> "@ANE"): lfsrfind s1, digitsum s3, digitdiv s3 x2: gs_task SAME 9/9 each; d4_m0 whole-run vvp
+   IDENTICAL (10/18/18 @ANE lines); NCs x_hang + x_str DIFFERENT on all three.
+ item 2 (port B default): mul_example s1, iir s1 x2 SAME 5/5 (META 0-2); ke_m1 whole-run vvp IDENTICAL; NC pb_nowrite DIFF.
+ item 3 (combinational BCASC): memsum s4, gather s4 x2 SAME 5/5; 4 whole-run vvp IDENTICAL; NC bc_ign DIFF x4; harness 4/4.
+ item 4 (bug 4): k_tern z/z -> z (mux 12/12 SAME); refusal of z sources incl. undriven nets (0 on 37 netlists; NCs fail).
+ final gen = run gen on all 33 rung netlists (net_gen.c + delays.bin byte-identical). Harness 233 SAME / 4 REFUSED by design.
+ regression (reg_s6.sh, final gen): all stage 1-5 references SAME. Census: ours OK 139 -> 175, Dynamatic 171 / 4 unchanged.
+NOT SHOWN: annotation gate (tb_gate ANNOTATE_DONE) not run; Dynamatic WRAP38_PORTB; other routes_x.tsv routes.
+NOTE for coordinator: routes_x.tsv over-includes (~19 of 43 routes print @ANE in the farm benchres; the rest have x elsewhere).
+CLEANUP (optional): rm -rf /tmp/bot/runs/gen_s6/wt_run; git -C /tmp/bot/repo worktree prune   (same for $WD/wt)

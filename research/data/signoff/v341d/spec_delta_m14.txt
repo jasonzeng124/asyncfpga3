@@ -1,0 +1,62 @@
+C++ SPEC DELTA for m14 (helper v341d, 2026-12-24): what the C++ round must port for v34.1d's rule part BEYOND polf's
+polf_spec_cxx.patch (research/data/signoff/polf/patches/, md5 34889e2f; SPEC.md 10.12 arc_unateness / shortest_to_pol,
+20.5 step 5, the F row of the cost table).  Python reference: v341d_rule.patch at research 69707e22fee (rule code
+f21ecea3e632 -> dc2a14e47be8; v34 flow code c8694ee0c33b -> 72c0bd9be91b).  T = cells/verify/tighten.py, CA =
+research/tools/corner_audit.py, SK = cells/verify/skew.py, all as patched.
+
+1. shortest_to_pol (T, SPEC 10.12 as polf_spec_cxx.patch writes it), two changes:
+   (a) WEIGHT (formal A124 condition 2, iverilog's tie rule): EVERY `through` hop (pin an input, dst an output of the same
+       instance) weighs elem_arc(inst, dst) = min(arc_later(p, dst, w) : p in back[dst], inst(p) == inst, (dst, w) in
+       edges[p]), memoized per dst within one call -- not only a chain-forced delay element's hop.  A wire hop weighs
+       arc_later(pin, dst, d).  The `forced` map is gone (it only chose the weight); the one-sided tap refusals (FF on a
+       rise, FR on a fall) are unchanged.  One weight per (pin, dst) whatever the next polarity.
+   (b) LIMIT: `n += 1; if n > limit` RAISES WalkLimit (Python exception T.WalkLimit); `None` means the heap emptied
+       (exhaustive).  limit stays 400000.
+2. audit_fastfall (rule F, SPEC 20.5) = audit_oneside(rise = False): rows unchanged, except that a WalkLimit from step 5
+   is read as None (reason `no path from the tail back to its input`, as before).
+3. NEW audit_fastrise (rule F') = audit_oneside(rise = True), the same steps as 20.5 with:
+   - the side-arc set FR (fastrise_side_arcs) instead of FF for side_by_base (base of each FR arc's dst element);
+   - steps 2-3 (late(src), the per-element candidate loop, ripple-in-flight term, min over candidates) VERBATIM: the
+     value is called t_fill (an OR rises on its earlier input as an AND falls on its earlier input);
+   - step 4: t_exit = timing.early(src).get(tail) (not early_fall);
+   - step 5: t_back = shortest_to_pol(edges, back, tail, True, src, False, unate, sides=(FF, FR)) (tail RISE -> src FALL);
+     WalkLimit -> reason `the walk back from the tail passed its limit (400000 expansions)`; None -> if src NOT in
+     reaches(edges, tail, ()) (T.reaches with an empty stop set: an unlimited BFS of the pruned graph, polarity-blind)
+     reason NO_PATH_BACK = `no path back to its input (exhaustive)`, else reason `no path from the tail back to its input`;
+   - step 6: guard = g(t_fill); row (base, len(links), t_fill, t_reuse, guard, t_reuse - t_fill - guard).
+   Unate map: the same arc_unateness() as F (one per run).  Lines in base order (sorted(side_by_base)).
+4. tighten.main prints F' right after F's summary line and before W:
+     header (only if rows): blank line, `F'. a fast-rise line is filled before its input can fall again`, 78 dashes;
+     per row in order: margin None and reason == NO_PATH_BACK -> `  {base:<40} {reason}: no rule F walk crosses this
+     line` (NOT a problem); margin None otherwise -> `  {base:<40} {reason} -- not audited`, problems += 1; margin < 0 ->
+     `  {base:<40} {n:>2} links   filled {t_fill:>5}  reusable {t_reuse:>5}  guard {guard:>4}  margin {margin:>6}
+     VIOLATION`, problems += 1; then the 3 smallest margins >= 0 (stable sort) with `   ok` (same format, `filled`); then
+     `  {len(rows)} fast-rise lines audited; worst margin {m or 'n/a'} ps{' (' + base + ')' if any}`.
+5. corner_audit (CA):
+   - worker hooks T.audit_fastrise as it hooks audit_fastfall (_ORIG["audit_fastrise"]); parse_logs(out, f_rows, T,
+     fr_rows) adds, after the F rows, `F' {base}` -> {rule "F'", margin int(margin), knob None, text `%s %d links filled
+     %d reusable %d guard %d margin %d`} for every F' row with a margin (put(): ` #2` suffixes as for F);
+   - the tighten-log section regex in parse_logs and gap_triage is `^([A-Z]'?)\. ` (F' is a section); parse_logs skips
+     sections F and F' (their rows come from the hooks);
+   - SIZED_RULES = set("AEFHIKLBCSW") | {"F'"}: F' rows are sized exactly like F rows (knob None: the sensitivity runs
+     attribute a line; below slack they gate: negative_sized.tsv, signoff_audit's gating list) -- wherever the C++ round
+     reads rule F's rows (proposals, the shrink's bound, verify, negative_sized), it reads F' rows too;
+   - GAP_KINDS += ("F'", `-- not audited`, F'-unmeasured: GATE, why `a fast-rise line's fill (rule F', sized; premise P3
+     of rule F's walk, formal A124) was not measured`) and ("F'", `no path back to its input \(exhaustive\)`, F'-nopath:
+     COVERED, why `no rule F walk can cross this line: an exhaustive search finds no path at all from its tail back to
+     its input (formal A124, no_path_back_uncrossed; tighten.py rule F')`).
+6. The tie order (no new arithmetic; your 11:15 / 13:22 entries say the C++ already does both):
+   - T.find_chains returns its dict with the bases in byte order (`{b: ... for b in sorted(links)}`);
+   - SK.stop_order(stops) = tuple(sorted(stops)) is the order of the crossing seeds in SK.walk (Python loop: `pos`, the
+     compiled loop: it is handed that tuple) and in CA.walk_floor (compiled and Python loop).  The compat build's line
+     order and seed order must follow name order for this tree.
+7. The un-escape (your sdf_unescape_all parts 1 + 2, applied unchanged): T.unescape, CA's corner_sdf.unesc, arb_fork.unesc
+   = re.sub(r"\\(.)", r"\1", s): rulec_graph.cc `unescape`, rulec_round.cc `unesc`, rulec_arb.cc `unesc` keep the escaped
+   character (drop only the escaping backslash), as you planned for m14.
+8. Files of the patch that the C++ round hashes or ports: cells/verify/tighten.py, research/tools/corner_audit.py,
+   cells/verify/skew.py (walk seeds), research/tools/corner_sdf.py, cells/verify/arb_fork.py; REV / REV34 re-pointed to
+   the landed bytes.  research/tools/static/hold_fast.py (local unescape) is neither rule nor flow code.
+Tests (Python, the expected values a port must reproduce): research/data/signoff/v341d/tests/test_v341d_rule.py cases 1-8
+(1: elem_arc 290 vs polf's 330; 2: F' (230, 370, +140); 3: (1130, 370, -760); 3b: elem_arc flips an F' verdict,
+(350, 330, -20) where polf's walk gives (350, 370, +20); 4: NO_PATH_BACK; 5: the gap; 6: the limit gap; 7: corner_audit rows /
+gap kinds; 8: the tie order under 8 hash seeds) and polf's test_rule_f_polarity.py (9 cases, unchanged expectations).

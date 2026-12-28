@@ -1,0 +1,20 @@
+How each result in keep/results was made (WD=$SHARED/helpers/edgesave; inputs: data/raw.pkl, data/raw_exp.pkl from
+fetch2.py over origin/claude/cluster 07deef6464 -- not kept here, 50 MB; rerun fetch2.py with data/req.txt).
+- stub/base.*, stub/scan_f.*   first helper: stubrec/mktasks.py RAW tasks/ (355 farm Dynamatic tasks: rec.tsv = the
+  recorded sweep rows, J, sta, reproduced); stubrec/all_tasks.sh base|scan_f CHECKOUT tasks/ rs/ STUB_MISSING=fail with
+  CHECKOUT = stubrec/mkcheckout.sh on 8acc13adfc's edge38.sh | edge38_scan.patch v1 (code lines = v2's); compact.py.
+- stub/{early2_f,scan_p,cachescan_f}.*, stub/resume_sample.txt   chain3.sh (samples; see its header).
+- summarize_dyn.txt   summarize_dyn.py data/raw.pkl RS_DIR(base/scan_f/scan_p/cachescan_f .json) TASKS_DIR
+  (uses replay.py = research/data/speed/search/replay.py + REPLAY_RAW and the "scan" refinement model).
+- eqtest_scan.out   eqtest_scan.py 8acc13adfc:research/tools/dyn38/edge38_eqtest.py 20000
+- dyn_stop_estimate.out   dyn_stop_estimate.py data/raw.pkl <5 local sweeps> (first helper; LOCAL_EST_* = front est.txt)
+- dyn_stop_estimate_repro.out / _onwalk.out   the same, REPRO_DIR=tasks/ (352 reproduced), _onwalk with
+  SCAN_JSON=stub/scan_f.json (the walk's run set)
+- ours_stop_replay.out / _wrong.out   ours_stop_replay.py data/raw.pkl data/raw_exp.pkl BENCH_GATE_SH [--wrong]
+  (BENCH_GATE_SH: v1-patched bench_gate.sh; its stop-rule heredoc is byte-identical to v2's, md5 fb241762)
+- ours_stop_wall.out   ours_stop_wall.py data/raw.pkl results/ours_stop_pertask.tsv
+- dyn_local/, dyn_local_check.out   dyn_local.sh (t8 worktree at 8acc13adfc + edge38_scan v1 + sweep38_stop, J=3), then
+  dyn_local_check.sh
+- ours_local/   ours_local.sh (v1, always-on stop) and ours_local2.sh (v2, opt-in), then ours_local_check.sh
+- apply_test.out   apply_test.sh WORKTREE keep/patches
+- chain2.sh: the all-tasks version of chain3.sh; stopped during its base run (node load ~100), no result used.

@@ -1,0 +1,62 @@
+sosize LANDING -- what lands, what B needs with it, what the npnr port needs (2026-12-23, helper sosize)
+
+THE CHANGE (sosize.patch; applies at a3cb05fa07 and c3b4692e0c; touches no memo-key file of the brief's list)
+- research/tools/auto/auto_size.sh rule() and research/tools/inplace/size_step.sh: the rule is research/tools/signoff_size.py
+  at RULE_CORNERS="slow fast" (fixed, no env knob), merged per line by merge_rules.py's max as the two bands were.
+- signoff_size.py: corner_audit's own sizer (CA_SIZERULE: sensitivity per line, greedy shrink, pad, verify, trim) with every
+  run under signoff_audit.install_twin (must-be-later legs at the corner's MIN, must-be-earlier at its MAX; a scaled or
+  zeroed line carries into MIN by each arc's MIN/MAX ratio), guards 1/0 (--guard-lo/hi 1, --a-frac 0, --a-min 0), rule B's
+  guard 0, rule C's T_CO read at the corner's MAX, and every row's margin replaced by signoff_audit.b_value() -- the verdict's
+  own (b) computation (A113 Q-S2 sound form, A114 F1, A115 Ch = best + delta) -- in every run. Rule J unresolved at MIN or
+  MAX gates as -1; a failed in-net split gives credit 0. VARIANT = "b" is the A/B define (no env).
+- signoff_audit.py: the per-row (b) code moved into b_value() unchanged, plus one change: identical check() records count
+  once (tighten records some captures twice; head then refused the credit as "2 captures"). Moves (b) only upward and only
+  there (gather cee88634: one row +24 / +10 ps; lfsr: no number).
+- RETIRED: bands 0.20 / 0.31, the chains' band (--inst-rx), CA_CELL_BAND's effect on the rule, 0.97 / 1.03 and 3 % + 50 ps,
+  AUTO_GUARD_E, BD_RAM_GUARD_PS 400, the T_CO constant 2454, AUTO_RULE_CORNERS.
+- KEPT, and why: the race step (race_find / race_kappa / race_pad: z 4.5 and kappa 0.13 from the spec ENV) -- the
+  latch-fed steer race is not a row of signoff_audit, so neither the corner rule nor B sees it; SIGNOFF.md's target (kappa
+  >= 0 at both corners, z diagnostic) would shorten race pads and needs its own A/B with GLS. size_io chains, the round
+  policy (rounds 1-2 follow the proposal, later rounds raise only, stop at clean 0 at BOTH corners on the route as built),
+  CA_SIZERULE's pricing (pads priced at the corner's MAX element: under-pads at MIN cost a round, never correctness: the
+  verify and the next round run under the twin), CA_PAD_STALL_PS (harmless: a line on both legs has negative slope
+  under the twin and is never padded for that row), ceret_gate.
+- Shrinks: a corner's proposal shortens a line only while every row on it passes that corner's (b); the merge takes the
+  max of the two corners; the route ships when both corners are clean as built. The uco shrinks (2-3 per line on mul and
+  gather) exist only because of rule C's X-relative credit (A114 F1): under (a) those rows are -0.3 to -2.2 ns.
+- Land at a flow-version boundary: rule() text and size_step.sh change every rck_key / in-place round of in-flight flows.
+
+WHAT B (research/data/judge/B_verdict.patch) NEEDS TO LAND WITH IT, AT THE SAME FLOW VERSION
+1. signoff_verdict.sh VARIANT=a -> VARIANT=b, and test_signoff_verdict.sh's NEG sed ('^VARIANT=a$' -> '^VARIANT=b$'). With
+   VARIANT=a every route this sizer ships is NOT-CLEAN by design ((a) < 0 after: lfsr 1/1, collatz 1/1, mul 6/10,
+   gather 9/13). B_verdict.patch applies on a3cb05fa07 + sosize.patch (git apply --check).
+2. The same rule environment as rule(): the flow's CA_* / BD_* (CA_BENCHCAP=1 changes the A'j rows). test_equal is PASS
+   only with matching env. B's BD_RAM_GUARD_PS=400 default is inert for signoff_audit (its runs set the guard to 0) but
+   should go, so nobody reads it as live.
+3. Rule J rows not resolved at the corner's MIN and MAX: signoff_audit leaves them None and its counts skip them; the
+   sizer gates them (-1). B must gate them too (NOT-CLEAN or NO-CHECK), or a route the sizer calls short passes B.
+4. corner_audit's other gating rows (verdict_rows: gaps, X rows, A115's "<base>: hold not checked") are in the sizer's
+   negative_sized.tsv (size_step's "short N") but not in signoff_audit's (b) count: B must count them.
+5. If B gates on the published column (b) - dip (A114 F2 joindip), the sizer must take the dip too; it does not (dip 0 on
+   every a114 / a115 route).
+6. The race step and ceret_gate stay separate gates (outside signoff_audit).
+7. Re-run test_equal.py on one RAM route and one non-RAM route at the landing commit (verdict == sizer, NEG fails).
+
+NPNR (M5 / M5b)
+- M5's rule-file hash fallback sees size_step.sh / signoff_size.py change and falls back to the Python step: safe, slower.
+- M5b must port, per corner: the twin weights (MIN map; scaled arcs by MIN/MAX ratio; longest walks on MAX), guards 1/0,
+  RAM guard 0, T_CO from the corner MAX's RAMB CLK -> DO arcs; b_value per row in EVERY run (base, each sensitivity run,
+  verify, trim): E's bridge credit (divergence prefix, per-arc bridge test, the in-net split precomputed once per route
+  like signoff_netsplit.py), check() A / B credit with identical records once, C / Ch / S per start (X-relative / bridge;
+  Ch = best + delta, hold_delta at MIN), J from arb_fork at MIN and MAX (per-route constants; unresolved = -1). The
+  sizing algorithm and the merge are unchanged. Cost to expect: one sizing step 2.0x (lfsr) to 5.2-6.5x (mul) the band
+  rule's CPU on the same route. The rulec corpus must be re-recorded with the corner rule (spec/60_after_fixes.md).
+
+NOT SHOWN
+- one seed per route; walls inflated by shared CPUs; fold64 not measured; gather's judged route not reproducible here;
+  no trim step on after routes; no board; GLS at SLOW_MAX only (no FAST-corner GLS, no PVT scatter).
+- measured on 22c1cfb598 + patch, not on A115: A115 raises only Ch rows ((b) by delta), which pass on these routes; the
+  rebased tree re-passed test_equal / fork tests on lfsr_s1 and gather; the sizes it would pick on gather could differ
+  where a Ch row bound a uco shrink (not measured).
+- check() rows take the worst start's credit after the fact (head's verdict too); min over starts of (margin + credit)
+  can be lower in principle. check_starts.py on lfsr_s1: 0 rows overstated at either corner. A question for formal.

@@ -1,0 +1,92 @@
+# twoloops x4 s1 sel (t49, sdf b4285570) vs ctl (t50, sdf 4ba0e0aa): diagnosis, 2026-12-23T16:01:22Z. nextpnr e5015ac1c00ecc25, sim gensim@5384c269
+## per vector: kwinlog_1010{1..4}.txt, mean of 4 draws x 2 calls; trip counts from kernels/twoloops/twoloops.c on kernels/twoloops/vec.hex
+batch a n loop1_trips loop2_trips sel_ns ctl_ns ratio
+0 00000100 00000000 0 0 26.5 26.6 0.994
+1 00000005 00000000 0 5 67.3 68.3 0.985
+2 7fffffff 00000000 0 255 1029.5 1035.5 0.994
+3 00000006 00000001 1 6 121.1 123.3 0.982
+4 80000007 00000003 3 10 190.0 194.0 0.980
+5 12345678 00000080 128 56 886.1 820.8 1.080
+6 ffffffff 0000000a 10 44 309.5 309.2 1.001
+7 0000004d 0000001e 30 0 208.8 198.4 1.053
+8 00000000 80000000 0 0 26.9 26.9 0.999
+9 00000003 00000002 2 4 115.8 115.6 1.002
+10 deadbf51 00000014 20 15 270.6 258.9 1.045
+## P graphs (research/tools/eventgraph/cycdecomp.py on r/tN/pc/u4_twoloops_1_0_meas/eventgraph; auto marker = loop 2 of the 255-trip call)
+# t49
+auto marker: bridge_i.udut.ucond_br47_req (run of 61 equal intervals)
+work /tmp/bot/tmp/selab/r/t49/pc/u4_twoloops_1_0_meas marker auto (n10510) period P = 14271 ps; window t0 = 7199324
+== eventgraph P=14271 cycle 37 arcs, tokens 1
+   ucond_br45_j                 chain     0 ( 0 el)  inter-wire   422  other    63
+   ucond_br45                   chain     0 ( 0 el)  inter-wire   643  other   126
+   ulink_n_trueResult_86        chain   430 ( 1 el)  inter-wire   325  other    63
+   ulink_n186__1                chain   271 ( 1 el)  inter-wire   502  other    63
+   ufork45                      chain     0 ( 0 el)  inter-wire   475  other    63
+   ulink_n213__5                chain     0 ( 0 el)  inter-wire   410  other    63
+   ulink_n186__2                chain   990 ( 4 el)  inter-wire   497  other    63
+   umux14                       chain  1143 ( 3 el)  inter-wire   332  other   899
+   ulink_n179                   chain     0 ( 0 el)  inter-wire   371  other    63
+   ucmpi7                       chain  2793 ( 9 el)  inter-wire   748  other   411
+   ulink_n212_folink            chain  1340 ( 5 el)  inter-wire   639  other    63
+   TOTAL chain 6967  inter-wire 5364  other 1940  = 14271
+# t50
+auto marker: bridge_i.udut.ucond_br46_req (run of 61 equal intervals)
+work /tmp/bot/tmp/selab/r/t50/pc/u4_twoloops_1_0_meas marker auto (n10313) period P = 14333 ps; window t0 = 7201623
+== eventgraph P=14333 cycle 38 arcs, tokens 1
+   ucond_br47_j                 chain     0 ( 0 el)  inter-wire   356  other    63
+   ucond_br47                   chain     0 ( 0 el)  inter-wire   937  other   126
+   ulink_n_trueResult_90        chain     0 ( 0 el)  inter-wire   398  other    63
+   ucontrol_merge9_rlink        chain     0 ( 0 el)  inter-wire   753  other    63
+   ucontrol_merge9_f            chain     0 ( 0 el)  inter-wire   410  other    63
+   ucontrol_merge9_olink        chain   476 ( 2 el)  inter-wire   363  other    63
+   ulink_n186__2                chain  1143 ( 3 el)  inter-wire   734  other    63
+   umux14                       chain  1370 ( 4 el)  inter-wire   317  other   422
+   ulink_n179                   chain     0 ( 0 el)  inter-wire   291  other    63
+   ucmpi7                       chain  3180 (12 el)  inter-wire   668  other   463
+   ulink_n212_folink            chain   914 ( 3 el)  inter-wire   508  other    63
+   TOTAL chain 7083  inter-wire 5735  other 1515  = 14333
+## sel netlist (t49 eventgraph/kernel.v): the select fork and the init link
+    bd_mux #(.W(32), .DELAY(DELAY_UMUX14), .FASTFALL(1)) umux14 (
+        .rst(rst),
+        .x_req(n174_req), .x_ack(n174_ack), .x_data(n174_data),
+        .y_req(n_trueResult_82_req), .y_ack(n_trueResult_82_ack), .y_data(n_trueResult_82_data),
+        .ctl_req(n186__2_req), .ctl_ack(n186__2_ack), .s(n186__2_data[0]),
+        .z_req(n179_u_req), .z_ack(n179_u_ack), .z_data(n179_u_data));
+    bd_fork #(.N(4)) ufork45 (
+        .rst(rst), .req(n213__5_req), .ack(n213__5_ack),
+        .req_out({n186__3_u_req, n186__2_u_req, n186__1_u_req, n186__0_u_req}), .ack_in({n186__3_u_ack, n186__2_u_ack, n186__1_u_ack, n186__0_u_ack}));
+    assign n186__0_u_data = n213__5_data;
+    assign n186__1_u_data = n213__5_data;
+    assign n186__2_u_data = n213__5_data;
+    assign n186__3_u_data = n213__5_data;
+    bd_join #(.N(2)) ucond_br45_j (
+        .rst(rst), .req_in({n213__1_req, n182_req}),
+        .ack_out({n213__1_ack, n182_ack}),
+        .req(ucond_br45_req), .ack(ucond_br45_ack));
+    bd_steer ucond_br45 (
+        .req(ucond_br45_req), .s(n213__1_data[0]), .ack(ucond_br45_ack),
+        .req0(n_falseResult_87_u_req), .ack0(n_falseResult_87_u_ack),
+        .req1(n_trueResult_86_u_req), .ack1(n_trueResult_86_u_ack));
+    assign n_trueResult_86_u_data = n182_data;
+    assign n_falseResult_87_u_data = n182_data;
+    bd_link #(.W(1), .DELAY(DELAY_ULINK_N186__1), .DACK(DELAY_ULINK_N186__1_UACK), .RFAST(1)) ulink_n186__1 (
+        .rst(rst),
+        .req_in(n186__1_u_req), .ack_in(n186__1_u_ack), .data_in(n186__1_u_data),
+        .req_out(n186__1_req), .ack_out(n186__1_ack), .data_out(n186__1_data));
+    bd_link #(.W(1), .DELAY(DELAY_ULINK_N186__2), .DACK(DELAY_ULINK_N186__2_UACK), .RFAST(1)) ulink_n186__2 (
+        .rst(rst),
+        .req_in(n186__2_u_req), .ack_in(n186__2_u_ack), .data_in(n186__2_u_data),
+        .req_out(n186__2_req), .ack_out(n186__2_ack), .data_out(n186__2_data));
+    bdc_pipe_init #(.N(2), .DELAY(DELAY_ULINK_N213__5), .SDELAY(DELAY_ULINK_N213__5_SDELAY), .DACK(DELAY_ULINK_N213__5_UACK), .RESET_VALUE(1'b0)) ulink_n213__5 (
+        .rst(rst),
+        .req_in(n213__5_u_req), .ack_in(n213__5_u_ack), .data_in(n213__5_u_data),
+        .req_out(n213__5_req), .ack_out(n213__5_ack), .data_out(n213__5_data));
+## ctl netlist (t50): control_merge9 -> olink -> the same 4-way select fork
+    bdc_amerge2_0 #(.DELAY(DELAY_UCONTROL_MERGE9)) ucontrol_merge9 (
+        .rst(rst),
+        .in0_req(n178_req), .in0_ack(n178_ack), .in0_data(1'b0),
+        .in1_req(n_trueResult_90_req), .in1_ack(n_trueResult_90_ack), .in1_data(1'b0),
+        .z_req(ucontrol_merge9_lreq), .z_ack(ucontrol_merge9_lack), .z_data(), .index(ucontrol_merge9_lidx));
+    bd_link #(.W(1), .DELAY(DELAY_UCONTROL_MERGE9_OLINK), .DACK(DELAY_UCONTROL_MERGE9_OLINK_UACK)) ucontrol_merge9_olink (
+        .rst(rst),
+        .req_out({n186__3_u_req, n186__2_u_req, n186__1_u_req, n186__0_u_req}), .ack_in({n186__3_u_ack, n186__2_u_ack, n186__1_u_ack, n186__0_u_ack}));

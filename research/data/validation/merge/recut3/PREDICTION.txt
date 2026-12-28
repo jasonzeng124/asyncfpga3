@@ -1,0 +1,24 @@
+joinrecut3 PREDICTION, written before any check ran (only git apply --check of the four kit patches and a file-history scan so far).
+
+Base: origin/claude/research f2c1e29f89.
+Conflicts (already seen by git apply --check / git log, not a check result):
+- suitejoin2_after_x8.patch fails on research/data/autorw/cache_v11.tsv (v33 appended binary_search's row 8bd857b7) and on
+  research/data/headline38/README.md (boardtool ed9b82cc92 rewrote the EOF context; the join's hunk is a pure append).
+- Its 18 new-file fixtures of expint / ns_search / prime apply but are STALE (pre-v33 content); every other moved fixture
+  is still byte-identical to the validation copy.
+- suitejoin2_abguards.patch fails on both bodies (fofall_ab.sh / divack3_ab.sh re-cut for v32); u8val_after_both applies.
+Predicted check results at f2c1e29f89 + suitejoin3:
+- emitcheck: 25/25 SAME (x2 17, u4 6, p8 2); u8 3/3 SAME. negdir NEG: 25/25 DIFF, line 1 only. NEG stale (suitejoin2's
+  pre-v33 content at the new path): exactly 3 DIFF (expint, ns_search, prime), 22 SAME.
+- listcheck2: run_suite 83 with 21 / 59; suite_full 59 names / 58 rows; local_part 59 of 59. listverify2 WANT_U8=1 PASS
+  (x8 on exactly fibcall, usqrt, crcu8); unpatched head FAIL.
+- assembler (assemble_full_v30.sh; v32's tool cannot run: no ours_v32.tsv committed): 4/4 groups SAME, the 37 at
+  0.830 / 0.841 and validation at 1.741 / 1.817 UNCHANGED (no file it reads changed since 39765441b8; v33 touched no
+  v30 table), full suite 1.006 / 1.027 over 50 (prime pending). Its NEGs fail (rc 1).
+- v33_check rc 0 at head + join (the join keeps the old validation paths, which are all v33's fingerprints read).
+- memo: cache_v11 == cache_val (168 rows) == cache_if; cache_pf / cache_em start with cache_val: no cache_pf re-make needed.
+- Requests: fofall_ab.sh / divack3_ab.sh / pm_ab.sh bodies already FLOW-FAIL at head on v32_check (v33), with or without the
+  join; their set-v tasks would also FLOW-FAIL "is a suite kernel" / "frontend_u4/K exists" after the join without the
+  guard re-cut. v33b (v33_build.sh, join-aware), val_dyn_pr3 (vdynr.sh), kwin_* / rj_ship_* / sm_u8s1_hr (pinned specs):
+  unchanged by the join.
+stamp 2026-12-23T12:40:07Z

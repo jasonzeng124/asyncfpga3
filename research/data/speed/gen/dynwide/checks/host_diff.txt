@@ -1,0 +1,25 @@
+# the GLS host of a narrow route (image_resize s1, rebuilt) vs the wide_args.patch host (xbingcd s1, rebuilt)
+7ff8d4dde7fc161ed013e002793cbf5b251190116d1f4454ed6fd6686adfe2bf  dyn/image_resize_s1/host/dynsil_ps7.v
+08166748be43a0e27733bd1d0dc12d530a1721d5019db84aa1cc3ffc9fe4f82c  dyn/xbingcd_s1/host/dynsil_ps7.v
+206c206
+<     integer fclk_ps, hi_ps, lo_ps, nwords, ncall, tcall, settle, j, k, n, nhang, necho, nvf, tcj, noabort, aborted;
+---
+>     integer vs, fclk_ps, hi_ps, lo_ps, nwords, ncall, tcall, settle, j, k, n, nhang, necho, nvf, tcj, noabort, aborted;
+217a218
+>         vs = (nwords > 2) ? nwords : 2;
+225c226
+<             while (nvf < 4096 && vmem[2 * nvf + 1] !== 32'hxxxxxxxx) nvf = nvf + 1;
+---
+>             while (nvf < 4096 && vmem[vs * nvf + vs - 1] !== 32'hxxxxxxxx) nvf = nvf + 1;
+276c277
+<             for (k = 0; k < nwords; k = k + 1) load(k, vmem[2 * j + k]);
+---
+>             for (k = 0; k < nwords; k = k + 1) load(k, vmem[vs * j + k]);
+279c280
+<                 if (echo !== vmem[2 * j + k]) eok = 1'b0;
+---
+>                 if (echo !== vmem[vs * j + k]) eok = 1'b0;
+282c283
+<             a0 = vmem[2 * j]; a1 = vmem[2 * j + 1];
+---
+>             a0 = vmem[vs * j]; a1 = vmem[vs * j + 1];

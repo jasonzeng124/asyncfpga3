@@ -63,6 +63,22 @@ ENVIRONMENT
                     path (g, b, links, measured_ps, spread, predicted_ps) --
                     the per-ring table cells/gls/fid/acceptance.py takes as
                     its hard ring test (--ro-many-data)
+    RO_DESIGN       (2026-12-23, opt-in; unset = ro_many_top and nothing below
+                    changes) ro_many_fclk_top: the same rings with FCLK0
+                    counted inside the same window (hw/ro_many_fclk_top.v,
+                    address 14).  The first session catches CPU0 in the
+                    BootROM, programs, and sets FCLK0 (RO_FCLK_CTRL, default
+                    0x00100A00 = IO PLL / 10) and the PS-PL level shifters,
+                    as hw/xsdb_bench_vec.tcl does; every session reads the PS
+                    clock registers back (PSCLK line).  Ring periods are then
+                    timed by FCLK0 (FCLK count / f_FCLK0), not by the host,
+                    and every window prints the host's window over FCLK0's
+                    (the host clock's rate against the board's crystal).
+    RO_PS_CLK_HZ    the board's PS_CLK crystal, default 33333333.33; f_FCLK0 =
+                    RO_PS_CLK_HZ x IO_PLL FDIV / (DIVISOR0 x DIVISOR1), read
+                    from the PSCLK line
+    RO_TIMEBASE     fclk (default for ro_many_fclk_top) or host: which window
+                    the periods are computed from
 """
 
 import os
@@ -77,9 +93,18 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "verify"
 import tighten                                              # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "build/hw/ro_many_top"
-BIT = OUT / "ro_many_top.bit"
-SDF = OUT / "ro_many_top.sdf"
+DESIGN = os.environ.get("RO_DESIGN", "ro_many_top")
+if DESIGN not in ("ro_many_top", "ro_many_fclk_top"):
+    sys.exit(f"RO_DESIGN={DESIGN}: ro_many_top or ro_many_fclk_top")
+FCLK = DESIGN == "ro_many_fclk_top"
+OUT = ROOT / f"build/hw/{DESIGN}"
+BIT = OUT / f"{DESIGN}.bit"
+SDF = OUT / f"{DESIGN}.sdf"
+PS_CLK_HZ = float(os.environ.get("RO_PS_CLK_HZ", "33333333.33"))
+FCLK_CTRL = int(os.environ.get("RO_FCLK_CTRL", "0x00100A00"), 16)
+TIMEBASE = os.environ.get("RO_TIMEBASE", "fclk" if FCLK else "host")
+if TIMEBASE not in ("host", "fclk") or (TIMEBASE == "fclk" and not FCLK):
+    sys.exit(f"RO_TIMEBASE={TIMEBASE}: host, or fclk with RO_DESIGN=ro_many_fclk_top")
 RAW = OUT / "raw"
 
 VIVADO_LAB = pathlib.Path(os.environ.get(
@@ -174,7 +199,7 @@ def ring_loop_ps(edges, g, b):
 TCL = r"""
 connect -url tcp:localhost:3121
 targets -set -filter {{name =~ "xc7z010*"}}
-{prog}
+{prog}{ps}
 jtag targets -set -filter {{name =~ "xc7z010*"}}
 
 # LOCK THE PORT, AND THIS IS NOT A PRECAUTION.  hw_server rescans the chain on
@@ -238,12 +263,84 @@ for {{set rep 0}} {{$rep < {repeats}}} {{incr rep}} {{
     puts "WINDOW {g} $rep [expr {{$t1 - $t0}}]"
     for {{set a 0}} {{$a < 8}} {{incr a}} {{
         puts "COUNT {g} $rep $a [rd $a]"
-    }}
+    }}{fclkread}
 }}
 jtag unlock
 puts "GROUPDONE {g}"
 exit
 """
+
+
+# RO_DESIGN=ro_many_fclk_top only.  PS_PROG replaces the plain `fpga -f` of the
+# first session: catch CPU0 in the BootROM (hw/xsdb_bench_vec.tcl's procedure:
+# nothing the PS boots may reprogram the PL or its clocks under the
+# measurement), program, then FCLK0 and the level shifters (FCLK0 reaches the
+# PL only through them).  PS_READ runs in every session: CPU0's state (it must
+# still be Stopped: a resumed BootROM could boot the flash image, which may set
+# clocks or reprogram the PL -- the constants and echo would then fail) and the
+# clock registers that set f_FCLK0, read back, never assumed.
+PS_PROG = r"""
+proc catch_cpu0_in_bootrom {} {
+    for {set attempt 0} {$attempt < 5} {incr attempt} {
+        if {[catch {targets -set -filter {name =~ "APU"}}]} {
+            targets -set -filter {name =~ "DAP*"}
+        }
+        if {[catch {rst -system} e]} { puts "rst -system: $e"; after 1000; continue }
+        set caught 0
+        for {set i 0} {$i < 200} {incr i} {
+            if {[catch {targets -set -filter {name =~ "ARM*#0"}}]} { after 10; continue }
+            if {[catch {stop}]} { after 5; continue }
+            after 10
+            if {[string match "Stopped*" [state]]} { set caught 1; break }
+        }
+        if {!$caught} { puts "attempt $attempt: CPU0 not stopped, retrying"; continue }
+        set pc [lindex [rrd pc] 1]
+        if {[expr {"0x$pc" & 0xffffffff}] < 0x20000} {
+            puts "CPU0 caught in BootROM: [state], pc: $pc (attempt $attempt, poll $i)"
+            return
+        }
+        puts "attempt $attempt: caught too late (pc $pc, boot image already up), retrying"
+    }
+    error "could not catch CPU0 in BootROM after 5 resets"
+}
+catch_cpu0_in_bootrom
+targets -set -filter {name =~ "xc7z010*"}
+fpga -f BITFILE
+targets -set -filter {name =~ "ARM*#0"}
+mwr -force 0xF8000008 0xDF0D
+mwr -force 0xF8000170 CLKCTRL
+mwr -force 0xF8000900 0xF
+mwr -force 0xF8000004 0x767B
+"""
+PS_READ = r"""
+targets -set -filter {name =~ "ARM*#0"}
+puts "PSSTATE [state]"
+puts "PSCLK io_pll_ctrl=[format 0x%08x [mrd -value 0xF8000108]] fpga0_clk_ctrl=[format 0x%08x [mrd -value 0xF8000170]] pll_status=[format 0x%08x [mrd -value 0xF800010C]] lvl_shftr_en=[format 0x%08x [mrd -value 0xF8000900]]"
+"""
+FCLK_READ = '\n    puts "FCLK {g} $rep [rd 14]"'
+
+
+def fclk_hz(log):
+    """f_FCLK0 from a session's PSCLK line: (hz, None) or (None, why)."""
+    m = re.search(r"^PSCLK io_pll_ctrl=0x([0-9a-f]{8}) fpga0_clk_ctrl=0x([0-9a-f]{8}) "
+                  r"pll_status=0x([0-9a-f]{8}) lvl_shftr_en=0x([0-9a-f]{8})", log, re.M)
+    if not m:
+        return None, "no PSCLK line (the PS clock registers were not read)"
+    io, ck, st, ls = (int(x, 16) for x in m.groups())
+    fdiv = (io >> 12) & 0x7F
+    src = (ck >> 4) & 0x3
+    d0, d1 = (ck >> 8) & 0x3F, (ck >> 20) & 0x3F
+    if io & 0x13:
+        return None, f"IO PLL in bypass, reset or powered down (io_pll_ctrl {io:08x})"
+    if not (st & 0x4):
+        return None, f"IO PLL not locked (pll_status {st:08x})"
+    if src >= 2:
+        return None, f"FCLK0 not from the IO PLL (fpga0_clk_ctrl {ck:08x})"
+    if (ls & 0xF) != 0xF:
+        return None, f"level shifters not on (lvl_shftr_en {ls:08x})"
+    if not (fdiv and d0 and d1):
+        return None, f"a zero divider (FDIV {fdiv}, DIVISOR0 {d0}, DIVISOR1 {d1})"
+    return PS_CLK_HZ * fdiv / (d0 * d1), None
 
 
 def decode(hexstr):
@@ -281,8 +378,14 @@ def ensure_hw_server():
 def run_group(g, program):
     RAW.mkdir(parents=True, exist_ok=True)
     script = OUT / f"measure_g{g:02d}.tcl"
+    if FCLK:
+        prog = (PS_PROG.replace("BITFILE", str(BIT)).replace("CLKCTRL", hex(FCLK_CTRL))
+                if program else "# already configured")
+        ps, fclkread = PS_READ, FCLK_READ.format(g=g)
+    else:
+        prog, ps, fclkread = (f"fpga -f {BIT}" if program else "# already configured"), "", ""
     script.write_text(TCL.format(
-        prog=f"fpga -f {BIT}" if program else "# already configured",
+        prog=prog, ps=ps, fclkread=fclkread,
         g=g, grpbits=hex(g << 6), repeats=REPEATS, window_ms=WINDOW_MS,
         nsamples=N_SAMPLES))
     try:
@@ -432,7 +535,7 @@ def cluster_test(values, labels, n_labels, trials=4000, seed=12345):
 def main():
     for f in (BIT, SDF):
         if not f.exists():
-            print(f"missing {f} -- run BD_RLOC=none hw/build_hw.sh ro_many_top "
+            print(f"missing {f} -- run BD_RLOC=none hw/build_hw.sh {DESIGN} "
                   f"first", file=sys.stderr)
             return 2
     if not XSDB.exists() and not OFFLINE:
@@ -444,7 +547,7 @@ def main():
         first = stamp.read_text().splitlines()[0]
         print(f"toolchain    {first}")
     else:
-        print("toolchain    UNSTAMPED -- build/hw/ro_many_top/toolchain.txt is "
+        print(f"toolchain    UNSTAMPED -- build/hw/{DESIGN}/toolchain.txt is "
               "missing; a margin quoted without its build is a fact about a "
               "build, not about the design", file=sys.stderr)
         return 2
@@ -580,9 +683,35 @@ def main():
 
     # ---- the counts --------------------------------------------------------
     meas = {}
+    hostclk = []
     for g in done:
         windows = {int(r): int(us) for _gg, r, us in
                    re.findall(r"^WINDOW (\d+) (\d+) (\d+)$", logs[g], re.M)}
+        if FCLK:
+            hz, why = fclk_hz(logs[g])
+            if hz is None:
+                print(f"  group {g}: {why}; FCLK0's rate is not known")
+                bad += 1
+                continue
+            fwin = {}
+            for _gg, rep, h in re.findall(r"^FCLK (\d+) (\d+) ([0-9a-fA-F]+)$", logs[g], re.M):
+                f = field(decode(h))
+                if f["tag"] != TAG or f["addr"] != 14 or f["ovf"] or f["data"] in (0, 0xFFFFFFFF):
+                    print(f"  group {g} rep {rep}: FCLK0 count {f['data']:08x} (tag {f['tag']:02x}, addr "
+                          f"{f['addr']}, ovf {f['ovf']}): not a count")
+                    bad += 1
+                    continue
+                fwin[int(rep)] = f["data"] * 1e6 / hz
+            for rep in sorted(windows):
+                if rep not in fwin:
+                    print(f"  group {g} rep {rep}: no FCLK0 count")
+                    bad += 1
+                    continue
+                hostclk.append(windows[rep] / fwin[rep])
+                print(f"  group {g:2d} rep {rep}: host window {windows[rep]} us, FCLK0 window "
+                      f"{fwin[rep]:.1f} us ({hz / 1e6:.4f} MHz), host / FCLK0 {windows[rep] / fwin[rep]:.6f}")
+            if TIMEBASE == "fclk":
+                windows = fwin
         counts = {}
         for _gg, rep, a, h in re.findall(
                 r"^COUNT (\d+) (\d+) (\d+) ([0-9a-fA-F]+)$", logs[g], re.M):
@@ -617,6 +746,11 @@ def main():
                                 count=counts[b][0][1])
     if bad:
         return 1
+    if FCLK and hostclk:
+        hc = sorted(hostclk)
+        print(f"  timebase    {TIMEBASE}: periods from the "
+              f"{'FCLK0 count (the crystal)' if TIMEBASE == 'fclk' else 'host clock'}; host / FCLK0 "
+              f"median {statistics.median(hc):.6f} (range {hc[0]:.6f}-{hc[-1]:.6f}) over {len(hc)} windows")
 
     # ---- within-group length order ----------------------------------------
     #

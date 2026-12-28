@@ -3,11 +3,15 @@
 # seed (PROGRAM "A benchmark suite for the compiler", owner 2026-11-17).  Nothing here is set for a kernel by name except
 # where its verification data lives (vectors, oracle), which is per kernel by nature.
 #   1. research/tools/auto/auto_size.sh: BDC_AUTO=1, sizes from the one rule (corner_audit CA_SIZERULE=1) on the route
-#      as built, re-route and ratchet until the rule is clean on its own route or MAXIT routes were built.  The static
-#      rule is a tool here, not a gate (PROGRAM "The board decides"): a NOT CLEAN loop still goes to the draws.
+#      as built, re-route and ratchet until the rule is clean on its own route or MAXIT routes were built.  A route the
+#      rule did not find CLEAN is never a PASS (its runs below are a diagnostic).
 #   2. the bits: fasm_equiv EQUIVALENT and ffmux_scan clean, else the route is not a board route (reported, not judged).
-#   3. NDRAWS draws of the delay model (bench_gate.sh draw:K, K = 10000 + 100 * SEED + j: a different model point on
-#      every route), the kernel's vectors, expected values compiled from the C at run time (never recorded from a run).
+#   3. the verdict (PROGRAM 4.3): the static sign-off at both corners (research/tools/verdict/signoff_verdict.sh:
+#      signoff_audit.py at SLOW and FAST) decides; two simulations at the SLOW corner's sign-off vertices (chains MIN /
+#      rest MAX and the reverse) are a diagnostic that blocks when it FAILs. The kernel's vectors, expected values compiled
+#      from the C at run time (never recorded from a run). NDRAWS is not read (it was the number of random draws).
+#   3b. on a PASS, the two controls of research/tools/ctl/route_ctl.sh (every line at 1 element must FAIL; one flipped
+#      expected word must fail exactly its call): either BAD = status CONTROL-FAILED (PROGRAM 4.3, 23:16 item 4).
 #   4. metrics: P (timed event graph on the period vector), latency per call (BENCHRES, host cycles of 12 ns), kernel
 #      LUTs (SLICE_LUTX cells under the DUT in the routed JSON).
 # Writes $RUNS/suite/KERNEL_SEED/{result.txt, draws.txt, exp.txt}; prints the result line.
@@ -18,7 +22,7 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); RUNS=${RUNS:-/home/user/runs}; export
 # SUITE_TAG=T (opt-in; unset, the names below are the ones they were): the loop's routes are T_K_S_<it> instead of
 # su_K_S_<it> and the results go to $RUNS/suite/K_S_T, so a variant of the flow (e.g. BDC_MEM_FASTFALL=1 in the
 # environment, which every bdc call here and in the builds reads) is judged beside the default on the same draws.
-O=$RUNS/suite/${K}_$S${SUITE_TAG:+_$SUITE_TAG}; mkdir -p "$O"; : > "$O/draws.txt"
+O=$RUNS/suite/${K}_$S${SUITE_TAG:+_$SUITE_TAG}; mkdir -p "$O"; : > "$O/draws.txt"; rm -f "$O/ctl.txt" "$O/ctl_stamps.tsv"; CTL=""
 D=${K}_bench_gen
 # verification data: the six original kernels use their gate vectors and oracles (with the bench's input masks);
 # every other kernel reads kernels/K/vec.hex (Dynamatic's tests, which have no kernels/ directory -- one would shadow
@@ -38,7 +42,17 @@ case $K in
 esac
 # a v2 vector file (arrays; research/data/suite/bench/README.md) takes the memory oracle and the arrays' read-back
 MEMV=0; head -1 "$R/$V" 2>/dev/null | grep -q '^// benchvec' && MEMV=1
-fin() { echo "$K $S $*" | tee "$O/result.txt"; exit 0; }
+# Every result line ends with the simulator stamp "sim=... shadow=..." (owner 2026-12-22 22:12 UTC: "Stamp every result
+# with the simulator that made it"; research/tools/eventgraph/simagg.sh over the draws' stamps, "sim=none shadow=-" before
+# any draw ran). Each draw line in draws.txt / draw_K.txt ends " || sim=<SIM> shadow=<SHADOW>" (bench_gate.sh's
+# WORK/COL.simstamp.txt; a memo draw keeps the stamp of the run it was made by); a draw whose standing shadow check
+# differed has its evidence copied to $O/shadow_draw_K/.
+fin() { echo "$K $S $*${KWT:+ $KWT}${CTL:+ $CTL} $(simsum)" | tee "$O/result.txt"; exit 0; }   # KWT: the kernel window's kwin= kwtail=; CTL: the controls (set below)
+# the controls' runs (research/tools/ctl/route_ctl.sh's ctl_stamps.tsv) are stamped like the draws
+simsum() { { awk '{n = index($0, " || sim="); if (n) print "draw_" $2 "\t" substr($0, n + 4)}' "$O/draws.txt" 2>/dev/null
+  cat "$O/ctl_stamps.tsv" 2>/dev/null; } | "$R/research/tools/eventgraph/simagg.sh"; }
+simline() { local f d; f=$(ls -t "$1"/*.simstamp.txt 2>/dev/null | head -1); [ -n "$f" ] || { echo " || sim=none shadow=-"; return 0; }
+  echo " || $(head -1 "$f")"; d=${f%.simstamp.txt}.shadow; [ -d "$d" ] && { rm -rf "$O/shadow_draw_$2"; cp -r "$d" "$O/shadow_draw_$2"; }; return 0; }
 # compiles at all? (the frontend fixture, then bdc with BDC_AUTO=1, as cells/hw/build_bench.sh runs them; a kernel the
 # compiler refuses stays in the suite with the reason)
 FX=$R/build/frontend/$K/comp/handshake_transformed.mlir
@@ -88,10 +102,45 @@ CE=$O/compile; mkdir -p "$CE"
 python3 "$R/bdc/auto.py" "$FX" "$CE/auto.mlir" > "$CE/log" 2>&1 && BDC_AUTO=1 python3 "$R/bdc/emit.py" "$CE/auto.mlir" --no-top \
   -o "$CE/kernel.v" >> "$CE/log" 2>&1 || fin "status=DOES-NOT-COMPILE (bdc: $(grep -E 'Error' "$CE/log" | tail -1 | cut -c1-140))"
 [ -f "$R/$V" ] || fin "status=NO-VECTORS ($V)"
+# SUITE_NRUNS_NONDEGEN=1 (opt-in, 2026-11-30; audit T243): a memory kernel whose arrays, after GATE_NRUNS transactions
+# per call, are the host's fill again although one transaction changes them (an involution: image_resize's
+# a = c - a) cannot show a lost store at that count. The memory oracle is run at 0 (the fill), 1 and GATE_NRUNS
+# transactions; while some call is degenerate that way, the count goes up by one (to at most 5), for the oracle and
+# the gate alike (GATE_NRUNS is exported). Nothing names a kernel. Unset: the count is GATE_NRUNS (default 2) as before.
+if [ "$MEMV" = 1 ] && [ "${SUITE_NRUNS_NONDEGEN:-0}" = 1 ]; then
+  NR=${GATE_NRUNS:-2}
+  for r in 0 1; do ( cd "$R" && ORACLE_RUNS=$r ORACLE_MEMOUT="$O/memexp_r$r.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
+    > /dev/null 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"; done
+  while :; do
+    ( cd "$R" && ORACLE_RUNS=$NR ORACLE_MEMOUT="$O/memexp_r$NR.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
+      > /dev/null 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
+    python3 - "$O/memexp_r0.txt" "$O/memexp_r1.txt" "$O/memexp_r$NR.txt" <<'PYD' && break
+import sys
+def calls(p):
+    c = {}
+    for l in open(p):
+        w = l.split()
+        if w: c.setdefault(w[0], []).append(l.strip())
+    return c
+f, a, b = (calls(p) for p in sys.argv[1:4])
+sys.exit(1 if any(a.get(k) != f[k] and b.get(k) == f[k] for k in f) else 0)
+PYD
+    [ "$NR" -ge 5 ] && fin "status=NO-ORACLE (every count up to 5 returns some call's fill)"
+    NR=$((NR + 1))
+  done
+  [ "$NR" != "${GATE_NRUNS:-2}" ] && echo "nondegen: GATE_NRUNS ${GATE_NRUNS:-2} -> $NR (some call's arrays at ${GATE_NRUNS:-2} are its fill)" >> "$O/oracle.note"
+  export GATE_NRUNS=$NR
+fi
 if [ "$MEMV" = 1 ]; then
   ( cd "$R" && ORACLE_RUNS=${GATE_NRUNS:-2} ORACLE_MEMOUT="$O/memexp.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" \
     || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
   export GATE_MEMEXP="$O/memexp.txt"   # bench_gate.sh: every array read back after each call must equal the C's
+  # 2026-12-08 (farm xblock_neg, au_it): a call whose return differs between the bench's runs (it reads a word an
+  # earlier run of the same call wrote) fails bench_gate.sh's repeatability latch on a RIGHT route. Refused before the
+  # route is built (research/tools/suite/runstable.sh). Unchanged: every suite memory file at 2..5 runs, and bicg at
+  # memorder_cov's GATE_NRUNS=1 (research/data/memorder/xblock/runstable.txt).
+  "$R/research/tools/suite/runstable.sh" "$K" "$V" "${GATE_NRUNS:-2}" > "$O/runstable.txt" 2>&1 \
+    || fin "status=NO-ORACLE ($(head -1 "$O/runstable.txt" | cut -c1-160))"
 else
   ( cd "$R" && $OR < "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
   [ "$(grep -c . "$O/exp.txt")" = "$(grep -c . "$R/$V")" ] || fin "status=NO-ORACLE (line count)"
@@ -135,114 +184,133 @@ lat=$(grep BENCHRES "$RD/run.log" 2>/dev/null | grep -o 'latmax=[0-9]*' | cut -d
 # to the line (absent otherwise, so the default line is unchanged)
 P0=$(grep -o 'P=[0-9A-Z]*' "$RUNS/auto/$N/it_${IT}_untrimmed.txt" 2>/dev/null | head -1 | cut -d= -f2)
 TR=""; [ -n "$P0" ] && TR=" P_untrimmed=$P0 trims=$(cat "$RUNS/auto/$N/trim_$IT.txt" 2>/dev/null | grep -c .)"
-base="P=${P:-NA}$TR lat_max_cyc=${lat:-NA} luts=$luts sdf=$md5 rule=$RULE it=$IT bits=$eq $ff$RW"
+# The C-element return audit on the judged route (research/tools/ce_return.py; 2026-12-08,
+# research/data/ceret/srcfork/README.md): REPORT ONLY. ceret_int_ps=FAST/SLOW is the worst INTERNAL margin (the shortest
+# return from a C-element's output back to one of its other inputs, minus its own feedback loop) at FAST_MIN / SLOW_MAX;
+# negative = an input can change before the cell's own feedback has held its new state. The GLS's runt model accepts
+# that (sl_raw s1: -28 ps, a 12 ps dip, PASS); whether silicon does is H_RUNT's question. The per-cell tables are
+# ceret_{fast_min,slow_max}.tsv beside this result; ceret_low.txt holds their rows under 500 ps.
+CR=""
+if [ -f "$RD/xray.sdf" ]; then
+  for c in fast_min slow_max; do
+    python3 "$R/research/tools/ce_return.py" "$HW/${D}_routed.json" "$RD/xray.sdf" --corner $c --dut-prefix bridge_i.udut. \
+      --tsv "$O/ceret_$c.tsv" > "$O/ceret_$c.log" 2>&1 || :
+  done
+  # the rows under 500 ps at either corner, the one file a request copies out (its *.txt)
+  for c in fast_min slow_max; do awk -F'\t' -v c=$c 'NR > 1 && $9 != "-" && $9 + 0 < 500 {print c "\t" $0}' "$O/ceret_$c.tsv" 2>/dev/null
+  done > "$O/ceret_low.txt"
+  cwi() { sed -n 's/^CE_RETURN .*worst_internal=\([-0-9]*\).*/\1/p' "$O/ceret_$1.log" 2>/dev/null | tail -1; }
+  CR=" ceret_int_ps=$(cwi fast_min | grep . || echo NA)/$(cwi slow_max | grep . || echo NA)"
+fi
+base="P=${P:-NA}$TR lat_max_cyc=${lat:-NA} luts=$luts sdf=$md5 rule=$RULE it=$IT bits=$eq $ff$RW$CR"
 if [ "$eq" != EQUIVALENT ] || [ "$ff" != ffmux-clean ]; then fin "status=NOT-A-BOARD-ROUTE $base"; fi
-# DRAW_JOBS draws at a time (default 1); each draw has its own work directory and draw file
-# GATE_RUNTS=1 by default (report only: the verdict line gains a "runts" field, a pass stays a pass; subagent steerrunt,
-# research/data/suite/steerrunt/README.md): every draw counts pulses under 150 / 500 / 1000 ps on the kernel's handshake
-# outputs, at no measurable cost; GATE_RUNTS=fail makes such a pulse fail the draw, GATE_RUNTS= (empty) turns it off.
-# AUTO_CKPT=1 (opt-in, 2026-11-22; research/tools/auto/auto_size.sh's AUTO_CKPT; unset, draw() runs what it ran): a draw
-# that ran (PASS, or FAIL with the monitor's cycles) is kept by content in the loop's own directory ($RUNS/auto/N/
-# dck_KEY_{draw,bench}.txt, which a farm task's save loop copies to $SHARED), so a resumed task judges the same route on
-# the same draw points without running them again. KEY: md5 of the route's FASM, routed JSON and SDF, the vectors, the
-# expected values (and arrays), the draw point, the runt setting, every GATE_ / GLS_ variable, the gate's committed
-# git ids and the text of draw() (not this whole file's id: a commit elsewhere in it must not make a resume miss). A draw with no cycles or no monitor output (an out-of-memory kill: research/JOURNAL.md 2026-11-21 12:17) is
-# never kept.
-dck_key() { { cat "$HW/$D.fasm" "$HW/${D}_routed.json" "$RD/xray.sdf" "$R/$V" "$O/exp.txt" "${GATE_MEMEXP:-/dev/null}" 2>/dev/null
-  echo "draw:$1 runts=${GATE_RUNTS-1}"; env | grep -E '^(GATE_|GLS_)' | grep -v '^GATE_MEMEXP=' | sort   # its content is above; its path is not
-  for p in research/tools/eventgraph cells/gls research/tools/band_inst_list.py research/tools/compile_slot.sh; do
-    git -C "$R" rev-parse "HEAD:$p" 2>/dev/null || echo "?"; done; declare -f draw; } \
-  | md5sum | cut -c1-16; }
-draw() { local k=$1 g key="" A=$RUNS/auto/$N
+# THE VERDICT (PROGRAM 4.3, owner 2026-12-22 23:16 item 4: "The suite verdict becomes the static check at both corners
+# ... Draws become a diagnostic, run at the two sign-off vertices (chains MIN / rest MAX and the reverse), not random m50
+# draws"; "A failing simulation always blocks"). It was: PASS iff every one of NDRAWS random draws of the delay model
+# (DRAW_MODEL m50 / m36 / m36s / draw:K) passed. Now:
+#   - the static check: research/tools/verdict/signoff_verdict.sh -- research/tools/signoff_audit.py (PROGRAM 4.1, the
+#     corner sign-off) on the judged route at SLOW and at FAST, "so_slow=V so_fast=V" (CLEAN / NOT-CLEAN / NO-CHECK); the
+#     route is a PASS only if both are CLEAN (and auto_size.sh's rule is, as before: it still holds the C-element return
+#     gate the sign-off does not). At FAST it needs FAST_MAX in xray.sdf (research/data/signoff/xray_fastmax.patch): an
+#     xray.sdf without it gives so_fast=NO-CHECK, and NO-CHECK is no CLEAN ("CLEAN must mean every check ran").
+#   - the simulations: two runs of the same gate (bench_gate.sh, COL env) at the SLOW corner's two sign-off vertices on
+#     the route's own prjxray SDF made single-corner by research/tools/verdict/corner_tri.py (LO:LO:HI = SLOW_MIN:SLOW_MIN:
+#     SLOW_MAX; GLS_SDF_FIELD=band, band 0 = MIN, 1 = MAX), the delay chains being research/tools/band_inst_list.py's
+#     (the draws' own list; IOPATHs of the chain cells and the INTERCONNECT into them):
+#       v1  chains at SLOW_MIN, every other arc at SLOW_MAX     v2  chains at SLOW_MAX, every other arc at SLOW_MIN
+#     no scatter, no cell-class band (the sign-off sets an arc by its side, never by its class). A diagnostic: a PASS
+#     there makes nothing a PASS, a FAIL blocks (status FAIL). Latency and the kernel window come from these two runs.
+#     NDRAWS is no longer read (the line says draws=P/2: the two vertices); DRAW_JOBS runs them at once (default 1).
+# Unchanged: GATE_RUNTS=1 by default (report only: the verdict line gains a "runts" field, a pass stays a pass; subagent
+# steerrunt, research/data/suite/steerrunt/README.md): every run counts pulses under 150 / 500 / 1000 ps on the kernel's
+# handshake outputs; GATE_RUNTS=fail makes such a pulse fail the run, GATE_RUNTS= (empty) turns it off.
+# AUTO_CKPT=1 (research/tools/auto/auto_size.sh's AUTO_CKPT): a vertex run that ran (PASS, or FAIL with the monitor's
+# cycles; never one with no cycles or no monitor output, an out-of-memory kill) is kept by content in the loop's own
+# directory ($RUNS/auto/N/vck_KEY_{draw,bench,kwin}.txt, which a farm task's save loop copies to $SHARED), so a resumed
+# task does not run it again. KEY: md5 of the route's FASM and routed JSON, the vertex's SDF and chain list, the vectors,
+# the expected values (and arrays), the vertex, the runt setting, every GATE_ / GLS_ variable, the gate's committed git
+# ids, research/tools/verdict's and the text of vtx().
+vck_key() { { cat "$HW/$D.fasm" "$HW/${D}_routed.json" "$RUNS/g/$RT/$1/xray.sdf" "$RUNS/g/$RT/$1/chains.band" "$R/$V" \
+    "$O/exp.txt" "${GATE_MEMEXP:-/dev/null}" 2>/dev/null
+  echo "vertex:$1 runts=${GATE_RUNTS-1}"; env | grep -E '^(GATE_|GLS_)' | grep -v '^GATE_MEMEXP=' | sort
+  for p in research/tools/eventgraph cells/gls research/tools/band_inst_list.py research/tools/compile_slot.sh \
+      research/tools/verdict research/data/speed/gen/{gen_sim.py,netparse.py,ext.py,rt.c,rt_ext.c,bench.c,bench_dyn.c}; do
+    git -C "$R" rev-parse "HEAD:$p" 2>/dev/null || echo "?"; done; declare -f vtx; } | md5sum | cut -c1-16; }
+# vtx NAME REST_BAND CHAIN_BAND: one vertex run (work dir $RUNS/g/$RT/NAME, its xray.sdf the corner SDF, chains.band)
+vtx() { local v=$1 b=$2 cb=$3 g key="" A=$RUNS/auto/$N W=$RUNS/g/$RT/$1
+  mkdir -p "$W"; cp "$RUNS/g/$RT/slow.sdf" "$W/xray.sdf"
+  python3 "$R/research/tools/band_inst_list.py" "$HW/${D}_routed.json" '\.chain\.g\[\d+\]\.u$' "$cb" "$W/chains.band" > /dev/null \
+    || { echo "draw $v vertex slow chains $cb rest $b :: NO-CHAIN-LIST || sim=none shadow=-" > "$O/draw_$v.txt"; return 0; }
   if [ "${AUTO_CKPT:-0}" = 1 ]; then
-    key=$(dck_key "$k")
-    if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
+    key=$(vck_key "$v")
+    if [ -s "$A/vck_${key}_draw.txt" ]; then
+      cp "$A/vck_${key}_draw.txt" "$O/draw_$v.txt"; cp "$A/vck_${key}_bench.txt" "$O/benchres_$v.txt" 2>/dev/null || : > "$O/benchres_$v.txt"
+      cp "$A/vck_${key}_kwin.txt" "$O/kwinlog_$v.txt" 2>/dev/null || : > "$O/kwinlog_$v.txt"
+      echo "ckpt: vertex $v from memo $key" >> "$A/log.txt"; return 0
     fi
   fi
-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/eventgraph/bench_gate.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "draw:$k" 2>&1 | tail -1)
-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}" > "$O/draw_$k.txt"
-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/draw_$k/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
-  rm -rf "$RUNS/g/$RT/d$k/draw_$k" 2>/dev/null
-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
+  g=$(GATE_RUNTS=${GATE_RUNTS-1} GLS_SDF_FIELD=band GLS_SDF_BAND=$b GLS_SDF_BAND_INST=@$W/chains.band \
+      "$R/research/tools/eventgraph/bench_gate.sh" "$HW" "$D" "$W" "$R/$V" "$O/exp.txt" env 2>&1 | tail -1)
+  echo "draw $v vertex slow chains $cb rest $b :: ${g:-none}$(simline "$W" "$v")" > "$O/draw_$v.txt"
+  grep '^BENCHRES' "$W/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$v.txt"
+  grep -E '^(BENCHRES|KWIN|KWTAIL) ' "$W/env/run.log" 2>/dev/null > "$O/kwinlog_$v.txt"   # kernel window (research/data/kwin)
+  rm -rf "$W/env" 2>/dev/null
+  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$v.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$v.txt"; then
+    cp "$O/benchres_$v.txt" "$A/.vck.$v" && mv -f "$A/.vck.$v" "$A/vck_${key}_bench.txt"
+    cp "$O/kwinlog_$v.txt" "$A/.vck.$v" && mv -f "$A/.vck.$v" "$A/vck_${key}_kwin.txt"
+    cp "$O/draw_$v.txt" "$A/.vck.$v" && mv -f "$A/.vck.$v" "$A/vck_${key}_draw.txt"
   fi; }
-# DRAW_MODEL=m36 (opt-in, 2026-11-29; unset: the draw() above, whose text -- and so every draw memo key of the flows in
-# flight -- is unchanged): each draw through research/tools/corner/bench_gate_m36.sh: the same draw point K, with CARRY4
-# and MUXF7 / F8 from board item 36 (claude/board results/2026-11-29-item36-carry) carried to the draw's operating point
-# (+- 0.025: CARRY4 0.305-0.482, F7 0.262-0.431 over the draws' range) where draw:K takes them uniform over [0.20, 1.0];
-# chains, the rest, FF / RAMB and the scatter exactly as draw:K. For a flow whose sizing rule prices CARRY4 / F7 at that
-# band (CA_CELL_BAND=m36): the judge has to test the band the rule assumed. The memo key adds bench_gate_m36.sh's git id.
-if [ "${DRAW_MODEL:-}" = m36 ]; then
-draw() { local k=$1 g key="" A=$RUNS/auto/$N
-  if [ "${AUTO_CKPT:-0}" = 1 ]; then
-    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m36.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
-    if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
-    fi
-  fi
-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m36.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m36 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}" > "$O/draw_$k.txt"
-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
-  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
-  fi; }
-# DRAW_MODEL=m36s (opt-in, 2026-11-29; for a flow whose rule sets CA_CHAIN_BAND_REL, and only once BOARD-QUEUE item 48
-# says chains and logic share one band within a session): research/tools/corner/bench_gate_m36s.sh -- m36's draw K with
-# the chains at the rest's band +- 0.02. Its own draw() below, so m36's text (and every m36 memo key) is unchanged.
-elif [ "${DRAW_MODEL:-}" = m36s ]; then
-draw() { local k=$1 g key="" A=$RUNS/auto/$N
-  if [ "${AUTO_CKPT:-0}" = 1 ]; then
-    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m36s.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
-    if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
-    fi
-  fi
-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m36s.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m36s .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}" > "$O/draw_$k.txt"
-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
-  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
-  fi; }
-# DRAW_MODEL=m50 (opt-in, 2026-11-29 evening): research/tools/corner/bench_gate_m50.sh -- every cell class the board has
-# measured at its measured band (item 36's CARRY4 / F7, item 48's one band for chains and logic, item 50's RAMB18 and
-# slice FF), and a route's draws spread over each band by strata with a kernel term (claude/audit T206). Its own draw()
-# below, so m36's / m36s's texts (and their memo keys) are unchanged.
-elif [ "${DRAW_MODEL:-}" = m50 ]; then
-draw() { local k=$1 g key="" A=$RUNS/auto/$N
-  if [ "${AUTO_CKPT:-0}" = 1 ]; then
-    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m50.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
-    if [ -s "$A/dck_${key}_draw.txt" ]; then
-      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
-      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
-    fi
-  fi
-  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m50.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
-  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m50 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}" > "$O/draw_$k.txt"
-  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
-  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
-  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
-    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
-    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
-  fi; }
-elif [ -n "${DRAW_MODEL:-}" ]; then fin "status=BAD-ENV (DRAW_MODEL=$DRAW_MODEL: m36, m36s, m50 or unset)"; fi
-mkdir -p "$RUNS/g/$RT"; [ -f "$RD/xray.sdf" ] && for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); mkdir -p "$RUNS/g/$RT/d$k"; cp "$RD/xray.sdf" "$RUNS/g/$RT/d$k/xray.sdf"; done
-for j in $(seq 1 "$ND"); do
-  draw $((10000 + 100 * S + j)) &
-  while [ "$(jobs -rp | wc -l)" -ge "${DRAW_JOBS:-1}" ]; do sleep 5; done
-done; wait
+mkdir -p "$RUNS/g/$RT"; rm -rf "$O/signoff"
+XS=$RD/xray.sdf
+if [ ! -s "$XS" ]; then   # the route's prjxray SDF as bench_gate.sh makes it (cells/gls/ps/gls_cache.sh), once
+  XS=$RUNS/g/$RT/xray.sdf; G=$R/cells/gls; PX=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray; . "$G/ps/gls_cache.sh"
+  [ -s "$XS" ] || gls_xray_sdf "$HW" "$D" "$XS" "$O/xray.log" || fin "status=NO-CHECK (no prjxray SDF: $(tail -1 "$O/xray.log" | cut -c1-140)) $base"
+fi
+"$R/research/tools/verdict/signoff_verdict.sh" "$HW/${D}_routed.json" "$XS" "$O/signoff" > "$O/signoff.txt" 2> "$O/signoff.err" < /dev/null &
+SOP=$!
+python3 "$R/research/tools/verdict/corner_tri.py" "$XS" "$RUNS/g/$RT/slow.sdf" slow > "$O/corner_tri.log" 2>&1 \
+  || { wait "$SOP"; fin "status=NO-CHECK (corner_tri.py: $(tail -1 "$O/corner_tri.log" | cut -c1-140)) $base"; }
+for vv in "v1 1 0" "v2 0 1"; do
+  vtx $vv &
+  while [ "$(jobs -rp | wc -l)" -ge "$(( ${DRAW_JOBS:-1} + 1 ))" ]; do sleep 5; done   # + 1: the sign-off in the background
+done
+wait   # the vertex runs and the sign-off
 pass=0
-for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); cat "$O/draw_$k.txt" >> "$O/draws.txt"; grep -q ":: PASS " "$O/draw_$k.txt" && pass=$((pass + 1)); done
-st=PASS; [ "$pass" = "$ND" ] || st=FAIL
-# latency per call under the draws: per vector the median over draws of latmin (host cycles of 12 ns), then the median
+for v in v1 v2; do cat "$O/draw_$v.txt" >> "$O/draws.txt"; grep -q ":: PASS " "$O/draw_$v.txt" && pass=$((pass + 1)); done
+SO=$(tail -1 "$O/signoff.txt" 2>/dev/null)
+case $SO in "so_slow="*" so_fast="*) ;; *) SO="so_slow=NO-CHECK(signoff_verdict.sh_printed_no_line) so_fast=NO-CHECK(signoff_verdict.sh_printed_no_line)";; esac
+base="$base $SO"
+# a run the compiled simulator fails (bench_gate.sh's "GENSIM-REFUSED ..." / "GENSIM-FAILED ..."; a refusal it names runs
+# vvp instead, stamped vvp/fallback) is no verdict:
+# the route is not judged, and the task says why instead of counting it as a failing run
+gr=$(grep -h ':: GENSIM-' "$O"/draw_*.txt 2>/dev/null | head -1)
+[ -z "$gr" ] || fin "status=GENSIM-REFUSED ($(echo "$gr" | sed 's/.*:: //' | cut -c1-200); draw $(echo "$gr" | awk '{print $2}'))"
+st=PASS; [ "$pass" = 2 ] || st=FAIL
+# PROGRAM 2026-12-22 23:16 item 4: a route the rule did not find CLEAN (auto_size.sh shipped it NOT CLEAN: the least
+# short route, or one kept with a C-element return below 0) is never a PASS; nor is one whose static sign-off is not
+# CLEAN at both corners. The vertex runs stay in the line as a diagnostic (draws=P/2, draws.txt).
+case $SO in "so_slow=CLEAN("*") so_fast=CLEAN("*")") ;; *) st=NOT-CLEAN;; esac
+[ "$RULE" = clean ] || st=NOT-CLEAN
+# PROGRAM 2026-12-22 23:16 item 4 (PROGRAM 4.3, "every judged route proves its judge can fail"; research/data/speed/held/
+# switch_land/MUSTFAIL.md): a PASS stands only when research/tools/ctl/route_ctl.sh's two controls, run once here after the
+# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL the
+# static sign-off (signoff_verdict.sh on that JSON with the route's xray.sdf, $XS: gating rows at a corner; v34.1c), its
+# simulation at vertex v1's point recorded beside it, and the route judged with one expected word (from the C) flipped must
+# fail exactly that call at vertex v1's point (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
+# did not run) makes the status CONTROL-FAILED: the route is not judged. A route whose status is not PASS gets no control
+# (ctl_fail=- ctl_flip=-): its verdict is no pass. Fields ctl_fail= ctl_flip= go beside kwin= / sim= (fin); the controls'
+# runs join the simulator stamp (simsum), their evidence is ctl.txt. route_ctl.sh is a new file, outside draw() (memo keys).
+CTL="ctl_fail=- ctl_flip=-"
+if [ "$st" = PASS ]; then
+  CTL=$(GATE_RUNTS=${GATE_RUNTS-1} GLS_SDF_FIELD=band GLS_SDF_BAND=1 GLS_SDF_BAND_INST=@$RUNS/g/$RT/v1/chains.band \
+        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" "$XS" \
+        2> "$O/ctl.err" < /dev/null | tail -1)
+  case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
+  cp "$RUNS/g/$RT/ctl/ctl.txt" "$RUNS/g/$RT/ctl/ctl_stamps.tsv" "$O/" 2>/dev/null
+  [ "$CTL" = "ctl_fail=ok ctl_flip=ok" ] || st=CONTROL-FAILED
+fi
+# latency per call under the draws: per vector the median over draws of latmin x its fclk_ps (12 ns unless the bench
+# missed 12 ns at the draw's delays: research/tools/eventgraph/bench_gate.sh), then the median
 # and the sum over the vectors
 lat=$(python3 - "$O" <<'PY'
 import glob, re, statistics as st, sys
@@ -251,11 +319,45 @@ for f in glob.glob(sys.argv[1] + "/benchres_*.txt"):
     for l in open(f):
         d = dict(re.findall(r"(\w+)=(\S+)", l))
         if "batch" in d and "latmin" in d:
-            per.setdefault(int(d["batch"]), []).append(int(d["latmin"]) * 12)
+            per.setdefault(int(d["batch"]), []).append(int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000)
 v = [st.median(x) for _, x in sorted(per.items())]
-print("lat_call_med_ns=%d lat_call_sum_ns=%d nvec=%d" % (st.median(v), sum(v), len(v)) if v else "lat_call_med_ns=NA")
+# the kernel window (owner 2026-12-22 22:34 UTC, research/data/kwin/README.md): per draw, per batch RUN 1's window (owner
+# 23:16 item 4; cells/gls/ps/kwin_sum.py's rule) and run 1's tail / rtz (KWTAIL); per vector the median over draws; summed.
+# NA unless EVERY draw's log has a whole call set of windows (kwin_status says why not; the tail has its own status).
+# lat_call_* stays (the bench-inclusive figure, one table).
+kw, tl, rz, bad, tbad = {}, {}, {}, [], []
+for f in sorted(glob.glob(sys.argv[1] + "/kwinlog_*.txt")):
+    pend, nk, tails, dr = [], 0, {}, f.rsplit("_", 1)[-1][:-4]
+    for l in open(f):
+        d = dict(re.findall(r"(\w+)=(\S+)", l))
+        if l.startswith("KWIN "):
+            nk += 1; pend.append((int(d["call"]), int(d["win"]) if "win" in d and d.get("req") != "none" else None))
+        elif l.startswith("KWTAIL "):
+            tails[int(d["call"])] = (int(d["tail"]), int(d["rtz"]) if "rtz" in d else None)
+        elif l.startswith("BENCHRES "):
+            w = [x for x in pend if x[1] is not None]
+            if len(w) != len(pend) or len(w) != int(d.get("n", "-1")) or d.get("completed") != d.get("n"):
+                bad.append("%s:batch%s" % (dr, d.get("batch")))
+            elif w:
+                kw.setdefault(int(d["batch"]), []).append(pend[0][1])
+                t = tails.get(pend[0][0])
+                if t is None or t[1] is None: tbad.append("%s:batch%s" % (dr, d.get("batch")))
+                else: tl.setdefault(int(d["batch"]), []).append(t[0]); rz.setdefault(int(d["batch"]), []).append(t[1])
+            pend = []
+    if nk == 0: bad.append("%s:no-monitor" % dr)
+nd = len(glob.glob(sys.argv[1] + "/kwinlog_*.txt"))
+k = [st.median(x) for _, x in sorted(kw.items())]
+wok = k and not bad and nd and all(len(x) == nd for x in kw.values()) and len(k) == len(v)
+tok = wok and not tbad and len(tl) == len(kw) and all(len(x) == nd for x in tl.values())
+# the result line's two tokens (blank-free, put beside sim= / shadow= by fin): kwin = the call set's kernel window, ps;
+# kwtail = its tail / rtz, ps (cells/gls/ps/kwin_sum.py's kwin= / kwtail=, here the median over draws per vector)
+kws = "kwin=%d" % sum(k) if wok else "kwin=NA(%s)" % (",".join(bad[:3]) or ("no-draw-log" if not nd else "partial"))
+kts = ("kwtail=%d/%d" % (sum(st.median(x) for x in tl.values()), sum(st.median(x) for x in rz.values())) if tok
+       else "kwtail=NA(%s)" % (",".join(tbad[:3]) or "window-not-ok"))
+print(("lat_call_med_ns=%d lat_call_sum_ns=%d nvec=%d" % (st.median(v), sum(v), len(v)) if v else "lat_call_med_ns=NA") + "|" + kws + " " + kts)
 PY
 )
+case $lat in *"|"*) KWT=${lat#*|}; lat=${lat%%|*};; *) KWT="kwin=NA(lat-block-failed) kwtail=NA(lat-block-failed)";; esac
 # SUITE_CORNERS="slowmax meas" (opt-in, 2026-11-29; unset: nothing runs and the line is as before): P of the judged route
 # at each named corner too (research/tools/corner/p_corner.sh: slowmax = every arc at SLOW_MAX, the corner of nextpnr's
 # timing and so of Dynamatic's figures; meas = the board's measured band, BOARD-QUEUE item 36), on the kernel's period
@@ -270,4 +372,4 @@ for c in ${SUITE_CORNERS:-}; do
 done
 for p in $cpids; do wait "$p"; done
 for c in ${SUITE_CORNERS:-}; do p=$(grep -oP '^P=\K\S+' "$O/pc_$c.txt" | head -1); cpp="$cpp P_$c=${p:-NA}"; done
-fin "status=$st draws=$pass/$ND $base $lat$cpp"
+fin "status=$st draws=$pass/2 $base $lat$cpp"

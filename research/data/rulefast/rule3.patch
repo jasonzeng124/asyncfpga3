@@ -1,0 +1,351 @@
+diff --git a/cells/verify/_walkc.c b/cells/verify/_walkc.c
+index f4e93327b8..b8f8ce282f 100644
+--- a/cells/verify/_walkc.c
++++ b/cells/verify/_walkc.c
+@@ -9,10 +9,14 @@
+  * prune_dead, corner_audit's link scaling, ca_fast's forked copies), never edits one in place -- the rule ca_fast's
+  * fingerprints already rest on.  The kept list objects are held, so their identities cannot be reused.
+  *
+- * walk(walked_edges, stops, binc, feed, fsrc, and_nodes, launch, longest, term, floor, fhit, resume, K, cap)
++ * walk(walked_edges, stops, binc, feed, fsrc, and_nodes, launch, longest, term, floor, fhit, resume, K, cap
++ *      [, req_only, slot])
+  *   -> (out, pred_out), exactly walk()'s; or None when this code cannot represent the input (an arc weight or arrival
+  *   that is not an int, a pin that is not a str, a container of another type) or the walk does not settle within
+  *   `cap` passes: skew.py then runs its Python loop, which gives the answer or raises CombinationalCycle itself.
++ * req_only ({storage node: pin}, research/tools/corner_audit.py walk_floor): on the earliest walk that node is seeded
++ *   from that input pin alone (an AND node keeps its own rule).  slot (0 skew.walk, 1 walk_floor): which cache of the
++ *   storage nodes and their inputs (binc) the call uses, so callers with their own binc do not evict each other's.
+  */
+ #define PY_SSIZE_T_CLEAN
+ #include <Python.h>
+@@ -30,7 +34,10 @@ static Py_ssize_t nn, ncap;
+ static int64_t *val, *dval, *sval;
+ static uint32_t *ts, *ds, *sd;          /* stamps: in this level's table / expanded at dval / seeded at this level */
+ static int32_t *plv, *pnd, *splv, *spnd;
+-static uint8_t *isstop, *isand, *tflag;
++static uint8_t *tflag;
++static uint32_t *rqs; static int32_t *rqv;    /* req_only: rqs[o] == RQ when o has one, rqv[o] its pin */
++static uint32_t RQ;
++static int sb_grow(Py_ssize_t from, Py_ssize_t to);
+ static uint32_t T;                      /* the current level's stamp */
+ #define NPT 16
+ static PyObject **ptc[NPT];             /* ptc[l][p]: the tuple (l, name of p), made once (tuples are immutable) */
+@@ -47,7 +54,9 @@ static int grow_nodes(Py_ssize_t need)
+     RE(val, int64_t); RE(dval, int64_t); RE(sval, int64_t);
+     RE(ts, uint32_t); RE(ds, uint32_t); RE(sd, uint32_t);
+     RE(plv, int32_t); RE(pnd, int32_t); RE(splv, int32_t); RE(spnd, int32_t);
+-    RE(isstop, uint8_t); RE(isand, uint8_t); RE(tflag, uint8_t);
++    RE(tflag, uint8_t); RE(rqs, uint32_t); RE(rqv, int32_t);
++    if (sb_grow(ncap, c) < 0)
++        return -1;
+     for (int l = 0; l < NPT; l++)
+         if (ptc[l])
+             RE(ptc[l], PyObject *);
+@@ -395,17 +404,53 @@ static Rows *rows_for(PyObject *D, PyObject *feed, PyObject *fsrc)
+ }
+ 
+ /* ------------------------------------------------------------------ the storage nodes and their inputs (binc) */
+-static PyObject *c_stops, *c_and;       /* stops (identity), a frozenset copy of and_nodes */
+-static Py_ssize_t c_nstops;
+-static IV stop_ids;                     /* stops in their iteration order (skew.py: pos) */
+-static IV and_ids;
+-
+-static PyObject *b_binc, *b_feed, *b_fsrc;
+-static PyObject **b_lst;                /* binc.get(stop) per stop index (strong, NULL = absent) */
+-static int32_t *b_off, *b_cnt;
+-static Arcs BA;
+-static int b_bad, b_valid;
+-static Py_ssize_t b_built;
++typedef struct {
++    PyObject *f_c_stops, *f_c_and;          /* stops (identity), a frozenset copy of and_nodes */
++    Py_ssize_t f_c_nstops;
++    IV f_stop_ids;                        /* stops in their iteration order (skew.py: pos) */
++    IV f_and_ids;
++    uint8_t *f_isstop, *f_isand;            /* per pin */
++    PyObject *f_b_binc, *f_b_feed, *f_b_fsrc;
++    PyObject **f_b_lst;                   /* binc.get(stop) per stop index (strong, NULL = absent) */
++    int32_t *f_b_off, *f_b_cnt;
++    Arcs f_BA;
++    int f_b_bad, f_b_valid;
++    Py_ssize_t f_b_built;
++} SB;
++#define NSB 2
++static SB sbs[NSB];
++static SB *sb = &sbs[0];                /* the call's slot */
++#define c_stops (sb->f_c_stops)
++#define c_and (sb->f_c_and)
++#define c_nstops (sb->f_c_nstops)
++#define stop_ids (sb->f_stop_ids)
++#define and_ids (sb->f_and_ids)
++#define isstop (sb->f_isstop)
++#define isand (sb->f_isand)
++#define b_binc (sb->f_b_binc)
++#define b_feed (sb->f_b_feed)
++#define b_fsrc (sb->f_b_fsrc)
++#define b_lst (sb->f_b_lst)
++#define b_off (sb->f_b_off)
++#define b_cnt (sb->f_b_cnt)
++#define BA (sb->f_BA)
++#define b_bad (sb->f_b_bad)
++#define b_valid (sb->f_b_valid)
++#define b_built (sb->f_b_built)
++
++static int sb_grow(Py_ssize_t from, Py_ssize_t to)
++{
++    for (int i = 0; i < NSB; i++) {
++        uint8_t *a = PyMem_Realloc(sbs[i].f_isstop, (size_t)to), *b = a ? PyMem_Realloc(sbs[i].f_isand, (size_t)to) : NULL;
++        if (a)
++            sbs[i].f_isstop = a;
++        if (!a || !b) { PyErr_NoMemory(); return -1; }
++        sbs[i].f_isand = b;
++        memset(a + from, 0, (size_t)(to - from));
++        memset(b + from, 0, (size_t)(to - from));
++    }
++    return 0;
++}
+ 
+ static int stops_sync(PyObject *stops, PyObject *andn, int *changed)
+ {
+@@ -591,12 +636,22 @@ static uint32_t next_stamp(void)
+ 
+ static PyObject *w_walk(PyObject *self, PyObject *args)
+ {
+-    PyObject *E, *stops, *binc, *feed, *fsrc, *andn, *launch, *term, *floor, *fhit, *resume;
+-    int longest, K;
++    PyObject *E, *stops, *binc, *feed, *fsrc, *andn, *launch, *term, *floor, *fhit, *resume, *reqo = Py_None;
++    int longest, K, slot = 0;
+     Py_ssize_t capn;
+-    if (!PyArg_ParseTuple(args, "OOOOOOOpOOOOin", &E, &stops, &binc, &feed, &fsrc, &andn, &launch, &longest, &term,
+-                          &floor, &fhit, &resume, &K, &capn))
++    if (!PyArg_ParseTuple(args, "OOOOOOOpOOOOin|Oi", &E, &stops, &binc, &feed, &fsrc, &andn, &launch, &longest, &term,
++                          &floor, &fhit, &resume, &K, &capn, &reqo, &slot))
++        return NULL;
++    if (slot < 0 || slot >= NSB) {
++        PyErr_SetString(PyExc_ValueError, "_walkc.walk: slot out of range");
++        return NULL;
++    }
++    sb = &sbs[slot];
++    int use_req = !longest && reqo != Py_None && PyObject_IsTrue(reqo);
++    if (use_req < 0)
+         return NULL;
++    if (use_req && !PyDict_Check(reqo))
++        Py_RETURN_NONE;
+     if (!PyDict_Check(E) || !PyDict_Check(binc))
+         Py_RETURN_NONE;
+     int use_floor = floor != Py_None && PyObject_IsTrue(floor);
+@@ -641,6 +696,24 @@ static PyObject *w_walk(PyObject *self, PyObject *args)
+         Py_RETURN_NONE;
+     if (L < 0)
+         return NULL;
++    if (use_req) {
++        RQ++;
++        if (!RQ) {                                       /* the stamp wrapped: clear it */
++            memset(rqs, 0, (size_t)ncap * sizeof(uint32_t));
++            RQ = 1;
++        }
++        Py_ssize_t pos = 0;
++        PyObject *k, *v;
++        while (PyDict_Next(reqo, &pos, &k, &v)) {
++            int32_t ko = node_id(k), vo = ko < 0 ? ko : node_id(v);
++            if (ko == -2 || vo == -2)
++                Py_RETURN_NONE;
++            if (ko < 0 || vo < 0)
++                return NULL;
++            rqs[ko] = RQ;
++            rqv[ko] = vo;
++        }
++    }
+     if (use_term && term_flags(term) < 0)
+         return NULL;
+ 
+@@ -819,9 +892,10 @@ static PyObject *w_walk(PyObject *self, PyObject *args)
+                 }
+                 continue;
+             }
++            int32_t only = (use_req && rqs[o] == RQ) ? rqv[o] : -1;
+             for (int32_t a = a0; a < a1; a++) {
+                 int32_t ip = BA.dst[a];
+-                if (BA.fb[a] || ts[ip] != S)
++                if (BA.fb[a] || ts[ip] != S || (only >= 0 && ip != only))
+                     continue;
+                 int64_t v = val[ip] + BA.w[a];
+                 if (!have || (longest ? v > best : v < best)) { best = v; bip = ip; have = 1; }
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index 56886d7af7..bf84c4d316 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -1091,6 +1091,7 @@ def upstream_bd_links(srcs):
+ def upstream_data_lag(timing, back, confine, links, srcs):
+     """Longest controller-to-final-latch path in folded upstream links."""
+     lag = 0
++    by_inst = None              # timing.edges' pins by instance, in its order (made once per call, when needed)
+     for link in links:
+         latch_pins = []
+         for pin in srcs:
+@@ -1100,9 +1101,13 @@ def upstream_data_lag(timing, back, confine, links, srcs):
+                 latch_pins.append(pin)
+         for latch_pin in latch_pins:
+             latch_inst, _ = pin_split(latch_pin)
++            if by_inst is None:
++                by_inst = {}
++                for pin in timing.edges:
++                    by_inst.setdefault(pin_split(pin)[0], []).append(pin)
+             input_pins = [
+-                pin for pin in timing.edges
+-                if pin_split(pin)[0] == latch_inst and not is_output(pin)
++                pin for pin in by_inst.get(latch_inst, ())
++                if not is_output(pin)
+             ]
+             controllers = {
+                 source for pin in input_pins
+diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
+index 61f8e9618c..6519fc390e 100644
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -154,6 +154,7 @@ class Memo:
+         self.decrease_only = False   # every scaled line at a factor <= 1 (a sensitivity run): weights only fall
+         self.acc = []            # read-set accumulators of the composites being computed
+         self._stale = None
++        self._stw = None         # (stale_keys(), its twalk index): _stale_twalk
+         self.stats = collections.Counter()
+ 
+ 
+@@ -169,6 +170,23 @@ def stale_keys():
+     return M._stale
+ 
+ 
++_NO = object()
++
++
++def _stale_twalk():
++    """stale_keys()'s tighten.walk entries of the earliest walk (longest False, confine None), indexed
++    {(fp_graph, fp_set): {start pin}}, once per run: `("twalk",) + k + (s, False, None) in stale_keys()` is
++    `s in this[k]`, with the same == and hash, without building a key per pin."""
++    st = stale_keys()
++    if M._stw is None or M._stw[0] is not st:
++        ix = {}
++        for k in st:
++            if len(k) == 6 and k[0] == "twalk" and k[4] == False and k[5] == None:   # noqa: E711,E712 (tuple ==)
++                ix.setdefault((k[1], k[2]), set()).add(k[3])
++        M._stw = (st, ix)
++    return M._stw[1]
++
++
+ def _valid(e):
+     return e[1] is None or e[0] != 0 or M.gen == 0 or e[1].isdisjoint(M.changed)
+ 
+@@ -318,7 +336,7 @@ def memo_levels(name, fn, keyf):
+                 return W.views
+             if fs > 0:
+                 M.stats[name + " partial"] += 1
+-                if name == "skew_walk":      # the redo goes on from level fs - 1 (skew.walk's _resume), not from 0
++                if name in ("skew_walk", "walk_floor"):   # the redo goes on from level fs - 1 (_resume), not from 0
+                     pre = (W.out[:fs], W.pred[:fs])
+                     W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k, _resume=pre))
+                 else:
+@@ -687,20 +705,28 @@ def _ed(T):
+         return best, near
+ 
+     def incremental(timing, start, targets, skip, falls, old):
++        """-> (best, near, same): `same` when neither changed, so they are the base run's own dicts (not copied:
++        `best` is read only for membership by its callers, `near` only here) and the base run's hit stands."""
+         _, best0, near0, _, _ = old
+-        stale = stale_keys()
++        tw = _stale_twalk()
+         kf = (fp_graph(timing.edges), fp_set(timing.stops))
+         ks = (fp_graph(timing.fall_edges if falls else timing.early_edges), kf[1])
+-        changed = [s for s in best0
+-                   if (("twalk",) + ((ks + (s, False, None)) if s == start else (kf + (s, False, None)))) in stale]
+-        best, near = dict(best0), dict(near0)
++        sf, ss = tw.get(kf, ()), tw.get(ks, ())
++        changed = [s for s in best0 if s in (ss if s == start else sf)] if (sf or ss) else []
++        best, near = best0, near0          # copied on the first write
++        cb = cn = False
+         new = {}
+         for s in changed:
+             tab = new[s] = table(timing, s, start, falls)
+             m = nearest(tab, targets)
+             if m is None:
+-                near.pop(s, None)
+-            else:
++                if s in near:
++                    if not cn:
++                        near, cn = dict(near), True
++                    del near[s]
++            elif near.get(s, _NO) != m:
++                if not cn:
++                    near, cn = dict(near), True
+                 near[s] = m
+         heap = [(best[s], s) for s in changed]
+         heapq.heapify(heap)
+@@ -715,22 +741,28 @@ def _ed(T):
+                     continue
+                 at = t + d
+                 if at < best.get(pin, math.inf) and not skip(pin):
++                    if not cb:
++                        best, cb = dict(best), True
+                     best[pin] = at
+                     heapq.heappush(heap, (at, pin))
+-        return best, near
++        return best, near, not (cb or cn)
+ 
+     def ed(timing, start, targets, skip, falls=True):
+         key = _ED_KEY[0](timing, start, targets, skip, falls)
+         old = _ED_DATA.get(key) if key is not None else None
++        same = False
+         if old is not None and M.gen and M.decrease_only:
+-            best, near = incremental(timing, start, targets, skip, falls, old)
++            best, near, same = incremental(timing, start, targets, skip, falls, old)
+         else:
+             best, near = full(timing, start, targets, skip, falls)
+-        hit = None
+-        for s, m in near.items():
+-            at = best[s] + m
+-            if hit is None or at < hit:
+-                hit = at
++        if same:
++            hit = old[0]
++        else:
++            hit = None
++            for s, m in near.items():
++                at = best[s] + m
++                if hit is None or at < hit:
++                    hit = at
+         if key is not None and M.gen == 0:
+             _ED_DATA[key] = (hit, best, near, start, falls)
+         if check:
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index e709ad8d80..ad7a90b993 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -587,7 +587,8 @@ def _per_site(rule, graph, fn, parent, head, tail, links, *extra):
+     return dict(r) if r is not None else None
+ 
+ 
+-def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes, floor=None, req_only=None):
++def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes, floor=None, req_only=None,
++               _resume=None):
+     """skew.walk() (one arrival table per storage crossing; on the earliest walk a positive C-element in `and_nodes`
+     is seeded with its LATEST input reached at the level, every other storage node with its earliest), plus one thing
+     for CA_JOINAWARE: `floor` {AND node: t}, a lower bound on that node's firing relative to the launch from an input
+@@ -595,9 +596,19 @@ def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes
+     predecessor stays the reached input.  `req_only` {link C node: its request pin}: on the earliest walk that node is
+     seeded from its request pin alone -- C(req_in, ~c_next) cannot RISE (its latch cannot open) before its request
+     arrives, so this is a lower bound on the opening, and it keeps an acknowledge arriving on c_next (a lap: the stage
+-    behind it emptying, another token) from standing in for the request.  -> (levels, preds), as skew.walk."""
++    behind it emptying, another token) from standing in for the request.  -> (levels, preds), as skew.walk.
++    The loop runs compiled when it can (skew's _walkc.c, cache slot 1: the same loop, with `floor` as skew.walk's
++    {node: (t, src)} -- the seed max(reached, t), fhit unused -- and `req_only`). _resume: as skew.walk's (a forked
++    run's levels known unchanged); the Python loop below ignores it and makes those levels again, the same ones."""
+     floor = floor or {}
+     req_only = req_only or {}
++    C = getattr(skew, "_WALKC", None)
++    if C is not None:
++        r = C.walk(walked_edges, stops, binc, feed, skew._feed_srcs(feed), and_nodes, launch, longest, None,
++                   {o: (t, None) for o, t in floor.items()} if floor else None, {} if floor else None, _resume,
++                   skew.K, len(walked_edges) + 1, req_only or None, 1)
++        if r is not None:
++            return r
+     better = (lambda a, b: a > b) if longest else (lambda a, b: a < b)
+     cap = len(walked_edges) + 1
+     out, pred_out = [], []

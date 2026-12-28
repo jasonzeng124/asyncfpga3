@@ -1,0 +1,88 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index f844c0415c..7e7975ff8c 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -234,6 +234,12 @@ STORE_OPLINK = int(os.environ.get("BDC_STORE_OPLINK", "0") or 0)
+ MEM_TOKLINK_DEPTH = int(os.environ.get("BDC_MEM_TOKLINK_DEPTH", "1") or 1)
+ 
+ 
++def _acc_name(node):
++    """An access's handshake.name (Dynamatic's deps lists name accesses by it)."""
++    v = node.attrs.get("handshake.name")
++    return str(getattr(v, "value", v))
++
++
+ def _mc_marked(node):
+     """True when Dynamatic's dependence analysis marked this access `mem_interface<MC>` and gave it no dependence list
+     (`handshake.deps`, its MemDependenceArrayAttr; a force-mc fixture keeps the list beside an MC marking)."""
+@@ -3273,6 +3279,7 @@ class Emitter:
+         self.accessor_info = {}
+         self.mc_info = {}
+         self.store_oplink = set()
++        chain_of = {}     # accessor node index -> (mc_inst, accessors, one program-order chain?, why not): _check_deps_on_chain
+ 
+         for mc_idx, node in enumerate(nodes):
+             if node.op != "mem_controller":
+@@ -3464,6 +3471,62 @@ class Emitter:
+                 "memref": memref_ssa, "counts": counts,
+                 "mc_marked": all(_mc_marked(nodes[i]) for i in ordered),
+             }
++            one_bb = len({_bb(nodes[i]) for i in ordered}) == 1
++            why_not = ("" if n == 1 or (chained and one_bb) else
++                       f"{' and '.join(f'{_acc_name(nodes[i])} (block {_bb(nodes[i])})' for i in ordered)} of {mc_inst} "
++                       f"sit in different blocks: " + ("two plain stations, no token between them (the load-first chain "
++                       "is built within one block only)" if not chained else "a token across blocks pairs executions "
++                       "that need not alternate"))
++            for i in ordered:
++                chain_of[i] = (mc_inst, tuple(ordered), not why_not, why_not)
++
++        self._check_deps_on_chain(nodes, chain_of)
++
++    def _check_deps_on_chain(self, nodes, chain_of):
++        """A `handshake.deps` list (Dynamatic's MemDependenceArrayAttr: on a force-mc fixture it sits beside the MC
++        marking, research/tools/suite/dyn_forcemc.sh) is accepted only when every access it names -- the access that
++        carries it and each dstAccess, active or not -- is on ONE program-order chain: the accessors of one
++        mem_controller that are a single station, or the two stations bdc chains within one basic block.  On such a
++        chain the controller serves its accesses in program order, every iteration distance and every kind (RAW, WAR,
++        WAW): the second station's token is the first's completion, and a station acknowledges its operands -- the
++        token included -- only at its own port-quiet (bdc/mem.py `hold`), so neither station takes its next operands
++        before the other's access has landed (research/data/memorder/README.md; negative control there: loop_array and
++        test_memory_9 with the list stripped and the chain broken by BDC_MEM_TOKLINK read stale words, FAIL 4 / 7).  The opt-in decouplings (TOKLINK,
++        OPLINK, 2PORT, STORE_LOOPTOKEN=2) give that order up and refuse any controller with a deps list
++        (_mc_marked).  Anything else -- accesses in two blocks (two plain stations), on two controllers, or named but
++        not found -- is refused here, naming the accesses: bdc lowers no LSQ, and nothing else in it orders them."""
++        by_name = {_acc_name(nodes[i]): i for i in chain_of}
++        bad, seen = [], set()
++        for i in sorted(chain_of):
++            a = next((v for k, v in nodes[i].attrs.items() if k.split(".")[-1] == "deps"), None)
++            if a is None:
++                continue
++            src = _acc_name(nodes[i])
++            raw = str(getattr(a, "raw", a))
++            dsts = re.findall(r'dstAccess\s*:\s*"([^"]+)"', raw)
++            if not dsts and raw.strip() not in ("#handshake<deps[]>",):
++                bad.append(f"{src}: a deps list this check cannot read ({raw[:120]})")
++                continue
++            for d in dsts:
++                j = by_name.get(d)
++                if frozenset((src, d)) in seen:
++                    continue                      # the pair named from its other end too: reported once
++                seen.add(frozenset((src, d)))
++                if j is None:
++                    bad.append(f"{src} -> {d}: {d} is not an accessor of any mem_controller here")
++                elif chain_of[j][0] != chain_of[i][0]:
++                    bad.append(f"{src} -> {d}: on two controllers ({chain_of[i][0]}, {chain_of[j][0]})")
++                elif not chain_of[i][2]:
++                    bad.append(f"{src} -> {d}: {chain_of[i][3]}")
++        if bad:
++            raise EmitError(
++                f"@{self.func.name}: a memory dependence (handshake.deps) whose accesses are not on one program-order "
++                f"chain: " + "; ".join(bad) + ". bdc lowers no LSQ; it orders a dependence only between the accessors "
++                f"of one controller in one basic block (research/data/memorder/README.md)")
++        for i in sorted(chain_of):
++            if any(k.split(".")[-1] == "deps" for k in nodes[i].attrs):
++                print(f"emit: deps: {_acc_name(nodes[i])} on {chain_of[i][0]}: every access its list names is on this "
++                      f"controller's one program-order chain", file=sys.stderr)
+ 
+     def width(self, ssa):
+         return self.ch[ssa][0]

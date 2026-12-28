@@ -1,0 +1,23 @@
+diff -ru a/research/data/speed/gen/rt.c b/research/data/speed/gen/rt.c
+--- a/research/data/speed/gen/rt.c	2026-12-21 21:31:47.022560519 -0500
++++ b/research/data/speed/gen/rt.c	2026-12-21 21:31:47.023560511 -0500
+@@ -149,7 +149,10 @@
+ // ------------------------------------------------------------------------------------------- state
+ // val (global signals) and DLY (the draw's delay table) are declared in net_gen.c
+ static uint8_t *ic_wait;       // ICBUF thread waiting (per net: all ICBUFs of a net wait together)
+-static int faithful = 0;       // -faithful: every ICBUF output and pin thread as its own event (no collapse)
++static int faithful = 1;       // every ICBUF output and pin thread as its own event (vvp's order); -collapse merges an
++                               // ICBUF and its reader's copy into one NBA: faster, but that NBA is queued when the
++                               // wire's driver changes, not D later, so same-ps copies land in another order than
++                               // vvp's (and a copy of delay 0 one NBA round early): gen_prim probes3.py / mkmin2.py
+ static uint8_t *pin_wait;      // pin-copy threads waiting
+ // LUT state
+ typedef struct {
+@@ -851,6 +854,7 @@
+         else if (!strcmp(argv[i], "-trace-end") && i + 1 < argc) trace_end = strtoull(argv[++i], NULL, 10);
+         else if (!strcmp(argv[i], "-trace-from") && i + 1 < argc) trace_from = strtoull(argv[++i], NULL, 10);
+         else if (!strcmp(argv[i], "-faithful")) faithful = 1;
++        else if (!strcmp(argv[i], "-collapse")) faithful = 0;
+     }
+     dist_log = getenv("GENSIM_DIST") != NULL;
+     if (!dly) { fprintf(stderr, "usage: %s -d DELAYS.bin [+plusargs ...] [-trace FILE -trace-end PS]\n", argv[0]); return 2; }

@@ -1,0 +1,250 @@
+iverilog 12.0 (/usr/bin/iverilog, /usr/bin/vvp; 'Icarus Verilog version 12.0 (stable)') annotator probes, 2026-12-22 (helper gen_annot).
+Build: iverilog -gspecify -o p.vvp cells/gls/tb_gate.v top.v cells/gls/prims.v (no define: gate.vvp's models). Each probe dir's annot.sdf = header + CELLs below; run: vvp p.vvp > annotate.log.
+gate = gls38.sh's rule: PASS iff ANNOTATE_DONE and 0 lines matching 'SDF (WARNING|ERROR)' (case-insensitive).
+
+== p00_clean   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000000)    (DELAY (ABSOLUTE (IOPATH I O (700:700:700) (700:700:700)))))
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH CK Q (300:300:300) (300:300:300))
+   sdf|     ))
+   sdf|   )
+   out| ANNOTATE_DONE
+   out| rc=0
+== p01_noinst   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 1)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_999999) (DELAY (ABSOLUTE (IOPATH A1 O6 (150:150:150) (150:150:150)))))
+   out| SDF WARNING: tb_gate.v:5: Unable to find c_999999 in scope tb_gate.dut.
+   out| ANNOTATE_DONE
+   out| rc=0
+== p02_celltype   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 1)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "CARRY4") (INSTANCE c_000000) (DELAY (ABSOLUTE (IOPATH A1 O6 (150:150:150) (150:150:150)))))
+   out| SDF WARNING: tb_gate.v:5: Module c_000000 in tb_gate.dut is not a CARRY4; it is a SLICE_LUTX
+   out| ANNOTATE_DONE
+   out| rc=0
+== p03_noport   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 1)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000) (DELAY (ABSOLUTE (IOPATH A9 O6 (150:150:150) (150:150:150)))))
+   out| SDF WARNING: tb_gate.v:5: Unable to match ModPath A9 -> O6 in tb_gate.dut.c_000000
+   out| ANNOTATE_DONE
+   out| rc=0
+== p04_nopath   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000) (DELAY (ABSOLUTE (IOPATH A6 O5 (150:150:150) (150:150:150)))))
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001) (DELAY (ABSOLUTE (IOPATH D Q (150:150:150) (150:150:150)))))
+   out| SDF WARNING: tb_gate.v:5: Unable to match ModPath A6 -> O5 in tb_gate.dut.c_000000
+   out| SDF WARNING: tb_gate.v:5: Unable to match ModPath D -> Q in tb_gate.dut.c_000001
+   out| ANNOTATE_DONE
+   out| rc=0
+== p05_edge_ok   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001) (DELAY (ABSOLUTE (IOPATH (posedge CK) Q (150:150:150) (150:150:150)))))
+   out| ANNOTATE_DONE
+   out| rc=0
+== p05b_edge_bad   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001) (DELAY (ABSOLUTE (IOPATH (negedge CK) Q (150:150:150) (150:150:150)))))
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000000) (DELAY (ABSOLUTE (IOPATH (posedge I) O (150:150:150) (150:150:150)))))
+   out| SDF WARNING: tb_gate.v:5: Unable to match ModPath negedge CK -> Q in tb_gate.dut.c_000001
+   out| SDF WARNING: tb_gate.v:5: Unable to match ModPath posedge I -> O in tb_gate.dut.ic_000000
+   out| ANNOTATE_DONE
+   out| rc=0
+== p06_negative   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000001) (DELAY (ABSOLUTE (IOPATH I O (-50:-50:-50) (-50:-50:-50)))))
+   out| ANNOTATE_DONE
+   out| rc=0
+== p07_timingcheck   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH CK Q (300:300:300) (300:300:300))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001) (TIMINGCHECK (SETUPHOLD (posedge D) (posedge CK) (-60:-60:-60) (262:262:262)) (SETUP D (posedge CK) (5)) (HOLD D (posedge CK) (5)) (WIDTH (posedge CK) (5)) (PERIOD (posedge CK) (5)) (RECOVERY SR (posedge CK) (5)) (REMOVAL SR (posedge CK) (5))))
+   out| ANNOTATE_DONE
+   out| rc=0
+== p08_interconnect   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "top") (INSTANCE ) (DELAY (ABSOLUTE (INTERCONNECT c_000003/Y c_000000/A1 (5000:5000:5000) (5000:5000:5000)) (INTERCONNECT c_999/Y c_888/A1 (5000:5000:5000) (5000:5000:5000)))))
+   out| ANNOTATE_DONE
+   out| rc=0
+== p09_cond   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000) (DELAY (ABSOLUTE (COND A2 (IOPATH A1 O6 (999:999:999) (999:999:999))) (CONDELSE (IOPATH A1 O6 (999:999:999))))))
+   out| ANNOTATE_DONE
+   out| rc=0
+== p10_pulse   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000001) (DELAY (ABSOLUTE (IOPATH I O ((100) (50)) ((100) (50))))))
+   out| annot.sdf:13: SDF WARNING: Pulse rejection limits ignored
+   out| annot.sdf:13: SDF WARNING: Pulse rejection limits ignored
+   out| ANNOTATE_DONE
+   out| rc=0
+== p11_emptytriple   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000001) (DELAY (ABSOLUTE (IOPATH I O (::) (::)))))
+   out| annot.sdf:1: SDF ERROR: rtriple must have at least one defined value.
+   out| annot.sdf:1: SDF ERROR: rtriple must have at least one defined value.
+   out| ANNOTATE_DONE
+   out| rc=0
+== p12_syntax   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000001) (DELAY (ABSOLUTE (IOPATH I O (100:100:100) (100:100:100))))
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH CK Q (300:300:300) (300:300:300))
+   sdf|     ))
+   sdf|   )
+   out| annot.sdf:SDF ERROR: Too many errors: syntax error
+   out| annot.sdf:13: Syntax error in CELL
+   out| annot.sdf:1:SDF ERROR: Invalid DELAYFILE format
+   out| ANNOTATE_DONE
+   out| rc=0
+== p13_missing   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   out| WARNING: tb_gate.v:5: Unable to open SDF file "annot.sdf". Skipping this annotation.
+   out| ANNOTATE_DONE
+   out| rc=0
+== p14_fourvals   gate FAIL (ANNOTATE_DONE 0, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000001) (DELAY (ABSOLUTE (IOPATH I O (1) (2) (3) (4)))))
+   out| vvp: delay.cc:955: void modpath_src_get_delays(vpiHandle, p_vpi_delay): Assertion `0' failed.
+   out| rc=134
+== p15_star   gate FAIL (ANNOTATE_DONE 0, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE *) (DELAY (ABSOLUTE (IOPATH I O (100) (100)))))
+   out| rc=139
+== p16_increment   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000001) (DELAY (INCREMENT (IOPATH I O (100) (100)))))
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE ic_000001) (DELAY (PATHPULSE I O (5) (6))))
+   out| ANNOTATE_DONE
+   out| rc=0
+== p17_dup   gate PASS (ANNOTATE_DONE 1, SDF warn/err lines 0)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   out| ANNOTATE_DONE
+   out| rc=0
+== p18_hier   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "ICBUF") (INSTANCE u1/ic_000001) (DELAY (ABSOLUTE (IOPATH I O (100) (100)))))
+   out| SDF WARNING: tb_gate.v:5: Cannot find u1 in scope tb_gate.dut.
+   out| SDF WARNING: tb_gate.v:5: Unable to find u1.ic_000001 in scope tb_gate.dut.
+   out| ANNOTATE_DONE
+   out| rc=0
+== p19_empty   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   out| annot.sdf:SDF ERROR: Too many errors: syntax error
+   out| annot.sdf:1:SDF ERROR: Invalid DELAYFILE format
+   out| ANNOTATE_DONE
+   out| rc=0
+== p20_reverse   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 1)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000) (DELAY (ABSOLUTE (IOPATH O6 A1 (150:150:150) (150:150:150)))))
+   out| SDF WARNING: tb_gate.v:5: Unable to match ModPath O6 -> A1 in tb_gate.dut.c_000000
+   out| ANNOTATE_DONE
+   out| rc=0
+== p21_nodelay   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 1)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "PSEUDO_GND") (INSTANCE c_000003))
+   sdf|   (CELL (CELLTYPE "PSEUDO_GND") (INSTANCE c_000003) (DELAY (ABSOLUTE (IOPATH A Y (5) (5)))))
+   out| SDF WARNING: tb_gate.v:5: Unable to match ModPath A -> Y in tb_gate.dut.c_000003
+   out| ANNOTATE_DONE
+   out| rc=0
+== p22_unknownkw   gate FAIL (ANNOTATE_DONE 1, SDF warn/err lines 2)
+   sdf|   (CELL (CELLTYPE "SLICE_LUTX") (INSTANCE c_000000)
+   sdf|     (DELAY (ABSOLUTE
+   sdf|       (IOPATH A1 O6 (150:150:150) (150:150:150))
+   sdf|     ))
+   sdf|   )
+   sdf|   (CELL (CELLTYPE "SLICE_FFX") (INSTANCE c_000001) (TIMINGCHECK (NOCHANGE D (posedge CK) (5) (5)) (SKEW CK D (5))))
+   out| annot.sdf:SDF ERROR: Too many errors: syntax error
+   out| annot.sdf:13: Syntax error in TIMINGCHECK SPEC
+   out| annot.sdf:13: Syntax error in CELL
+   out| annot.sdf:1:SDF ERROR: Invalid DELAYFILE format
+   out| ANNOTATE_DONE
+   out| rc=0

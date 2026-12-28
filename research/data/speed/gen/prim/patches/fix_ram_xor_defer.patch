@@ -1,0 +1,51 @@
+diff -ru a/research/data/speed/gen/rt.c b/research/data/speed/gen/rt.c
+--- a/research/data/speed/gen/rt.c	2026-12-21 20:55:42.016384472 -0500
++++ b/research/data/speed/gen/rt.c	2026-12-21 20:55:42.035384558 -0500
+@@ -96,6 +96,7 @@
+     K_RMW, K_RMS, K_RBUSY, K_RMEND,   // runt_mon.v: a sampler woken / after its #1 (a=k), @(bench_busy), the TEND report
+     K_HPART,          // bench_dyn.c: a host reg's .part functor runs (a = part)
+     K_DSPP, K_DSPO,   // DSP48E1: a deferred .part functor runs (a=dsp*256+part), a modpath event fires (a=dsp*256+out bit)
++    K_RAMX,           // RAMB18: the clk / en / rst XOR functor evaluates (a=ram*8+class)
+ };
+ 
+ typedef struct { uint32_t next, code, a, b; } ev_t;   // code = kind; c packed in b's top bits for FFTOK
+@@ -696,6 +697,7 @@
+     case K_RBUSY: { v4 v = val[rm_busy]; if (rb_q == V1 && v == V0) { rm_report(rm_batch); rm_batch++; } rb_q = v; rb_w = 1; break; }
+     case K_RMEND: rm_report(-1); break;
+     case K_DSPP: dsp_part_run(a >> 8, a & 255); break;
++    case K_RAMX: RAM[a >> 3].xp[a & 7] = 0; ram_in_now(a >> 3, (int)(a & 7)); break;
+ #ifdef HOST_DYN38
+     case K_HPART: hpart_run(a); break;
+ #endif
+diff -ru a/research/data/speed/gen/rt_ext.c b/research/data/speed/gen/rt_ext.c
+--- a/research/data/speed/gen/rt_ext.c	2026-12-21 20:55:42.017384477 -0500
++++ b/research/data/speed/gen/rt_ext.c	2026-12-21 20:55:42.039384576 -0500
+@@ -19,6 +19,7 @@
+     wv a_now, a_old, e_a;
+     uint8_t e_valid, e_wr, e_en, e_we;
+     v4 ckp, ckdef;
++    uint8_t xp[RC_N];                          // clk / en / rst: the PIN ^ IS_..._INVERTED functor's evaluation is pending
+ } ram_s;
+ static ram_s *RAM;
+ #define RD(r, k) (DLY[DB_RAM + (r) * 12 + (k)])  // TCLK_DO TCLK_DOP TSU_ADDR THD_ADDR TSU_DI THD_DI TSU_WE THD_WE TSU_EN THD_EN TSU_RST THD_RST
+@@ -33,7 +34,20 @@
+     if (inv >= 0) x = x.b ? WV(1, 1) : WV(x.a ^ (uint32_t)inv, 0);   // PIN ^ IS_..._INVERTED
+     return x;
+ }
++static void ram_in_now(uint32_t r, int c);
++// clk / en / rst reach their always blocks through `PIN ^ IS_..._INVERTED`, a vvp boolean .functor: vvp does not
++// evaluate it when its input changes but schedules the evaluation as an ACTIVE event (logic.cc vvp_fun_boolean_::
++// recv_vec4 -> schedule_functor, coalesced while pending), so @(clk) wakes after an @(addr) / @(din) / @(we) woken by a
++// change of the same step (their concatenations propagate at once).  The generator woke @(clk) at once.
+ static void ram_in(uint32_t r, int c) {
++    ram_s *m = &RAM[r];
++    if (c == RC_CLK || c == RC_EN || c == RC_RST) {
++        if (!m->xp[c]) { m->xp[c] = 1; push_act(K_RAMX, r * 8 + c, 0); }
++        return;
++    }
++    ram_in_now(r, c);
++}
++static void ram_in_now(uint32_t r, int c) {
+     wv x = ram_cls(r, c);
+     ram_s *m = &RAM[r];
+     if (weq(x, m->cv[c])) return;

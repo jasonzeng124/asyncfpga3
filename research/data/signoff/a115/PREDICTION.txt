@@ -1,0 +1,27 @@
+a115 PREDICTION (formal A115 Q1/Q2/Q3 as a patch on 0647ce6577; written before any code change or sign-off run of it).
+Inputs read so far: A115 (FOR-RESEARCH.md, chold.py + chold_gather_s4.txt), my a114 results (v2 = a113v2, now landed).
+Routes: the same 6 (brl_s4, lfsr_s1, lfsr_s2, mul_s1, gather_s4, horner_s2), seed1, npnr_a18 8eb763d9512916cd, re-made
+from rcache / the same hw dirs (soak_xray.sdf md5 = a114's: 846834a0 e03a778a cac4d68f b2b54b78 3116f8cb 798ff8bd).
+
+0. Head (0647ce6577) vs my a114 v2 results: every row identical except the new rule S rows (icap_v2) and whatever
+   icap's patch moved; I expect no A/B/C/Ch/I/A'j value to differ.
+1. Q2 (credit granted only if every path of the credit walk's derivation passes the conditions): 0 verdict changes and
+   0 value changes on the 6 routes. In a114's twin runs no A'j launch had a credit floor at either corner (dipdiag:
+   floors 0 on every row), and the fix can only refuse credits.
+2. Q1 (tight reading: the floor leaf carries the credit's D inside the recursion): 0 changes on the routes (mode "own",
+   d_credit 0 on every row). On a constructed case where the floor never leads, D drops from D_credit to the own D.
+3. Q3 (Ch = best + delta on every uco line, delta = MIN shortest path over every arc, no storage stops, ack -> any
+   ADDRARDADDR / DIADI / WEA pin of the same RAM, CLKARDCLK not followed):
+   - gather_s4 FAST: delta 1376 / 1667 / 1695 / 1462 (umem_controller2 umem0, umem1, umem_controller3 umem0, umem1),
+     equal to formal's chold table within 10 ps (same sdf ad7b05d2; my MIN map vs formal's arcs4.tsv FAST_MIN).
+     Ch (a) fast +413 / +535 / -63 / -113 -> +1789 / +2202 / +1632 / +1349; Ch (b) fast -> about +2455 / +2859 / +2862 /
+     +2539. SLOW: delta about 2851 / 3523 / 3461 / 3091, every Ch row passes with margin + delta.
+   - verdict changes patched vs head: gather fast Ch umem_controller3 umem0 / umem1 under (a) (and aj): FAIL -> pass,
+     4 column verdicts, 2 rows. No change under (b) (already pass). 
+   - mul_s1: its 4 uco lines are 1x today and pass (fast (a) +408..+497); with delta (expect 1000..2500 ps at FAST_MIN)
+     they stay pass. No verdict change. No other route has a RAM (no Ch rows).
+4. Cost (pad-only, so_cost2): unchanged on all 6 routes (+10 / +6 / +11 / +32 / +12 / +59 published); Ch rows have no
+   knob, so only gather's (a) no-knob count drops by 2.
+5. icap rule S: S rows identical at head and patched (S reads rule C's printed best and C's credit, neither of which
+   changes); s_credit_check.py PASS at both (its NEG FAIL).
+written 2026-12-23T09:31:05Z

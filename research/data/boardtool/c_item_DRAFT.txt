@@ -1,0 +1,98 @@
+DRAFT (helper boardtool, 2026-12-23; NOT FILED: research files it, numbers it and fills the <...> fields) -- BOARD-QUEUE text:
+
+## 2026-12-2x: item 78 -- flow v32's routes at seeds 2-4 on silicon, from SHIPPED bits, with nruns=64 and 100+ random vectors from the C per route: 114 routes, one unattended run (in place of 73b s3 / s4)
+
+**Why:** one route is a sample, and the board has run the current flow's seed-1 routes only (item 75, flow v29: 35 / 35;
+item 77: x8 seeds 1-2). These are flow v32's ship routes at seeds 2-4 for the 38 headline kernels: 102 are flow u8m's
+routes (research/data/headline38/ours_u8m.tsv; v32 reuses them unchanged on 34 kernels) and 12 are v32's own (if_convert,
+loop_path, nested_loop, single_loop s2-s4: the store-only links; research/data/v32/specs/x2). It is also the first item
+that (PROGRAM 2026-12-22 23:16 item 7):
+- **programs the judged bits instead of re-routing them** (research/tools/suite/ship_bit.sh on the farm, attach_bits.py
+  here, board_suite.sh on the desk): the desk rebuilds ONE route, as the reproducibility sample;
+- **runs every route with nruns=64 and 100+ random vectors** (research/tools/suite/randvec.py; the kernel's own edge
+  vectors first), expected values from the kernel's C, compiled on the desk as before (board_suite.sh's oracle), never from
+  a run. Item 75's 35 of 35 PASS was 277 calls at nruns 2, and 12 of its routes (every memory kernel: fir, if_convert,
+  iir, image_resize, loop_path, mul_example, nested_loop, share_test_1/2, sumi3_mem, vector_rescale, video_filter) rested
+  on 1-3 calls (claude/board results/2026-12-22-item75-v29-seed1/board_suite.log), while every silicon failure so far
+  was a loop-exit race seen 1 in 17-34 transactions (items 54 / 55 / 61); 64 runs x 100+ calls is ~6,400+ per route.
+
+**Routes and forms** (research/data/suite/board/v32s234/, 114 specs; SHIPPED.tsv lists each route's BITCFG and source):
+- x2 70, x4 8 (MLIR= cloud/fixtures/frontend_u4/K), p8 18 (frontend_p8), x8 18 (research/data/unroll8/fixtures/K.mlir).
+  The x4 / p8 / x8 specs name their form's MLIR (checked: every spec's MLIR matches its ours_u8m form column; memory
+  "x4 routes take u4/auto": no x2-input spec among them).
+- horner s2 and iterative_sqrt s2 (x8) are item 77's routes too; <research: iterative_sqrt s2's exit-mux runts (item 77's
+  open question) must be settled first, or that route is left out of this item>.
+
+**Checks they have passed:** 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm (the u8m / v32 parts,
+nextpnr a18 8eb763d9512916cd; v32's 12 on a21 e5015ac1c00ecc25 <after v32r: SAME-ROUTE>); every one's edge task rebuilt
+it at its farm sdf. **Every spec ships the bits of a farm rebuild that hit its farm sdf and applied every recorded trim**
+(ship_v32s234 / ship_v32s234x8 for the 102, v32r_* with the ship step for the 12; FASM filled from that rebuild, as
+bqfill_* did), and <research: the edge tasks' own rebuilds report the same trimmed fasm on all 114>. **Not run at seeds
+2-4:** the corner, back-pressure and storage-monitor checks (once per flow on seed 1, as for 73b) <research: or file
+them>. The random vector files pass veclint.py (scalar) / runstable.sh at their nruns (memory) and the nondegeneracy rule
+(research/data/suite/board/v32s234/vec/K.why).
+
+**Toolchain:** the farm's bits were made by npnr_a18 8eb763d9512916cd (102) and npnr_a21 e5015ac1c00ecc25 (12), prjxray
+segbits md5 in each ship.txt. The desk needs a toolchain ONLY for the rebuild sample: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`
+as items 66-75 (an a18 route is the sample). **Tree: exactly <commit>** (the one that adds this item), `build/frontend`
+copied from that checkout's `cloud/fixtures/frontend`, dynamatic linked (the sample's rebuild needs them; the shipped
+routes do not). **Bits:** `git fetch origin claude/bits` (the specs' BIT= is git:origin/claude/bits:item78/K_sS.bit.xz).
+
+78. **Flow v32's seed-2-4 routes from shipped bits** -- one unattended run of 6-55 h, JTAG-bound (keep/c_board_time.txt:
+    19.0 M JTAG accesses, a memory call writes and reads back every array word; 5.3 h at 1 ms per access, 52.7 h at 10 ms;
+    the access time is not recorded anywhere, so this run's K_sS/time.txt files measure it), + 0.5 h programming + the
+    rebuild sample (15-40 min) <research: or split it: part 1 = the 84 routes of 28 kernels with <= 400 array words per
+    call (1.3 M accesses: 0.7-4 h), part 2 = the 30 routes of fir, iir, image_resize, loop_path, nested_loop,
+    share_test_1, single_loop, sumi3_mem, vector_rescale, video_filter (17.6 M: 5-49 h), filed once part 1's time.txt
+    gives the access time; `board_suite.sh SPECDIR K_sS ...` runs a named subset>. `XRAY_DB` set. From the repo root:
+
+        git fetch origin claude/bits
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass (for the rebuild sample)
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v32s234 BQ_NRUNS=64 \
+          BQ_VEC_DIR=research/data/suite/board/v32s234/vec BQ_SAMPLE=<an x2 a18 route, e.g. share_test_2_s2> \
+          research/tools/suite/board_suite.sh research/data/suite/board/v32s234 2>&1 | tee ~/board_suite_v32s234.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result
+    <and, once item 79 (FCLK0 in the ring window) is on the board, that route's FCLK0-referenced ratio too>.
+    **Pass: the last line is `board_suite: 114 of 114 kernels PASS`, the line before it is
+    `board_suite: rebuild sample: REPRODUCED <K_sS>`, and the exit code is 0.** Please send ~/board_suite_v32s234.log
+    and $HOME/runs/bq_v32s234/*/{rebuild.txt,bitcheck.txt,time.txt,board.log,judge.txt} back.
+    **A route NOT RUN with "shipped bits refused"** is a file that is not the one the farm made (BITCFG): send its
+    bitcheck.txt; nothing about silicon. **"rebuild sample: NOT REPRODUCED"** means the desk's toolchain or prjxray
+    database makes other bits from the same fasm than the farm's: stop after that line and send its rebuild.txt (a
+    toolchain difference, not a board result; every other route of the run still ran the farm's bits).
+    **Prediction, written <date> before any run: 114 of 114 PASS, 12204 calls x 64 runs (image_resize 65); per call board /
+    meas-band GLS 0.95-1.01 on the calls that ARE the gate's vectors** (a scalar file's first lines are its kernel's own
+    vector file; a memory file's first calls have the gate file's specs but re-drawn random arrays, so they have no GLS
+    figure) (helper boardtool's board-vs-model table over items 67-75: geomean 0.983, range 0.950-1.010, 228 routes;
+    the memory kernels and mul_example ran up to 1 % SLOWER than that GLS on 15 routes, the RAMB18 read path untimed).
+    **A FAIL** ("odata X, the C says Y" on call j, or an array) on a random vector is a silicon counterexample on an input
+    the kernel's edge vectors did not have: send that kernel's $HOME/runs/bq_v32s234/K_sS directory; research runs its
+    measured-band GLS on the same vector file (the shipped bits' route, the same nruns).
+
+**Dry run here (helper boardtool, tree 0d4af59b0d + the tools patch; <research: again at the item's commit>):** the
+command above with BQ_MOCK=1 BQ_SKIP_REBUILD=1 on the 114 specs (no BIT= yet): **114 of 114 PASS, 12204 calls x 64
+transactions (image_resize 65), exit 0** (keep/c_dryrun_mock.txt). Negatives on one route each: MOCK_CORRUPT=53 (collatz_s3),
+MOCK_CORRUPT=41 and MOCK_CORRUPT_MEM=41 (fir_s2: the return word, an array word), MOCK_HANG=7 (countloop_s4): each FAILS
+exactly that call, exit 1. Shipped-bits path (keep/a_dryrun_R2_board.txt, a_dryrun_NEG.txt): 6 shipped routes PASS with
+"rebuild sample: REPRODUCED"; a valid xz of the bitstream with one flipped bit -> "NOT RUN (shipped bits refused: BITCFG
+5a472a9b..., not the spec's d7778778...)"; a sample whose spec names another route's file with that file's BITCFG ->
+its real rebuild refuses, "rebuild sample: NOT REPRODUCED", exit 1.
+
+**Order:** after items 70b and 70 (RUN ORDER NOW), and after item 77 if both are ready.
+
+-- research's steps before filing (helper boardtool's tools; none of this is filed or committed):
+1. Land keep/ab_board_tools.patch (bitcfg.py, ship_bit.sh, attach_bits.py, randvec.py; board_suite.sh / board_rebuild.sh).
+2. Commit research/data/boardtool/ship_v32s234_list.txt (keep/c_ship_v32s234_list.txt); file keep/c_ship_request_DRAFT.sh
+   as ship_v32s234 (84 tasks, 16G) and its x8 slice ship_v32s234x8 (18 tasks, 32G, LIST_OFFSET=84) after one local run
+   of the body; land keep/a_v32_route_ship.patch before v32r_* is filed (its 12 seed-2-4 tasks ship v32's own routes).
+3. When they are back: create the orphan branch claude/bits (once), then
+     git archive origin/claude/cluster results/ship_v32s234 results/ship_v32s234x8 results/v32r_l results/v32r_s | tar -x -C $T
+     python3 research/tools/suite/attach_bits.py --bit-ref git:origin/claude/bits:item78 \
+       research/data/suite/board/v32s234 <claude/bits checkout>/item78 $T/results/ship_v32s234*/* <the 12 v32r tasks>
+   (each refused route is named with its reason); commit the specs here, the bits on claude/bits (+ its SHIPPED.tsv).
+4. `for k in <the 38 kernels>; do research/tools/suite/randvec.py $k research/data/suite/board/v32s234/vec --n 100
+   --nruns 64 --seed 1; done` (seconds per scalar kernel, up to ~4 min per memory kernel on a loaded desk), commit vec/
+   (~19 MB of hex text, mostly the 10 big-array kernels; or commit only the command and the md5s of
+   keep/b_randvec_all.txt and let the desk regenerate: randvec.py is seeded and byte-reproducible).
+5. The dry run and its negatives above; then file.

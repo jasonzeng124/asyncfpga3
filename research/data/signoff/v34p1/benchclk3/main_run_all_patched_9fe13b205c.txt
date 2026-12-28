@@ -1,0 +1,38 @@
+## t_latsum
+PASS edge_task.sh latsum OE_CORNER=smax benchres_audit_nA_16000.txt: 5920
+PASS edge_task.sh latsum OE_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+PASS edge_task.sh latsum OE_CORNER=smax nofclk.txt: NA
+PASS single_loop/gls.sh lat GLS_CORNER=max benchres_audit_nA_16000.txt: 5920
+PASS single_loop/gls.sh lat GLS_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+PASS single_loop/gls.sh lat GLS_CORNER=max nofclk.txt: NA
+PASS unroll_collatz/gls.sh lat GLS_CORNER=max benchres_audit_nA_16000.txt: 5920
+PASS unroll_collatz/gls.sh lat GLS_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+PASS unroll_collatz/gls.sh lat GLS_CORNER=max nofclk.txt: NA
+PASS twophase/gls.sh lat GLS_CORNER=max benchres_audit_nA_16000.txt: 5920
+PASS twophase/gls.sh lat GLS_CORNER=meas benchres_benchclk_ident_s2base_12000.txt: 5952
+PASS twophase/gls.sh lat GLS_CORNER=max nofclk.txt: NA
+## t_fullstack
+PASS fullstack_bands bench_sta=15000: exit 0, gsplit GSPLIT_PERIOD=15000, gensim_dump +FCLK_PS=15000, dump_split.flag=15000, whole_dump.sh +FCLK_PS=15000 (want all 15000)
+PASS fullstack_bands bench_sta=12000: exit 0, gsplit GSPLIT_PERIOD=12000, gensim_dump +FCLK_PS=12000, dump_split.flag=12000, whole_dump.sh +FCLK_PS=12000 (want all 12000)
+PASS fullstack_bands bench_sta fails: exit 3, gensim_dump +FCLK_PS=not run (want exit 3, not run)
+PASS fullstack_bands run at another period: exit 3, run.log absent (want exit 3, absent)
+PASS p_corner slowmax reports the bench period: P line: 'P=45000 corner=slowmax band=1 cells=CARRY4=1,SELMUX2_1=1,SLICE_FFX=1,RAMB18E1_RAMB18E1=1 chains=1 bench_p=15000 VERDICT: EQUIVALENT' (want bench_p=15000)
+PASS fullstack_dump bench_sta=15000: exit 3, gensim_dump +FCLK_PS=not run (exit 3 BENCHCLK-REFUSED, not run)
+PASS fullstack_dump bench_sta=12000: exit 0, gensim_dump +FCLK_PS=12000 (run at 12000)
+## t_rerun
+PASS whole_rejudge.sh bench_sta=15000 FCLK_PS arg=-: exit 0, vvp +FCLK_PS=15000 (want 15000) PASS 1/1 cycles 30 
+PASS whole_rejudge.sh bench_sta=15000 FCLK_PS arg=12000: exit 2, vvp +FCLK_PS=not run (want refuse) whole_rejudge: FCLK_PS 12000 is shorter than the bench period 15000 ps this point needs (/
+PASS whole_rejudge.sh bench_sta=none FCLK_PS arg=-: exit 2, vvp +FCLK_PS=not run (want refuse) whole_rejudge: no BENCHSTA period in /tmp/bot/tmp/bc3t/tmp.lEa35JVUXy/pt/p/env/bench_sta.t
+PASS whole_rejudge.sh bench_sta=15000 FCLK_PS arg=24000: exit 0, vvp +FCLK_PS=24000 (want 24000) PASS 1/1 cycles 30 
+PASS run_env.sh bench_sta=15000: exit 0, vvp +FCLK_PS=15000 (want 15000)
+PASS run_env.sh bench_sta=none: exit 2, vvp +FCLK_PS=not run (want refuse)
+PASS lengthen.sh bench_sta=12000: exit 0, vvp +FCLK_PS=12000 (want 12000)
+PASS lengthen.sh bench_sta=15000: exit 0, vvp +FCLK_PS=15000 (want 15000)
+PASS lengthen.sh bench_sta=none: exit 2, vvp +FCLK_PS=not run (want refuse)
+## t_tables
+PASS corner_table.py worst host-clock test: refused as host-clocked: 'gcd xorshift ' (want 'gcd xorshift ')
+PASS suite_table.py host-clock test on lane2's P: refused: 'collatz seed 1 P=36000 = 3 x 12000 ps' (want 'collatz seed 1 P=36000 = 3 x 12000 ps')
+PASS board_lat_cmp.py latmin x fclk_ps: 'B / A = 1.250' (want 'B / A = 1.250': the same cycles at 15 vs 12 ns)
+PASS board_vs_gls_suite.py calls()/ns() latmin x fclk_ps: sum 5920 (want 5920 = sum latmin x 16)
+## run_all rc=0
+rc=0

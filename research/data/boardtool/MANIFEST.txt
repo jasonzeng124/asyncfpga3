@@ -1,0 +1,63 @@
+MANIFEST -- helper boardtool, 2026-12-23 (brief: PROGRAM 2026-12-22 23:16 item 7, BOARD-QUEUE "Coming" (a)-(e)).
+Nothing here is committed, pushed or filed. "apply" = git apply at the repo root (each patch names the files it changes;
+all checked with `git apply --cached --check` on a private index at research HEAD 257abe7999, singly and all five together). Every other file is text
+meant for research/data/boardtool/<name> (suggested repo path after "->").
+
+PATCHES
+ab_board_tools.patch        -> apply. NEW research/tools/suite/{bitcfg.py, ship_bit.sh, attach_bits.py, randvec.py};
+                               CHANGED research/tools/suite/board_suite.sh (shipped bits: BIT=/BITCFG=, BQ_SAMPLE,
+                               BQ_SHIPPED; BQ_NRUNS, BQ_VEC_DIR; K_sS/time.txt) and board_rebuild.sh (BITCFG in the OK
+                               line; a spec's BITCFG must equal the rebuilt bits'). A spec without BIT= and a run without
+                               BQ_* behave as before. Copy -> research/data/boardtool/ab_board_tools.patch
+a_v32_route_ship.patch      -> apply. CHANGED research/data/v32/v32_route.sh: a SAME-ROUTE task also ships its bits
+                               (ship_bit.sh with SHIP_REBUILT_LOG, no second build); "ship=<BITCFG/8>" in result.txt.
+                               Land before v32r_* is filed (it is not yet).
+e_board_vs_model.patch      -> apply. CHANGED research/tools/suite/board_vs_gls_suite.py (--items mode; old mode
+                               unchanged); NEW research/data/boardtool/board_items.tsv.
+docs_corrections.patch      -> apply. CHANGED research/SIM-VS-BOARD.md rows 1 and 10; research/data/headline38/README.md
+                               (the v25 ~169 and v29 ~279 "Does NOT show" bullets). Why, row by row: docs_corrections_WHY.txt
+d_ro_many_fclk.patch        -> apply. NEW cells/hw/ro_many_fclk_top.v; CHANGED cells/hw/ro_many_measure.py (opt-in
+                               RO_DESIGN=ro_many_fclk_top; unset = byte-identical TCL and output).
+
+(a) SHIP THE JUDGED BITSTREAM
+a_DESIGN.txt                -> research/data/boardtool/a_DESIGN.txt (transport, BITCFG, the path, where the bits live
+                               and what they cost, dry runs, not shown)
+a_bitcfg_determinism.txt    -> research/data/boardtool/a_bitcfg_determinism.txt (37 local bits, 12 fasm groups)
+a_dryrun_R1_ship.txt        -> research/data/boardtool/a_dryrun_R1_ship.txt (ship_bit.sh, real a18 rebuild)
+a_dryrun_R2_board.txt       -> research/data/boardtool/a_dryrun_R2_board.txt (board_suite.sh mock, 6 shipped, 1 sample)
+a_dryrun_NEG.txt            -> research/data/boardtool/a_dryrun_NEG.txt (board_suite + tool-level negatives)
+a_dryrun_mk_localship.sh    -> research/data/boardtool/a_dryrun_mk_localship.sh (DRY-RUN ONLY stand-in for a farm ship)
+
+(b) RANDOM VECTORS
+b_README.txt                -> research/data/boardtool/b_README.txt (method, domains, degeneracy rules, demo, not shown)
+b_demo_rtl.txt              -> research/data/boardtool/b_demo_rtl.txt (RTL bench: lfsrfind x4, countloop x8, memsum;
+                               POS + NEG exactly-that-call)
+b_randvec_all.txt           -> research/data/boardtool/b_randvec_all.txt (the 38 (c) kernels: calls, distinct calls,
+                               nruns, every check's line; the .hex/.exp md5s to compare a regeneration against)
+
+(c) THE ITEM FOR THE CURRENT FLOW'S SEED-2-4 ROUTES (DRAFT; research numbers and files it)
+c_item_DRAFT.txt            -> BOARD-QUEUE text once filed; until then research/data/boardtool/c_item_DRAFT.txt
+c_ship_request_DRAFT.sh     -> research/cluster/requests/ship_v32s234.sh once filed (+ the x8 slice, see its header)
+c_ship_v32s234_list.txt     -> research/data/boardtool/ship_v32s234_list.txt (the request reads it at that path)
+c_dryrun_mock.txt           -> research/data/boardtool/c_dryrun_mock.txt (114 specs, nruns 64, random vectors, mock
+                               bench; MOCK_CORRUPT / _MEM / HANG negatives)
+c_board_time.txt            -> research/data/boardtool/c_board_time.txt (JTAG accesses per route, hours at 1 and 10 ms)
+c_est_board.py              -> research/data/boardtool/est_board.py (the counter behind c_board_time.txt)
+
+(d) FCLK0 IN THE RING WINDOW (fork d's MANIFEST_d.part, merged)
+  docs_corrections_WHY.txt -> research/data/boardtool/docs_corrections_WHY.txt
+  d_fclk0_design.txt -> research/data/boardtool/d_fclk0_design.txt (how the ring window is timed, options A / A' / B, recommendation, the change, checks, not shown)
+  d_item_draft.txt -> research/data/boardtool/d_item_draft.txt (BOARD-QUEUE item draft: the ring thermometer on FCLK0, beside the August route; needs the route built + committed as research/board/ro_many_fclk/)
+  d_checks.log -> research/data/boardtool/d_checks.log (TCL byte-identity, August offline regression, fclk mock P/N + 4 refusals, RTL sim PASS + NEG FAIL)
+  d_tb_ro_many_fclk.v -> research/data/boardtool/d_tb_ro_many_fclk.v (RTL testbench; compile from cells/: iverilog -gspecify -g2012 -s tb sim/bd_prims_sim.v rtl/bd_latch.v hw/ro_many_fclk_top.v THIS; vvp [+NEG=1])
+  d_mk_fclk_raw.py -> research/data/boardtool/d_mk_fclk_raw.py (synthetic ro_many_fclk_top raw logs from August's; host factor and corruption modes)
+  d_cmp_tcl.py -> research/data/boardtool/d_cmp_tcl.py (writes the TCL a ro_many_measure.py version hands xsdb, without xsdb)
+  d_ro_many_fclk_route.txt -> research/data/boardtool/d_ro_many_fclk_route.txt (build command, toolchain, Fmax, md5s, reproducibility)
+  d_ro_many_fclk_top.bit.xz.b64 -> decode to research/board/ro_many_fclk/ro_many_fclk_top.bit (md5 906aa521e9472e3d27617fe4aa657561)
+  d_ro_many_fclk_top.sdf.xz.b64 -> decode to research/board/ro_many_fclk/ro_many_fclk_top.sdf (md5 d6136b187f0e09beedf06d10875409ca)
+  d_ro_many_fclk_top.fasm.xz.b64 -> decode to research/board/ro_many_fclk/ro_many_fclk_top.fasm (md5 8bd14a8f62855b26f06fb0bd1dfe54d3); routed json: rebuild (2 min, identical md5 9babd132...)
+
+(e) BOARD AGAINST THE MODEL (fork e's MANIFEST_e.part, merged)
+  e_board_vs_model_rows.txt -> research/data/boardtool/board_vs_model_rows.txt (the --items output, 337 routes, items 67s1/67s2/68a/68b/69/71/73/73b-s2/74/75)
+  e_README.txt -> research/data/boardtool/board_vs_model_README.txt (method, results, flagged routes, what is not shown)
+  e_old_mode_regression.txt -> research/data/boardtool/board_vs_model_old_mode_regression.txt (item 67 s1 rows reproduce item67_s1_board_vs_gls.txt identically)

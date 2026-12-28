@@ -14,7 +14,10 @@ import sys
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MLIR = os.path.join(HERE, "..", "build", "frontend", "collatz", "comp", "handshake_transformed.mlir")
+# collatz as it was before flow v20 predicated it (bdc/testdata/collatz_pre_v19.mlir = git show
+# 31174bb6c7:cloud/fixtures/frontend/collatz/...): the shifts this test reads are that graph's; the live fixture moved on
+# and failed the test wherever build/frontend existed (it skipped without it)
+MLIR = os.path.join(HERE, "testdata", "collatz_pre_v19.mlir")
 
 
 def emit(flag):
@@ -26,10 +29,11 @@ def emit(flag):
 @pytest.mark.skipif(not os.path.exists(MLIR), reason="collatz frontend output not built")
 def test_const_data_only_replaces_datapath_reads():
     off, on = emit("0"), emit("1")
-    assert re.search(r"e0_data << e1_data;", off)
-    assert re.search(r"\$signed\(e2_data\) >>> e3_data;", off)
-    assert re.search(r"e0_data << 32'h1;", on)
-    assert re.search(r"\$signed\(e2_data\) >>> 32'h1;", on)
+    # the port numbers are the emission's (trip fusion renumbered them: e0 << e1 became e0 << e3), not the point
+    assert re.search(r"e\d+_data << e\d+_data;", off)
+    assert re.search(r"\$signed\(e\d+_data\) >>> e\d+_data;", off)
+    assert re.search(r"e\d+_data << 32'h1;", on)
+    assert re.search(r"\$signed\(e\d+_data\) >>> 32'h1;", on)
     a, b = off.splitlines(), on.splitlines()
     assert len(a) == len(b)
     changed = [(x, y) for x, y in zip(a, b) if x != y]

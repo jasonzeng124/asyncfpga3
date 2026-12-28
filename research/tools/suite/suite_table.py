@@ -22,7 +22,11 @@ Three additions (dynfig, 2026-11-18):
 - Where a judged route has no usable P and the kernel has one loop whose trip count varies over the vectors (trip
   counts per call: dynamatic_lat.tsv, the C's loop executed by Dynamatic's simulated circuit, answers = C), the
   per-iteration figure is the least-squares slope of our call latencies on the trip counts ("fit"; the column says
-  so).  Dynamatic's per-iteration figure is the same kind of slope (cycles per header execution x period)."""
+  so).  Dynamatic's per-iteration figure is the same kind of slope (cycles per header execution x period).
+Since 2026-12-22 (owner 22:34 UTC, research/data/kwin/README.md): a column "kernel window per call" (suite_one.sh's
+kwin= / nvec, ns, mean over the calls; median (range) over the clean routes whose kwin= is a number) is THE
+per-call figure; the latency column (the bench's latmin) stays beside it, labelled "with the bench's handshake", for one
+table. Result lines from before the kernel-window bench have none ("-")."""
 import glob, math, os, re, statistics as st, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -167,8 +171,8 @@ for l, d0 in lines(sys.argv[1:]):
     rows[t[0]] = [r for r in rows[t[0]] if r["seed"] != t[1]]
     rows[t[0]].append(dict(seed=t[1], _l=l, _dir=d0, **d))
 DY = dyn_ref(); HD = hand_ref(); DL = dyn_lat()
-print("| kernel | status | routes judged (rule-clean + NOT CLEAN) / built | draws passing (clean; not clean) | ns per iteration (P) on clean routes, median (range) [on NOT CLEAN routes] | worst latency per call, ns | kernel LUTs | Dynamatic, ns per iteration (nextpnr's own timing: SLOW_MAX) | ratio (TWO CORNERS: ours at our flow column, Dynamatic at nextpnr's SLOW_MAX; research/data/corner/ has both at one corner) | hand recipe's best, ns | latency per call, ns: ours, mean over the calls, median (range) over routes | Dynamatic, latency per call, ns | latency ratio |")
-print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+print("| kernel | status | routes judged (rule-clean + NOT CLEAN) / built | draws passing (clean; not clean) | ns per iteration (P) on clean routes, median (range) [on NOT CLEAN routes] | worst latency per call, ns | kernel LUTs | Dynamatic, ns per iteration (nextpnr's own timing: SLOW_MAX) | ratio (TWO CORNERS: ours at our flow column, Dynamatic at nextpnr's SLOW_MAX; research/data/corner/ has both at one corner) | hand recipe's best, ns | latency per call with the bench's handshake, ns: ours, mean over the calls, median (range) over routes | Dynamatic, latency per call, ns | latency ratio (with the bench's handshake) | kernel window per call, ns: ours, median (range) over clean routes |")
+print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 npass, nunf, ratios, lratios, nfit, hostP, notes_k, runty = 0, 0, [], [], 0, [], {}, []
 # P against the bench (2026-11-19, research/data/suite/pslope/p_vs_slope.txt): on all 19 single-loop kernels with a varying
 # trip count, P / slope is 0.94-1.04 on every route; on a kernel with several loops the auto marker may sit on another loop
@@ -181,7 +185,7 @@ for k in sorted(set(rows) | set(listed)):
     rs = rows.get(k, [])
     nlist += 1
     if not rs:
-        print("| %s | NO RESULT (%s) | 0 / 0 | - | - | - | - | %s | - | - | - | - | - |" % (
+        print("| %s | NO RESULT (%s) | 0 / 0 | - | - | - | - | %s | - | - | - | - | - | - |" % (
             k, reasons.get(k, "no result line: every task hit its time limit, or none ran"),
             ("%.2f (%s)" % DY[k][:2]) if k in DY else "-"))
         continue
@@ -230,12 +234,15 @@ for k in sorted(set(rows) | set(listed)):
     # per route: P (refused when it is a multiple of the host clock, or when it departs from the route's own slope of call
     # latency on the most executed loop's trip counts by more than PSLOPE_TOL), our call latencies, the fit where P is
     # missing or refused
-    Ps, Fs, Ls, Pnc, Fnc, Lnc = [], [], [], [], [], []
+    Ps, Fs, Ls, Pnc, Fnc, Lnc, KWs = [], [], [], [], [], [], []
     for r in judged:
         v, fclk = route_lat(r)
         P = int(r["P"]) if r.get("P", "NA").isdigit() else None
-        if P is not None and P % (fclk or 12000) == 0:
-            hostP.append("%s seed %s P=%d = %d x %d ps" % (k, r["seed"], P, P // (fclk or 12000), fclk or 12000))
+        # P is the lane2 dump's (research/tools/eventgraph/fullstack_dump.sh), whose bench runs at 12 ns: it refuses any
+        # other (benchclk3, audit T273 B3-4). The draws' fclk_ps (route_lat) is their own bench clock, which bench_gate.sh
+        # makes longer where the bench misses 12 ns at a draw's delays, so it is not P's host clock
+        if P is not None and P % 12000 == 0:
+            hostP.append("%s seed %s P=%d = %d x %d ps" % (k, r["seed"], P, P // 12000, 12000))
             P = None
         b, se = slope_se(dl["execs"], v) if (v and dl and dl["execs"] and len(dl["execs"]) == len(v)) else (None, None)
         # refused only when the gap is also beyond 3 standard errors of the slope: a trip count that barely varies over
@@ -252,6 +259,9 @@ for k in sorted(set(rows) | set(listed)):
             LL.append(int(r["lat_call_sum_ns"]) / int(r["nvec"]))
         if P is None and b is not None and b > 0:
             (Fs if r.get("rule") == "clean" else Fnc).append(b)
+        if r.get("rule") == "clean" and r.get("kwin", "NA").isdigit() \
+                and r.get("nvec", "0").isdigit() and int(r["nvec"]):
+            KWs.append(int(r["kwin"]) / 1000.0 / int(r["nvec"]))
     fit = not Ps and bool(Fs)
     Pv = Ps or (Fs if fit else [])
     Pm = st.median(Pv) if Pv else None
@@ -289,7 +299,7 @@ for k in sorted(set(rows) | set(listed)):
         pcell += " [%s]" % fmt_range(Pnc)
     elif Fnc:
         pcell += " [fit %s]" % fmt_range(Fnc)
-    print("| %s | %s | %d + %d / %d | %s; %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+    print("| %s | %s | %d + %d / %d | %s; %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
         k, status, len(clean), len(nclean), len(rs), _dr(clean), _dr(nclean), pcell,
         (("%d" % max(latc)) if latc else "-") + ((" [%d]" % max(latn)) if latn else ""),
         ("%d" % st.median(luts)) if luts else "-",
@@ -297,7 +307,7 @@ for k in sorted(set(rows) | set(listed)):
         ("%.2f%s%s" % (ratio, " (fit)" if fit else "", " (not comparable: out of the mean)" if k in NORATIO else
                        (" (Dynamatic ESTIMATED: out of the measured mean)" if "ESTIMATE" in dy[1] else "")))
         if ratio else "-",
-        ("%.2f" % hd[0]) if hd else "-", lcell, dcell, lrcell))
+        ("%.2f" % hd[0]) if hd else "-", lcell, dcell, lrcell, fmt_range(KWs) if KWs else "-"))
 notes = sorted({(k, v[2]) for k, v in DY.items() if k in rows})
 hnotes = sorted({(k, v[1]) for k, v in HD.items() if k in rows})
 if hnotes:

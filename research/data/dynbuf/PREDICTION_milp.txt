@@ -1,0 +1,15 @@
+# dynbuf_milp PREDICTION, written 2026-12-23T08:38:59Z by helper dynbuf2, before its start-test and before any farm task.
+# Known before writing: the local arms (on-merges and fpga20 CP 3 of all 77 kernel/fronts): CP 3 ok on 73, model
+# infeasible on 4 (expint front_val, varshift x2 / u4 / u8); CBC time limit on 43 of 77 (O2T1 19, O3T1 16, O5T1 6, ...);
+# arm wall up to 411 s, MILP maxrss up to 150 MB; memsum fpga20 CP 3 reproduced byte for byte (hw, export, v/, vsim,
+# shape) with the staged Dynamatic copy $SHARED/dynbuf_tc/dyn.
+PREDICTION:
+- status=OK on every task (every CP of its row has an arm line; every line is "ok" or "MILP INFEASIBLE"); 0 arms where
+  the estimator or dyn_vsim disagrees with the C or the lowering / export fails (such an arm would be listed and its
+  placement never routed).
+- infeasible arms only at the low CPs: CP <= 3 on expint / varshift (and their kind), at most 2 more kernel/fronts
+  infeasible at CP 2; every kernel/front has a feasible arm of both algorithms somewhere on the grid.
+- CBC time limit on 35-60 % of the arms with CP <= 8, fewer at CP >= 16 (the period constraint stops binding).
+- distinct placements (hw md5, excluding on-merges') per kernel/front: median 4-8 of the 21-22 arms; larger CPs (32,
+  64, 100) give the same model kind (cycles, census) on most kernel/fronts.
+- task wall: median under 15 min, max under 50 min at 2 cores (6 rounds x ~410 s); maxrss under 1 GB.

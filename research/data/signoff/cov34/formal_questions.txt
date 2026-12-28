@@ -1,0 +1,80 @@
+Formal question drafts from helper cov34 (2026-12-25), for main to post (research/ONCALL/formal.md).  One per check that rests on a
+premise no formal answer states yet.  Code: keep/patches/cov34_rule.patch (base origin/claude/research f6abc602063).
+
+Q-CHAIN (class A, race_find.request_chain).  race_find's steer race (condition S: L.ctl -> L's latch -> the steer's cond pin; request
+F: L.ctl -> L.rdly -> ... -> the steer's request pin) where no join of the steer reads L's line directly (prime: ucond_br13/14/15 read
+L = ulink_n43__0_folink's latch through ucond_br10's UNLATCHED true output, merges and a fork; their request is L.rdly.g[last] ->
+ucond_br10_j (C) -> ucond_br10's half (req AND s) -> ucond_br1x_j (C) -> the half).  The patch takes F along the shortest chain from
+L's last line element to a request pin of the half, over IC arcs and LUT hops that WAIT (corner_audit._waiting_pins: A116's Needs on
+the routed INIT), crossing no link controller and no latch; race_mc then reads that chain's arcs at its corners / model points and
+race_kappa its split corners.  Q: is that chain's sum a lower bound on the request's arrival at the steer in the same token (A116
+chain_bound applied to race_find's F), so that F - S >= 0 (and kappa >= 0.13) at the corners is the same guarantee race_find gives on a
+direct join?  In particular: ucond_br10's half rises on its request only while ITS s (the same L's latch bit, through the same
+unlatched path) is 1 -- does the race at ucond_br10 itself (timed by race_find as a direct race) cover the s that ucond_br1x see?
+
+Q-ASYNC (class B, station_row L-close).  Rule S's L-close term for a Muller link (L's node -> the station's done -> L's node falling,
+earliest disturbance both ways) runs, on iir, through the bench's req_core: an FDCE whose CLR is i_ack_latch_evt = i_ack_pl | ~aresetn
+(cells/hw/gen_bench.py), Q = the kernel's start request = the station's joined.  The SDFs (nextpnr's and xray_delay.py's) have no
+IOPATH SR -> Q for SLICE_FFX; the patch adds a 0 ps hop SR -> Q for FDCE (CLR) / FDPE (PRE) in the two L-close walks only (must-be-
+later; prjxray-db REG_INIT_FF_QL/QH SR -> Q is 195..821 ps at the four corners).  Premise used: within a token, such a flip-flop's Q
+changes only through that asynchronous clear (req_core: the host's synchronous write of 0, gen_bench.py line "else if (!bench_busy &&
+do_write ...)", comes only after the host has observed the acknowledge through the 2-flop synchronisers).  Q: is the 0 ps hop a valid
+lower bound for L-close under that premise, and is the premise the bench's 4-phase environment that every other bench-facing rule
+(CA_BENCHCAP, gap_triage's "clocked bench" COVERED rows) already assumes?
+
+Q-SLEG (class B, station_row done -> L's node through storage).  ns_search: the station uload1's done reaches L =
+ulink_n_trueResult_10 only through ucond_br6_j (C-element) and ucond_br6's half.  The patch takes done -> L's node as rule I's rise leg
+(corner_audit._reach_one_edge, chain checked by _waiting_pins, no other link controller / latch crossed) and uses it in L-open and
+L-close (t_done + t_ctl), both must-be-later.  Q: confirm A116's chain_bound covers this use (the chain starts at the station's done,
+not at a link controller; the join's other input is another token's request).
+
+Q-TIED (class C, _waiting_pins on a multi-port X_ORIG_PORT record).  nextpnr packs two logical inputs that are on the same net onto one
+physical pin and records "I3I2 " on that pin (crcu8 u4 s5: a bd_c4 g4 LUT of a select's join C-tree, whose inputs e2 and e3 are the
+same net because bd_fork's outputs are wires).  The patch evaluates Needs over the INIT rows where those logical inputs are equal (the
+only rows the pin can address), refuses a logical input recorded on two pins, and keeps everything else.  Q: sound for A116's check?
+
+Q-ORSH (class C, A118 mode C landed without knobs + A123's RULE_SH as a row).  The patch takes A118's bd_mux uor rise fact in mode C at
+a mux only when: (i) uor's two inputs are driven by that mux's uj0 / uj1; (ii) rule E rows exist at BOTH joins; (iii) a rule H row
+exists at the select's link (the link whose latch drives s); (iv) the new SH row is measured and >= 0.  SH row (corner_audit.rule_sh_rows,
+per bd_mux, worst join m): later = ED(S's node falls -> S's ack pin, bd_c2n logical I1) + that pin's arc (arc_later) + ED(S's node
+rises -> its latch -> s at join m), earlier = longest walk S's node -> ctl_req at join m, margin = later - earlier - req_guard(earlier);
+SH is GATE_ONLY (gated, not sized).  Mode C: every other OR input the same one-edge walk reaches gets its own certified chain (depth 6);
+chains are rebuilt by _leg_pins from the walk's own (twinned) tables.  Q1: is the SH row A123's suggested row (in particular: the
+'later' side starts the next value at S's next rise, bounded below by ED to S's ack pin; is waiting for the ack alone enough, or must
+S's req_in rise be included)?  Q2: with (i)-(iv), is the rise fact sound for row Ix (and is RULE_SH needed for the token being timed or
+only for the one before it)?  Q3: rule E / H rows below slack gate on their own; may the fact be taken while such a row is negative
+(the verdict is NOT CLEAN anyway)?
+
+Q-MUXN (class D, bdc_muxn decode split over LUTs).  iterative_sqrt u8 s1: umux3 (17 inputs); each sel[k] = top LUT (AND of ctl_req
+and 1-2 sub-decode nets) with sub-decodes = index-only LUTs (NOR2 / AND-NOT / AND3).  The patch (tighten.muxn_decode_sites) accepts a
+decode cone when: the top LUT is 0 whenever the request pin is 0 (LUT-level mask); the request net feeds no sub-decode; the cone,
+composed over its leaf nets, is the request AND exactly one minterm of the index nets; the decodes of a split mux are pairwise
+exclusive.  Sites are the top LUT's request pin vs its other pins (sub-decode outputs), so rule E measures the index THROUGH the
+sub-decodes; rule W (mux_ack_sites) reads the same request pins.  Q: does A121 (Q2's OR one-hot, the masked decode) carry over to such
+a cone under rule E at the top LUT, i.e. is a glitch of a sub-decode output while the request is low harmless because the top LUT masks
+it, and is settle-before-request at the top LUT's pins all rule E must show?  (A121's ternary check covered single-LUT decodes of
+N = 3, 4, 5, 9, 17 as synthesized then.)
+
+Not a formal question (D, starts_reaching): the exact start set replaces a 20000-pin cut; no premise changes.
+
+ADDENDUM (relaunch, 2026-12-25 ~13:45Z) to Q-ORSH, for the v2 patch (part_C3_sh_ownlatch.patch):
+Q-ORSH Q4.  rule_sh_rows' 'later' term starts with the earliest disturbance from S's node FALLING to S's acknowledge pin.
+v1 let that walk pass through S's own latch (enable = S's node -> latch output -> s -> the bd_mux joins, each join
+'firing when first reached'), which gave SH -2150 / -796 ps on a shipped CLEAN route (xbingcd x2 s4 umux10: back to the
+ack in 4876 ps while ctl_req's fall took 8637 ps).  v2 skips the latches S's node enables in that walk only (S's next
+RISE -> latch -> s, the second term, is unchanged).  Premise: a bd_latch (cells/rtl/bd_latch.v, q = en ? d : q, hazard-free
+cover) does not change its output from its enable's fall until its next rise when its data settled before the close
+(the close is timed by rules I / A' / H, which gate on their own).  Q: is that skip sound for A123's RULE_SH, i.e. can
+no disturbance reach S's acknowledge through S's own (closed) latch between S's fall and S's next rise?  (Any other path
+-- the unit NEG wires S's node straight into the consumer's other input -- still counts: SH -2410 there.)
+
+ADDENDUM (relaunch, 2026-12-25 ~14:15Z) to Q-ORSH -- Q5, NOT implemented (a looseness of v2, stated for main / formal):
+Q-ORSH Q5.  rule_sh_rows' 'earlier' term (ctl_req's fall reaching the bd_mux joins) uses timing.late, the LONGEST walk, over
+the whole select delay line.  On usqrt u4 s2 (sdf 9aa7005f, slow) the select line ulink_n20__1.rdly has a FASTFALL side tap
+at chain g[11] (pin A1, driven from S's node): the fall reaches the joins in ~1637 ps through the tap, but timing.late takes
+the full chain, 7963 ps, so SH reads -163 (v1 and v2 alike; that route is NOT CLEAN already, Ix:2).  A tighter 'earlier'
+would drop arcs into a chain stage's non-side pins when the stage's INIT makes the side pin controlling-0 (output 0 whenever
+that pin is 0).  Premise: a FASTFALL stage whose side pin is controlling-0 falls when its side pin falls, whatever its chain
+input does, so the fall's latest arrival at the stage output is bounded by the side arc.  Q: is that sound for RULE_SH's
+'earlier' (a latest-fall bound), including a glitch on the chain input while the side pin is already 0?  Until answered the
+longer number stands (CLAUDE.md: when ambiguous take the longer number) and SH stays conservative here.

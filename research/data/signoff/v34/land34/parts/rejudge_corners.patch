@@ -1,0 +1,110 @@
+diff --git a/research/tools/static/collect_rejudge.py b/research/tools/static/collect_rejudge.py
+index 761b55b3e3..28577cb265 100644
+--- a/research/tools/static/collect_rejudge.py
++++ b/research/tools/static/collect_rejudge.py
+@@ -2,7 +2,9 @@
+ """collect_rejudge.py REQ=ROUTES ... > rejudge.tsv -- the static re-judge wave's verdicts per shipped route (helper reaudit
+ 2026-12-23; research/tools/static/rj_task.sh writes them): one row per task of each request REQ whose result.txt is on
+ origin/claude/cluster (fetch first), its route from ROUTES (research/data/reaudit/routes_rj_*.tsv: n, set, kernel, seed,
+-form, ...).  Columns: req task set kernel seed form status rows worst v020 v031 rule_code code_dirty nextpnr sdf bits reason.
++form, ...).  Columns: req task set kernel seed form status rows worst vslow vfast rule_code code_dirty nextpnr sdf bits reason
++(vslow / vfast: the verdict at each sign-off corner of the v34 rule; rows judged by the old bands carry v020= / v031= in
++their result.txt instead and show NA there -- their rule code is not the landed one, so kernel_table.py counts them stale).
+ status is rj_task.sh's: CLEAN | NOT-CLEAN | RULE-FAILED | REBUILD-FAILED | NO-CHECK (a task with no result.txt is not a
+ row: kernel_table.py counts its route as not re-judged).  --local DIR=ROUTES reads DIR/N/result.txt instead (a local run)."""
+ import os
+@@ -10,7 +12,7 @@ import re
+ import subprocess
+ import sys
+ 
+-COLS = ["req", "task", "set", "kernel", "seed", "form", "status", "rows", "worst", "v020", "v031", "rule_code", "code_dirty",
++COLS = ["req", "task", "set", "kernel", "seed", "form", "status", "rows", "worst", "vslow", "vfast", "rule_code", "code_dirty",
+         "nextpnr", "sdf", "bits", "reason"]
+ 
+ 
+diff --git a/research/tools/static/rejudge_rule.sh b/research/tools/static/rejudge_rule.sh
+index d82e15958d..6f589bef59 100755
+--- a/research/tools/static/rejudge_rule.sh
++++ b/research/tools/static/rejudge_rule.sh
+@@ -14,14 +14,17 @@
+ #   2. the C-element return gate (research/tools/ceret_gate.py, as auto_size.sh's build() runs it) on the judged json:
+ #      a NEG line becomes rule()'s own Q row; a gate that raised is a Q row too (a check that did not run).
+ #   3. rule() and race_check() TAKEN FROM THIS CHECKOUT'S research/tools/auto/auto_size.sh (sed + eval), the one change
+-#      being --no-size on corner_audit's line: corner_audit at both bands (AUTO_RULE_CORNERS, 0.20 / 0.31) with the gates
++#      being --no-size on the sizing rule's line (signoff_size.py's since the v34 rule set; corner_audit's before), and
++#      the rule's corners taken from the same file's RULE_CORNERS= line (rule() reads that global; none: RULE-FAILED):
++#      the sizing rule at both sign-off corners (slow / fast) with the gates
+ #      (X, J, Ch, G, Ix, S, Q, R!), merge_rules.py; race_check (race_find / race_kappa / race_pad: R rows) when the spec
+ #      sets AUTO_RACE_Z.  corner_audit's verdict does not depend on the sizing step (negative_sized.tsv's rows and
+ #      verdict.tsv come from the base audit; --no-size changes only negative_sized.tsv's fix column).
+-#   4. CLEAN = the merged negative_sized.tsv has no row, both bands' verdict.tsv exist and say CLEAN, no corner_audit run
++#   4. CLEAN = the merged negative_sized.tsv has no row, every corner's verdict.tsv exists and says CLEAN, no rule run
+ #      raised; NOT-CLEAN = rows (gating.tsv); RULE-FAILED = a step did not run (never CLEAN: PROGRAM 4.3).
+ # result.txt, one line: status=CLEAN|NOT-CLEAN|RULE-FAILED kernel= seed= [TOKENS] gating=<rows> rows=<letter:count,..>
+-#   worst=<ps> v020= v031= exits020=<tighten/skew/arb> exits031= ceret=ok|NEG|none|FAILED race_rows= race= ch_rows=
++#   worst=<ps> v<corner>=... exits<corner>=<tighten/skew/arb>... (one per RULE_CORNERS entry, its dots dropped: vslow=
++#   vfast= exitsslow= exitsfast=; v020= v031= under the old bands) ceret=ok|NEG|none|FAILED race_rows= race= ch_rows=
+ #   reason= rule_code= code_head= code_dirty= nextpnr= rj=v1 wall_s=
+ # Files: gating.tsv, verdict_<band>.tsv, report_<band>.txt, negative_<band>.tsv, ca_<band>.txt, race.txt, racek.txt,
+ # ceret.txt, code.txt (rule_code.sh --detail), sizes_judged.vh, rule_log.txt.
+@@ -93,15 +96,21 @@ esac
+ # 3. rule() and race_check() from this checkout's auto_size.sh, corner_audit with --no-size
+ T=$R/research/tools/auto
+ FN=$(sed -n '/^rule() {/,/^}/p; /^race_check() {/,/^}/p' "$T/auto_size.sh")
+-FN2=$(echo "$FN" | sed 's/ \$GE --out "\$CA\/rule_\$c"/ $GE --no-size --out "$CA\/rule_$c"/')
+-[ "$(echo "$FN2" | grep -c -- '--no-size')" = 1 ] || fin RULE-FAILED "auto_size.sh's rule() has no corner_audit line to add --no-size to"
++# the sizing rule's line ends in --out "$CA/rule_$c" (signoff_size.py since the v34 rule set; corner_audit.py's, after $GE,
++# before it): --no-size goes in front of that, on exactly one line
++FN2=$(echo "$FN" | sed 's/ --out "\$CA\/rule_\$c"/ --no-size --out "$CA\/rule_$c"/')
++[ "$(echo "$FN2" | grep -c -- '--no-size')" = 1 ] || fin RULE-FAILED "auto_size.sh's rule() has no sizing-rule line to add --no-size to"
++# the corners rule() loops over: auto_size.sh's RULE_CORNERS global (outside rule(), so not in FN)
++RULE_CORNERS=$(sed -n 's/^RULE_CORNERS="\([^"]*\)".*/\1/p' "$T/auto_size.sh" | head -1)
++[ -n "$RULE_CORNERS" ] || fin RULE-FAILED "auto_size.sh sets no RULE_CORNERS"
++
+ OUTD=$O; O=$A          # rule() / race_check() write into auto_size.sh's $O (here the route's auto dir)
+ eval "$FN2"
+ rule "$i" "$Z"; rrc=$?
+ [ "$rrc" = 0 ] && [ -n "${AUTO_RACE_Z:-}" ] && race_check "$i" "$Z"
+ O=$OUTD
+ CA=$RUNS/ca/$NI
+-for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
++for c in $RULE_CORNERS; do
+   cp "$A/ca_${i}_$c.txt" "$O/ca_$c.txt" 2>/dev/null
+   cp "$CA/rule_$c/verdict.tsv" "$O/verdict_$c.tsv" 2>/dev/null; cp "$CA/rule_$c/report.txt" "$O/report_$c.txt" 2>/dev/null
+   cp "$CA/rule_$c/negative_sized.tsv" "$O/negative_$c.tsv" 2>/dev/null
+@@ -123,9 +132,10 @@ vv() { head -1 "$O/verdict_$1.tsv" 2>/dev/null | sed -n 's/^# verdict \(CLEAN\|N
+ ex() { sed -n 's/^  audits exit: tighten \([0-9-]*\), skew \([0-9-]*\), arb_fork \([0-9-]*\).*/\1\/\2\/\3/p' "$O/report_$1.txt" 2>/dev/null | head -1 | grep . || echo NA; }
+ RACE=not-set
+ [ -n "${AUTO_RACE_Z:-}" ] && RACE=$(grep -h '^it [0-9]* race' "$O/rule_log.txt" 2>/dev/null | tail -1 | cut -d' ' -f3- | tr -s ' \t' '__' | cut -c1-140 | grep . || echo none)
+-TOK="gating=$NG rows=${ROWS:--} worst=${WORST:--} v020=$(vv 0.20) v031=$(vv 0.31) exits020=$(ex 0.20) exits031=$(ex 0.31) ceret=$CER race_rows=$NRR race=$RACE ch_rows=$CH"
++VT=""; ET=""; for c in $RULE_CORNERS; do VT="$VT v${c//./}=$(vv "$c")"; ET="$ET exits${c//./}=$(ex "$c")"; done
++TOK="gating=$NG rows=${ROWS:--} worst=${WORST:--}$VT$ET ceret=$CER race_rows=$NRR race=$RACE ch_rows=$CH"
+ why=""
+-for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
++for c in $RULE_CORNERS; do
+   [ -s "$O/verdict_$c.tsv" ] || why="$why no-verdict.tsv-at-$c"
+   grep -q 'Traceback' "$O/ca_$c.txt" 2>/dev/null && why="$why corner_audit-raised-at-$c"
+   [ "$NG" -gt 0 ] || [ "$(vv "$c")" = CLEAN ] || why="$why band-$c-says-$(vv "$c")-with-no-merged-row"
+diff --git a/research/tools/static/rule_code.sh b/research/tools/static/rule_code.sh
+index 41d0440286..2bb0cd5ea8 100755
+--- a/research/tools/static/rule_code.sh
++++ b/research/tools/static/rule_code.sh
+@@ -1,6 +1,7 @@
+ #!/bin/bash
+ # rule_code.sh [--detail FILE] [REPO] -- the identity of the static rule's CODE in a checkout: what decides a route's
+-# CLEAN / NOT-CLEAN when research/tools/static/rejudge_static.sh re-judges it (corner_audit.py at both bands, the gates,
++# CLEAN / NOT-CLEAN when research/tools/static/rejudge_static.sh re-judges it (signoff_size.py at both sign-off corners on
++# corner_audit.py under signoff_audit.py's twin, the gates,
+ # rule S, the C-element return gate, the race check, merge_rules.py, the prjxray SDF).  One line on stdout:
+ #   rule_code=<12 hex> code_head=<10 hex> code_dirty=0|1
+ # rule_code = sha1 over "<path> <git blob id>" of every file under RULE_PATHS (tracked files of a directory, and untracked
+@@ -17,7 +18,8 @@ cd "$R" || { echo "rule_code=NONE code_head=NONE code_dirty=1 (no repo $R)"; exi
+ RULE_PATHS="cells/verify cells/gls/fid research/tools/corner_audit.py research/tools/corner_sdf.py research/tools/ca_fast.py
+  research/tools/station_row.py research/tools/ce_return.py research/tools/ceret_gate.py research/tools/race_find.py
+  research/tools/race_mc.py research/tools/race_kappa.py research/tools/auto/merge_rules.py research/tools/auto/race_pad.py
+- research/tools/inplace/size_io.py bdc/emit.py bdc/fusion_bench.py research/tools/static/rejudge_static.sh research/tools/static/rejudge_rule.sh"
++ research/tools/inplace/size_io.py bdc/emit.py bdc/fusion_bench.py research/tools/static/rejudge_static.sh research/tools/static/rejudge_rule.sh
++ research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py research/tools/signoff_joindip.py"
+ L=$( for p in $RULE_PATHS; do
+        if [ -d "$p" ]; then { git ls-files -- "$p"; git ls-files --others --exclude-standard -- "$p"; } | grep -v '__pycache__\|\.pyc$'
+        elif [ -f "$p" ]; then echo "$p"

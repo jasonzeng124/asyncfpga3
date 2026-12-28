@@ -1,0 +1,15 @@
+# storegen + bank adoption checks, 2026-12-06 12:02 UTC, this tree (FE_PRED_STORE / BDC_PSTORE / BDC_MEM_BANK no longer knobs)
+## emit identity, flow mode (bdc/auto.py + flow v21's BDC_ knobs), HEAD's bdc with neither knob vs this tree's with BDC_PSTORE=1 BDC_MEM_BANK=1 (/tmp/bot/ad/emitident_ps.sh, research/data/bank/emitident.sh's body)
+flowbank: 68 identical, 43 refused by both, 2 differ: fill_gen (research/data/storegen/fill_gen.mlir) and image_resize_x2 (research/data/bank) -- the two forms the adoptions are for; all 111 cloud/fixtures/frontend fixtures identical
+## frontend (research/data/storegen/fesp.sh, this tree's bdc, no env)
+fill adopt: c682beacb8205fdcf4e6255991432980
+fill adoptneg: 6efa422ea7e0e334d66cc9e6c9bbee2c
+  (fill_gen.mlir c682beacb8205fdcf4e6255991432980, fill_gen_neg.mlir 6efa422ea7e0e334d66cc9e6c9bbee2c: byte-identical; adoptneg = FE_PRED_STORE_NEG=1)
+fill proof negative (j + 6, fesp_c.sh): refused, '== fill: store loop: bdc would not take the store pair on two ports; made again without the store form ==', no select left (md5 fd3213f7)
+sum3: DIFF as in census.txt (no loop predicated; the fixture differs for reasons unrelated to step 4e, as before)
+## RTL against the C (research/data/storegen/rtl.sh at this tree; its BDC_PSTORE=1 is now ignored)
+flow nruns=2 ps=0 6s :: fill rtl PASS 5/5 cycles 352 RTL (route 0 ps/arc)
+flow500 nruns=1 ps=500 4s :: fill rtl PASS 5/5 cycles 715 RTL (route 500 ps/arc)
+neg_flow nruns=2 ps=0 6s :: fill rtl FAIL 3/5 cycles 292 RTL (route 0 ps/arc) | MEMORY wrong in batch(es) 2,3
+neg_plain nruns=1 ps=0 2s :: fill rtl FAIL 3/5 cycles 135 RTL (route 0 ps/arc) | MEMORY wrong in batch(es) 2,3
+plain nruns=1 ps=0 2s :: fill rtl PASS 5/5 cycles 178 RTL (route 0 ps/arc)

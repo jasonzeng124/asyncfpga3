@@ -1,0 +1,31 @@
+# PACKED (task 1 of helper dynpack: weekly review 12-24 part 3a, "pack 8-16 rows per task, cores=1 where the body is
+# single-threaded"): CPU at cores=1 vs 2, one a21 row alone on the bot node (dynbuf_pick2a row 2 / row 1 = GLS sample):
+# @CPUMEAS@. Rows run one after the other, each through the body between the ROUTE_ROW_BODY_EOF lines with its own
+# limit (ROWMIN), the checkout restored before every row; collect maps task T's r<row>/ to routes row <row> (pass2.py /
+# supersede.py "packed"; research/tools/dynbuf/test_pack.sh).
+# BODY (research/tools/dynbuf/req/route_body_hold3.sh): route_body.sh (the dynbuf waves' body, = dynsta_a21's but for the
+# routes file and the manifest lines) with only np_hold_dyn_a.sh's changes: TC = $SHARED/npnr/tc/hold3 (nextpnr
+# 079adeacdd19dff4 = npnr_a21 + the post-route hold repair; npnr/FOR-RESEARCH.md "12-23 11:33 UTC -- READY hold3"; sha
+# and both hold fingerprint strings checked, toolchain.sh with BD_NPNR_REQUIRE=a21: else status=FLOW-FAILED reason=...),
+# NP_WANT its sha, NEXTPNR_HOLD_FIX=1 (+ the report-only NEXTPNR_HOLD_REPORT), hold_fix.txt / hold_np_fail.tsv and the
+# hfix_* fields (hfix_before hfix_after hfix_detours hfix_nets hfix_mhz hfix_s hfix_failed_tries hfix_given_up
+# hfix_pass2; a log without the fingerprint -> status=NO-CHECK hfix=absent). Everything else as the a21 rows: the 9
+# patches of research/data/static/patches/dynsta (set md5 @DYNSTAMD@), XRAY_DB_ORDER=1, U 3 %, the four v34.1b guards,
+# dynsta_task.sh N (build38.sh, gls38.sh to its gates, dynsta_cols.sh, hold at the fast corner, the controls at P / P/2).
+# MEM: a task with an x8 row (xorshift u8) 32G (dynbuf_picka's), others 16G (rows run one at a time: a task needs one
+# row's memory; start-test maxrss @STRSS@). cores=1.
+# START-TEST (@STWHO@: a full fresh worktree at origin/claude/research @STHEAD@ + this file + its data files,
+# build/frontend from cloud/fixtures/frontend, TASK / OUT / RUNS set, a short TMPDIR, LC_ALL=C, JOBS=1, one CPU):
+# @STRESULT@
+# CONTROL (same rows, the same packed request with NEXTPNR_HOLD_FIX unset on hold3): @CONTROL@
+# NEEDS AT THE FILING HEAD (committed with this file): research/data/dynhold/{routes_@WAVE@.tsv, fronts_manifest.sha256};
+# research/tools/dynbuf/{pass2.py, supersede.py} with the packed mapping (collect); research/data/static/patches/dynsta/
+# *.patch (set md5 @DYNSTAMD@); dyn_ctl.sh with ctl_widen; $SHARED/npnr/tc/hold3 (079adeacdd19dff4) and $SHARED/dyn38's
+# staged fronts (sha256sum -c of research/data/dynhold/fronts_manifest.sha256 from $SHARED/dyn38: OK @MANDATE@).
+# result.txt (per row, r<row>/result.txt): dynsta_route.sh's line + ctl_neg/ctl_flip + sample=0|1 patches=<md5>
+# rows=<tables> + the hfix_* fields; $OUT/pack.txt: one line per row (row rc wall_s status reason).
+# COLLECT (NOT pass2.py: these are not candidates): python3 research/tools/dynbuf/collect_hold.py --results results
+# results/dynbuf_@WAVE@? > research/data/dynhold/cols_@WAVE@.tsv (supersede.py's packed mapping, collect_cols.py with the
+# dynsta set's collect_cols.patch, + the hfix fields and the a21 row of research/data/dynhold/hold3_src.tsv beside each
+# route: hold / hold_exact_ps / sta_so_slow / sta_so_crpr_u / fasm_md5 before and after); the table: see
+# research/data/dynhold/README.md (kernel_table.py needs a --dyn-best-repaired reader: proposed patch there).

@@ -1,0 +1,15 @@
+== if_loop_3: source /tmp/bot/tmp/vfx/if_loop_3_x2/dynamatic/integration-test/if_loop_3/if_loop_3.c ==
+== if_loop_3: 0/8 copy source ==
+== if_loop_3: 1/8 source-rewriter (disable short-circuit) ==
+== if_loop_3: 2/8 clang -> LLVM IR ==
+== if_loop_3: 3/8 sed cleanups on .ll ==
+== if_loop_3: 4/8 opt canonicalization passes ==
+== if_loop_3: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: if_loop_3 NOT unrolled (a new divider (a runtime trip count with a step other than 1)); 21 instructions as before
+== if_loop_3: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: if_loop_3 no loop predicated (0 data-dependent single-block innermost loop(s)); unchanged
+== if_loop_3: 5/8 mem-dep-analysis ==
+== if_loop_3: 6/8 translate-llvm-to-std -> cf.mlir ==
+== if_loop_3: 7/8 cf transformations + lower-cf-to-handshake ==
+== if_loop_3: 8/8 handshake transformations -> handshake_transformed.mlir ==
+== if_loop_3: done -> build/frontend/if_loop_3/comp/handshake_transformed.mlir ==

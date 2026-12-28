@@ -1,0 +1,17 @@
+HOLDCENSUS2 (helper sta, 2026-12-23 03:41Z; local, nothing committed or filed)
+(A) edn_fir's 2 GLS ADDR setup violations at P are on mem_coeff_0 / mem_array1_0 (wrapper input RAMs, port A ADDR,
+    SDF SETUPHOLD 566/360), both at t = 3524 = P/2 + 854 ps clock insertion: the FIRST clock edge, against the
+    power-up settling of the address cone from t = 0. No later edge has one. They are the only violation lines in
+    the 22 GLS-sample P runs.
+    dyn_sta DOES carry RAMB18 ADDR setup. The probe reproduces sta_meas 5335.9 exactly, all live ADDR pins analysed;
+    worst ADDR endpoint mem_array1_0/ADDRARDADDR9 = 5291.0 (44.9 ps under P). sta_meas with ADDR included =
+    5335.9, unchanged. No hole. 59/124 a21a rows have a RAMB18.
+    The GLS verdict never reads violation lines (judge38.py:2-8 judges results; research/tools/dyn38 has no
+    'violation'). Violations act in the simulator: rt_ext.c:70-72 prints, ram_clk poisons the edge's read/write to X,
+    except rt_ext.c:98 (EN a clean 0 -> nothing); flops: rt.c:644. EN at that edge was not traced.
+(B) hold_fast exact (U = 0), same calculator as the Dynamatic census, on 6 of our shipped routes (npnr_a18):
+    FAIL horner_s2 -21, gather_s4 -21, mul_s1 -6, lfsr_s2 -19; PASS lfsr_s1 +5, brl_s4 +27.
+    All 4 failing pairs are bench-internal, the same shape as Dynamatic's: SLICEL AFF -> 1 LUT -> same-tile SLICEM
+    AFF, hold 262, credit 35. 0 kernel->bench / bench->kernel by construction (latch launches carry no clock arc; RAMs
+    on logic clocks are not checked).
+    => hold FAIL is a property of nextpnr routes plus a worst-case hold against FAST_MIN data, on both sides.

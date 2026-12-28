@@ -1,0 +1,12 @@
+--- a/bdc/fe_ifconv.py
++++ b/bdc/fe_ifconv.py
+@@ -226,6 +226,9 @@
+                 rest.append(l)
+                 continue
+             mm = re.match(r"^(\s*)(%s) = phi (.+?) (\[.*\])\s*$" % NAME, l)
++            if mm is None:   # a phi this pattern does not parse: refuse the region, never crash (formal A106)
++                bad = "%s: join phi %s" % (tag, l.strip()[:50])
++                break
+             ent = [(v.strip(), lab(b)) for v, b in re.findall(r"\[\s*([^,\[\]]+),\s*(%s)\s*\]" % NAME, mm.group(4))]
+             inc = dict((b, v) for v, b in ent)
+             if mm is None or len(inc) != len(pj) or any(x not in inc for x in sides):

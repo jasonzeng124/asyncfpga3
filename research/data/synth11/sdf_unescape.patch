@@ -1,0 +1,26 @@
+diff --git a/cells/gls/fid/fasm2net.py b/cells/gls/fid/fasm2net.py
+index cd13bfb413a..8120734b0e5 100644
+--- a/cells/gls/fid/fasm2net.py
++++ b/cells/gls/fid/fasm2net.py
+@@ -1565,7 +1565,7 @@ def rekey_sdf(des, jcells, bit, conns, names_json, sdf_in, sdf_out):
+         elif c["type"] == "PSEUDO_GND":
+             b = "$GND"
+         bel[cname] = b
+-    unesc = lambda s: s.replace("\\", "")
++    unesc = lambda s: re.sub(r"\\(.)", r"\1", s)   # SDF escape: \c is c (an escaped backslash stays one)
+     blocks = []      # (celltype, inst, [lines])
+     ic = {}
+     cur = None
+diff --git a/cells/gls/fid/xray_delay.py b/cells/gls/fid/xray_delay.py
+index dde3513035f..eb7563a5188 100644
+--- a/cells/gls/fid/xray_delay.py
++++ b/cells/gls/fid/xray_delay.py
+@@ -982,7 +982,7 @@ RE_INST = re.compile(r"\(INSTANCE\s+(\S*?)\)")
+ 
+ 
+ def unesc(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)   # SDF escape: \c is c; an escaped backslash (\\, yosys abc9 / $flatten\ names) stays one
+ 
+ 
+ def ps(x):

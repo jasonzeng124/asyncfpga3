@@ -1,0 +1,60 @@
+BRIEF split13 (main session cluster-research-34200543-1, written 2026-12-25T02:49Z): PROGRAM open work 13 (d), build step (b):
+the RECURRENCE SPLIT in bdc's emission, built, judged by the flow, A/B on routed routes. Patches with tests, NOT landed.
+Read $SHARED/helpers/COMMON.txt first, then research/PROGRAM.md open work 13 and sections 4.1-4.5, CLAUDE.md,
+research/data/h13d/README.md (main's checks + "Main's extra rows") and REPORT.md, research/data/h13b/README.md.
+
+WHAT AND WHY: h13d (research/data/h13d) found that on dot2, memsum, share_test_1 (and gather after its port) the binding
+cycle after storage is the MULTIPLY FUSED INTO THE ACCUMULATOR REGION: bdc/emit.py's sink-class split keeps a C member's
+readers in its region, so the off-recurrence multiply (12-13 ns of the region's matched line) sits on the loop's pass. The
+split = every fused region on a loop's recurrence keeps only the ring-dependent elements; the off-ring part moves before a
+new latch on its off-ring inputs (research/tools/h13d/s13d_storage.py unfuse() / ring_keep() / fused_on_ring() is the
+model). The owner asked "can we build a pipelining unit that helps us too": this is the first such unit h13d ranks.
+
+PREDICTION (main, from research/data/h13d/README.md's wire-1000 rows; restate it in keep/PREDICTION.txt with date -u before
+your first routed number, and add your own): per-route period gain (base P / arm P, the flow's own routes, same seed) with the
+split + the storage the model adds at stage wire 1000: dot2 1.12 (1.07-1.16), memsum 1.17 (1.09-1.27); the split with the
+flow's own storage search only (no new sites): 1.05-1.08. Decision rule (write it before the first number): the build
+counts if the mean gain over 4 seeds is >= 1.05 on both kernels with every route PASS + CLEAN under the landed rule and GLS
+PASS; otherwise it is a negative result, reported as one.
+
+STEPS:
+ 1. Find in bdc (bdc/emit.py: the sink-class split, region building) where a fused region on a recurrence is formed, and
+    what the split must emit: the moved off-ring sub-region, its latch (a link stage: which cell, bd_link / bdc link), the
+    ring-side remainder. General code, nothing keyed on a kernel's name, no per-kernel switch; one define / env for the A/B
+    arm only. Never edit cells/rtl/, dynamatic/, circt/.
+ 2. Function first: the emitted Verilog of every kernel the split changes (census over research/data/v34 tasks' kernels and
+    forms: which kernel-forms' emission changes, as helper selline's census did) passes bdc's own tests and zero-delay RTL
+    sim against expected values derived from the C in kernels/ (never pasted from a run; no degenerate vectors).
+ 3. Which storage sites the wire-1000 row used (research/data/h13d/main_split/out_*.txt lists the edits): which are
+    buildable knobs today (BDC_LINK_DEPTHS, BDC_FORK_OUT_LINK, BDC_MERGE_OUT_LINK, protocol.py's storage row) and which
+    are NEEDS-BDC. Emit the NEEDS-BDC ones only if the model says the split needs them to reach the prediction; say which.
+ 4. Routed A/B with the FLOW (v34.1c: rule f21ecea3e632, flow code c8694ee0c33b; npnr m13 9bddef0ae9102339 at
+    $SHARED/npnr/tc/m13): research/data/v34/v34_build.sh / auto_size.sh exactly as the farm runs a v34 row, for dot2 x2 and
+    memsum x2 seeds 1-4, NEXTPNR_SEED pinned to the row's seed. Base arm = the v34c farm rows of the same (kernel, form,
+    seed) (results/v34c1_l/7, 59, 60, 61 = dot2 s1-4; 24, 89, 90, 91 = memsum s1-4 on origin/claude/cluster);
+    show one base row reproduced locally first (same sdf / kwin_smax). Report per route: status, CLEAN, kwin_smax, P,
+    delay-line LUTs, area, the binding cycle after (an event graph of the arm route, h13b / h13d's tools).
+ 5. GLS (cells/gls, ANNOTATE_DONE, no SDF warning) of one arm route per kernel at SLOW_MAX and FAST_MIN, PASS; a NEG that a
+    planted defect in the moved region (shortened latch delay of the size that matters) makes FAIL.
+ Report a negative result as a result. If step 1 shows the split cannot be emitted without a cells/rtl change, stop and
+ report why with the smallest cell change that would do it.
+TOOLCHAIN: cells/verify/toolchain.sh before the first build (TC=$SHARED/npnr/tc/m13 BD_NPNR_REQUIRE=a21, as h13d did); record
+the nextpnr of every routed number. v34_build.sh writes sizer state to $SHARED/v34state: point SHARED at a scratch dir that
+only links npnr for local runs (main's start tests do this), so no farm task resumes from your state.
+DELIVER: $SHARED/helpers/split13/keep/: split13.patch (bdc + tests; git apply --check at origin/claude/research's head), census,
+A/B table, GLS logs, PREDICTION.txt, PROGRESS.txt (date -u lines), MANIFEST.txt; $SHARED/helpers/split13/REPORT.md.
+BUDGET: CPUs 18-20 (taskset -c 18-20), memory <= 12 GB. First REPORT by ~08:00Z 12-25, finish by 18:00Z 12-25 at the latest.
+Worktree /tmp/bot/tmp/wt_split13; TMPDIR=/tmp/bot/tmp/sp13_t (short).
+
+RELAUNCH (main, 2026-12-25T12:35Z): your first run (02:49Z-~08:00Z) died with the node; /tmp was wiped (worktree
+/tmp/bot/tmp/wt_split13, TMPDIR, the running d3 / m3 arm routes). Everything you kept is in keep/ (PROGRESS.txt ends at the
+07:57Z INTERIM REPORT: 4 of 8 arm routes done, a_d1 a_m1 a_d2 a_m2; table keep/ab_table.tsv; scripts keep/scripts/;
+split13.patch 759fc52c). Resume, do not redo: recreate the worktree at origin/claude/research's head (sparse is fine; check
+split13.patch still applies with git apply --check and that the arm's rule code / flow code are as recorded, else say what moved),
+re-run the 4 remaining arm routes d3 m3 d4 m4 (base farm rows: dot2 s3 = v34c1_l/60, s4 = 61; memsum s3 = 90, s4 = 91) with the
+same procedure and seed pinning as a_d1..a_m2, up to 4 at once now (CPUs below), then the table over 4 seeds per kernel, the
+decision by the rule you wrote before the first number (mean gain >= 1.05 on both kernels, every route PASS + CLEAN, GLS PASS),
+GLS of one more arm route per kernel only if the decision is LAND, and the final REPORT.md. Point SHARED at a scratch dir for
+v34_build.sh's state, as before. New node: read COMMON.txt's NODE lines. CPUs: taskset -c
+41,43,44,46,48,50,105,107,108,110,112,114; memory <= 16 GB. Worktree /tmp/bot/tmp/wt_sp13; TMPDIR=/tmp/bot/tmp/sp13_t.
+Finish by 20:00Z 12-25.

@@ -1,0 +1,115 @@
+bench_gate_stop.patch (edgesave helper, 2026-12-22) -- research/tools/eventgraph/bench_gate.sh and research/tools/ouredge/edge_task.sh
+(blobs 52e59a12eb / 65d0c758b7, unchanged from 4ae0a892b9 to 4b05457955). Opt-in: bench_gate.sh stops a run at its first
+failing batch only under GATE_STOP_FIRST=1, which edge_task.sh's judge() sets for its rung judges (margin_gate.sh ->
+bench_gate.sh). Every other caller of bench_gate.sh runs exactly as before. Apply in the request's worktree with
+`git apply`, then `sha256sum -c bench_gate_stop.sha256`. research/tools/eventgraph is a memo key (AUTO_CKPT, by the
+committed tree id): the patch is never committed into it, and edge_task.sh's judges do not use the memo.
+Evidence: research/data/speed/search/edgesave/ (README.md, ours_stop_replay.py and its outputs, the local check).
+--- a/research/tools/eventgraph/bench_gate.sh
++++ b/research/tools/eventgraph/bench_gate.sh
+@@ -29,6 +29,18 @@
+ # GATE_RUNTS_CLASSES (default: every class) fails the run.  Why: the gate's runt model rejects a pulse shorter than the
+ # receiving C-element's loop, so a select race that fires on every call can pass (research/data/suite/hangs.md section
+ # 3, research/data/suite/steerrunt/README.md); whether silicon rejects such a pulse is BOARD-QUEUE item 2 (H_RUNT).
++# GATE_STOP_FIRST=1 (opt-in; research/tools/oestop/bench_gate_stop.patch, 2026-12-22; set by edge_task.sh's judge(),
++# whose search needs only PASS / FAIL): stop at the first failing batch, i.e. end a run once its verdict can only be
++# FAIL. vvp runs line-buffered (stdbuf -oL: the same lines) and every GATE_STOP_POLL seconds (default 10) the complete
++# lines of run.log so far are checked for a failure that no later line can undo, each one a condition of the verdict
++# below: a BENCHRES line of a batch < len(EXPFILE) that fails on its own (odata against EXPFILE, completed != n, mism_st
++# bit 0 or 2, an x in sig: one BENCHRES line per batch), a FILL FAILED / BENCHMEMCHK bad / MEMPORTMON overlaps line or a
++# BENCHMEM line differing from GATE_MEMEXP for such a batch, a RAMB18 line, a MEMPORT ONEHOT FAIL line. Then vvp is
++# killed, a line cut by the kill is dropped, run.log gets "BENCHSTOP <why>" and the verdict line " | stopped at the
++# first failing batch: <why>". A passing run is never stopped and its run.log and verdict line are unchanged. What
++# changes, on FAILED runs only: the batches after the stop are not run, so their BENCHRES lines are missing and the
++# verdict's k/n, cycles and batch lists count only the batches run (the verdict stays FAIL). Unset (every other caller:
++# the sizer's trim_shrink.sh reads a failing draw's k/n), the run is exactly as before.
+ set -euo pipefail
+ HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; W=$(cd "$3" && pwd); VEC=$(readlink -f "$4"); EXP=$(readlink -f "$5"); COL=$6
+ R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
+@@ -85,7 +97,66 @@
+ rm -f gate.vvp
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
++if [ "${GATE_STOP_FIRST:-0}" = 1 ]; then   # stop at the first failing batch (header); else the run as before
++stdbuf -oL vvp run_baked.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} > run.log 2>&1 &   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
++VP=$!; NL=0; STOPWHY=""
++while kill -0 "$VP" 2>/dev/null; do   # stop at the first failing batch (header)
++  sleep "${GATE_STOP_POLL:-10}"
++  n=$(wc -l < run.log); [ "$n" -gt "$NL" ] || continue
++  NL=$n
++  STOPWHY=$(python3 - "$EXP" run.log "${GATE_MEMEXP:-}" <<'PY' 2> /dev/null || true
++import re, sys
++exp = open(sys.argv[1]).read().split(); N = len(exp)
++memexp = {}
++if sys.argv[3]:
++    for l in open(sys.argv[3]):
++        d = dict(re.findall(r"(\w+)=(\S+)", l)); memexp[(int(d["call"]), int(d["mem"]))] = d["data"]
++t = open(sys.argv[2], errors="replace").read(); t = t[:t.rfind("\n") + 1]   # complete lines only
++got, bad, memgot, why = {}, {}, {}, ""
++for l in t.splitlines():
++    d = dict(re.findall(r"(\w+)=(\S+)", l))
++    if l.startswith("BENCHRES"):
++        got[int(d["batch"])] = d
++    elif l.startswith("BENCHMEMCHK"):
++        if int(d["bad"]): bad.setdefault(int(d["batch"]), "BENCHMEMCHK bad=%s" % d["bad"])
++    elif l.startswith("BENCHMEM ") and "FILL FAILED" in l:
++        bad.setdefault(int(d["batch"]), "memory FILL FAILED")
++    elif l.startswith("BENCHMEM "):
++        memgot[(int(d["batch"]), int(d["mem"]))] = d["data"]
++    elif l.startswith("MEMPORTMON") and "overlaps" in d:
++        if int(d["overlaps"]): bad.setdefault(int(d["batch"]), "memport overlaps=%s" % d["overlaps"])
++    elif l.startswith("MEMPORT ONEHOT FAIL") and not why:
++        why = "MEMPORT ONEHOT FAIL"
++    elif l.startswith("RAMB18 ") and not why:
++        why = "RAMB18 timing event"
++for (j, m), v in memexp.items():
++    if (j, m) in memgot and memgot[(j, m)] != v: bad.setdefault(j, "memory %d differs from the C's" % m)
++for j, d in got.items():
++    if j >= N or j in bad: continue
++    e = exp[j]
++    r = (d["odata"] == "00000000" and any(c == j for c, _ in memexp)) if e == "void" else d["odata"] == e
++    ms = int(d["mism_st"], 16) if re.fullmatch(r"[0-9a-fA-F]+", d["mism_st"]) else None
++    if not r: bad[j] = "odata %s, C %s" % (d["odata"], e)
++    elif d["completed"] != d["n"]: bad[j] = "%s/%s runs completed" % (d["completed"], d["n"])
++    elif ms is None: bad[j] = "mism_st=%s is not hex (the verdict cannot be PASS)" % d["mism_st"]
++    elif ms & 1: bad[j] = "MISMATCH (mism_st bit 0)"
++    elif re.search(r"[xXzZ]", d.get("sig", "")): bad[j] = "X in sig"
++    elif ms & 4: bad[j] = "hold_fallback (mism_st bit 2)"
++bj = sorted(j for j in bad if j < N)
++if N and not why and bj: why = "batch %d: %s" % (bj[0], bad[bj[0]])
++if N and why: print(why)
++PY
++)
++  if [ -n "$STOPWHY" ]; then kill "$VP" 2>/dev/null || true; break; fi
++done
++wait "$VP" 2>/dev/null || true
++if [ -n "$STOPWHY" ] && ! grep -q '^BENCHSUMMARY' run.log; then
++  python3 -c "import sys; t = open('run.log', errors='replace').read(); open('run.log', 'w').write(t[:t.rfind(chr(10)) + 1] + 'BENCHSTOP ' + sys.argv[1] + chr(10))" "$STOPWHY"
++  ANN="$ANN | stopped at the first failing batch: $STOPWHY"
++fi
++else
+ vvp run_baked.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} > run.log 2>&1 || true   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
++fi
+ rm -f run_baked.vvp
+ python3 - "$EXP" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' fid/equiv.txt | head -1)" "${GATE_MEMEXP:-}" "$ANN" \
+     ${GATE_RUNTS:+"$GATE_RUNTS" "${GATE_RUNTS_CLASSES:-}"} <<'PY'
+--- a/research/tools/ouredge/edge_task.sh
++++ b/research/tools/ouredge/edge_task.sh
+@@ -120,6 +120,8 @@
+   "$T/mkrung.sh" "$SPEC" "$HW" "$O/rungs/$1.txt" "$O/h/$1" > "$O/h_$1.txt" 2>&1
+ }
+ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
++  # GATE_STOP_FIRST=1 (research/tools/oestop/bench_gate_stop.patch): a failing run ends at its first failing batch; only
++  # the verdict's PASS / FAIL is read below, and only PASS runs' cycles / latsum (ship, EDGE), which the stop never changes.
+   local r=$1 m=$2 W=$O/g/${1}_m$2
+   [ -s "$W/verdict.txt" ] && return 0
+   mkdir -p "$W"
+@@ -131,7 +133,7 @@
+   local try
+   for try in 1 2 3; do
+     ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
+-      GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
++      GATE_STOP_FIRST=1 GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
+         < /dev/null 2>&1 | tail -1 ) > "$W/verdict.txt"
+     [ -s "$W/verdict.txt" ] && break
+     log "judge $r META $m: empty verdict, try $try ($(tail -1 "$W/meas/xray.log" 2>/dev/null | cut -c1-120))"

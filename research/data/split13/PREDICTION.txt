@@ -1,0 +1,51 @@
+PREDICTION split13 (PROGRAM 13 (d) build step (b): the recurrence split, BDC_RING_SPLIT=1), written 2026-12-25T03:04:23Z, before any
+routed number of this helper (no route started yet; the census and the RTL checks are emission / zero-delay results).
+
+What the arm is: bdc/emit.py with the recurrence split (default-on in the arm clone only), built and judged by the flow
+exactly as a v34 row (research/data/v34/v34_build.sh body; npnr m13 9bddef0ae9102339; rule f21ecea3e632 checks), the
+flow's OWN storage search (auto_size.sh's search phase, buildable sites, single steps) -- no NEEDS-BDC site is emitted:
+step 3 (below) found the model's split rows at wire 1000 equal with and without the NEEDS-BDC mux-output stage
+(split_a1000 = split_b1000 on all 7 graphs, research/data/h13d/main_split + analyses/*.s13d.txt); what separates them from
+main's 1.12 / 1.17 (split_a1000f) is the bound procedure's FIFO slots behind a new fork-out link, which no knob builds
+(BDC_LINK_DEPTHS applies to `linked` channels, not to *_folink).
+Base arm = the v34c farm rows of the same (kernel, x2, seed): dot2 s1-4 P 20646 / 20885 / 20852 / 21388, memsum s1-4
+23918 / 20882 / 21014 / 22170 (results/v34c1_l/7,59,60,61,24,89,90,91).
+
+1. Main's prediction (BRIEF, from research/data/h13d/README.md's wire-1000 rows), restated:
+   per-route period gain g = base P / arm P (same seed), split + the model's storage at stage wire 1000:
+     dot2 1.12 (1.07-1.16), memsum 1.17 (1.09-1.27);
+   the split with the flow's own storage search only (no new sites): 1.05-1.08.
+   This arm is the second case: the applicable figure is 1.05-1.08.
+2. Mine (the model's split_b1000 rows -- split + buildable storage, wire 1000, pair look-ahead: dot2 1.068 / 1.064 /
+   1.052 / 1.076, memsum 1.081 / - / 1.071 / 1.100 -- less the flow's single-step search, plus the +-1 ns per-route
+   scatter h13d's three A/Bs showed, plus what the emitted split adds that the model does not charge: the moved region's
+   own join and the bd_pipe(2) on its product):
+     dot2   mean g 1.05 (seed range 0.98-1.12)
+     memsum mean g 1.06 (seed range 0.98-1.14; s2's base graph failed CHECK at h13d, its farm P 20882 is used as is)
+   kernel-window gain (kwin_smax base / arm) a little below g (loop share f 0.93-0.94): dot2 ~1.04, memsum ~1.05.
+   Binding cycle after (arm route's event graph): the port handshake or the loop-control ring, no longer the fused
+   multiply (the model's split_b1000 class: port-handshake on 6 / 7 graphs).
+   Delay-line LUTs: up by the new multiply region's line less the add region's (about +0 to +40 LUTs); total LUTs up by
+   one join + one bd_pipe(2) of 32 bits (~+40-60 LUTs).
+   Chance the decision rule below passes: ~35 % (most likely failure: memsum or dot2 mean just under 1.05).
+3. DECISION RULE (the BRIEF's, written before the first number): the build COUNTS if the mean g over the 4 seeds is
+   >= 1.05 on BOTH kernels, with every arm route status=PASS and clean=CLEAN under the landed rule's checks (the v34
+   verdict: suite PASS, rj CLEAN, both kernel windows PASS and whole; "CLEAN" = every check ran), AND the GLS of one arm
+   route per kernel PASSes at SLOW_MAX and FAST_MIN (ANNOTATE_DONE, no SDF warning) with a NEG (planted shortened latch
+   delay in the moved region) that FAILs. Otherwise it is a NEGATIVE result, reported as one. A route that does not
+   finish in time is reported as missing and the rule is not met.
+
+ADDENDUM (written 2026-12-25T03:32:38Z, still before any routed number: no route of this helper has finished; the three running
+routes have written no result): the model's row for EXACTLY this arm's procedure, s13y.py (keep/scripts): h13d's
+fused_on_ring / ring_keep / unfuse unmodified, then the flow's OWN search (search.py --all-sites --buildable-only --wire
+1000, greedy single edits, stop under 300 ps), on helper h13b's graphs of the base rows with the farm rows' sizes (md5 =
+main_split/sizes_md5.txt):
+                 s1      s2      s3      s4      mean
+  dot2   split   0.980   0.988   1.006   1.000
+         +flow   1.068   0.988   1.052   1.000   1.027
+  memsum split   1.081   -       0.997   1.060            (s2: base graph fails CHECK)
+         +flow   1.081   -       1.071   1.100   1.084
+  binding cycle after (+flow): port-handshake on 7 / 7 (dot2 s1 / memsum s3 / s4: the moved line S[n_dataResult] on it).
+So the model says this arm is likely to MISS the decision rule on dot2 (model mean 1.027 < 1.05) and pass it on memsum
+(1.084), before route scatter (+-5 %). I keep section 2's figures as my prediction (dot2 1.05, memsum 1.06) and add this
+model row as the second prediction; both are scored.

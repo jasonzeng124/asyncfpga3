@@ -1,0 +1,118 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 30f10b9778..db9360c3b3 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -93,10 +93,14 @@ RING_COUNT_OLINKS = os.environ.get("BDC_RING_COUNT_OLINKS", "0") == "1"
+ # token (a loop steer waiting for the loop compare) couples the fork's return-to-zero to that token; the latch decouples
+ # it.  Request delay DELAY_ULINK_<CHAN>_FOLINK (default STAGE_PAD), acknowledge delay ACK_PAD for data (0 for control).
+ FORK_OUT_LINK = set(filter(None, os.environ.get("BDC_FORK_OUT_LINK", "").split(",")))
+-# BDC_FORK_OUT_FASTFALL=1 (off by default; byte-identical without it): RFAST on every BDC_FORK_OUT_LINK link (the fast
+-# request fall BDC_LINK_FASTFALL gives bare links; rtl/bd_link.v RFAST, audited by verify/tighten.py rule F).  Separate
+-# from BDC_LINK_FASTFALL so builds made before it keep their emitted text.  research/data/fifteen lever 9: on xorshift
+-# without the merge olink, the rounds ring's latch on n11__0 binds through its slow request fall.
++# BDC_FORK_OUT_FASTFALL=1: RFAST on every fork-output link (ulink_<v>_folink: BDC_FORK_OUT_LINK's, and BDC_RING_FUSE=2's
++# on a fused region's outputs) -- the fast request fall BDC_LINK_FASTFALL gives bare links; rtl/bd_link.v RFAST, audited
++# by verify/tighten.py rule F.  research/data/fifteen lever 9: on xorshift without the merge olink, the rounds ring's
++# latch on n11__0 binds through its slow request fall.  Without BDC_AUTO: off unless set (byte-identical).  Under
++# BDC_AUTO (the flow) since 2026-12-22 (research/data/fofall): it follows the function's BDC_LINK_FASTFALL (_auto_apply),
++# so a fork-output link falls fast exactly where a bare link does; valslow M6 / trace37 measured the slow fall on
++# fibcall's and twoloops' cycles.  Set explicitly, it wins: BDC_FORK_OUT_FASTFALL=0 gives a pre-2026-12-22 flow's text,
++# byte for byte, so a spec made before keeps its netlist by adding it to its ENV.
+ FORK_OUT_FASTFALL = os.environ.get("BDC_FORK_OUT_FASTFALL", "0") == "1"
+ # BDC_MERGE_RES_DEPTH=N (default 1; byte-identical at 1): the BDC_MERGE_RES_LINK stage is a bd_pipe of N stages
+ # (SDELAY DELAY_<INST>_RLINK_SDELAY, default STAGE_PAD).  research/data/fifteen lever 9: without the merge olink, the
+@@ -1063,7 +1067,7 @@ if _auto.AUTO:
+ 
+ def _auto_apply(func):
+     """BDC_AUTO's per-function choices, written into the module knobs the emitter already reads."""
+-    global MERGE_OUT_LINK, MERGE_RES_LINK, FORK_OUT_LINK, BDC_LINK_FASTFALL
++    global MERGE_OUT_LINK, MERGE_RES_LINK, FORK_OUT_LINK, BDC_LINK_FASTFALL, FORK_OUT_FASTFALL
+     hdr = _auto.loop_header_merges(func, instname)
+     if "BDC_MERGE_OUT_LINK" not in os.environ:
+         MERGE_OUT_LINK = _ENV_MO | hdr
+@@ -1076,6 +1080,11 @@ def _auto_apply(func):
+     print(f"auto: {func.name}: merge out/res links {sorted(MERGE_OUT_LINK)} / {sorted(MERGE_RES_LINK)}; "
+           f"fork out links {sorted(FORK_OUT_LINK)}; link fast fall {int(BDC_LINK_FASTFALL)}; "
+           f"const data {int(BDC_CONST_DATA)}; ring counts olinks {int(RING_COUNT_OLINKS)}", file=sys.stderr)
++    if "BDC_FORK_OUT_FASTFALL" not in os.environ:
++        # A fork-output link is a bd_link like any other: its request may fall fast wherever a bare link's does (the
++        # same RFAST, the same rule F audit of the next rise; data hold is the latch's, unchanged).
++        FORK_OUT_FASTFALL = BDC_LINK_FASTFALL
++    print(f"auto: {func.name}: fork out fast fall {int(FORK_OUT_FASTFALL)}", file=sys.stderr)
+ 
+ 
+ class _UnionFind:
+diff --git a/bdc/test_base_fusion_pin.py b/bdc/test_base_fusion_pin.py
+index 47558b3f59..2347c07957 100644
+--- a/bdc/test_base_fusion_pin.py
++++ b/bdc/test_base_fusion_pin.py
+@@ -29,6 +29,7 @@ EMIT_AT_V29_CAPS = ("import sys; sys.argv = ['emit.py'] + sys.argv[1:]; import e
+ def emit_netlist(tmp_path, bdc_dir=HERE):
+     env = {k: v for k, v in os.environ.items() if not k.startswith("BDC_")}
+     env["BDC_AUTO"] = "1"
++    env["BDC_FORK_OUT_FASTFALL"] = "0"   # not this test's subject (fofall, 2026-12-22): at 0 the text is v28's, byte for byte
+     a = tmp_path / "auto.mlir"
+     v = tmp_path / "k.v"
+     subprocess.run([sys.executable, "auto.py", FX, str(a)], cwd=bdc_dir, env=env, check=True, capture_output=True)
+@@ -58,6 +59,7 @@ TF129_V28_MD5 = "d05307c072173d63149c433dc27a0916"
+ def test_tf129_falls_back_at_the_default_caps_and_builds_what_v28_built(tmp_path):
+     env = {k: v for k, v in os.environ.items() if not k.startswith("BDC_")}
+     env["BDC_AUTO"] = "1"
++    env["BDC_FORK_OUT_FASTFALL"] = "0"   # as in emit_netlist: the fork-output links' fast fall is pinned elsewhere
+     a = tmp_path / "auto.mlir"
+     v = tmp_path / "k.v"
+     subprocess.run([sys.executable, "auto.py", FX129, str(a)], cwd=HERE, env=env, check=True, capture_output=True)
+diff --git a/bdc/test_fork_out_fastfall.py b/bdc/test_fork_out_fastfall.py
+new file mode 100644
+index 0000000000..9a10bc2a1b
+--- /dev/null
++++ b/bdc/test_fork_out_fastfall.py
+@@ -0,0 +1,48 @@
++"""BDC_AUTO's fork-output fast fall (research/data/fofall, 2026-12-22): every fork-output link (ulink_<v>_folink) takes
++RFAST exactly where the function's bare links do (BDC_LINK_FASTFALL), and BDC_FORK_OUT_FASTFALL=0 set explicitly
++gives the text a pre-fofall flow emitted (a spec made before keeps its netlist by adding it to its ENV).
++
++Fixtures: cloud/fixtures twoloops (no memory port: 10 fork-output links at x2) and fill (two memory ports: 10). The
++first test fails on a bdc without fofall (no fork-output link had RFAST under BDC_AUTO before)."""
++import os
++import re
++import subprocess
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++FX = os.path.join(HERE, "..", "cloud", "fixtures", "frontend", "{}", "comp", "handshake_transformed.mlir")
++FLOW = dict(BDC_AUTO_REWRITES="0", BDC_MEM_FASTFALL="2", BDC_SHIFT_MASK="1", BDC_STORE_LOOPTOKEN="2", BDC_MEM_TOKLINK="1",
++            BDC_STORE_LOOPTOKEN_FIFO="3", BDC_MEM_2PORT="1", BDC_STORE_OPLINK="2", BDC_MEM_TOKLINK_DEPTH="2",
++            BDC_STORE_LOOPTOKEN_MC="1")
++
++
++def emit(tmp_path, kernel, **extra):
++    env = {k: v for k, v in os.environ.items() if not k.startswith("BDC_")}
++    env.update(FLOW, **extra)
++    a, v = tmp_path / f"{kernel}.mlir", tmp_path / f"{kernel}.v"
++    subprocess.run([sys.executable, "auto.py", FX.format(kernel), str(a)], cwd=HERE, env=env, check=True, capture_output=True)
++    subprocess.run([sys.executable, "emit.py", str(a), "--no-top", "-o", str(v)], cwd=HERE, env=dict(env, BDC_AUTO="1"),
++                   check=True, capture_output=True)
++    text = open(v).read()
++    links = re.findall(r"^ *bd_link #\((.*)\) (ulink_\S+) \(", text, re.M)
++    fo = [p for p, n in links if n.endswith("_folink")]
++    bare = [p for p, n in links if not n.endswith("_folink")]
++    return text, sum("RFAST(1)" in p for p in fo), len(fo), sum("RFAST(1)" in p for p in bare)
++
++
++def test_fork_output_links_fall_fast_without_memory(tmp_path):
++    _, fast, n, bare_fast = emit(tmp_path, "twoloops")
++    assert n > 0 and bare_fast > 0
++    assert fast == n
++
++
++def test_explicit_zero_keeps_the_pre_fofall_text(tmp_path):
++    _, fast, n, _ = emit(tmp_path, "twoloops", BDC_FORK_OUT_FASTFALL="0")
++    assert n > 0 and fast == 0
++
++
++def test_memory_function_follows_its_link_fast_fall(tmp_path):
++    # flow v30: no link fast fall on a function with a memory port, so no RFAST anywhere; with ffm.patch: everywhere
++    _, fast, n, bare_fast = emit(tmp_path, "fill")
++    assert n > 0
++    assert fast == (n if bare_fast else 0)

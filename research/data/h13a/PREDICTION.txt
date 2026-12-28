@@ -1,0 +1,32 @@
+h13a PREDICTION (PROGRAM 13 a, "where the 1.88 goes") -- written 2026-12-24T20:09:10Z (date -u), before any per-loop
+measurement. Seen before writing: research/data/gapbreak/* (committed: per-kernel om / pick cycles), PHASE1.md, and the
+staged est.txt of binary_search om and pick (om: 3 cycles per header execution on both loops, pick: 1.0 / 1.05; bound 1).
+
+Method to be run (decided now): per kernel, the staged om front's and the pick's export.mlir run in dynamatic_est.py's
+cycle model (+ dynamatic_est_fifo.patch) on the staged vec.hex; per loop L: II_D = mean back-edge interval of L's
+header control_merge; RecLat_D = registers on L's critical ring with D's buffers (oehb / FIFO_BREAK_DV 1, muli 4, div 35,
+memory read 1, transparent 0); F_D = iterations in flight (Little's law: mean header-to-last-transfer latency of an
+iteration over L's every-iteration channels / II_D). Per loop, log(II_om / II_pick) =
+  (i)   log(RecLat_om / RecLat_pick)                                   fewer registers on the ring
+  (ii)  log(F_pick / F_om)                                             more iterations in flight
+  (iii) the rest = log(Lat_om / Lat_pick) - (i)                        stalls inside an iteration removed
+Shares over the 36 kernels as gapbreak does (sum of per-kernel logs, each kernel's log split over its loops by cycles
+removed, out-of-loop cycles a 4th class).
+
+PREDICTED split of log(1.882) over the 36:
+  (ii)  overlapped iterations   50-70 % (centre 60): the 8 memory kernels with cycle ratio < 0.31 (dot2, edn_fir, fir,
+        gather, memsum, share_test_1/2, sumi3_mem) carry ~57 % of the log by themselves; F_pick there 3-8.
+  (i)   fewer ring registers    20-40 % (centre 28): binary_search, branchloop, lfsrfind, crc32buf, fibcall, bit_count,
+        varshift, sqrtsub, iterative_division, xorshift, usqrt (recurrence kernels: F_pick ~1, RecLat falls 2-3 -> 1).
+  (iii) stalls removed          0-20 % (centre 8): if_loop_1/2, loop_path, test_memory_*.
+  out-of-loop                   0-8 % (centre 4).
+  while_loop_3 alone is negative (pick takes 1.67x more cycles at 0.47x the period).
+  Per loop F_pick: memory loops 3-8, recurrence loops 1.0-1.3; F_om 1.0-1.5 everywhere.
+
+DECISION RULE (which PROGRAM 13 d lever this points ours at):
+  - (ii) >= 50 %: the gap is iterations in flight -> 13 d "loops that hold more than one iteration" + "slack on the work
+    that hangs off a loop's recurrence"; per-loop storage target = F_pick (iterations) on the loops that carry it.
+  - (i) >= 50 %: the gap is Dynamatic removing clocked registers from rings; ours has none -> no storage lever; it is
+    our ring's cycle time (13 b stage split / 13 c logic floor / 14 decoupled controller).
+  - (iii) >= 30 %: cheap slack FIFOs on short paths inside an iteration first (no multi-iteration control needed).
+  - none of these: report the split as it is; no lever is pointed at.

@@ -1,0 +1,76 @@
+# date -u at writing: 2026-12-24T06:07:31Z
+# polf PREDICTION (helper polf, cluster-research-34200543-1). Stamp: the first line (date -u in the writing command).
+# Written BEFORE any census row and before any routed result of the A/B (control and arm launched 05:52Z / 06:07Z;
+# neither has a sizer result yet).  DISCLOSED: during development (05:59-06:06Z) the F rows of ONE route were seen,
+# the control's own round-1 route (rc/sizer/su_if_loop_3_1_0/r1, untrimmed, initial sizes): 15 F rows at SLOW, 9 of
+# them with a larger t_back under the patch (+1 .. +3518 ps).  That route is excluded from the census scoring below.
+
+## 1. Census (static re-judge, rule F rows only, HEAD vs patched t_back on the SAME graph, sign-off twin, guards 0,
+##    both corners; rcache routes (npnr_a18) and refresh rebuilds where available)
+- Direction: patched t_back >= HEAD t_back on every row (the patched walk is the blind walk with arcs removed, and
+  the one arc it re-prices -- a forced delay element's own arc, min over its live input pins -- has equal pin arcs on
+  this part's O6 LUTs (prjxray 45:100:124 for A1..A6)).  Decision rule: ANY row with patched < HEAD - 1 ps is a bug
+  to explain before anything else.
+- Rows that change (t_back up by > 1 ps): 30 - 70 % of all F rows.  Which: lines whose blind back walk crosses
+  (a) a Muller link's FASTRISE `.uack` on its FALL (compute units' udly via their output link; control_merge / cmpi
+  via their olink / folink ack lines), (b) a RAM port's FASTFALL usetup on its RISE (every uco row of a plain port),
+  (c) any other FASTFALL request line (RFAST rdly, bd_delay_gated) on a rise.
+- Size of the change: per changed row (k - 1) x one element of the crossed line (SLOW ~250-520 ps, FAST ~110-250 ps),
+  k = the crossed line's length: +0 .. +500 ps typical for uack lines at 1-3 elements, +1.5 .. +4 ns for uco rows
+  (usetup 6-10 elements), larger where an ack line was padded (if_loop_3's n30.uack).
+- Verdict changes: F rows below 0 at HEAD that reach >= 0: 0 - 6 over the census; rows that go from >= 0 to < 0:
+  exactly 0 (by construction).  Other rules: unchanged (the patch touches only F's t_back).
+- Kernels whose F-driven lines would shrink when re-sized: the ones with a negative or padded F row at HEAD whose
+  "depends on" names a line on the back walk only (if_loop_3: N30_UACK; candidates among the divider / RAM kernels).
+
+## 2. Routed if_loop_3 x2 s1 (row 87, netlist 6350564e), control = HEAD (rule 9e84d69e6af3) vs arm = HEAD + patch
+##    (rule 7a46d7590e7f), both on npnr m11 2dc4edc13efbf58f, both sized by the PYTHON sizer (if_loop_3 has a divack4
+##    ack-cut site, which the C++ round does not support: r1/inproc_failed.txt, so it falls back in BOTH arms; the arm's
+##    changed rule tree would also make it fall back).  Seed 1, one route each: a sample, not a distribution.
+- Control: reproduces selline's if3_ctl trajectory (same netlist, same seed, m11 = a21 place/route): F udivsi0.udly
+  fails in r2 (about -2.5 ns SLOW / -2.2 ns FAST), the pad goes to N30_UACK; final N30_UACK in 400 - 1400 elements
+  (point: 1293 if byte-identical to if3_ctl), F final +4 .. +9 ns SLOW.  Verdict PASS CLEAN or NOT-CLEAN for other rows
+  (if3_ctl's own judge was CLEAN), both SLOW-vertex GLS PASS.
+- Arm: F udivsi0.udly is met with N30_UACK in 2 - 60 elements at both corners (each element now credited ~its
+  full delay, -2.5 ns / ~500 ps SLOW ~ 5, -2.2 ns / ~210 ps FAST ~ 11, plus re-route scatter); UMUX3 within +-50 % of
+  the control's.  Verdict the same class as the control; GLS at both SLOW vertices PASS vs the C; fasm_equiv ok, ffmux
+  clean, ANNOTATE_DONE.
+- Kernel-only time (kwin_smax_ps, SLOW_MAX): if the control pads N30_UACK > 1000, arm 15 - 60 % lower than the
+  control (the n30 acknowledge fall, ~650 ns at SLOW_MAX, sits on the divider's token cycle; the farm rows s2 (N30
+  98, UMUX3 159) 115.6 ms vs s4 (N30 1, UMUX3 7) 50.3 ms show the cycle is sensitive).  If the control does NOT pad
+  N30_UACK beyond ~60, |delta| < 5 % (route scatter only).  kwin_meas the same direction.
+- Area: kernel delay-line LUTs (k_dline_lut) lower in the arm by roughly the N30_UACK difference (~1200 if the control
+  reaches 1293).
+- Decision rule for the routed proof: the patch "shows" on if_loop_3 if the arm's N30_UACK is < 10 % of the control's
+  AND the arm is CLEAN (or NOT-CLEAN only for rows the control also has) AND both SLOW-vertex GLS PASS.  Any GLS FAIL
+  in the arm that the control does not have is read as a possible fail-open of the argument and stops the landing
+  recommendation.
+
+## 3. ADDENDUM (date -u 2026-12-24T06:18:09Z; the text above is unchanged; written before any routed result of the A/B: the control is
+##    in sizer round 2, the arm in round 1; no final route, no kwin)
+- New data read after section 2 was written: the farm's refresh row if_loop_3 x2 s3 (v34w1s_l/107, a21, PASS CLEAN)
+  shipped N30_UACK 1102, UMUX3 7, kwin_smax 51.6 ms; s4 (108) N30_UACK 1, UMUX3 7, 50.3 ms; s2 (106) N30_UACK 98,
+  UMUX3 159, 115.6 ms.  So ~1100 elements on n30's acknowledge fall cost ~0-3 % of kernel time: it is NOT on the
+  critical cycle, and section 2's kwin mechanism is falsified before the run.  UMUX3 is (7 -> 159 doubles kwin), and
+  selline's if3_ctl held UMUX3 at 159 "bound by F udivsi0.udly (434 ps left)": UMUX3 sits on F's back walk.
+- Revised expectation (the original section 2 numbers stay the scored prediction): kwin_smax of the arm differs from
+  the control by < 5 % if UMUX3 ends within +-20 % of the control's; it is 30 - 55 % lower only if the arm's UMUX3
+  shrinks to < 30 (F no longer holding it).  I put P(UMUX3 arm < 30 | control UMUX3 > 100) at 0.4.
+- Control so far (r1, r2) is identical to if3_ctl: udivsi0 138 -> 682, UMUX3 6 -> 886, F udivsi0.udly -2481 SLOW at
+  r2 with N30_UACK at 1 (no tap to cross: HEAD = patched there).
+
+## 4. ADDENDUM 2 (date -u 2026-12-24T06:53:59Z; sections 1-3 unchanged): the second routed pair, if_loop_3 x2 s3 (tasks_v34 row 174),
+##    written BEFORE its launch.  Seen before writing: s1's round 2 sized identically in both arms (sizes.vh equal:
+##    N30_UACK 1 -> 26, UMUX3 886 -> 159), so both arms' r3 routes are the same route (xray.sdf 9280cd8c).  On that
+##    route F udivsi0.udly reads HEAD -1072 SLOW / -1433 FAST, patched +4438 / +1029 (evidence/if3_r3).  No round-3
+##    decision, final route, kwin or GLS of s1 had been seen.
+- Why s3 and not another kernel: across the 128 rcache final routes, no changed F row has a HEAD margin below +2379 ps
+  (census), and the farm's refresh shows no other kernel padding an acknowledge line beyond ~10 elements; the only
+  binding case known is if_loop_3 (s1, s3: farm N30_UACK 1102).  Both arms of if_loop_3 fall back to the Python sizer
+  (divack4 ack-cut site), so the pair is like for like; another kernel's control would run the C++ round.
+- Control (HEAD rule, m11, Python sizer): PASS CLEAN; N30_UACK 400 - 1400 (point 1102, the farm a21 row); kwin_smax
+  45 - 60 ms (point 51.6); P(control sdf byte-equal to the farm row's 5e48b13b) = 0.4 (flow f2f2d732fa0d vs 4d7c9b50b038; id typo fixed 06:5xZ before launch).
+- Arm: N30_UACK <= 60 (point 26); PASS CLEAN; k_dline_lut lower than the control's by 700 - 1300 (point ~1050);
+  kwin_smax within +-5 % of the control's (point -2 %: farm s4 with N30_UACK 1 was 2.5 % under s3); GLS at both SLOW
+  vertices PASS in both arms; fasm_equiv ok, ffmux clean, ANNOTATE_DONE.
+- Same decision rule as section 2 (arm N30_UACK < 10 % of the control's, arm CLEAN, both GLS PASS).

@@ -1,0 +1,58 @@
+sosize RESULTS -- the corner sign-off as the sizing target (PROGRAM 5 item 2). Measured 2026-12-23 10:47-12:51Z.
+Code measured: 22c1cfb598 + sosize_measured_22c1cfb598.patch (the landing patch sosize.patch is the same change rebased onto
+A115 a3cb05fa07; see TESTS.txt 2-4 for the rebased tree's checks). nextpnr npnr_a18 sha256-16 8eb763d9512916cd
+(cells/verify/toolchain.sh TC=$SHARED/research_tc/npnr_a18 BD_NPNR_REQUIRE=a18: rc 0, 11 ok). One seed per route,
+CPUs 47,52,53 shared with other helpers (load 60-73): every wall time below is inflated by contention.
+before = the shipped route (board_rebuild rcache: trimmed json/fasm, md5-checked), the verdict = signoff_audit.py of the
+         measured tree (A115's own verdict is byte-identical on lfsr_s1, research/data/signoff/a115/results)
+         gather s4: the judged route ad7b05d2 could not be rebuilt here (two rebuilds gave cee88634 / 28dadfd2); "before" =
+         the HEAD-code rebuild 28dadfd2 (HEAD's in-place sizer, clean in 4 rounds; untrimmed: board_rebuild stops at
+         the sdf check before its trim step).
+         The judged ad7b05d2's own (b) count from A115's results: SLOW 4 / FAST 5 (109 gating rows).
+after  = the same spec (start sizes, seed, MLIR, ENV with CA_JOBS=1) rebuilt with the PATCHED in-place sizer (lfsr's rounds
+         ran 10:47-11:05Z on the code before the 11:09Z fix that keeps the base run's check() records in forks: that code
+         could only lose A/B credit in forked runs, i.e. pad more; its verdict is from the final code): nextpnr
+         re-placed and re-routed, a NEW route; no trim step. kernel window = margin_gate.sh smax (bench_gate, every arc at
+         SLOW_MAX), expected values from the C (oracle.sh / kernel_oracle.sh / oracle_mem.sh), kwin_call_sum_ps.
+
+route        | gating rows (b)<0 SLOW / FAST (worst ps) | (a)<0 S/F   | kernel elements    | kernel window SLOW_MAX ps     | after md5 (sdf fasm bit routed)
+             | before            -> after              | after       | before -> after    | before -> after (GLS verdict) |
+lfsr s1 x2   | 4 (-311) / 5 (-234) -> 0 (+59) / 0 (+79) | 1 / 1       | 136 -> 141 (+5)    | 10159898 -> 10535654 (+3.7 %) PASS 10/10 both | 8d6b5610 646c0a1e 014ff24f 6449cdd0
+collatz s1 p8| 2 (-153) / 2 (-447) -> 0 (+125) / 0 (+68)| 1 / 1       | 146 -> 149 (+3)    | 14455495 -> 14956712 (+3.5 %) PASS 17/17 both | 8748e88e 2d270c55 dd27fbc6 cf13bcc7
+mul s1       | 2 (-228) / 9 (-2210) -> 0 (+59) / 0 (+38)| 6 / 10      | 244 -> 290 (+46)   | 6155069 -> 6889502 (+11.9 %) PASS 3/3 both    | 93cf9ff3 0081ff86 3f756661 b09633b0
+gather s4    | 4 (-430) / 6 (-1829) -> 0 (+116) / 0 (+3)| 9 / 13      | 238 -> 258 (+20)   | 10823987 -> 11846012 (+9.4 %) PASS 9/9 both   | 465020f4 f53663d6 83b2e0e9 f05efc0e
+  (gather before = the HEAD-code rebuild, sdf 28dadfd2, untrimmed: a rebuild-vs-rebuild A/B on the same machine)
+fold64 s1 x4 | NOT MEASURED: stopped in round 1 (see below)
+kernel elements: BD_SZ_BRIDGE_I_UDUT_* as built (size_io.py cur), shipped = with the spec's trims applied (lfsr 138 as routed,
+136 trimmed; mul 251 / 244; collatz has no trims). Lines changed (up / down): lfsr 7 (+8) / 3 (-3), collatz 4 (+7) / 4 (-4),
+mul 10 (+54) / 4 (-8), gather 10 (+35) / 8 (-15). What grows: mul umuli1/umuli3 (42->57, 41->53), every RAM usetup line
+(rule B at the corner: payload MAX vs clock MIN, guard 400 -> 0), gather uaddi1 30->41, uandi0; what shrinks: every uco line
+by 2-3 (rule C: T_CO read at the corner, X-relative credit), a few links. Every after route is clean under (b) and NOT under
+(a): the sizer targets (b), so B with VARIANT=a would call all four NOT-CLEAN.
+
+Sizer (the in-place rounds; seconds = round wall):
+  lfsr    HEAD 4 rounds 245/163/210/265 s, clean r4, 150 el. | patched 3 rounds 316/210/247 s, clean r3, 155 el.
+  collatz HEAD 4 rounds 115/91/95/102 s, clean r4, 154 el.   | patched 4 rounds 561/341/307/235 s, clean r4, 157 el.
+  mul     HEAD 4 rounds 85/92/93/93 s, ENDED short 4, 270 el.| patched 4 rounds 1189/524/495/355 s, clean r4, 309 el.
+  gather  HEAD 4 rounds 205/205/237/161 s, clean r4, 253 el. | patched 5 rounds 755/1030/596/483/406 s, clean r5, 273 el.
+          (r3-r4 short 2 were the KEPT race step's rows: race_kappa 0.085 -> 0.128 < 0.13, padded, clean r5)
+  HEAD walls are the rcache fillers' (other nodes) except gather (bqh, this machine, same hour).
+  Whole after builds (lane2, synth + place + route + rounds): lfsr 1091 s wall 642 s CPU; collatz 1899 / 1075; mul 3052 / 2546;
+  gather 3734 / 3134.
+  Same-route CPU A/B of ONE sizing step (cpu_ab.sh: one process, CA_JOBS=1, the shipped route, user+sys incl. forks):
+    lfsr_s1: HEAD band 0.20 31.1 s, 0.31 29.7 s | patched slow 60.9 s, fast 61.3 s   -> 2.0x
+    mul_s1 : HEAD band 0.20 46.6 s, 0.31 46.6 s | patched slow 244.3 s, fast 303.4 s -> 5.2x / 6.5x
+  fold64 x4: the after build re-placed once (bench_clock 80.9 < fmin 83, as HEAD's did) and its round 1 had used 1819 + 1628
+    CPU-s (slow + fast) in 76 min wall without finishing when I stopped it at 12:16Z to let the other four finish (HEAD's
+    fold64 round 1: 1789 s wall). Round 1's base run on the new route: 66 / 74 rows (all rows, not only gating) below 0.
+  Verdict cost (signoff_audit.py, both corners, one job): 94-236 s CPU per route.
+
+PREDICTION (keep/PREDICTION.txt, written 10:32:21Z) vs outcome:
+  1. rows: 0/0 under (b) on lfsr, collatz, mul, gather -- HELD (4 of 4 finished; decision rule ">= 4 of 5 reach 0/0" met
+     by the 4, fold64 not run to the end). Gate-only rows below 0 after: 0, as predicted.
+  2. elements: lfsr +5 (pred +0..+12), mul +46 (+25..+55), gather +20 vs the HEAD rebuild (+10..+35), collatz +3 (+0..+12)
+     -- HELD; uco lines shrank and usetup / umuli lines grew, as predicted.
+  3. kernel window: lfsr +3.7 % (+0..6), collatz +3.5 % (+0..6), mul +11.9 % (+3..15), gather +9.4 % (+2..12) -- HELD.
+     No route got faster.
+  4. sizer cost: "2-3x CPU per round" -- WRONG for mul (5.2x / 6.5x per step on the same route), held for lfsr (2.0x);
+     fold64 round 1 alone exceeded 57 CPU-min (pred 1-3 h for the route): not measured to the end.

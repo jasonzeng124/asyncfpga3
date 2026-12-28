@@ -1,0 +1,112 @@
+# (a) dry run R1: the farm's ship step emulated locally -- ship_bit.sh on share_test_2 s2 (flow u8m's ship route,
+# research/data/tripfuse/board_comp/share_test_2_s2.spec, FASM=00000000 placeholder), a real board_rebuild.sh at nextpnr a18
+# 8eb763d9512916cd (TC=$SHARED/research_tc/npnr_a18; cells/verify/toolchain.sh rc 0), tree 0d4af59b0d + the patch, 3 CPUs shared.
+# Result: SHIPPED BITCFG 9d396d9cd7d8296794248dc3ab4e7bfd, xz 160052 bytes (b64 text 216212 bytes).
+# Cross-check: 5 earlier local rebuilds of the same route by other helpers (keep/a_bitcfg_determinism.txt lines 33-37,
+#   genbar/*: fasm 63a08e6f, sdf a81ebe28) have the SAME BITCFG 9d396d9cd7d8 and five different file md5s; this one's file
+#   md5 is 6ff7c7cb (a sixth): the .bit header's date/time differ, the configuration payload does not.
+# Then post.sh: SHIP_REBUILT_LOG (the v32_route.sh path) ships the identical text; a log without the OK line does not;
+#   the patched v32_route.sh's 6 ship lines run as a SAME-ROUTE task write ship=9d396d9c, as ROUTE-DIFFERS write no ship;
+#   attach_bits.py fills the spec (FASM 63a08e6f, BIT=git:origin/claude/bits:item78/..., BITCFG) and bitcfg.py checks the file.
+# NOT shown: the farm running ship_bit.sh (no request was filed); a21 bits (v32's own routes); anything on silicon.
+
+## run.sh
+#!/bin/bash
+# R1: the farm's ship step, emulated locally: ship_bit.sh on share_test_2 s2 (flow u8m's ship route, tripfuse/board_comp)
+cd /tmp/bot/tmp/boardtool/wt || exit 1
+export TC=/orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18 TMPDIR=/tmp/bot/tmp/boardtool/tmp
+export XRAY_DB=/home/afpga/dev2/lib/xray/prjxray-db/zynq7
+unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL PART
+t0=$(date -u +%s); echo "start $(date -u +%FT%TZ)"
+BQ_RUNS=/tmp/bot/tmp/boardtool/r1/bq BQ_LANE=r1 research/tools/suite/ship_bit.sh research/data/tripfuse/board_comp/share_test_2_s2.spec /tmp/bot/tmp/boardtool/r1/out
+echo "rc=$? end $(date -u +%FT%TZ) $(( $(date -u +%s) - t0 )) s"
+
+## run.log
+start 2026-12-23T00:26:18Z
+ship_bit: share_test_2 s2 SHIPPED BITCFG 9d396d9cd7d8296794248dc3ab4e7bfd (160052 bytes xz; sdf a81ebe28, trimmed fasm 63a08e6f)
+rc=0 end 2026-12-23T01:06:03Z 2386 s
+
+## rebuild.txt
+board_rebuild: trimmed fasm 63a08e6f NOT CHECKED (the spec names no judged fasm; BQ_FASM_REPORT=1)
+board_rebuild: share_test_2 seed 2 OK -- sdf a81ebe28, trimmed fasm 63a08e6f, bit 6ff7c7cb BITCFG 9d396d9c in cells/build/hw/share_test_2_bench_gen/ (an older bit there: share_test_2_bench_gen.bit.before_bq)
+
+## ship.txt
+# ship_bit.sh 2026-12-23T01:06:03Z: the bits of share_test_2 seed 2 as board_rebuild.sh made them from the spec below
+SPEC=research/data/tripfuse/board_comp/share_test_2_s2.spec
+K=share_test_2
+SEED=2
+SDF=a81ebe28
+FASM=63a08e6fa8392fc71532ea73c459ce70
+FASM_CHECKED=no (the spec names no judged fasm; reported)
+BITCFG=9d396d9cd7d8296794248dc3ab4e7bfd
+FILE=share_test_2_s2.bit.xz.b64
+FILE_MD5=c99fba12fc202088502830ec95d95b26
+XZ_BYTES=160052
+TREE=0d4af59b0d662184f9ebc00f7524510680cecf35
+NEXTPNR=8eb763d9512916cd
+PRJXRAY_SEGBITS=d2da37c18c381f99
+
+## ship_status.txt
+ship_bit: share_test_2 s2 SHIPPED BITCFG 9d396d9cd7d8296794248dc3ab4e7bfd (160052 bytes xz; sdf a81ebe28, trimmed fasm 63a08e6f)
+
+## post.sh
+#!/bin/bash
+# R1 follow-ups (seconds; no rebuild): (1) ship_bit.sh with SHIP_REBUILT_LOG on R1's own rebuild (the v32_route.sh path)
+# must ship the same BITCFG; NEG: a log with no OK line must not ship. (2) the ship step's lines of the PATCHED
+# v32_route.sh (keep/a_v32_route_ship.patch), cut from the file and run with R1's rebuild as a SAME-ROUTE task.
+# (3) attach_bits.py on R1's ship dir: the board_comp spec (FASM=00000000) gets FASM, BIT and BITCFG.
+cd /tmp/bot/tmp/boardtool/wt || exit 1
+export TC=/orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18 TMPDIR=/tmp/bot/tmp/boardtool/tmp
+B=/tmp/bot/tmp/boardtool; SPEC=research/data/tripfuse/board_comp/share_test_2_s2.spec
+echo "start $(date -u +%FT%TZ) tree $(git rev-parse --short HEAD) + the patch"
+echo "## 1. SHIP_REBUILT_LOG (no second build)"
+rm -rf $B/r1/out2 $B/r1/out3 $B/r1/out4 $B/r1/att
+SHIP_REBUILT_LOG=$B/r1/out/rebuild.txt BQ_RUNS=$B/r1/bq research/tools/suite/ship_bit.sh $SPEC $B/r1/out2; echo "  -> exit $?"
+diff <(grep -v '^#' $B/r1/out/ship.txt) <(grep -v '^#' $B/r1/out2/ship.txt) && echo "  ship.txt equal to R1's (bar the date line); b64 text cmp: $(cmp $B/r1/out/share_test_2_s2.bit.xz.b64 $B/r1/out2/share_test_2_s2.bit.xz.b64 && echo same)"
+echo "## 1 NEG: SHIP_REBUILT_LOG naming a log with no OK line"
+grep -v ' OK -- ' $B/r1/out/rebuild.txt > $B/r1/norebuild.txt
+SHIP_REBUILT_LOG=$B/r1/norebuild.txt BQ_RUNS=$B/r1/bq research/tools/suite/ship_bit.sh $SPEC $B/r1/out4; echo "  -> exit $?"
+echo "## 2. the patched v32_route.sh's ship step (lines 'SH=\"\"' .. the result echo), R1's rebuild as a SAME-ROUTE task"
+OUT=$B/r1/out3; mkdir -p $OUT; cp $B/r1/out/rebuild.txt $OUT/rebuild.log
+st=SAME-ROUTE K=share_test_2 S=2 F=x2 SET=h WS=a81ebe28 GS=a81ebe28 rc=0 BQ=$B/r1/bq L=$(grep '^board_rebuild: ' $OUT/rebuild.log | tail -1 | cut -c1-200)
+sed -n '/^SH=""$/,/^echo "status=/p' $B/new/research/data/v32/v32_route.sh > $B/r1/v32_tail.sh
+echo "  (the cut: $(wc -l < $B/r1/v32_tail.sh) lines)"; . $B/r1/v32_tail.sh
+echo "  result.txt: $(cut -c1-200 $OUT/result.txt)"
+echo "## 2 NEG: the same step for a ROUTE-DIFFERS task (no ship)"
+OUT=$B/r1/out5; mkdir -p $OUT; st=ROUTE-DIFFERS; . $B/r1/v32_tail.sh; echo "  result.txt: $(cut -c1-120 $OUT/result.txt)"; ls $OUT | tr '\n' ' '; echo
+echo "## 3. attach_bits.py on R1's ship dir"
+mkdir -p $B/r1/att/specs $B/r1/att/bits
+python3 research/tools/suite/attach_bits.py --bit-ref git:origin/claude/bits:item78 $B/r1/att/specs $B/r1/att/bits $B/r1/out; echo "  -> exit $?"
+diff $SPEC $B/r1/att/specs/share_test_2_s2.spec; cat $B/r1/att/specs/SHIPPED.tsv
+python3 research/tools/suite/bitcfg.py check $B/r1/att/bits/share_test_2_s2.bit.xz $(sed -n 's/^BITCFG=//p' $B/r1/att/specs/share_test_2_s2.spec)
+echo "end $(date -u +%FT%TZ)"
+
+## post.log
+start 2026-12-23T01:06:38Z tree 0d4af59b0d + the patch
+## 1. SHIP_REBUILT_LOG (no second build)
+ship_bit: share_test_2 s2 SHIPPED BITCFG 9d396d9cd7d8296794248dc3ab4e7bfd (160052 bytes xz; sdf a81ebe28, trimmed fasm 63a08e6f)
+  -> exit 0
+  ship.txt equal to R1's (bar the date line); b64 text cmp: same
+## 1 NEG: SHIP_REBUILT_LOG naming a log with no OK line
+ship_bit: share_test_2 s2 NOT SHIPPED (rebuild: board_rebuild: trimmed fasm 63a08e6f NOT CHECKED (the spec names no judged fasm; BQ_FASM_REPORT=1))
+  -> exit 1
+## 2. the patched v32_route.sh's ship step (lines 'SH=""' .. the result echo), R1's rebuild as a SAME-ROUTE task
+  (the cut: 6 lines)
+  result.txt: status=SAME-ROUTE kernel=share_test_2 seed=2 form=x2 set=h arm_sdf=a81ebe28 sdf=a81ebe28 rc=0 ship=9d396d9c nextpnr=8eb763d9512916cd (board_rebuild: share_test_2 seed 2 OK -- sdf a81ebe28, trimmed fas
+## 2 NEG: the same step for a ROUTE-DIFFERS task (no ship)
+  result.txt: status=ROUTE-DIFFERS kernel=share_test_2 seed=2 form=x2 set=h arm_sdf=a81ebe28 sdf=a81ebe28 rc=0 nextpnr=8eb763d9512916c
+result.txt 
+## 3. attach_bits.py on R1's ship dir
+share_test_2_s2: ATTACHED git:origin/claude/bits:item78/share_test_2_s2.bit.xz (160052 bytes xz) BITCFG 9d396d9cd7d8296794248dc3ab4e7bfd
+  -> exit 0
+1a2
+> # shipped bits (attach_bits.py): git:origin/claude/bits:item78/share_test_2_s2.bit.xz from /tmp/bot/tmp/boardtool/r1/out (ship.txt: tree 0d4af59b0d, nextpnr 8eb763d9512916cd, prjxray segbits d2da37c18c381f99; fasm filled from the ship's rebuild)
+10c11,13
+< FASM=00000000
+---
+> FASM=63a08e6f
+> BIT=git:origin/claude/bits:item78/share_test_2_s2.bit.xz
+> BITCFG=9d396d9cd7d8296794248dc3ab4e7bfd
+share_test_2_s2	a81ebe28	63a08e6f	9d396d9cd7d8296794248dc3ab4e7bfd	160052	git:origin/claude/bits:item78/share_test_2_s2.bit.xz	research/data/tripfuse/board_comp/share_test_2_s2.spec	8eb763d9512916cd
+bitcfg: /tmp/bot/tmp/boardtool/r1/att/bits/share_test_2_s2.bit.xz: BITCFG 9d396d9cd7d8296794248dc3ab4e7bfd OK (2083740 bytes, xc7z010clg400-1)
+end 2026-12-23T01:06:43Z

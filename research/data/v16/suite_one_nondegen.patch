@@ -1,0 +1,40 @@
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index 1c28a6f146..534f65838a 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -88,6 +88,35 @@ CE=$O/compile; mkdir -p "$CE"
+ python3 "$R/bdc/auto.py" "$FX" "$CE/auto.mlir" > "$CE/log" 2>&1 && BDC_AUTO=1 python3 "$R/bdc/emit.py" "$CE/auto.mlir" --no-top \
+   -o "$CE/kernel.v" >> "$CE/log" 2>&1 || fin "status=DOES-NOT-COMPILE (bdc: $(grep -E 'Error' "$CE/log" | tail -1 | cut -c1-140))"
+ [ -f "$R/$V" ] || fin "status=NO-VECTORS ($V)"
++# SUITE_NRUNS_NONDEGEN=1 (opt-in, 2026-11-30; audit T243): a memory kernel whose arrays, after GATE_NRUNS transactions
++# per call, are the host's fill again although one transaction changes them (an involution: image_resize's
++# a = c - a) cannot show a lost store at that count. The memory oracle is run at 0 (the fill), 1 and GATE_NRUNS
++# transactions; while some call is degenerate that way, the count goes up by one (to at most 5), for the oracle and
++# the gate alike (GATE_NRUNS is exported). Nothing names a kernel. Unset: the count is GATE_NRUNS (default 2) as before.
++if [ "$MEMV" = 1 ] && [ "${SUITE_NRUNS_NONDEGEN:-0}" = 1 ]; then
++  NR=${GATE_NRUNS:-2}
++  for r in 0 1; do ( cd "$R" && ORACLE_RUNS=$r ORACLE_MEMOUT="$O/memexp_r$r.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
++    > /dev/null 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"; done
++  while :; do
++    ( cd "$R" && ORACLE_RUNS=$NR ORACLE_MEMOUT="$O/memexp_r$NR.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
++      > /dev/null 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
++    python3 - "$O/memexp_r0.txt" "$O/memexp_r1.txt" "$O/memexp_r$NR.txt" <<'PYD' && break
++import sys
++def calls(p):
++    c = {}
++    for l in open(p):
++        w = l.split()
++        if w: c.setdefault(w[0], []).append(l.strip())
++    return c
++f, a, b = (calls(p) for p in sys.argv[1:4])
++sys.exit(1 if any(a.get(k) != f[k] and b.get(k) == f[k] for k in f) else 0)
++PYD
++    [ "$NR" -ge 5 ] && fin "status=NO-ORACLE (every count up to 5 returns some call's fill)"
++    NR=$((NR + 1))
++  done
++  [ "$NR" != "${GATE_NRUNS:-2}" ] && echo "nondegen: GATE_NRUNS ${GATE_NRUNS:-2} -> $NR (some call's arrays at ${GATE_NRUNS:-2} are its fill)" >> "$O/oracle.note"
++  export GATE_NRUNS=$NR
++fi
+ if [ "$MEMV" = 1 ]; then
+   ( cd "$R" && ORACLE_RUNS=${GATE_NRUNS:-2} ORACLE_MEMOUT="$O/memexp.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" \
+     || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"

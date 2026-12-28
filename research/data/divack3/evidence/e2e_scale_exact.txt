@@ -1,0 +1,21 @@
+# SET case of CA_SCALE_EXACT end to end (scripts/sdf_scale_line.py + scripts/e2e_rule.sh): the patched il3 s1 route's xray SDF with
+# udivsi0.udly's 409 chain cells' IOPATH + INTERCONNECT x0.9508 (a stand-in for a placement whose divider line came out short),
+# then auto_size.sh rule()'s corner_audit at band 0.31 (chains 0.20) with the flow's knobs incl. CA_PAD_STALL_PS=10, CA_FAST=1.
+# corner_audit = HEAD 4c3a1e07df + scale_exact + ceret_dead + divack.patch v2.
+## old2 (unset)
+  A     -51  bridge_i.udut.udivsi0  409 links 106886 ps   req 108344  peak 105238  guard 3157  margin    -51   PAD to 410 -- VIOLATION
+proposal: 6 line(s) changed, kernel links 649 -> 636; verify: 1 sized constraint(s) below slack
+  STILL SHORT    -51 A bridge_i.udut.udivsi0
+BD_SZ_BRIDGE_I_UDUT_UDIVSI0	409	409	106886	PAD 409->410 for A bridge_i.udut.udivsi0 (-51 ps); STALL: 409->410 bought +2 ps on A bridge_i.udut.udivsi0, undone
+A	-51	A bridge_i.udut.udivsi0	unfixable
+A        A bridge_i.udut.udivsi0                                                   -51
+## exact2 (CA_SCALE_EXACT=1)
+  A     -51  bridge_i.udut.udivsi0  409 links 106886 ps   req 108344  peak 105238  guard 3157  margin    -51   PAD to 410 -- VIOLATION
+proposal: 7 line(s) changed, kernel links 649 -> 637; verify: 0 sized constraint(s) below slack
+  BD_SZ_BRIDGE_I_UDUT_UDIVSI0              409 -> 410   PAD 409->410 for A bridge_i.udut.udivsi0 (-51 ps)
+BD_SZ_BRIDGE_I_UDUT_UDIVSI0	409	410	106886	PAD 409->410 for A bridge_i.udut.udivsi0 (-51 ps)
+A	-51	A bridge_i.udut.udivsi0	line
+A        A bridge_i.udut.udivsi0                                                   +72
+## lines.tsv proposals old2 vs exact2: only UDIVSI0 differs (409 vs 410)
+## first stand-in, x0.95 (A -154 -> a 2-link pad): unset and CA_SCALE_EXACT=1 both pad 409->411 and verify clean; lines.tsv
+## byte-identical; verify's A udivsi0 +53 (unset) vs +94 (exact)

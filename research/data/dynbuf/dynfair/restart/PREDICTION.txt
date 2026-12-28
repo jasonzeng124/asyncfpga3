@@ -1,0 +1,77 @@
+# PREDICTION.txt -- helper dynfair (audit T272 A4 follow-ups), written before any test / start-test it predicts
+written 2026-12-23T15:44:45Z, worktree /tmp/bot/tmp/wt_dynfair at origin/claude/research 990f17e0a7
+Item 3 (refusals as rows): on HEAD, a planted CONTROL-FAILED seed-1 route of a candidate is absent from pick.py's table
+  (collect_cols.py drops it; the stub test FAILS on HEAD). Patched: it is a row (status + reason), counted per kernel,
+  never the pick (NEG: give the refused candidate the best figure; the pick must not change). Over the landed
+  route results (origin/claude/cluster f61e7aa332, dynbuf_om*/f20*/f22*/alt*/ompb), I expect 100-140 refused route
+  rows (CONTROL-FAILED 60-70, NO-CHECK 40-60), on 30-45 kernels.
+Item 4 (edge rule): HEAD prints '-' at CP 2 and CP 100 (the stub test FAILS on HEAD). Patched: both are flagged from
+  the tried-CP grid read from arms_all.tsv. Next-step rows: 1.5 below 2 and 150 above 100; interior midpoints where the
+  next tried CP is more than 1.5x away (8-100 here). NEG: a pick at CP 4 (interior, with 3 and 5 tried) is NOT flagged.
+Item 1 (rolled C): fixhist.sh recovers a matching rolled fixture for >= 20 of the 23 kernels; the rest need a stated
+  reason. Start-test (one MILP row, from 19:30Z on CPUs 47/52/53): status=OK, all 10 CPs ok or infeasible, wall 3-20 min.
+Item 5 (CBC 3600 s): time-limited arms at 300 s mostly stay time-limited at 3600 s on the hard kernels; predicted
+  farm cost <= 12x the 300 s arms' MILP time for the re-solved arms.
+Decision rule for every tool change: deliver only if its test FAILS on HEAD and PASSES patched, and its NEG fails as
+  designed; otherwise report the negative result.
+
+## appended 2026-12-23T16:08:41Z, before any start-test (none has run; fixhist / mkfreq / on-merges staging of the 23 rolled fronts is done: 23/23 hw.mlir = the staged front, cycles = its est.txt)
+Item 1, dynbuf_milp_r (46 tasks, 506 arms; one task's start-test): status=OK on all 46 tasks, every arm 'ok' or
+  'MILP INFEASIBLE', 0 failing the estimator / dyn_vsim; infeasible only at CP <= 3 on <= 6 kernel/fronts; CBC time
+  limit on 25-60 % of the ok arms; task wall median 10-25 min, max <= 70 min (the same kernels' other forms in
+  dynbuf_milp: median 1356 s, max 3641 s). Start-test of the chosen task: wall 10-60 min, maxrss < 1 GB.
+Item 1, dynbuf_omra (rolled on-merges seeds 1-5, 115 rows; one row's start-test): status OK on all but <= 3 rows
+  (expint-like capacity refusals are not expected: the rolled forms are the smallest); the rolled C is the best
+  on-merges form (seed-mean cycles x sta_so_slow over the kernel's routed forms) on >= 4 of the 6 kernels table_forms.txt
+  names (branchloop, fill, ipow, iterative_sqrt, horner, fold64; there on 6e5d routes at the measured band).
+  Start-test row: wall 5-25 min, maxrss < 3 GB.
+Item 2, dynbuf_pb (port-B candidates): status OK on all but <= 3 % of rows; port B changes the seed-1 pick on <= 4 of
+  the 18 store kernels.
+Item 5, CBC 3600 s re-solve (one arm's start-test): CBC reaches 'Optimal' on <= half of the MILPs that stopped at 300 s;
+  where it does, the placement's cycles change by <= 10 % on most arms. Start-test arm wall <= 2 h.
+
+## appended 2026-12-23T16:19:21Z, before any CBC re-solve has run (selection and worst-case bound computed; no 3600 s solve seen)
+Item 5, dynbuf_milp_l3600 (cbc_resolve.py default set: 103 arms = the 93 time-limited ok arms of the 5 kernel/fronts
+  with no optimal arm + the 10 largest-gap arms; 113 MILPs stopped at 300 s): status=OK on all 103 tasks; of the 113
+  MILPs, 15-50 % reach 'Optimal' within 3600 s (the rest stop on the limit again); the placement (hw md5) changes on
+  30-70 % of the arms; where it changes, cycles_sum moves by <= 10 % on most arms, either sign; farm CPU 80-114 h
+  (worst case 113.7 h = n_T x 3600 s + the rest of each arm's 300 s run; that run took 10.1 h). Start-test arm (an
+  n_T = 1 arm): wall 55-65 min, maxrss < 1 GB, its MILP stopped on the 3600 s limit again.
+
+## appended 2026-12-23T16:30:39Z, before any start-test of these requests (the milp_r NEG ran 16:30Z: FLOW-FAILED staged-input-differs as designed; no positive start-test yet)
+Item 1, dynbuf_omrpba (port B on the 6 rolled store fronts' on-merges, seeds 1-5, 30 rows): status OK on all but <= 2
+  rows; per seed, port B vs the default wrapper within +-15 % (dynbuf_ompb's per-seed spread was -13.7 % .. +19.4 %);
+  start-test row wall 5-25 min.
+Item 1, dynbuf_f20r / f22r (the rolled MILP placements' seed-1 routes, after dynbuf_milp_r and stage2): status OK on
+  every row but at most 3 % NO-CHECK / FLOW-FAILED (CONTROL-FAILED counted apart, as in f20 / f22: <= 8 %).
+
+## appended 2026-12-23T19:53:40Z (restart after the 19:32Z requeue; v34.1b stack = land341b n6 a916bd82 at 9a80d2e7fe; written before the
+## pball / omrpba start-tests and before any farm result of these requests; the milp_r / l3600b / omra start-tests were
+## already running, their predictions above stand)
+Item 7 (route_body.sh carries dynwave's four guard lines, test_body_guards.sh): FAILS on n6 + items 1 / 5 (no guard lines:
+  G0-G4 FAIL), PASSES patched (6 / 6), N1 (G0's check on a template without guard 3) fails as designed. Every request
+  generated from the patched template (omra, omrpba, pballa / b) carries the 4 lines and names set md5 902edb1d502b.
+Item 2, scheme (a) dynbuf_pballa / pballb (334 rows: 313 default-wrapper store MILP placements seed 1 + 21 on-merges seed 5,
+  all WRAP38_PORTB=1): status OK on all but <= 3 % of rows (CONTROL-FAILED counted apart, <= 8 %); 0 rows refused for a
+  COLLISION under port B; farm 12-25 task-h (history sum of the same placements' default routes: 16.6 h). Start-test row
+  (a MILP store placement, port B): status=OK, ctl_neg / ctl_flip ok, wall within 0.5x-2x of the same placement's
+  default-wrapper farm route, maxrss < 3 GB. Port B changes the seed-1 pick on <= 4 of the 18 store kernels (as for (c)).
+Item 1, dynbuf_omrpba start-test (fill rolled s1, port B): status=OK, ctl ok / ok, wall 3-25 min.
+Note on the milp_r start-test (finished 19:52:22Z before this entry): wall 7:03 is BELOW the predicted 10-60 min (fill is
+  small; fpl22, 11 / 11 ok, 0 time-limited): a miss on the low side, recorded as such.
+
+## appended 2026-12-23T20:01:28Z (2 more start-tests launched 20:01Z, no result yet): omra row 21 (fill rolled s1, DEFAULT wrapper): the
+  16:08:41Z omra entry applies (OK, or refused as a row if the default port collides; wall 5-25 min). milp_r task 36
+  (twoloops rolled fpl22, the family whose other forms were slowest in dynbuf_milp): status=OK, 11 / 11 ok or infeasible,
+  wall 10-60 min (the 16:08:41Z entry).
+
+## appended 2026-12-23T20:08:06Z (before 2 more pball start-tests): pballa row 179 (matrix x2 front_milp/front_val__fpga20_16, env
+  VAL,WRAP38_PORTB=1: the VAL + port-B path) and pballb row 268 (test_memory_12 x2 front_val seed 5, on-merges, VAL,WRAP38_PORTB=1):
+  status=OK, ctl ok / ok, patches=902edb1d502b, wall within 0.5x-2x of the same front's farm route (f20c 411: 154 s; ompb
+  test_memory_12 seeds 1-4), maxrss < 3 GB.
+
+## appended 2026-12-23T20:50:05Z (land341b FINAL landing 9fefcf08 at d3421c97375 appeared 20:49Z; before re-running 2 start-tests on it):
+  pballa row 131 and omra row 36 on FINAL + items 1 / 5 / 7 / 2: status=OK, ctl ok / ok, patches=902edb1d502b, and fasm_md5 /
+  sta_meas / sta_so_slow equal to the n6 runs (6aae406ae84f 5522.4 9525.0; 63c6274602ce 7668.2 14070.0): the FINAL's extra parts
+  (rev2fix P1-P4, sdf_unescape, divack4) touch our rule / corner audit and the SDF name un-escape, which these netlists do
+  not exercise. Decision rule: any field difference is reported and explained before filing.

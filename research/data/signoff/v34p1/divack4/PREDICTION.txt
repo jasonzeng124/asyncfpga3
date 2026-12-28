@@ -1,0 +1,40 @@
+PREDICTION (helper divack4), written 2026-12-23T19:07:12Z, before any route was audited with the patched rule.
+
+Patched rule = divack_recut_noknob rebased on claude/research a22c8cec2d + ack_cut() checks J, X, R, A (formal A119).
+Routes: divack3_ab's dv3-arm routes (if_loop_3 / prime s5-8) are NOT on disk: the farm keeps no routed files and
+$SHARED/rcache holds none of them (their tasks were INPLACE: a rebuild = the whole in-place sizer). The LUT6_2-uhold
+divider routes that exist: helper rulefast's routes_R1 il3 (if_loop_3 s1) and pr (prime s1), npnr_a18
+8eb763d9512916cd, built by the R1 tree at the shipped routes' start sizes (not sized by the v34 sign-off rule).
+Static judge: research/tools/static/rejudge_rule.sh (v34.1a sign-off, slow + fast corners), arm P (patched) vs arm R
+(rebased only, the cut as divack3 measured it).
+
+Per route (one candidate launch each: the divider's output link's C node):
+  S, H: pass (the rebased rule cuts there today, so they hold).
+  J: pass on both (div_datapath: joined's other readers are the request line / fast-fall gates, which end at u's C node).
+  X: pass on both (the tap chain feeds only the stage enables -> uq / r -> z_data -> u's latch).
+  R: pass, guards 1: SLOW +1500..+4500 ps, FAST +700..+2500 ps (L = O6 -> sender C -> join C-tree -> joined pin).
+  A: the bound max(wire + D->Q) - (tail->C + C->G + G->Q) is NEGATIVE (-500..-2500 ps) at both corners on both routes,
+     so A = "tighten's rule A at the divider >= 0". On these start-size routes I expect that row BELOW 0 at the slow
+     corner (MIN request vs MAX data over ~100 ns of line and tap chain) and probably at the fast corner too: A REFUSES
+     the cut at >= 3 of the 4 (route, corner) points (confidence ~60 %).
+Verdicts: NOT-CLEAN in both arms on both routes (rule A at the divider gates in both). Where A refuses, the rows
+launched at u's C node (A' / A'm / A'j / E downstream of u) go back to HEAD's values (the old path through the tap
+chain, -80..-110 ns), i.e. arm P = HEAD on those rows.
+Decision rule: a refusal is a result, not tuned away. If A refuses only because rule A at the divider is below 0, the
+cut still applies on any route where that sized row passes (the sizer pads it to >= 0), so the kwin effect on a CLEAN
+shipped route is nil unless the bound is positive there; a positive bound (A fails with rule A >= 0) would be a kwin
+loss the sizer cannot repair (the bound is not a sized row) and is reported as such.
+
+ADDENDUM (divack4 after the requeue), written 2026-12-23T19:5xZ (stamp below), BEFORE any rejudge_rule.sh run of the patched rule.
+Seen so far (debug probe only, not an audited result): research/tools/corner_audit.py ackcut_decisions on the routes_R1 il3 / pr
+graphs at the sign-off twin (slow, fast), with every H row and the divider's rule A row FORCED to 0 and xray.sdf regenerated
+by the v34.1b stack's xray_delay.py (carrydi: CARRY4 DI arcs; without them X refuses: 496 DI pins with no IOPATH on il3).
+  il3 udivsi0 (L = ulink_n30): J ok, X ok (32 captures), R +3516 slow / +1732 fast, A bound -429 / -256.
+  pr  udivui0 (L = ulink_n46): J ok, X ok, R not printed (A refused first), A bound +512 slow / +402 fast
+      (wire 1994 / 1076 into L's latch vs tail->C 1266 / 556).
+Prediction for the rejudge (tighten's real rule A row at the divider decides A):
+  il3: the cut survives all checks at both corners iff rule A at udivsi0 >= 0 there (p ~ 0.6 that it does at both).
+  pr : A refuses at both corners unless rule A at udivui0 >= +512 slow / +402 fast (p ~ 0.6 refused at >= 1 corner).
+  Where refused, the A'/A'j/E rows launched at ulink_n46's C node revert to the uncut walk (arm P = no-cut values there).
+  Verdicts NOT-CLEAN in every arm on both routes (start-size routes; rule A at the divider gates by itself).
+stamp 2026-12-23T19:52:57Z

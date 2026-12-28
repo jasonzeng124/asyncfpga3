@@ -1,0 +1,94 @@
+(a) SHIP THE JUDGED BITSTREAM -- design, helper boardtool, 2026-12-23 (times from date -u). Research HEAD 0d4af59b0d.
+
+WHY. PROGRAM 2026-12-22 23:16 item 7: ~98 % of a board item's wall time is the desk re-routing routes the farm already
+built (items 68a-75: 17-30 h for 10-25 s of board time each; item 69's 4 rebuilds took 1-3 h each on the loaded desk).
+
+1. WHAT COMES BACK FROM THE FARM (checked, not assumed)
+- research/cluster/README.md: "Only text comes back: up to 1 MB per file and 4 MB per task ... Paths and machine names in
+  it are replaced by placeholders". No .bit / .xz / binary file is in any claude/cluster result (git ls-tree of 1.23M
+  paths); every SKIPPED.txt entry is a 0-byte or >1 MB text file (json/sdf/txt/log), never a binary.
+- Six base64(xz) files DID come back: results/fm_b_bitcmp/1/fasm.xz.b64 (619 KB) and fm_c_rulee1/1-5/sdf_arcs.xz.b64
+  (263-276 KB). All six decode and pass xz -t (CRC64); fasm.xz.b64 decodes to md5 77cde40a..., = the md5.txt the task wrote.
+  So xz + base64 survives the trip, placeholders included (a placeholder hit inside base64 would need one of the farm's
+  path or host strings to appear in it; it would fail the CRC64, the transport md5 and BITCFG below, never pass silently).
+
+2. THE IDENTITY OF A BITSTREAM: BITCFG, not the file's md5
+- Two rebuilds of the same route give DIFFERENT .bit md5s: xc7frames2bit's header holds the .frames path (field 'a') and
+  the date and time (fields 'c', 'd'). Board items 74 and 75, collatz_s1: sdf 1fbb40b9 and trimmed fasm b2c0e2e5 both
+  times, bit 07be2240 vs 48a0fb87 (same for collatz64_s1, sqrtsub_s1). A check on the file md5 would refuse every
+  reproducible rebuild.
+- BITCFG = md5 of field 'e' (the configuration payload: every byte the FPGA is sent), parsed field by field, its length
+  checked against the file (truncated / padded files refused), the 0xAA995566 sync word required.
+  research/tools/suite/bitcfg.py (md5 / check / pack / unpack; standard library only: farm, node and desk alike).
+- Evidence (keep/a_bitcfg_determinism.txt): 37 local bench bits made by other helpers' independent rebuilds, in 12
+  groups of one trimmed fasm each: 12 / 12 groups have ONE BITCFG; only 3 / 12 have one file md5. Different fasms of one
+  sdf (share_test_2 sdf a81ebe28, trims ship / ke / ke1) give different BITCFGs: it sees a one-trim difference.
+
+3. THE PATH (four small tools; nothing changes for a spec without BIT=)
+  farm:     research/tools/suite/ship_bit.sh SPEC OUT -- board_rebuild.sh SPEC exactly as the board runs it (sdf checked,
+            every trim applied, the trimmed fasm checked or, for a FASM=00000000 spec, reported), then bitcfg.py pack:
+            OUT/K_sS.bit.xz.b64 + OUT/ship.txt (SPEC, SDF, the full trimmed-fasm md5, BITCFG, the text's md5, xz bytes,
+            tree, nextpnr sha256/16, prjxray segbits md5). A request body is bqfill_v28's with ship_bit.sh in place of the
+            bare board_rebuild.sh (draft: keep/c_ship_request_DRAFT.sh). For flow v32's own rebuilds (v32r, NOT FILED yet):
+            keep/a_v32_route_ship.patch adds the pack step after a SAME-ROUTE rebuild (SHIP_REBUILT_LOG: no second build).
+  research: research/tools/suite/attach_bits.py [--bit-ref git:REF:DIR] OUTSPECDIR BITSDIR SHIPDIR... -- per farm task:
+            the spec's SDF must be ship.txt's, its FASM ship.txt's or the placeholder (then FILLED from ship.txt, as
+            mk_board_specs.py --fill does), the text's md5 must be the task's, it must decode and its BITCFG must be
+            ship.txt's; then BITSDIR/K_sS.bit.xz (binary) and OUTSPECDIR/K_sS.spec + "BIT=..." + "BITCFG=<32 hex>".
+  board:    research/tools/suite/board_suite.sh: a spec with BIT= is NOT rebuilt. The shipped file is checked against
+            BITCFG (bitcfg.py check; refused = "K_sS: NOT RUN (shipped bits refused: ...)"), unpacked to
+            cells/build/hw/K_bench_gen/K_bench_gen.bit (where xsdb_bench_vec.tcl reads it), checked again there, and run.
+            ONE route per run is rebuilt as the reproducibility sample (BQ_SAMPLE, default the first shipped spec run):
+            board_rebuild.sh as today, which now also requires the rebuilt bits' BITCFG to equal the spec's (a mismatch
+            exits 1 and copies nothing: that route is NOT RUN, so the item cannot pass). The line before the last says
+            "board_suite: rebuild sample: REPRODUCED K_sS" (or NOT REPRODUCED / NONE). BQ_SHIPPED=0 rebuilds everything
+            as before. BIT may be a repo path, an absolute path or git:REF:PATH (read with git show).
+  Also in the same patch (for (b)): BQ_NRUNS (default 2, unchanged) and BQ_VEC_DIR (random vectors + per-kernel nruns).
+
+4. WHERE THE BITS LIVE, AND WHAT THEY COST
+- Size (xz -9e of one bench bit per kernel, 19 kernels found locally): mean 149 KB, 97 KB (crcu8) .. 233 KB (quadrec
+  x4); x4 / x8 routes ~210-235 KB. base64 adds 35 %.
+- 150 routes: ~22 MB of .bit.xz. Git cannot delta or recompress xz, so that is what each copy costs. The base64 text on
+  claude/cluster adds ~30 MB of text (~23 MB once git zlib-packs it). Together ~45 MB per 150 routes, ~5 % of today's
+  830 MB pack; the 114 routes of (c): ~17 MB of xz.
+- PROPOSAL: an orphan branch claude/bits, one directory per board item (ITEM/K_sS.bit.xz + SHIPPED.tsv), written by
+  research (attach_bits.py --bit-ref git:origin/claude/bits:ITEM), fetched only by the board
+  (`git fetch origin claude/bits`; board_suite.sh reads BIT=git:origin/claude/bits:ITEM/K_sS.bit.xz with git show).
+  Why not research/board/ (where the repo already keeps 32 .bit files, 96 MB): every checkout of claude/research --
+  the research tree, each helper's, and each of the farm's ~100s of task checkouts per request -- would carry them,
+  and owner 23:16 item 1 is about exactly that cost. The specs (text) stay on claude/research.
+  Fallback if a second branch is unwanted: research/data/boardtool/bits/ITEM/ (sparse helper checkouts already skip
+  research/data/; the farm's checkouts would still carry it).
+
+5. DRY RUNS (keep/a_dryrun_*.txt; mock bench = cells/hw/mock_xsdb_vec.tcl answering with the C's values)
+- R1, the farm half for real (keep/a_dryrun_R1_ship.txt): ship_bit.sh on share_test_2_s2 (u8m's ship route,
+  tripfuse/board_comp, FASM placeholder), TC=npnr_a18 8eb763d9512916cd, 40 min on 3 shared CPUs: SHIPPED BITCFG
+  9d396d9cd7d8..., 160052 bytes xz -- the BITCFG of 5 earlier independent local rebuilds of that route (other helpers'),
+  whose 5 file md5s all differ (and differ from this one's). Then: SHIP_REBUILT_LOG (v32_route.sh's path) ships the
+  identical text without a rebuild; a log without the OK line ships nothing; the patched v32_route.sh's 6 ship lines,
+  run as a SAME-ROUTE task, write ship=9d396d9c into result.txt (ROUTE-DIFFERS: no ship); attach_bits.py fills the
+  spec's FASM (63a08e6f), BIT= (git:origin/claude/bits:item78/...) and BITCFG=.
+- R2, the board half (keep/a_dryrun_R2_board.txt): board_suite.sh BQ_MOCK=1 on 6 item-75 routes (countloop / fold64 /
+  quadrec / varshift x4, lfsrfind, mul_example s1) whose "shipped" bits are other helpers' local board_rebuild.sh
+  outputs at the spec's sdf AND judged fasm (a stand-in for the farm: keep/a_dryrun_mk_localship.sh), with ONE real
+  rebuild sample (mul_example_s1): 6 of 6 PASS, "rebuild sample: REPRODUCED mul_example_s1" (rebuilt BITCFG 244d1cdb =
+  the shipped file's), exit 0.
+- NEG (keep/a_dryrun_NEG.txt): board_suite.sh on 6 damaged specs gives exactly the 4 refusals and 2 passes expected:
+  a valid xz of the bitstream with ONE payload bit flipped -> "NOT RUN (shipped bits refused: BITCFG 5a472a9b..., not
+  the spec's d7778778...)"; the sample naming ANOTHER route's file with that file's BITCFG (so the file check passes)
+  -> its real rebuild refuses ("bits BITCFG 244d1cdb..., not the shipped 00f678d8...") and the run ends "rebuild
+  sample: NOT REPRODUCED mul_example_s1", "2 of 6", exit 1; a git: path that does not exist and a BIT without BITCFG
+  -> NOT RUN. Tool level: truncated xz, one base64 character changed in transport (attach_bits.py: the text's md5 is
+  not the task's), and re-shipping a spec that already ships bits are refused; the untouched files are accepted.
+- board_suite.sh also writes K_sS/time.txt (the bench's wall seconds, programming to the last call), so the next
+  item's time estimate is measured instead of guessed (the JTAG access time is not known better than 1-10 ms).
+
+6. NOT SHOWN
+- That xsdb programs an unpacked shipped .bit on the real board (the mock's `fpga` does nothing). The file is the same
+  bytes a rebuild would leave (BITCFG); only the header's path/date differ, which xsdb does not read for configuration.
+- That the DESK's toolchain makes the farm's BITCFG: the desk ran x34 (a18 source; its sha256 21819bff7136bf7c differs
+  from the farm's 8eb763d9512916cd, same routes by sdf). prjxray-db could differ too. That is exactly what the item's
+  rebuild sample checks, on the board's first route; if it says NOT REPRODUCED, stop and compare ship.txt's
+  PRJXRAY_SEGBITS / NEXTPNR with the desk's.
+- One rebuild sample per item checks one route's chain, not every route's; the farm's ship rebuild of every route is
+  the per-route check (sdf + every trim + fasm), as bqfill_* was for the FASM fields.

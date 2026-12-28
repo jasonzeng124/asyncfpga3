@@ -1,0 +1,48 @@
+diff --git a/cells/verify/test_fastfall_audit.py b/cells/verify/test_fastfall_audit.py
+index 03c97b33de0..bfb678c6ecc 100644
+--- a/cells/verify/test_fastfall_audit.py
++++ b/cells/verify/test_fastfall_audit.py
+@@ -132,3 +132,22 @@ def test_bd_link_dc_uack_is_fastfall():
+     e = uack_line(dc=True)
+     assert len(tighten.fastfall_side_arcs(e)) == 2
+     assert tighten.fastrise_side_arcs(e) == set()
++
++
++def test_rule_f_tap_candidate_is_late_under_the_twin():
++    # The corner sign-off reads a must-be-LATER arc at the corner's MIN (tighten.arc_later, replaced by
++    # signoff_audit.install_twin).  Rule F subtracts the fastest tap (MIN is right there), but the same tap is also a
++    # fall candidate, and fall = min(candidates) must be an upper bound: read at MIN it made t_flush EARLY (2020 -> 2005
++    # here with the tap at half its arc).  The candidate takes the tap's LATE arc, so a smaller MIN can only make
++    # t_flush later (npnr 12-23 17:15).
++    orig = tighten.arc_later
++    try:
++        for case in (dict(side1=10, ret=400, ripple=100), dict(side1=10, ret=400, ripple=1000),
++                     dict(side1=295, ret=0, ripple=600, tap=295, arc=124), dict(side1=2000, ret=400)):
++            tighten.arc_later = orig
++            ident = drained_line(**case)[0][2]
++            tighten.arc_later = lambda s, d, w: w // 2
++            twin = drained_line(**case)[0][2]
++            assert twin >= ident, (case, ident, twin)
++    finally:
++        tighten.arc_later = orig
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index b17e198baed..8c9f2d92fdb 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -822,9 +822,13 @@ def audit_fastfall(edges, back, chains, timing):
+                     if i > 0 and sp == prev:            # the ripple
+                         ripple_in.append(fall + (arc_of(sp, ip) or 0))
+                         cand.append(ripple_in[-1] + arc)
+-                    elif sp == src:                     # the side tap (subtracted below: must be LATER, A113)
+-                        tap_in.append(arc_later(sp, ip, arc_of(sp, ip) or 0))
+-                        cand.append(tap_in[-1] + arc)
++                    elif sp == src:                     # the side tap
++                        d_tap = arc_of(sp, ip) or 0
++                        # subtracted below as the FASTEST tap: must be LATER, read at the corner's MIN (A113)
++                        tap_in.append(arc_later(sp, ip, d_tap))
++                        # but as a fall candidate it is an upper bound (fall = min(cand), t_flush must not be early):
++                        # the tap at its LATE arc, as the ripple and head candidates are (npnr 12-23 17:15, M5c)
++                        cand.append(d_tap + arc)
+                     elif i == 0 and ip in late:         # the head's input
+                         cand.append(late[ip] + arc)
+             if not cand:

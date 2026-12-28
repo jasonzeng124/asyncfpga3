@@ -1,0 +1,69 @@
+sosize v2 (formal A117 Q-SOS1a + Q-SOS1b), helper sosize. Written 2026-12-23T13:49:36Z (date -u).
+Base: origin/claude/research f3a4c34af4 + research/data/signoff/sosize/sosize.patch (md5 bffc68cf...); also applies on
+5aa3ff670c (this file's MANIFEST). Toolchain: npnr_a18 (sha256-16 8eb763d9512916cd), toolchain.sh rc 0. No route was
+built for v2: the four routes are existing ones (below). CPUs 25 and 32 only.
+
+ROUTES (seed 1; gather seed 4 = the judged route, $SHARED/formal_a/qs6/bq/hw/bq_gather_4)
+  lfsr_s1 (sdf 8043dca9), mul_s1 (RAM, c0c21080), collatz_s1 (a7e75fa9), gather_s4 (RAM, ad7b05d2)
+
+1. PAIR MINIMUM (Q-SOS1a) -- (b) of a tighten.check() row = min over its (start, late pin) pairs of (a) + bridge credit +
+   in-net split (A117 sound_bound), not the least-(a) pair's credit added after the fact. Prune exactly as formal's:
+   every pair's (a) from check()'s own (cached) tables; a pair is replayed iff m < m* + bridge* + CAP (CAP = 500 ps);
+   the post-hoc pair's in-net credit counts up to CAP and the row is FLAGGED beyond it (the value stays a lower bound).
+   The verdict (signoff_audit main, B) and the sizer (signoff_size) share it (b_value -> pair_min).
+   Rows whose (b) changes, fixed vs head (head = sosize.patch, the same audit runs, only the twin re-run):
+     route       SLOW changed / binds / flagged   FAST changed / binds / flagged   gating (b)<0 head -> fixed (S, F)
+     lfsr_s1     0 / 0 / 0                        0 / 0 / 0                        4 -> 4, 5 -> 5
+     mul_s1      0 / 0 / 0                        0 / 0 / 0                        2 -> 2, 9 -> 9
+     collatz_s1  0 / 0 / 0                        0 / 0 / 0                        2 -> 2, 2 -> 2
+     gather_s4   1 / 1 / 0                        0 / 0 / 0                        4 -> 4, 5 -> 5
+   formal's prediction (0 on lfsr, mul, collatz): confirmed. The one change: gather_s4 SLOW, rule B
+     B bridge_i.udut.umem_controller2_uport.umem0.uram (gate): (a) +823, (b) head +1200 -> fixed +1136 (-64 ps);
+     binds: start ps7_i/FCLKCLK0, pin .../uram/DIADI15, (a) +1043 + bridge 93 (the post-hoc pair: +823 + 377).
+     Far from 0: no verdict moves.
+   Pair census (results/census.txt): check() rows with the census 4-11 per route; up to 78 pairs per row (mul), 16-258
+   pairs replayed per corner; 0 rows flagged (post-hoc in-net credit > CAP) on any route or corner; 0 old-format records.
+
+2. JOIN DIP IN THE STOP RULE (Q-SOS1b) -- implemented (it fit):
+   - each base run of signoff_size writes jd/<corner>/twin/result.json (corner_audit's aj_dip) and jd/<corner>.tsv (as
+     signoff_audit main's, (a)/(b) unsubtracted);
+   - signoff_size.py --dip-gate CA NEG_TSV DIP_OUT runs research/tools/signoff_joindip.py on the round's two base runs;
+     every A'j row with verdict_b FAIL ((b) at the worse corner - dip < 0, or FAIL closed) not already in the merged
+     negative_sized.tsv is appended (fix "line", or "unfixable" when failed closed; corner column "joindip"): the round
+     is SHORT; every dip > 0 goes to DIP_OUT. If joindip does not run, a J! unfixable row is appended (fail closed);
+   - size_step.sh (in-place loop): gate after merge_rules, and the pad target carried: $ST/dip.tsv -> the next round's
+     signoff_size --dip, b_apply then reads the row as (b) - dip, so the sizer pads for it (a one-round lag: the gate is
+     always on the current round, the pad target is the previous round's dip; $ST is removed per build by auto_size);
+   - auto_size.sh rule(): the gate only (no carry across iterations: a nonzero-dip row there ends NOT CLEAN rather than
+     being padded; the carry would need the previous iteration's dip.tsv in rule()'s inputs and rck_key);
+     signoff_joindip.py added to rck_key's ck_tools.
+   Nonzero dip on the four routes: NONE (lfsr 6 A'j rows, mul 3, collatz 3, gather 4; all dip 0, 0 failed closed).
+   The sizer-side joindip (from the sizer's own base runs, final code) equals the verdict's joindip.tsv on lfsr (6 rows)
+   and mul (3 rows): 0 differ in dip, a/b per corner, gate, verdict, note. The gate added 0 rows on both.
+
+3. TESTS (results/tests_final.txt; each: head FAIL, fixed PASS, NEG FAIL)
+   test_pairmin.py TREE overstates  (Lean posthoc_overstates): head (b) +200, fixed -50 (sound -50), NEG +200
+   test_pairmin.py TREE ships       (Lean sizer_ships_negative): head stops at L = 100 with true slack -290; fixed stops
+                                    at L = 390, true slack 0; NEG stops at L = 100 (true slack from the construction)
+   test_dipgate.py TREE             head: no gate; fixed: rows r1 (-70, line) + r3 (unfixable) added, r4/r5 not twice,
+                                    dips r1/r2/r5, r1 carried -70; NEG (no dip on r1): FAIL; the pre-dedupe gate: FAIL
+                                    (adds r5 twice)
+   test_equal (sizer base run vs the verdict, every gating row's (b)), final code:
+     lfsr_s1 SLOW PASS (119 rows, 0 differ), FAST PASS (119, 0); mul_s1 SLOW PASS (114, 0), FAST PASS (114, 0)
+     NEG (VARIANT=a sizer): lfsr FAIL (19 differ), mul FAIL (31 differ)
+   test_fork_eq (forked memoized sizer run vs a fresh process, 3 lines scaled 0.6): mul_s1 FAST PASS (114 rows, 11 moved, 0 differ);
+     gather_s4 SLOW PASS (109, 9 moved, 0 differ; the route and corner with the binding contender); NEG gather SLOW FAIL (33)
+
+4. CPU (one FAST base run of the sizer, head vs fixed, same CPU, back to back; user s)
+     lfsr_s1 11.23 -> 11.49 (+2 %; first pair 11.38 -> 11.32), mul_s1 20.87 -> 23.50 (+13 %; first pair 20.92 -> 23.85)
+   Full verdict (fixed, 4 runs x 2 corners, --jobs 1): lfsr 81 s, mul 177 s, collatz 182 s, gather 107 s wall.
+
+5. PREDICTION (PREDICTION.txt, 13:33:58Z) vs outcome
+   rows changed lfsr/mul/collatz 0/0: right; gather 0-2 per corner, each down <= 300 ps, gating unchanged: right (1 at
+   SLOW, -64; 0 at FAST); 0 CAP flags: right; test_equal PASS lfsr + mul: right; constructed tests head FAIL / fixed
+   PASS / NEG FAIL: right; base-run CPU mul +5..60 %: right (+13 %); lfsr +5..40 %: WRONG (+0..2 %); dip 0 on all
+   four: right.
+
+NOT SHOWN: no route was re-sized or rebuilt with v2 (a sizer run walks other sizes, where another pair may bind; the
+rows here are the routes as built). The dip gate's nonzero-dip path is shown only by the constructed
+test (no route here has a dip); the size_step carry was not run inside nextpnr. One seed per route; four routes.

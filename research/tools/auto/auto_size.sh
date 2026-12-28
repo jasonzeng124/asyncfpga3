@@ -3,7 +3,7 @@
 # (PROGRAM "General first", owner 2026-11-17: no sizes file, no factor, no instance name).
 #
 #   iteration 0  build with every matched delay at bdc/emit.py's estimate (est_sizes.py: the kernel's own defaults)
-#                times AUTO_START_SCALE (0.3; see below);
+#                times its kind's v16 median (start_sizes.py; flow v18: sized in place by nextpnr, see IN-PLACE below);
 #                corner_audit.py CA_SIZERULE=1 on that route proposes every line (the one sizing rule: chain and
 #                LUT / wire at one band, CARRY4 / F7F8 / FF at SLOW_MAX, the measured-residual guards, a shortened line
 #                priced at its own mean step, selects sized by rules E / M like any line).
@@ -65,6 +65,25 @@
 # and it 7 fails draw 10707): each finish route is a fresh draw, so the last one is no better than any other; on 64 of
 # the farm's 135 NOT CLEAN loops an earlier finish route had a smaller total miss (median 343 vs 1081 ps).
 #
+# IN-PLACE SIZING, the only path since flow v18 (2026-12-03; it was the opt-in knob of the v17ip A/B, removed with the
+# owner's "a fix is just fixed": the x 0.3 start and the loop's own shortening phase are gone with it). It needs a
+# nextpnr with the sizer (npnr's a16 or later; v18: a18, which also re-places in process on a bench-clock miss, so
+# AUTO_SEED_TRIES=1 suits it). Every route is sized
+# INSIDE nextpnr (NEXTPNR_SIZER runs research/tools/inplace/size_step.sh --
+# this script's rule() and race_check() steps on nextpnr's routed state -- after the route, cuts or grows each kernel
+# line in place and re-routes only the touched nets; rounds 1-2 follow the proposal, later ones raise only; it stops
+# when the rule is clean, at most 6 edit rounds + 1). The loop around it is this one, with four differences:
+#   * the start is research/tools/inplace/start_sizes.py (emit's estimate x its kind's v16 median, >= 2), not x 0.3;
+#   * build I synthesises from start_I.vh (written once, from the sizes the loop asked for, every line >= 2: a line
+#     found with one element cannot be lengthened in place) and passes the sizer's environment; afterwards sizes_I.vh
+#     holds the sizes the route HAS (research/tools/inplace/size_io.py cur), which the rule, the ratchet, the race pad
+#     and the trim read as before. A rebuild (resume, trim-only, a board item) reads start_I.vh again, and the sizer
+#     reproduces its route (npnr: collatz s1 twice, sdf e376fc42). sizer_I.txt: the rounds;
+#   * a clean route ends the loop (phase 1 included: in place, "go on while it shortens" is the sizer's own rounds);
+#     at it 0 the race check runs too (the loop never shipped it 0 before);
+#   * the race lines the sizer kept (AUTO_RACE_KEEP) join race_lines.txt.
+# Not combined with AUTO_FINISH_SEEDS or AUTO_PLACE_KEEP (refused). PNR_TIMEOUT must cover the sizer's rule runs.
+#
 # Writes $RUNS/auto/NAME/{sizes_I.vh, it_I.txt, ca_I.txt, result.txt}.  result.txt: "CLEAN it=I route=NAME_I P=.."
 # or "NOT CLEAN after MAXIT".  The shipped route's files are $RUNS/hw/NAME_I, $RUNS/r/NAME_I (lane2.sh).
 set -uo pipefail
@@ -112,13 +131,24 @@ D=${K}_bench_gen
 # AUTO_OVERBUILD=H (opt-in; unset, nothing changes) builds the finish phase's routes long and ships them trimmed, so it
 # implies the trim step: a route that is clean only after its trims must not ship untrimmed.
 [ -n "${AUTO_OVERBUILD:-}" ] && AUTO_TRIM=1
-rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built with SIZES
+if [ "${AUTO_FINISH_SEEDS:-1}" -gt 1 ] || [ "${AUTO_PLACE_KEEP:-0}" = 1 ]; then
+  echo "BUILD FAILED it=0 (AUTO_FINISH_SEEDS / AUTO_PLACE_KEEP: not supported with in-place sizing)" | tee -a "$O/result.txt"; exit 1
+fi
+RULE_CORNERS="slow fast"   # the sign-off's two prjxray corners (rule(); signoff_size.py)
+rule() {   # rule I SIZES: the sizing rule (signoff_size.py at SLOW and FAST) on route NAME_I as built with SIZES
   local i=$1 Z=$2 NI=${N}_$1; local HW=$RUNS/hw/$NI RD=$RUNS/r/$NI CA=$RUNS/ca/$NI
   rm -rf "$CA"; mkdir -p "$CA/seed1/pnr"
   ln -sf "$RD/xray.sdf" "$CA/seed1/pnr/soak_xray.sdf"; ln -sf "$HW/${D}_routed.json" "$CA/seed1/pnr/soak_routed.json"
   cp "$Z" "$CA/seed1/pnr/sizes.vh"
-  # The rule at the delay model's worst vertices (AUTO_RULE_CORNERS, default "0.20 0.31": the band of everything but the
-  # delay chains, the chains at 0.20, CARRY4 / F7F8 / FF at SLOW_MAX), merged per line by the max (merge_rules.py).
+  # THE RULE IS THE CORNER SIGN-OFF (PROGRAM 4.1 / 5 item 2: "make it the sizing rule's target: what ships is what is
+  # signed off"): research/tools/signoff_size.py at each prjxray corner, SLOW and FAST (RULE_CORNERS), merged per line by
+  # the max (merge_rules.py). At each corner the must-be-later leg of every constraint is on the corner's MIN arcs and
+  # the must-be-earlier leg on its MAX arcs (by side, never by cell class), no residual guard (0.97 / 1.03, 3 % + 50 ps,
+  # rule B's 400 ps and AUTO_GUARD_E are the within-die scatter the MIN / MAX spread now carries), rule C's clock-to-out at
+  # the corner, and every margin the sizer reads is variant (b), formal A113 Q-S2's sound form (signoff_audit.b_value,
+  # the verdict's own computation). The two bands 0.20 / 0.31 (chains at the band, CARRY4 / F7F8 / FF at SLOW_MAX,
+  # CA_CELL_BAND) are gone with it: they placed the board, not a corner. Until 2026-12-23 the history below applied to
+  # the bands:
   # Why two: bench_gate.sh's draws -- the judge -- take the chains and the rest independently from [0.20, 0.31]; a
   # race's margin is linear in the two bands, the chains sit on the request side (worst at 0.20), the rest on both
   # sides (worst at either end).  One band for both (CA_SIZERULE's own default, 0.21) sized xorshift seed 8's entry
@@ -148,28 +178,37 @@ rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built w
   # BD_SKEW_MUXN=1 (default ON in this loop since 2026-11-19 05:47 UTC; BD_SKEW_MUXN= turns it off; research/data/muxsel/notes.txt): rule E also checks every bdc_muxnN's select decode
   # sel[k] = ctl_req & (s == k) (its ctl_req pin against each index pin), which no rule measured, so the select link's DELAY
   # that guards it was "on no measured constraint: kept" (cmpchain: shrunk to 1, runts on the decode outputs in GLS).
-  # AUTO_GUARD_E=LO,HI (opt-in, 2026-11-21; unset: corner_audit's own 0.97 / 1.03, the rule byte-identical): rule E / J's
-  # guard (the request x LO against the select x HI at every steer / select gate). Why: formal's B24 steer screen calls a
-  # route fine only with no pulses at a path error of x <= 0.10; flow v10's collatz64 s1 (rule CLEAN) had them at 0.08
-  # (research/JOURNAL.md 2026-11-21 04:17). 0.90,1.10 makes the rule check that tolerance itself, on its own bands.
-  local GE=""; [ -n "${AUTO_GUARD_E:-}" ] && GE="--guard-lo ${AUTO_GUARD_E%,*} --guard-hi ${AUTO_GUARD_E#*,}"
-  local c; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+  # AUTO_GUARD_E (the band rule's opt-in rule E / J guard, 2026-11-21) is NOT read by this rule since v34 (12-23): the
+  # corners' MIN / MAX spread carries the within-die scatter it stood for.  A flow that still exports it gets a warning on
+  # stderr, so a knob A/B cannot straddle the landing unnoticed (land34 F6 / sec. 7).
+  [ -n "${AUTO_GUARD_E:-}" ] && echo "rule: AUTO_GUARD_E=$AUTO_GUARD_E is set but the v34 corner rule does not read it" >&2
+  local c; for c in $RULE_CORNERS; do
     BD_SKEW_MUXN=${BD_SKEW_MUXN-1} BD_SKEW_E_JOIN=${BD_SKEW_E_JOIN:-} BD_SKEW_E_JOIN_DEPTH=${BD_SKEW_E_JOIN_DEPTH:-1} \
-    PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=${CA_FAST:-1} BD_RAM_GUARD_PS=${BD_RAM_GUARD_PS:-400} \
+    PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
     BD_SKEW_STEER_SELF=${BD_SKEW_STEER_SELF:-1} CA_JOINAWARE=${CA_JOINAWARE:-1} BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
-      python3 "$R/research/tools/corner_audit.py" "$CA/seed1" --prefix bridge_i.udut. \
-        --band "$c" --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' $GE --out "$CA/rule_$c" > "$O/ca_${i}_$c.txt" 2>&1 &
+      python3 "$R/research/tools/signoff_size.py" "$CA/seed1" --corner "$c" --prefix bridge_i.udut. \
+        --out "$CA/rule_$c" > "$O/ca_${i}_$c.txt" 2>&1 &
   done; wait
-  local dirs=(); for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+  local dirs=(); for c in $RULE_CORNERS; do
     [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || return 1; dirs+=("$CA/rule_$c"); done
   python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" && grep -h '^proposal' "$O/ca_${i}_"*.txt > "$O/ca_$i.txt"
+  # the join dip gates here as in size_step.sh (B gates on (b) - dip); the pad target is carried only by the in-place loop
+  [ -f "$CA/rule/negative_sized.tsv" ] && { python3 "$R/research/tools/signoff_size.py" --dip-gate "$CA" \
+      "$CA/rule/negative_sized.tsv" "$CA/rule/dip.tsv" > "$O/joindip_$i.txt" 2>&1 \
+    || printf 'J!\t-1\tJ! the join dip gate did not run\tunfixable\n' >> "$CA/rule/negative_sized.tsv"; }
   [ -f "$CA/rule/sizes.vh" ] && [ -f "$CA/rule/negative_sized.tsv" ] || return 1
+  # a route the C-element return gate KEPT with a return below 0 guarded (build()) is NOT CLEAN: one gating row Q
+  # (PROGRAM 2026-12-22 23:16 item 4; the route a trim step re-times, I tK, is route I)
+  local cq=$O/ceret_neg_${i%%t*}.txt
+  [ -s "$cq" ] && printf 'Q\t%s\tQ C-element return below 0 guarded: %s\tunfixable\tceret\n' \
+    "$(sed -n 's/.*worst_guarded=\(-*[0-9]*\).*/\1/p' "$cq" | head -1 | grep . || echo -1)" "$(head -c 200 "$cq")" \
+    >> "$CA/rule/negative_sized.tsv"
   cp "$CA/rule/sizes.vh" "$O/rule_$i.vh"; cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"   # for AUTO_RESUME
-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
+  for c in $RULE_CORNERS; do cp "$CA/rule_$c/lines.tsv" "$O/lines_${i}_$c.txt" 2>/dev/null; done
 }
 near_args() {  # near_args I: AUTO_NEAR_PS (opt-in): the finish phase also pads every line with < AUTO_NEAR_PS ps left
   [ -n "${AUTO_NEAR_PS:-}" ] || return 0
-  local c l=""; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do l="$l${l:+,}$O/lines_${1}_$c.txt"; done
+  local c l=""; for c in $RULE_CORNERS; do l="$l${l:+,}$O/lines_${1}_$c.txt"; done
   echo "--near $AUTO_NEAR_PS $l"
 }
 place_dump() {  # place_dump I: route I's placement, one "cell<TAB>bel" per line (AUTO_PLACE_KEEP)
@@ -195,6 +234,35 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   # board item names it). Without such a miss nothing changes: every iteration is built on S, as before.
   local i=$1 Z=$2 a s HWI=$RUNS/hw/${N}_$1 PF="" pfa
   local s0; s0=$(cat "$O/seed_$i.txt" 2>/dev/null || echo "$S")
+  # In place (header): the route is synthesised from start_I.vh (written at the first build of I, every kernel line
+  # >= 2; a rebuild reads it again) and sized by nextpnr (SZE: the sizer's environment; its bench-clock bar is
+  # build_bench.sh's --freq, 83 MHz); inplace_done then writes the sizes the route has into SIZES.
+  local Z0=$Z SD=$RUNS/sizer/${N}_$1 SZE=()
+  # The C-element return gate (adopted 2026-12-09 from the A/B knob AUTO_CERET_GATE, request ceretgate: 12 / 12 PASS,
+  # the 7 tasks it never refused on the control's route byte for byte, it refused 9 of 27 fresh builds, cost per arm
+  # within noise -- call sum geomean +0.2 %; research/data/ceret/srcfork/README.md). A FRESH route of iteration I (no
+  # seed_I.txt yet) whose worst internal C-element return is negative with the guardband applied
+  # (research/tools/ceret_gate.py: GUARD_LO x return - GUARD_HI x the cell's own feedback loop, FAST_MIN) is built again
+  # on another seed, up to 2 attempts beyond AUTO_SEED_TRIES; past them the last route is kept and the log says so. A
+  # design with no bridge_i.udut. C-element (ceret_gate.py exits 2, "CERET_GATE ERROR") is never refused. A rebuild of a
+  # recorded route (resume, trim-only, a board item) is never gated: it must be the route it was. The gate's seeds are
+  # S + 1000 c (c = its refusals so far), + 100 per bench-clock retry after it: nextpnr's in-process re-place
+  # (patches/nextpnr-xilinx-async-timing.patch) already walks S + 100 k, k = 1..7, so a re-seed on S + 100 can be the very
+  # route the refused build had re-placed itself onto (countloop x4 s8 it 1: "seed 108" and "seed 208" gave one route to
+  # the ps, in the local check and on the farm; ceretgate ran that first form). Why a gate: after the literal links, 3 of
+  # 32 farm routes still had such a return (a pipe stage's C-element driving its latch array, its consumer answering
+  # through two LUTs); the GLS's runt model absorbs the reversal, and whether silicon does is H_RUNT (board list item 2),
+  # never run -- until it runs, the conservative reading.
+  local cgmax=0 cg=0 gl negs="" tfg=0
+  [ ! -f "$O/seed_$i.txt" ] && cgmax=2
+  # both forms (band and corner, v34.1b ceret_both; audit T273 V-14): NEG when either is; the line's forms_failed= names
+  # which, and it reaches rule()'s Q row through ceret_neg_I.txt
+  ceret_line() { python3 "$R/research/tools/ceret_gate.py" "$RUNS/hw/${N}_$1/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" \
+    --form both --tsv "$O/ceret_$1.tsv" 2>&1 | grep '^CERET_GATE' | tail -1; return 0; }   # NEG exits 1: the line decides
+  if [ -f "$O/start_$i.vh" ]; then echo "it $i: synthesised from start_$i.vh (kept from its first build)" >> "$O/log.txt"
+  else sed -E 's/^(`define BD_SZ_BRIDGE_I_UDUT_[A-Za-z0-9_]+[[:space:]]+)1([[:space:]]|$)/\12\2/' "$Z" > "$O/start_$i.vh"; fi
+  Z=$O/start_$i.vh
+  SZE=(NEXTPNR_SIZER="$R/research/tools/inplace/size_step.sh" NEXTPNR_SIZER_DIR="$SD" SZ_R="$R" SZ_START="$Z")
   # AUTO_PLACE_KEEP=1 (opt-in; unset, nothing below changes a build): a FINISH-phase route keeps the placement of the
   # route before it (cells/hw/build_bench.sh BD_PLACE_FROM; only the cells a raised line adds are placed). Why: a
   # fresh re-route moves every margin by ~0.5 ns (sd) where no line changed (research/data/converge/notes.txt), and the
@@ -217,6 +285,8 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   if [ -n "$PF" ]; then   # the kept placement, on the iteration's seed; any failure: built fresh below, as without it
     LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s0" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} BD_PLACE_FROM="$PF" > "$O/it_$i.log" 2>&1
     tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
+    [ "$cgmax" -gt 0 ] && [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ] && gl=$(ceret_line "$i") &&
+      echo "it $i: kept placement, seed $s0: $gl" >> "$O/log.txt" && case $gl in "CERET_GATE NEG "*) rm -f "$RUNS/r/${N}_$i/xray.sdf";; esac
     if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
       echo "$s0" > "$O/seed_$i.txt"; place_dump "$i"
       echo "it $i: placement kept from it $(cat "$O/placefrom_$i.txt") ($(grep -o 'place_from: bound [0-9]* of [0-9]* cells.*) from' "$HWI/build.log" 2>/dev/null | head -1 | sed 's/ from$//'))" >> "$O/log.txt"
@@ -231,13 +301,25 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
      && { [ ! -f "$O/overbuild_to.txt" ] || [ "$i" -le "$(cat "$O/overbuild_to.txt")" ]; }; then
     SYMD="BD_DEFINES=${BD_DEFINES:+$BD_DEFINES }-DBD_SYMTRIM"
   fi
-  for a in $(seq 0 $(( ${AUTO_SEED_TRIES:-3} - 1 ))); do
-    s=$s0; [ "$a" -gt 0 ] && s=$((S + 100 * a)); [ "$a" -gt 0 ] && [ "$s" = "$s0" ] && s=$((S + 100 * (a + 1)))
+  for a in $(seq 0 $(( ${AUTO_SEED_TRIES:-3} + cgmax - 1 ))); do
+    if [ "$cg" -eq 0 ]; then s=$s0; [ "$a" -gt 0 ] && s=$((S + 100 * a)); [ "$a" -gt 0 ] && [ "$s" = "$s0" ] && s=$((S + 100 * (a + 1)))
+    else s=$((S + 1000 * cg + 100 * tfg)); fi   # the C-element return gate's seeds (above)
     [ "$a" -gt 0 ] && rm -rf "$HWI" "$RUNS/r/${N}_$i"
-    LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} > "$O/it_$i.log" 2>&1
+    rm -rf "$SD"
+    LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} ${SZE[@]+"${SZE[@]}"} > "$O/it_$i.log" 2>&1
     tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
     if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
+      if [ "$cgmax" -gt 0 ]; then   # the C-element return gate (above)
+        gl=$(ceret_line "$i"); echo "it $i: seed $s: ${gl:-CERET_GATE ERROR (no output)}" >> "$O/log.txt"
+        case $gl in "CERET_GATE NEG "*)
+          if [ "$cg" -lt "$cgmax" ]; then cg=$((cg + 1)); tfg=0; negs=${negs:-$s}; echo "it $i: seed $s: a C-element return below 0 guarded; next seed" >> "$O/log.txt"; continue; fi
+          echo "it $i: seed $s kept with a C-element return below 0 guarded ($cgmax re-seeds spent)" >> "$O/log.txt"
+          echo "$gl" > "$O/ceret_neg_$i.txt";;   # rule() adds its Q row: the route is NOT CLEAN (PROGRAM 23:16 item 4)
+        *) rm -f "$O/ceret_neg_$i.txt";;
+        esac
+      fi
       echo "$s" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
+      inplace_done "$i" "$Z0" || return 1
       return 0
     fi
     # AUTO_PNR_RETRY=1 (opt-in, 2026-11-29; unset: only a missed bench clock is retried, as before): nextpnr's own
@@ -248,13 +330,42 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
     if ! grep -q "TIMING FAILED" "$HWI/build.log" 2>/dev/null; then
       if [ "${AUTO_PNR_RETRY:-0}" = 1 ] && grep -q "post-placement validity check failed" "$HWI/build.log" 2>/dev/null; then
         echo "it $i: seed $s hit nextpnr's placement validity defect ($(grep -m1 -o "Bel '[^']*'" "$HWI/build.log")); next seed" >> "$O/log.txt"
-        continue
+        [ $(( a + 1 - cg )) -ge "${AUTO_SEED_TRIES:-3}" ] && break   # the gate's re-seeds are not these attempts
+        tfg=$((tfg + 1)); continue
       fi
-      return 1
+      break
     fi
     echo "it $i: seed $s missed the bench clock ($(grep -o 'TIMING FAILED: [0-9.]* MHz' "$HWI/build.log" | head -1)); next seed" >> "$O/log.txt"
+    [ $(( a + 1 - cg )) -ge "${AUTO_SEED_TRIES:-3}" ] && break
+    tfg=$((tfg + 1))
   done
+  # The C-element return gate's re-seeds never cost a route -- when none of them built, the first route the gate
+  # refused (seed $negs) is built again and kept, as it would have been without the gate (one more build, logged)
+  if [ -n "$negs" ]; then
+    rm -rf "$HWI" "$RUNS/r/${N}_$i" "$SD"
+    LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$negs" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} ${SZE[@]+"${SZE[@]}"} > "$O/it_$i.log" 2>&1
+    tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
+    if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
+      echo "it $i: the gate's re-seeds built no route; seed $negs built again and kept with its negative C-element return" >> "$O/log.txt"
+      gl=$(ceret_line "$i"); echo "${gl:-CERET_GATE NEG (seed $negs, refused before)}" > "$O/ceret_neg_$i.txt"
+      echo "$negs" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
+      inplace_done "$i" "$Z0" || return 1
+      return 0
+    fi
+  fi
   return 1
+}
+inplace_done() {  # inplace_done I SIZES: after build I, SIZES := the sizes route I has; the sizer's record
+  local i=$1 SD=$RUNS/sizer/${N}_$1
+  python3 "$R/research/tools/inplace/size_io.py" cur "$R" "$RUNS/hw/${N}_$i/${D}_routed.json" "$O/start_$i.vh" "$2.asbuilt" \
+    > "$O/sizer_${i}_io.log" 2>&1 && mv -f "$2.asbuilt" "$2" || { echo "it $i: size_io.py cur FAILED" >> "$O/log.txt"; return 1; }
+  cp "$SD/summary.txt" "$O/sizer_$i.txt" 2>/dev/null || : > "$O/sizer_$i.txt"
+  if [ -s "$SD/race_lines.txt" ]; then   # the race links the sizer's rounds found (AUTO_RACE_KEEP), as race_check records them
+    cat "$O/race_lines.txt" "$SD/race_lines.txt" 2>/dev/null | sort -u > "$O/race_lines.new"; mv "$O/race_lines.new" "$O/race_lines.txt"
+  fi
+  inpl_el() { awk '/^`define BD_SZ_BRIDGE_I_UDUT_/ {s += $3} END {print s + 0}' "$1"; }
+  echo "it $i: sized in place, $(grep -c '^round' "$O/sizer_$i.txt") evaluation(s), last: $(tail -1 "$O/sizer_$i.txt"); kernel elements start $(inpl_el "$O/start_$i.vh") -> built $(inpl_el "$2")" >> "$O/log.txt"
+  rm -rf "$SD"/r*/ca "$SD"/r*/routed.json "$SD"/r*/nextpnr.sdf "$SD"/r*/arcs.tsv "$SD"/r*/specs "$SD"/r*/xray.log
 }
 mkbit() {  # mkbit HWDIR: the bitstream from HWDIR/D.fasm, as cells/hw/build_bench.sh makes it
   local P=xc7z010clg400-1 DB=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7/share/nextpnr/prjxray-db/zynq7
@@ -275,7 +386,7 @@ mkbit() {  # mkbit HWDIR: the bitstream from HWDIR/D.fasm, as cells/hw/build_ben
 #     recorded) and the stack tools' committed git ids; stk_KEY_{line,cyc,bench,equiv}.txt. Only a stack that ended
 #     with a numeric P and a bits verdict is kept (one cut short, e.g. by an out-of-memory kill, runs again);
 #   * a trim step's rule run (rule_memo) -- key: md5 of the routed JSON, the SDF, the sizes it reads, every CA_ / BD_ /
-#     AUTO_GUARD_E / AUTO_RULE_CORNERS / PYTHONHASHSEED variable of the environment and the rule's committed git ids;
+#     PYTHONHASHSEED variable of the environment and the rule's committed git ids;
 #     rck_KEY_{rule,neg}.txt and rck_KEY_dep_<corner>.txt (the reports' constraint / "depends on" line pairs, all the
 #     step's partial retry reads).
 # research/tools/suite/suite_one.sh does the same for each draw (dck_*.txt). A resumed final() re-derives the same trims
@@ -296,8 +407,8 @@ ck_put() {  # ck_put SRC DEST: SRC copied to DEST by rename, so a memo is never 
 stk_key() {  # stk_key I: content key of route N_I's full stack
   local H=$RUNS/hw/${N}_$1
   { cat "$H/$D.fasm" "$H/${D}_routed.json" "$H/${K}_kernel_bench.v" "$RUNS/r/${N}_$1/xray.sdf" "$VEC" 2>/dev/null
-    ck_tools research/tools/eventgraph research/tools/fifteen/lane2_run.sh research/tools/ffmux_scan.py cells/gls; } \
-    | md5sum | cut -c1-16
+    ck_tools research/tools/eventgraph research/tools/fifteen/lane2_run.sh research/tools/ffmux_scan.py cells/gls \
+      research/data/speed/gen/{gen_sim.py,netparse.py,ext.py,rt.c,rt_ext.c,bench.c,bench_dyn.c}; } | md5sum | cut -c1-16
 }
 l2run() {  # l2run I: lane2_run.sh's full stack on route N_I (its own output); AUTO_CKPT=1: memoized (see above)
   [ "${AUTO_CKPT:-0}" = 1 ] || { "$R/research/tools/fifteen/lane2_run.sh" "${N}_$1" "$K" "$VEC" BDC_AUTO=1 ${XENV:-}; return; }
@@ -333,11 +444,34 @@ cycd() {  # cycd I: cycdecomp.py on route N_I's event graph (its own output); AU
   fi
   python3 "$R/research/tools/eventgraph/cycdecomp.py" "$R/research/data/eventgraph/graphs/${N}_$1"
 }
+# P is the period of the net eventgraph.py's auto marker picks, and in a loop nest that net can sit on either loop: a
+# structure that makes the inner trips alternate leaves no inner net with a run of equal intervals, and P becomes one
+# OUTER trip (edn_fir u4: 886707 ps against the base route's inner trip 26796; the refused route was faster per call,
+# research/data/ffmem/firffm/REPORT.md). So each P the search phase or a trim round compares gets a record of the net it
+# was read on and of the same stack's latency per call (pm_TAG.txt, research/tools/auto/pmark.py rec, taken right after
+# the stack, from the graph files it -- or its memo -- left), and pm_lower compares two routes on ONE quantity: the P's
+# when both were read on one loop (the same net, or each graph's marker rising as often per period as the other's:
+# exactly the comparison made before), else the latency per call (BENCHRES, sum over the stack's batches of latmin).
+# log.txt gets the marker, stride and level of both P's (research/data/pmarker).
+pm_rec() {  # pm_rec TAG I LINEFILE: the record of route N_I's stack whose line is LINEFILE -> $O/pm_TAG.txt
+  python3 "$T/pmark.py" rec "$R/research/data/eventgraph/graphs/${N}_$2" "$3" > "$O/pm_$1.txt" 2>&1 || :
+}
+pm_lower() {  # pm_lower NEWTAG BASETAG PNEW PBASE WHAT: 0 if the new route is lower on one quantity (pmark.py cmp); logged
+  local l rc
+  l=$(python3 "$T/pmark.py" cmp "$O/pm_$1.txt" "$O/pm_$2.txt" "$3" "$4" "$5"); rc=$?
+  [ -n "$l" ] && echo "$l" >> "$O/log.txt"
+  case $rc in 10) return 0;; 11) return 1;; esac   # 10 lower, 11 not lower; anything else: the tool failed
+  echo "$5 pmark.py failed (rc $rc): P compared as before" >> "$O/log.txt"; [ "$3" -lt "$4" ]
+}
 rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N_I with SIZES
   local H=$RUNS/hw/${N}_$1
-  { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
-    env | grep -E '^(CA_|BD_|AUTO_GUARD_E=|AUTO_RULE_CORNERS=|PYTHONHASHSEED=)' | sort
-    ck_tools research/tools/corner_audit.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify
+  # ceret_neg_I.txt: the C-element return gate's NEG line, which rule() turns into its Q row (v34.1b ceret_both)
+  { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" "$O/ceret_neg_${1%%t*}.txt" 2>/dev/null
+    env | grep -E '^(CA_|BD_|PYTHONHASHSEED=)' | sort
+    ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify \
+      research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py \
+      research/tools/signoff_joindip.py
+    echo "RULE_CORNERS=$RULE_CORNERS"   # read by rule(), set outside it: `declare -f rule` prints only its name (land34 F4)
     declare -f rule; } \
     | md5sum | cut -c1-16
 }
@@ -346,12 +480,12 @@ rule_memo() {  # rule_memo I SIZES: rule() for a trim step; AUTO_CKPT=1: memoize
   local i=$1 key c CA=$RUNS/ca/${N}_$1; key=$(rck_key "$i" "$2")
   if [ -s "$O/rck_${key}_rule.txt" ] && [ -s "$O/rck_${key}_neg.txt" ]; then
     cp "$O/rck_${key}_rule.txt" "$O/rule_$i.vh"; cp "$O/rck_${key}_neg.txt" "$O/neg_$i.txt"
-    rm -rf "$CA"; for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do mkdir -p "$CA/rule_$c"
+    rm -rf "$CA"; for c in $RULE_CORNERS; do mkdir -p "$CA/rule_$c"
       cp "$O/rck_${key}_dep_$c.txt" "$CA/rule_$c/report.txt" 2>/dev/null; done
     echo "ckpt: rule $i from memo $key" >> "$O/log.txt"; return 0
   fi
   rule "$@" || return 1
-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do   # the line pairs the partial retry reads: a row, then its "depends on:"
+  for c in $RULE_CORNERS; do   # the line pairs the partial retry reads: a row, then its "depends on:"
     awk 'NR > 1 && /depends on:/ {print prev; print} {prev = $0}' "$CA/rule_$c/report.txt" > "$O/.dep.$$" 2>/dev/null
     ck_put "$O/.dep.$$" "$O/rck_${key}_dep_$c.txt"; rm -f "$O/.dep.$$"
   done
@@ -591,9 +725,23 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
   # ratchet.py pins the raise), and records the raised lines in race_padded.txt so the trim step leaves them alone.
   local i=$1 HW=$RUNS/hw/${N}_$1 CA=$RUNS/ca/${N}_$1 RC=$O/race_$1 tc=${TC:-$HOME/dev2/lib/fpgatoolchain}
   mkdir -p "$RC"
-  PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$HW/${D}_routed.json" \
-    --sdf "$HW/$D.sdf" --out "$RC/xray.sdf" --arcs "$RC/arcs.tsv" > "$RC/xray.log" 2>&1 || { echo "race: it $i: xray_delay FAILED" >> "$O/log.txt"; return 0; }
-  python3 "$R/research/tools/race_find.py" "$HW/${D}_routed.json" "$RC/arcs.tsv" "$RC/specs" 20000 > "$O/race_$i.txt" 2>&1
+  # the race check is part of the verdict (PROGRAM 2026-12-22 23:16 item 4): with AUTO_RACE_Z unset it did not run, which
+  # is a gating row, never a pass (helper racehole 12-23; npnr review finding 12)
+  if [ -z "${AUTO_RACE_Z:-}" ]; then
+    echo "race: it $i: AUTO_RACE_Z unset: the race check did not run" >> "$O/log.txt"
+    printf 'R!\t-1\tR! the race check did not run (AUTO_RACE_Z unset)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
+    cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"; return 0
+  fi
+  # PROGRAM 2026-12-22 23:16 item 4: a step that fails is a gating row (race_pad.py --failed), never a pass
+  local FL=""
+  if ! PYTHONPATH=$tc/openxc7-src/prjxray python3 "$R/cells/gls/fid/xray_delay.py" --routed "$HW/${D}_routed.json" \
+    --sdf "$HW/$D.sdf" --out "$RC/xray.sdf" --arcs "$RC/arcs.tsv" > "$RC/xray.log" 2>&1; then
+    echo "race: it $i: xray_delay FAILED" >> "$O/log.txt"
+    printf 'R!\t-1\tR! xray_delay failed (the race check did not run)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
+    cp "$CA/rule/negative_sized.tsv" "$O/neg_$i.txt"; return 0
+  fi
+  python3 "$R/research/tools/race_find.py" "$HW/${D}_routed.json" "$RC/arcs.tsv" "$RC/specs" 20000 > "$O/race_$i.txt" 2>&1 \
+    || FL="--failed race_find"
   # AUTO_RACE_KAPPA=K (opt-in, 2026-11-21; formal B32 / B36; with AUTO_RACE_Z): the same races at formal's split corners
   # (research/tools/race_kappa.py: the request at its arcs' minima, the condition at their maxima, one prjxray corner at
   # a time); one below K pads its link by race_kappa's element estimate (>= 1) and adds an R row, as a race below Z does.
@@ -601,12 +749,13 @@ race_check() {  # race_check I (AUTO_RACE_Z): the latch-fed steer races of route
   local KP=""
   if [ -n "${AUTO_RACE_KAPPA:-}" ]; then
     python3 "$R/research/tools/race_kappa.py" "$RC/arcs.tsv" "$RC/specs" "$AUTO_RACE_KAPPA" > "$O/racek_$i.txt" 2>&1 \
-      || echo "race: it $i: race_kappa FAILED" >> "$O/log.txt"
+      || { echo "race: it $i: race_kappa FAILED" >> "$O/log.txt"; FL="$FL --failed race_kappa"; }
     KP="--kappa $O/racek_$i.txt $AUTO_RACE_KAPPA"
   fi
   # the sizes route I was built with: sizes_I.vh, or the second argument (an AUTO_FINISH_SEEDS alternate route IsJ is
   # built from sizes_I.vh and has no sizes file of its own)
-  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP)
+  local s; s=$(python3 "$T/race_pad.py" "$O/race_$i.txt" "$AUTO_RACE_Z" "${2:-$O/sizes_$i.vh}" "$CA/rule/sizes.vh" "$CA/rule/negative_sized.tsv" $KP $FL) \
+    || printf 'R!\t-1\tR! race_pad.py failed\tunfixable\n' >> "$CA/rule/negative_sized.tsv"   # as size_step.sh: never a pass
   echo "it $i $s" >> "$O/log.txt"
   echo "$s" | grep -o 'BD_SZ_[A-Z0-9_]* [0-9]*->' | awk '{print $1}' >> "$O/race_padded.txt"
   if [ "${AUTO_RACE_KEEP:-0}" = 1 ]; then   # every race link's request line, short or not (trim_route leaves them alone)
@@ -632,6 +781,7 @@ final() {  # final I: the full stack (bits-decoded netlist, equivalence, fid run
     if [ ! -f "$O/it_${i}_untrimmed.txt" ] && [ "${AUTO_TRIM_P0:-1}" = 1 ]; then
       l2run "$i" > "$O/final_${i}_untrimmed.log" 2>&1
       tail -1 "$O/final_${i}_untrimmed.log" > "$O/it_${i}_untrimmed.txt"
+      pm_rec "${i}_untrimmed" "$i" "$O/it_${i}_untrimmed.txt"
       echo "final it $i untrimmed $(cat "$O/it_${i}_untrimmed.txt")" >> "$O/log.txt"
       # where the untrimmed route's critical cycle goes (chain / wire between cells / cell logic, per instance)
       cycd "$i" > "$O/cyc_${i}_untrimmed.txt" 2>&1
@@ -671,6 +821,7 @@ PY
           TB=1
           l2run "$i" > "$O/final_${i}_tb.log" 2>&1
           tail -1 "$O/final_${i}_tb.log" > "$O/it_${i}_tb.txt"
+          pm_rec "${i}_tb" "$i" "$O/it_${i}_tb.txt"
           cycd "$i" > "$O/cyc_${i}_tb.txt" 2>&1
           echo "final it $i after the trim-back $(cat "$O/it_${i}_tb.txt")" >> "$O/log.txt"
         fi
@@ -685,6 +836,7 @@ PY
       if [ ! -s "$O/cyc_${i}_untrimmed.txt" ]; then   # AUTO_TRIM_ONLY copies the loop's line: time the untrimmed route here
         l2run "$i" > "$O/final_${i}_untrimmed.log" 2>&1
         tail -1 "$O/final_${i}_untrimmed.log" > "$O/it_${i}_untrimmed.txt"
+        pm_rec "${i}_untrimmed" "$i" "$O/it_${i}_untrimmed.txt"
         echo "final it $i untrimmed $(cat "$O/it_${i}_untrimmed.txt")" >> "$O/log.txt"
         cycd "$i" > "$O/cyc_${i}_untrimmed.txt" 2>&1
       fi
@@ -701,9 +853,9 @@ PY
       # Each round is kept only if the period it leaves is lower than the one before it (re-timed by the next round's
       # full stack); a round that buys nothing is reverted, its trims undone (xorshift s1: round 2 moved 3 lines of its
       # new cycle and P stayed 17588 ps).  snap / unsnap hold the bits, the routed JSON and the record before a round.
-      local H=$RUNS/hw/${N}_$i pprev pnow
+      local H=$RUNS/hw/${N}_$i pprev pnow ptag=${i}_untrimmed
       pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_untrimmed.txt" | head -1 | cut -d= -f2)
-      [ -n "$TB" ] && pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_tb.txt" | head -1 | cut -d= -f2)
+      [ -n "$TB" ] && { pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_tb.txt" | head -1 | cut -d= -f2); ptag=${i}_tb; }
       snap() { cp "$H/${D}_routed.json" "$O/snap_$i.json"; cp "$H/$D.fasm" "$O/snap_$i.fasm"; cp "$H/$D.bit" "$O/snap_$i.bit"
         cp "$O/trim_$i.txt" "$O/snap_${i}_trim.txt" 2>/dev/null || : > "$O/snap_${i}_trim.txt"
         cp "$O/sizes_${i}_trim.vh" "$O/snap_${i}_sizes.vh" 2>/dev/null || cp "$O/sizes_$i.vh" "$O/snap_${i}_sizes.vh"; }
@@ -717,10 +869,12 @@ PY
         cycd "$i" > "$O/cyc_${i}_r$r.txt" 2>&1
         pnow=$(tail -1 "$O/final_${i}_r$r.log" | grep -o 'P=[0-9]*' | cut -d= -f2)
         echo "trim: it $i round $r: P=${pnow:-?} (before the round: ${pprev:-?})" >> "$O/log.txt"
-        if [ -n "$pnow" ] && [ -n "$pprev" ] && [ "$pnow" -ge "$pprev" ]; then
+        pm_rec "${i}_r$r" "$i" "$O/final_${i}_r$r.log"
+        # the round is kept only if it is lower on one quantity (pm_lower: P on one loop, else latency per call)
+        if [ -n "$pnow" ] && [ -n "$pprev" ] && ! pm_lower "${i}_r$r" "$ptag" "$pnow" "$pprev" "trim: it $i round $r:"; then
           unsnap; echo "trim: it $i round $((r - 1)) bought nothing: its trims reverted" >> "$O/log.txt"; break
         fi
-        pprev=$pnow
+        pprev=$pnow; ptag=${i}_r$r
         [ "$r" -le "${AUTO_TRIM_ROUNDS:-3}" ] || break
         rr=$(python3 "$T/cycle_macros.py" "$O/cyc_${i}_r$r.txt" "$O/sizes_$i.vh" $PT | grep -vxF -f "$O/trim_allow_$i.txt")
         [ -n "$rr" ] || { echo "trim: it $i round $r: the cycle brings no new line" >> "$O/log.txt"; break; }
@@ -736,6 +890,7 @@ PY
   l2run "$i" > "$O/final_$i.log" 2>&1
   [ "${AUTO_TRIM:-0}" = 1 ] && cycd "$i" > "$O/cyc_$i.txt" 2>&1
   tail -1 "$O/final_$i.log" > "$O/it_$i.txt"
+  pm_rec "$i" "$i" "$O/it_$i.txt"
   echo "final it $i $(cat "$O/it_$i.txt")" >> "$O/log.txt"
 }
 nneg() {  # nneg DIR: the rule's negative rows on a route (auto_size's clean test: none)
@@ -762,7 +917,7 @@ adopt() {  # adopt I J SEED (AUTO_FINISH_SEEDS): route N_IsJ becomes route N_I; 
   for f in it_$i.txt it_$i.log seed_$i.txt ca_$i.txt rule_$i.vh neg_$i.txt; do
     [ -f "$O/$f" ] && mv "$O/$f" "$O/${f/_$i./_${i}s0.}"
   done
-  for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
+  for c in $RULE_CORNERS; do
     for f in ca lines; do [ -f "$O/${f}_${i}_$c.txt" ] && mv "$O/${f}_${i}_$c.txt" "$O/${f}_${i}s0_$c.txt"
       cp "$O/${f}_${i}s${j}_$c.txt" "$O/${f}_${i}_$c.txt" 2>/dev/null; done
   done
@@ -817,7 +972,7 @@ finish_draws() {  # finish_draws I (AUTO_FINISH_SEEDS, finish phase): route I no
       n=$(nneg "$RUNS/ca/${N}_${i}s$k/rule")
       # AUTO_RACE_Z: an alternate route the rule finds clean passes the same latch-fed race check before it can be
       # adopted (a race below Z adds its row, so the route is not clean; the loop's own sizes do not take its pad)
-      if [ "$n" = 0 ] && [ -n "${AUTO_RACE_Z:-}" ]; then race_check "${i}s$k" "$O/sizes_$i.vh"; n=$(nneg "$RUNS/ca/${N}_${i}s$k/rule"); fi
+      if [ "$n" = 0 ]; then race_check "${i}s$k" "$O/sizes_$i.vh"; n=$(nneg "$RUNS/ca/${N}_${i}s$k/rule"); fi
       echo "alt it $i seed $s $(cat "$O/it_${i}s$k.txt") | negative $n" >> "$O/log.txt"
       if [ "$n" = 0 ]; then adopt "$i" "$k" "$s"; return 0; fi
     done
@@ -847,6 +1002,7 @@ if [ "${AUTO_TRIM_ONLY:-0}" = 1 ]; then
   fi
   echo "auto_size $N TRIM-ONLY it $X from $RES ${XENV:+($XENV) }$(date -u +%FT%TZ) head $(git -C "$R" rev-parse --short HEAD)" >> "$O/log.txt"
   cp "$O/it_$X.txt" "$O/it_${X}_untrimmed.txt"
+  cp "$O/pm_$X.txt" "$O/pm_${X}_untrimmed.txt" 2>/dev/null || rm -f "$O/pm_${X}_untrimmed.txt"
   want=$(awk '{print $2}' "$O/it_${X}_untrimmed.txt")
   build "$X" "$O/sizes_$X.vh" || { echo "TRIM-ONLY FAILED (rebuild of it $X)" | tee -a "$O/result.txt"; exit 1; }
   got=$(awk '{print $2}' "$O/it_$X.txt")
@@ -864,7 +1020,8 @@ if [ -n "$RES" ]; then
 else
   echo "auto_size $N kernel $K seed $S maxit $MAXIT $(date -u +%FT%TZ) head $(git -C "$R" rev-parse --short HEAD)" > "$O/log.txt"
 fi
-# The start: bdc/emit.py's estimates ("deliberately generous", bdc/compute.py) times AUTO_START_SCALE (default 0.3, one
+# THE SEARCH'S START (search_routes below; it 0 starts at start_sizes.py since flow v18): bdc/emit.py's estimates
+# ("deliberately generous", bdc/compute.py) times AUTO_START_SCALE (default 0.3, one
 # number for every kernel: it moves only where the loop starts; the rule on each route sets the sizes).  Why: on the
 # first kernels the estimates are 4-5x the sizes the loop ends at (seed 1: xorshift 511 -> 106 links, collatz 493 ->
 # ~100, collatz64 647 -> ~130); the route built at them is the most spread-out the loop sees, its long wires stand in
@@ -878,7 +1035,6 @@ fi
 # (estimates 8 / 12), and on test_bitint seed 1 the rule's C check read -1.2 .. -1.9 ns on both RAMs, "STILL SHORT",
 # on every route of the loop (suitew, 2026-11-18).
 if [ -z "$RES" ]; then
-SC=${AUTO_START_SCALE:-0.3}; ONLY=${AUTO_START_ONLY:-'^(?!.*_UMEM[0-9]+_(USETUP|UCO)$)'}
 EM=$O/emit; mkdir -p "$EM"   # the estimates: the same two steps as cells/hw/build_bench.sh with BDC_AUTO=1
 # (on the MLIR the builds read: lane2.sh's MLIR_OVERRIDE when set -- 2026-11-20: without it a rewritten graph's new
 # fused cells had no macro here and kept emit.py's generous defaults, xorshift's uaddi0 at 24 elements, collatz's
@@ -887,8 +1043,9 @@ python3 "$R/bdc/auto.py" "$R/${MLIR_OVERRIDE:-build/frontend/$K/comp/handshake_t
   && BDC_AUTO=1 python3 "$R/bdc/emit.py" "$EM/auto.mlir" --no-top -o "$EM/kernel.v" >> "$EM/auto.log" 2>&1 \
   && python3 "$T/est_sizes.py" "$EM/kernel.v" "$K" > "$O/sizes_est.vh" \
   || { echo "BUILD FAILED it=0 (emit: $(tail -1 "$EM/auto.log"))" | tee -a "$O/result.txt"; exit 1; }
-if [ "$SC" = 1 ]; then cp "$O/sizes_est.vh" "$O/sizes_0.vh"
-else python3 "$R/research/tools/shrink_sizes.py" "$O/sizes_est.vh" "$SC" "$O/sizes_0.vh" --only "$ONLY" > /dev/null; fi
+# the start: emit's estimate x its kind's v16 median, >= 2 (npnr's start_sizes.py)
+python3 "$R/research/tools/inplace/start_sizes.py" "$O/sizes_est.vh" "$O/sizes_0.vh" >> "$O/log.txt" \
+  || { echo "BUILD FAILED it=0 (start_sizes.py)" | tee -a "$O/result.txt"; exit 1; }
 build 0 "$O/sizes_0.vh" || { echo "BUILD FAILED it=0" | tee -a "$O/result.txt"; exit 1; }
 echo "it 0 $(cat "$O/it_0.txt") lines $(grep -c '^`define' "$O/sizes_0.vh")" >> "$O/log.txt"
 rule 0 "$O/sizes_0.vh" || { echo "RULE FAILED it=0" | tee -a "$O/result.txt"; exit 1; }
@@ -905,6 +1062,10 @@ if ! grep -q '^`define' "$O/sizes_est.vh"; then
   echo "NOT CLEAN it=0: $neg negative, none fixable by a line (nothing to size; route ${N}_0) $(cat "$O/it_0.txt")" \
     | tee -a "$O/result.txt"; exit 3
 fi
+# route 0 is sized in place; clean (with the race check, as the loop checks a route) ends the loop
+[ "$(nneg "$RUNS/ca/${N}_0/rule")" = 0 ] && race_check 0
+if [ "$(nneg "$RUNS/ca/${N}_0/rule")" = 0 ]; then echo clean > "$O/inplace_0.txt"
+else echo "short $(nneg "$RUNS/ca/${N}_0/rule")" > "$O/inplace_0.txt"; fi
 cp "$RUNS/ca/${N}_0/rule/sizes.vh" "$O/sizes_1.vh"
 echo "it 0 rule: $(grep -c . "$RUNS/ca/${N}_0/rule/negative_sized.tsv") negative rows (incl. header); $(grep '^proposal' "$O/ca_0.txt")" >> "$O/log.txt"
 fi
@@ -937,7 +1098,7 @@ if [ -n "$RES" ]; then
   echo "resume: last ratchet it $i, phase $ph, last clean ${LC:-none}" >> "$O/log.txt"
   if [ "$i" -ge 1 ]; then
     read -r _ nr _ _ _ neg _ nl _ _ <<< "$(head -1 "$O/ratchet_$i.txt")"
-    if [ "$neg" = 0 ] && { [ "$nl" = 0 ] || [ "$ph" = 2 ]; }; then STOP=1
+    if [ "$neg" = 0 ]; then STOP=1
     elif [ "$neg" != 0 ] && [ "$nr" = 0 ]; then STOP=1
     elif [ "$ph" = 1 ] && [ "$i" -ge "$MAXIT" ]; then
       if [ -n "$LC" ] || [ "$FIN" -le 0 ]; then STOP=1
@@ -958,6 +1119,10 @@ if [ -n "$RES" ]; then
   fi
   [ -f "$O/sizes_$((i + 1)).vh" ] || STOP=1
 fi
+# a clean route 0 (sized in place, race-checked) is the one shipped (inplace_0.txt; a resume reads it too)
+if [ "$i" = 0 ] && grep -q "^clean" "$O/inplace_0.txt" 2>/dev/null; then
+  LC=0; STOP=1; echo "it 0 clean as sized in place: the loop ends" >> "$O/log.txt"
+fi
 while [ -z "$STOP" ]; do
   i=$((i + 1))
   build "$i" "$O/sizes_$i.vh" || { echo "BUILD FAILED it=$i" | tee -a "$O/result.txt"; exit 1; }
@@ -966,7 +1131,7 @@ while [ -z "$STOP" ]; do
   # steer races (race_find.py: the draw model's margin per race); one below Z sd pads its link and the route is not clean
   # With AUTO_OVERBUILD and AUTO_RACE_KEEP (opt-in) a finish route is race-checked even when the rule finds it short as
   # built: the trim step may make it clean (below), and its races are then the as-built ones (their lines kept).
-  [ -n "${AUTO_RACE_Z:-}" ] && { [ "$(nneg "$RUNS/ca/${N}_$i/rule")" = 0 ] || { [ -n "${OB:-}" ] && [ "$i" -ge "$OB" ] \
+  { [ "$(nneg "$RUNS/ca/${N}_$i/rule")" = 0 ] || { [ -n "${OB:-}" ] && [ "$i" -ge "$OB" ] \
     && [ "${AUTO_RACE_KEEP:-0}" = 1 ]; }; } && race_check "$i"
   # AUTO_FINISH_SEEDS (opt-in): a finish route that is not clean is drawn again on more seeds; a clean one is adopted
   [ "$ph" = 2 ] && [ "${AUTO_FINISH_SEEDS:-1}" -gt 1 ] && finish_draws "$i"
@@ -983,13 +1148,15 @@ while [ -z "$STOP" ]; do
   read -r _ nr _ _ _ neg _ nl _ _ <<< "$(echo "$st" | head -1)"
   # AUTO_OVERBUILD (opt-in; needs AUTO_TRIM=1 to ship the trims): a finish route the rule finds short as built is clean
   # if the trim step alone makes it so (the trims are recorded; final() applies them to the route it ships)
-  # A route with a latch-fed race below AUTO_RACE_Z (an "R" row, race_pad.py) is not clean, whatever the trims do.
+  # A route with a latch-fed race below AUTO_RACE_Z (an "R" row, race_pad.py) is not clean, whatever the trims do; nor
+  # one with a race gating row (R!: a race step failed, a race was skipped, the check did not run): the trim step does
+  # not run the race check, so it cannot clear one.
   if [ "$neg" != 0 ] && [ -n "${OB:-}" ] && [ "$i" -ge "$OB" ] \
-     && ! grep -q '^R	' "$RUNS/ca/${N}_$i/rule/negative_sized.tsv" 2>/dev/null && trim_check "$i"; then
+     && ! grep -qE '^R!?	' "$RUNS/ca/${N}_$i/rule/negative_sized.tsv" 2>/dev/null && trim_check "$i"; then
     neg=0; echo "it $i clean after the trim step (AUTO_OVERBUILD)" >> "$O/log.txt"
   fi
   brk=""
-  if [ "$neg" = 0 ]; then LC=$i; { [ "$nl" = 0 ] || [ "$ph" = 2 ]; } && brk=1; fi   # clean: done, or go on while it shortens
+  if [ "$neg" = 0 ]; then LC=$i; brk=1; fi   # clean: done (in place, the shortening is the sizer's own rounds)
   if [ -z "$brk" ] && [ "$neg" != 0 ] && [ "$nr" = 0 ]; then brk=1; fi        # negative and nothing the rule can lengthen
   if [ -z "$brk" ] && [ "$ph" = 1 ] && [ "$i" -ge "$MAXIT" ]; then
     if [ -n "$LC" ] || [ "$FIN" -le 0 ]; then brk=1
@@ -1030,7 +1197,9 @@ done
 # lowered UCMPI1 14 -> 8 on seed 3 but did not settle (seed 1: 1, 9, 23 rows short on its first three routes; seed 4:
 # 3, 9, 47), the oscillation research/tools/auto's loop already has.  The last clean route gets the full stack; the
 # flow ships it if its measured P is below the first route's (or the first was not clean); else the first route, as
-# without the search.  log.txt has both.
+# without the search.  log.txt has both.  "Below" on one quantity (pm_lower, 2026-12-22): P when both P's were read on
+# one loop (the same marker net, or nets of one loop), else the latency per call (they can be periods of different
+# loops of a nest).
 search_phase() {
   local G=$R/research/data/eventgraph/graphs/${N}_$X EM3=$O/emit3 k=0 j LC3="" ro st nr3 neg3 nl3 P0 P3
   local RS=${AUTO_SEARCH_RESIZE:-0}; local M3=${AUTO_SEARCH_MAXIT:-$([ "$RS" = 1 ] && echo 6 || echo 4)} SC3=${AUTO_START_SCALE:-0.3} ONLY3=${AUTO_START_ONLY:-'^(?!.*_UMEM[0-9]+_(USETUP|UCO)$)'}
@@ -1039,7 +1208,20 @@ search_phase() {
   # AUTO_SEARCH_ARGS (default --depth-only): the search's candidates. "--all-sites --buildable-only --wire 1000" adds a
   # latch on any fork output and on any merge output / result branch (search.py --all-sites, subagent graphsearch:
   # research/data/eventgraph/search_all.md); its ENV names every link of each knob it sets, rules F / M's included.
-  python3 "$R/research/tools/eventgraph/search.py" "$G" "$O/sizes_$X.vh" ${AUTO_SEARCH_ARGS:---all-sites --buildable-only --wire 1000} \
+  # A graph of S > 1 iterations (eventgraph.py's auto stride: the iterations alternate) has S nodes per net edge, and
+  # whatif.G.node_of wants one: every candidate raised and the search modelled none (suite_v26: 21 of 154 search runs,
+  # branchloop / fir / sumi3_mem on every seed).  research/tools/eventgraph/fold_stride.py folds it to one iteration
+  # (offsets S*o + k_v - k_u, the slower copy's weight); the search reads the fold, the route is still measured.
+  local GS=$G
+  if grep -q "stride [2-9]" "$G/check.txt"; then
+    GS=${G}_fold
+    python3 "$R/research/tools/eventgraph/fold_stride.py" "$G" "$GS" > "$O/fold.txt" 2>&1 || GS=$G
+    echo "search: $(tail -n 1 "$O/fold.txt")" >> "$O/log.txt"
+  fi
+  # a graph that fails eventgraph's own CHECK (period / cycle vs trace.py) may model the route optimistically (audit T261
+  # Q3: dot2's binding_from_aperiodic arcs); the search still runs -- the route is measured -- but the log says so
+  grep -q '^CHECK.*FAIL' "$G/check.txt" && echo "search: the graph fails eventgraph's CHECK ($(grep -m1 '^CHECK' "$G/check.txt" | cut -c1-120)): its model may be optimistic" >> "$O/log.txt"
+  python3 "$R/research/tools/eventgraph/search.py" "$GS" "$O/sizes_$X.vh" ${AUTO_SEARCH_ARGS:---all-sites --buildable-only --wire 1000} \
     > "$O/search.txt" 2>&1
   XENV=$(sed -n 's/^ENV //p' "$O/search.txt")
   echo "search on ${N}_$X: $(grep -E '^(base|chosen)' "$O/search.txt" | tr '\n' ' ')" >> "$O/log.txt"
@@ -1101,7 +1283,7 @@ PY
     k=$((k + 1))
     build "$j" "$O/sizes_$j.vh" || { echo "search: BUILD FAILED it=$j" >> "$O/log.txt"; break; }
     rule "$j" "$O/sizes_$j.vh" || { echo "search: RULE FAILED it=$j" >> "$O/log.txt"; break; }
-    [ -n "${AUTO_RACE_Z:-}" ] && [ "$(nneg "$RUNS/ca/${N}_$j/rule")" = 0 ] && race_check "$j"   # as in the main loop
+    [ "$(nneg "$RUNS/ca/${N}_$j/rule")" = 0 ] && race_check "$j"   # as in the main loop
     ro="--raise-only --headroom ${AUTO_HEADROOM:-1}"
     if [ "$RS" = 1 ]; then ro=""; [ "$k" = 1 ] && ro="--nopin"; [ "$k" -gt $((M3 - 2)) ] && ro="--raise-only --headroom ${AUTO_HEADROOM:-1}"; fi
     st=$(python3 "$T/ratchet.py" "$O/sizes_$j.vh" "$RUNS/ca/${N}_$j/rule/sizes.vh" "$RUNS/ca/${N}_$j/rule/negative_sized.tsv" \
@@ -1133,13 +1315,14 @@ PY
         jj=$((jb + kk))
         build "$jj" "$O/sizes_$jj.vh" || { echo "search: BUILD FAILED it=$jj (overbuilt)" >> "$O/log.txt"; break; }
         rule "$jj" "$O/sizes_$jj.vh" || { echo "search: RULE FAILED it=$jj (overbuilt)" >> "$O/log.txt"; break; }
-        [ -n "${AUTO_RACE_Z:-}" ] && { [ "$(nneg "$RUNS/ca/${N}_$jj/rule")" = 0 ] || [ "${AUTO_RACE_KEEP:-0}" = 1 ]; } && race_check "$jj"
+        { [ "$(nneg "$RUNS/ca/${N}_$jj/rule")" = 0 ] || [ "${AUTO_RACE_KEEP:-0}" = 1 ]; } && race_check "$jj"
         st=$(python3 "$T/ratchet.py" "$O/sizes_$jj.vh" "$RUNS/ca/${N}_$jj/rule/sizes.vh" "$RUNS/ca/${N}_$jj/rule/negative_sized.tsv" \
              "$O/sizes_$((jj + 1)).vh" "$O/pinned.txt" --raise-only --headroom "${AUTO_HEADROOM:-1}")
         echo "search it $jj $(cat "$O/it_$jj.txt") | $(echo "$st" | head -1) (overbuilt, BD_SYMTRIM)" >> "$O/log.txt"
         echo "$st" > "$O/search_ratchet_$jj.txt"
         read -r _ nr3 _ _ _ neg3 _ nl3 _ _ <<< "$(echo "$st" | head -1)"
-        if [ "$neg3" != 0 ] && ! grep -q '^R	' "$RUNS/ca/${N}_$jj/rule/negative_sized.tsv" 2>/dev/null && trim_check "$jj"; then
+        # as the main loop's AUTO_OVERBUILD bypass: a race row (R) or race gating row (R!) is never cleared by the trim step
+        if [ "$neg3" != 0 ] && ! grep -qE '^R!?	' "$RUNS/ca/${N}_$jj/rule/negative_sized.tsv" 2>/dev/null && trim_check "$jj"; then
           neg3=0; echo "search it $jj clean after the trim step (AUTO_SEARCH_OVERBUILD)" >> "$O/log.txt"
         fi
         [ "$neg3" = 0 ] && { LC3=$jj; sob=1; break; }
@@ -1159,7 +1342,9 @@ PY
   final "$LC3"   # final()'s trim-back reads ${AUTO_OVERBUILD:-$LATE_OB}, so an AUTO_SEARCH_OVERBUILD route gives its length back
   P0=$(grep -o 'P=[0-9]*' "$O/it_$X.txt" | head -1 | cut -d= -f2); P3=$(grep -o 'P=[0-9]*' "$O/it_$LC3.txt" | head -1 | cut -d= -f2)
   echo "search: ${N}_$LC3 ($XENV) P=${P3:-NA} vs ${N}_$X P=${P0:-NA}" >> "$O/log.txt"
-  if [ -n "$P3" ] && { [ "$RC" != 0 ] || [ -z "$P0" ] || [ "$P3" -lt "$P0" ]; }; then
+  # lower on one quantity (pm_lower: P on one loop, else latency per call); logged whenever both have a P
+  local lw=1; [ -n "$P3" ] && [ -n "$P0" ] && { pm_lower "$LC3" "$X" "$P3" "$P0" "search:"; lw=$?; }
+  if [ -n "$P3" ] && { [ "$RC" != 0 ] || [ -z "$P0" ] || [ "$lw" = 0 ]; }; then
     cp "$O/sizes_$LC3.vh" "$O/sizes_final.vh"; echo "$XENV" > "$O/structure.env"
     RES3="CLEAN it=$LC3 route=${N}_$LC3 (last it $j; search $XENV) $(cat "$O/it_$LC3.txt")"; RC=0
   else

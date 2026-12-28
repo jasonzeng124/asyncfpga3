@@ -1,0 +1,78 @@
+joinrecut (helper of research, 2026-12-22 18:41-19:1x UTC; times from date -u): the validation join re-cut at research HEAD.
+Bases: cut at 39765441b8; every patch and dry run re-checked at 2b5f60fce4 (research HEAD at 19:0x; it touches only trace38).
+Nothing built, routed or simulated; no GLS; farm untouched; nothing applied or committed in /tmp/bot/repo.
+
+1. suitejoin2.patch (md5 86981aa6, 98 files) vs suitejoin.patch (420299de, 97 files; base e22a9ab2d5)
+   Why the old one fails: of its 97 files only research/data/autorw/cache_v11.tsv changed upstream (ifconv's 4 suite rows,
+   72f125bf83), so its EOF-append hunk no longer matches. But its INPUTS changed too (ifconv regenerated validation fixtures).
+   83 files identical hunk for hunk. Changed:
+   - cloud/fixtures/frontend/countnegative/comp/* and xbingcd/comp/* (12 files): the validation's fixtures as HEAD has them
+     (ifconv: countnegative 1a022382 -> 92623676, xbingcd c8ae4398 -> 7598a6cc). The old patch would have committed the
+     pre-ifconv x2 fixtures to cloud/fixtures (emitcheck NEG: 3 DIFF on the old content).
+   - NEW cloud/fixtures/frontend_p8/xbingcd (4fd7f802): genfx_forms.txt now marks "xbingcd p8 KEPT" (ifconv); the kit's
+     invariant "suite_x4.sh's forms for the 21 = genfx_forms.txt's KEPT lines" needs it (listverify NEG on the old kit: FAIL).
+   - research/data/autorw/cache_v11.tsv: +30 rows (was +27: v30's 27 + ifconv's 3 validation rows) on HEAD's 133, so the
+     file is again byte-identical to cache_val.tsv (4d293e05).
+   - research/data/validation/README.md text: 25 fixtures (was 24), 30 rows (was 27), p8 adds xbingcd, the ifconv note
+     (the table's two rows were built from v30's fixtures, whose memo rows stay), the x8 forms' state (u8m adopted, landing
+     not in), and the 37's committed figures 0.830 / 0.841 (fold64 Dynamatic s2-s4, cdf71037ca), full 1.006 / 1.027.
+
+2. Landing orders with the x8 landing (research/data/v32/landing_u8). As is, BOTH orders fail, on cache_v11.tsv only
+   (each patch appends at EOF after the ifconv rows). Variants (each differs from its original only in that file's hunk):
+   - join first: suitejoin2.patch; u8_landing.patch; u8_brhash_ifconv_after_join.patch (acd13439, in place of
+     u8_brhash_ifconv.patch; no cache_pf hunk); re-make cache_pf.tsv (= new cache_val.tsv + its prefetch row).
+   - x8 first: u8_landing.patch; u8_brhash_ifconv.patch --exclude=research/data/prefetch/cache_pf.tsv; re-make cache_pf.tsv;
+     suitejoin2_after_x8.patch (9af8890d, in place of suitejoin2.patch).
+   Both give the same tree (96510fc2 at 2b5f60fce4; c803c886 at 39765441b8); there cache_v11 == cache_val == cache_if,
+   cache_em / cache_pf start with cache_val. (Equivalent by hand: apply with --exclude=research/data/autorw/cache_v11.tsv,
+   then cp cache_val.tsv cache_v11.tsv.)
+   - OPTIONAL u8val_after_both.patch (251be2d0): fibcall / usqrt / crcu8's x8 fixtures (the 3 of the 21 whose x8 differs
+     from x4) -> cloud/fixtures/frontend_u8; their memo rows are in cache_v11 after the join. Without it suite_x4.sh never
+     tries x8 on the 21 (listcheck2 on the final tree: 0 of the 21 have x8; with it 3). Research's call; v32_check still
+     rc=0 with it.
+   - The kit's listcheck.sh is SILENT after the x8 landing (its grep of 'for f in u4:x4 p8:p8' finds nothing: every kernel
+     forms=x2, rc=0). scripts/listcheck2.sh finds the loop by its start and stops when absent.
+
+3. Kit checks at the new base (counts vs the original kit's):
+   - emitcheck: 25/25 SAME (was 24/24). NEG kit's own (one compile dir per side): 25/25 differ, line 1 only. NEG new
+     (the old patch's two fixtures, no p8 xbingcd): 22 SAME, 3 DIFF.
+   - listcheck: run_suite 83, suite_full 59 names / 58 rows, local_part 59 of 59 (all as the kit); one line differs:
+     xbingcd forms=x2 p8.
+     listverify.sh PASS; NEG unpatched HEAD FAIL (62; 14 of the 21 wrong); NEG the old kit's output FAIL (xbingcd).
+   - assembler: 4/4 groups SAME (37: 0.830 / 0.841, was 0.829 / 0.840: fold64's committed rows changed; validation
+     1.741 / 1.817 as the kit); full suite 1.006 / 1.027 over 50 (was 1.005 / 1.027); full table differs from the kit's only in
+     fold64's row and the geomean lines. NEG_LIST (fibcall + horner dropped) stops rc=1; NEG_RATIO / NEG_VRATIO (one
+     committed ratio +0.010) DIFFERS rc=1.
+
+4. Requests (origin/claude/cluster status.txt read 19:0x UTC; files at research HEAD):
+   waiting, take HEAD at submission:
+   - ruleval_v3, ruleval_v8, racefind_v1 (175 rv3 specs, 37's kernels + u8m x8), gensuite_x2r (36 part-R specs): read
+     cloud/fixtures/frontend/K of the 37 and cache_v11.tsv via the specs. specscan: 0 of 211 inputs differ (fixture blob,
+     memo first-match row, vector blob) HEAD vs HEAD+join and vs join+x8. Unchanged. (The memo file's md5 changes; no
+     body or memo key hashes it.)
+   - gendyn_a2, gendyn_v (dg_task.sh): read the validation fixtures, validation/dyn/*.patch and the staged exports; nothing
+     the join changes (static readscan.txt). Unchanged.
+   submitted / running at a fixed commit (unaffected): gendyn_a1, gensuite_x2a, gensuite_x2c, loopexit2_ab, pf_ab,
+     val_dyn_pr2, val_dyn_pr3. A REFILE after the join of loopexit2_ab (em2_ab.sh: prime, ns_search set v) or pf_ab
+     (pf_ab.sh) would FLOW-FAIL its set-v tasks "is a suite kernel" (same guard; not patched here).
+   held drafts:
+   - fofall_a1 / a2 / b1 / b2 (fofall_ab.sh; 120 set-v tasks: a1 48, a2 8, b1 24, b2 40) and divack3_ab (divack3_ab.sh;
+     25 set-v tasks): filed after the join, EVERY set-v task FLOW-FAILs "K is a suite kernel" (dry runs). Their set-v
+     blocks are byte-identical to ffm_ab.sh's, so suitejoin2_abguards.patch (808ecc94) is the kit's ffm_ab.sh hunk on
+     both: with it every set-v stub record equals HEAD's (fixtures, memo rows, vectors, knobs). Set-h tasks: same inputs;
+     only cache_v11.tsv's md5. Recommended with the join if these are filed after it (harmless if filed before).
+     Both bodies still grep 'for f in u4:x4 p8:p8' (refused after the x8 landing: research's order already files them first).
+   - v32e1_v / v32e1_s / v32e1_l / v32d: see 5.
+
+5. v32 (at x8-landed HX vs x8 + join HXJ, private clone, stubs.diff as research/data/v32/dryrun):
+   - v32_check rc=0 at both (and with u8val_after_both.patch); at a join-only head it fails on the x8 line, as at HEAD.
+   - mk_v32.py and mk_v32_specs.sh e1 rewrite nothing at either head (same stdout).
+   - dry runs v32e1_v 1 / 5, v32e1_s 1 / 9 / 13, v32e1_l 1, v32d 1 / 5 (TC=/nonexistent): records identical but paths.
+   - assemble_v32.sh self-tests: 4 SAME for BASE=v30 and u8m.
+   - held_tools/assemble_full_v32.sh MUST MOVE to research/tools/headline38/ (its cd ../../.. lands in research/ from
+     held_tools: rc=1, and it creates research/research/...). Moved, after the join: 4 group checks SAME; on BASE=v30
+     self-test rows its table_s / table_best = full_v30's line for line (63 lines; 1.006 over 50). Nothing else changes.
+
+NOT shown: no route, GLS, edge or timing of any kind; emission equality is old path vs new path under HEAD's bdc only;
+dry runs stop at the per-kernel step (suite_x4.sh / edge_task.sh stubbed), so nothing past what a body hands the flow is
+checked; gendyn_* checked statically only; prime's row (val_dyn_pr done, pr2 / pr3 running) is not in the table used here.

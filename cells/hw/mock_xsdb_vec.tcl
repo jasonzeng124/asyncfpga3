@@ -3,7 +3,8 @@
 # mwr, mrd) and for gen_bench.py's register map: operands, BCTRL's start edge, BSTATUS, LAYOUT / MEMINFO, the
 # memory host port (0x80 select, 0x84 write, 0x88 read-advance, 0x90 read data, 0x8C MEMSTAT count).  A call's
 # ODATA is the j-th word of MOCK_EXP (the "kernel" is the oracle itself; MOCK_CORRUPT=j flips bit 0 of call j's,
-# MOCK_HANG=j leaves call j not done).  Every register write goes to MOCK_LOG ("W addr data"; "START j" at each start)
+# MOCK_HANG=j leaves call j not done; MOCK_CORRUPT_MEM=j flips bit 0 of the first word read back after call j, the
+# array path's own negative control).  Every register write goes to MOCK_LOG ("W addr data"; "START j" at each start)
 # so the test can check the stimulus against the vector file.
 #   tclsh mock_xsdb_vec.tcl <xsdb_bench_vec.tcl> <its args...>
 #   env: MOCK_EXP (required), MOCK_LOG, MOCK_LAYOUT (hex, default 0: no LAYOUT register), MOCK_MEMINFO ("depth:width,...")
@@ -14,6 +15,7 @@ set ::EXPW {}
 set fd [open $::env(MOCK_EXP) r]; foreach t [regexp -all -inline {\S+} [read $fd]] { lappend ::EXPW $t }; close $fd
 set ::LOG [open [expr {[info exists ::env(MOCK_LOG)] ? $::env(MOCK_LOG) : "/dev/null"}] w]
 set ::CORRUPT [expr {[info exists ::env(MOCK_CORRUPT)] ? $::env(MOCK_CORRUPT) : -1}]
+set ::CORRUPTMEM [expr {[info exists ::env(MOCK_CORRUPT_MEM)] ? $::env(MOCK_CORRUPT_MEM) : -1}]
 set ::HANG [expr {[info exists ::env(MOCK_HANG)] ? $::env(MOCK_HANG) : -1}]
 set ::LAYOUT [expr {[info exists ::env(MOCK_LAYOUT)] ? $::env(MOCK_LAYOUT) : 0}]
 set ::MINFO {}
@@ -75,6 +77,7 @@ proc mwr {args} {
         136 {
             if {$::POST >= 0 && [info exists ::MX($::POST,$::MSEL)]} {
                 set ::RDVAL [expr {"0x[lindex $::MX($::POST,$::MSEL) $::RIDX]" & 0xFFFFFFFF}]
+                if {$::POST == $::CORRUPTMEM && $::RIDX == 0} { set ::RDVAL [expr {$::RDVAL ^ 1}] }
             } else {
                 set ::RDVAL [expr {[info exists ::MEM($::MSEL,$::RIDX)] ? $::MEM($::MSEL,$::RIDX) : 0}]
             }

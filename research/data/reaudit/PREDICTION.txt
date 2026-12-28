@@ -1,0 +1,38 @@
+PREDICTION for the static re-judge wave rj_ship_a (221 routes) + rj_ship_x8 (23 routes) -- helper reaudit.
+Written BEFORE the request draft and before any farm result; the stamp at the end is date -u in the writing command.
+Known when writing: the 5 local start-test routes so far (binary_search s1, mul_example s1: CLEAN; lfsrfind s1: CLEAN;
+icap's 4 memory routes CLEAN), their C / S / Ch margins, and that 116 of the 244 routes are memory kernels (all in part a).
+
+Body: research/tools/static/rj_task.sh -> rejudge_static.sh -> rejudge_rule.sh at 0647ce6577 (+ this patch), the rule
+auto_size.sh's own rule() + race_check() with --no-size, both bands 0.20 / 0.31, the v32 gates, the ceret Q row.
+nextpnr npnr_a18 8eb763d9512916cd for every route (the table's shipped routes are all a18 routes).
+
+1. MEMORY routes (116; part a): of those JUDGED (status CLEAN or NOT-CLEAN), CLEAN on >= 75 %;
+   point: CLEAN 75 (range 55..100), NOT-CLEAN 20 (8..45), REBUILD-FAILED / RULE-FAILED / NO-CHECK 21 (5..40).
+   Why NOT-CLEAN at all: (a) rule C now takes the RAM clock from the LONGEST table (0647ce6577: d = early(ack) -
+   late(clk)); the shipped uco lines were trimmed to the OLD C bound, and the start-test C margins are thin
+   (min over bands: gather s4 +22, mul s1 +21, binary_search s1 +74, memsum s1 +191): some seeds go below 0 -> a sized
+   C row; (b) rule S fails closed (G I-capture kept, "rule S did not pair") on load structures icap did not see
+   (arbitrated / multi-done stations): whole kernels, 4 seeds at once; (c) S below 0: rare (S +362..+1494 on 12 rows).
+   Rows expected on NOT-CLEAN memory routes: C and/or G, rarely S; NO Ch row (see 3).
+2. NON-MEMORY routes (128 = 105 part a + 23 x8): routes that NEWLY fail because of the landing (Ch 1x or anything else
+   in 0647ce6577): 0.  Why: at the two rule bands the landing changes only rule C, Ch and S, which exist only where a
+   bd_mem clock-to-out (uco) line / a RAM load exists (tighten.py: `co = [b for b in chains if b.endswith(".uco")]`);
+   arc_later and c_pair are identities outside the sign-off.  NOT-CLEAN for any reason among judged non-memory routes:
+   0..6 (gates the v29/v30 routes never ran under: signoff's sample of 4 non-memory routes was CLEAN under them; a race
+   R row 0..2).  REBUILD-FAILED: 5..25 (x8 / p8 single-seed INPLACE routes, xbingcd if built_at does not reproduce it).
+   Decision rule: ANY non-memory route NOT-CLEAN with a C, Ch or S row = a defect in the body or the claim -> stop, do not
+   publish the table from the wave.
+3. Ch (and A115): NO verdict of the start-test, and none of the wave, moves if Ch changes from 1x to best + delta.  At the
+   bands Ch = hold_x * best - worst_hold, and rule C already needs best >= T_CO + guard (~2.45 ns) while worst_hold is
+   ~0.67 ns, so Ch binds only after C has failed.  Start-test Ch rows: binary_search s1 +1861..+2105 (4 rows), mul_example
+   s1 +1808..+1977 (8 rows); icap's gather / memsum +1809..+2117.  A115 (best + delta, looser) moves each by +delta,
+   never across 0.  Ch went negative only in NEG-L (uco cut 14 -> 1), together with C (-2869).
+4. The 33 routes with an rcache entry: same verdict as a local run, 0 rebuilds.  Routes built at built_at: the spec's
+   SDF on >= 85 % (repro: pred8v29 / board specs rebuilt at their spec commits).  If the farm checkout has no history
+   (worktree at built_at fails), the HEAD fallback rebuilds memory routes with HEAD's in-place sizer, which now reads
+   rule C's new clock and rule S: then most memory routes come back REBUILD-FAILED (sdf differs) -- that would falsify
+   item 1's REBUILD-FAILED range and the wave must be re-run with history (or from rcache entries filled locally).
+5. Wall: cache hit 1-2 min per x2 route (local: 57-87 s on 3 CPUs); a built_at rebuild 10-40 min per x2 route; x8 up to
+   2 h (kwin_ship_x8 history).  No task hits its time limit.
+written 2026-12-23T09:49:01Z

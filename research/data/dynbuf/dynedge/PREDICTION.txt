@@ -1,0 +1,59 @@
+# PREDICTION.txt (helper dynedge, cluster-research-34200543-1). Each entry stamped (date -u) before the run it predicts.
+
+## P1 stage2 for real (rolled scope) -- stamped 2026-12-24T12:25:03Z, before the run
+stage2.py research/data/dynbuf/rolled/scope_rolled.tsv $SHARED/dyn38/milp_out $SHARED/dyn38/front_milp research/data/dynbuf/rolled
+- prints "staged 414 placements of 23 kernel/fronts (0 refused), ... 529 arms" (414 = 23 om rows + 391 MILP placements);
+  the manifest line count differs from the scratch run's 16638 (the real DEST also holds scope_all's ~71.8k staged files).
+- placements.tsv and arms_all.tsv cmp-equal to dyncol/restart/rolled_stage2/ (the same milp_out tars, the same code);
+  reps 346 (fpga20 145, fpl22 201), alts 45; 0 new dirs outside the 23 rolled kernels; no existing dir rewritten.
+- Decision: equal -> proceed to mkreq f20r / f22r; any difference -> stop and explain before drafting.
+
+P1 RESULT (2026-12-24T12:29:46Z): MATCH. stage2 printed "staged 414 placements of 23 kernel/fronts (0 refused), 88426 manifest lines, 529 arms"; placements / arms_all / refused cmp-equal to dyncol/restart/rolled_stage2/; reps fpga20 145 + fpl22 201 = 346, alts 27 + 18 = 45; front_milp files 71788 -> 88426 (+16638 = the scratch manifest, its lines sort-equal); no new top-level dir (the 23 kernels land in existing front__<arm>/ dirs).
+
+## P2 start-tests of the rolled waves -- stamped 2026-12-24T12:29:46Z, before either run
+Rows (final routes, rtl_scan.tsv applied; request bodies from NAME= down are mkreq's route_body.sh unchanged):
+ S1 dynbuf_f20ra task 45 = horner rolled front_milp/front__fpga20_2 seed 1, GLS sample, env - (cycles 2107 = its on-merges' 2107, 15 buffers vs 14)
+ S2 dynbuf_f22ra task 115 = mul_example rolled front_milp/front__fpl22_2 seed 1, GLS sample, env WRAP38_PORTB=1 (rtl scan: default collides)
+Predicted, both: status=OK; ctl_neg=ok ctl_flip=ok; gls_at_p PASS and gls_at_neg FAIL; hold PASS; patches=902edb1d502b;
+ nextpnr=e5015ac1c00ecc25; ANNOTATE_DONE with 0 SDF warnings; maxrss < 8 GB (16G request = 2x).
+ S1 sta_so_slow 12000-16500 ps (rolled on-merges horner s1 14070: nearly the same circuit; route scatter); wall 1:30-8:00.
+ S2 sta_so_slow 7000-12500 ps (rolled on-merges mul_example s1 8920 / port B 8928; fpl22_2 adds buffers); wall 1:30-8:00.
+Decision: both statuses OK with every control as predicted -> the drafts go to main as start-tested; a FLOW-FAILED / NO-CHECK
+ or a control that does not fail at P/2 -> diagnose before drafting (the wave is not handed over). so_slow outside the
+ range does not block (a figure, not a gate) but is reported as a miss.
+
+P2 RESULT (2026-12-24T12:32:51Z): S1 / S2 status=OK, ctl_neg ok, ctl_flip ok, gls_at_p PASS / gls_at_neg FAIL (5060 / 2530; 4310 / 2150),
+ patches=902edb1d502b, nextpnr e5015ac1c00ecc25, ANNOTATE_DONE 0 SDF warning lines, maxrss 1.80 / 1.80 GB, wall 1:46 / 1:43: MATCH.
+ MISS 1: hold=FAIL on both (hold_exact_ps -33.0; nfail_exact 3 / 2), predicted PASS. Not new: 3305 of the 4992 archived
+ Dynamatic result.txt (cluster c0f8226320d9) carry hold=FAIL, -33.0 ps the most common value (1399); the body never refuses on it.
+ MISS 2: S1 sta_so_slow 9024 (predicted 12000-16500): the MILP placement (15 buffers, same 2107 cycles) cuts the on-merges
+ period by 36 %. S2 sta_so_slow 7614: in range.
+
+## P3 start-test of the optional rolled alt wave -- stamped 2026-12-24T12:32:51Z, before the run
+ S3 dynbuf_altra task 6 = fill rolled front_milp/front__fpl22_100 seed 1 (alt, no GLS sample, env -): status=OK, ctl ok / ok,
+ gls_at_p / gls_at_neg '-' (no GLS sample), patches=902edb1d502b, nextpnr e5015ac1c00ecc25, wall 1:00-6:00, maxrss < 8 GB;
+ sta_so_slow 9000-17000 ps (rolled on-merges fill s1 15703, the default wrapper). Decision as P2.
+ Wave-level (the farm's, for f20r / f22r / altr; dynfair's wave prediction, restated, judged when they land): status OK on
+ every row but at most 3 % NO-CHECK / FLOW-FAILED; CONTROL-FAILED counted apart, <= 8 %.
+
+## P4 start-tests of dynbuf_milp_next1 (the edge rule's next steps) -- stamped 2026-12-24T12:34:35Z, before either run
+SCRATCH SHARED (/tmp/bot/tmp/de/sh: dynbuf_tc, research_tc and every dyn38 entry symlinked to $SHARED's, an EMPTY
+dyn38/milp_out) so no arm reaches the farm's milp_out; a full fresh worktree at origin/claude/research, JOBS=2, LC_ALL=C.
+ M1 task 35 = test_memory_12@front_val fpl22 CPs 24,150 (pick fpl22_32 spans fpl22_32,fpl22_100: the same hw at 32 and 100):
+    status=OK arms=2/2, inputs_check OK, est=applied; CP 150's hw.mlir md5 = the fpl22_32 placement's (the placement is
+    saturated from 32 up: no new candidate above), CP 24: ok (either the 32 placement or one with more buffers); wall < 3 min.
+ M2 task 29 = digitdiv@front fpl22 CP 1.5 (pick fpl22_2, below it nothing tried): status=OK arms=1/1, the arm 'ok' or
+    'MILP INFEASIBLE' (either closes the low edge); wall < 3 min (its 11 arms: max 19 s).
+Decision: status OK on both -> the draft goes to main; ARMS-FAILED / FLOW-FAILED -> diagnose first.
+NEG (after M1): one milp_in.sha256 line of M1's kernel/front changed -> status=FLOW-FAILED reason=staged-input-differs.
+
+P3 RESULT (2026-12-24T12:36:09Z): S3 status=OK, ctl ok / ok, no GLS (as the wave's rule), patches=902edb1d502b, nextpnr e5015ac1c00ecc25,
+ wall 1:40, maxrss 1.80 GB: MATCH on status / controls / wall / rss. MISS: sta_so_slow 17136 vs 9000-17000 (136 ps above;
+ the alt placement is slower than fill's rolled on-merges 15703). hold=FAIL (-4 ps), as P2's.
+P4 RESULT (2026-12-24T12:36:09Z): M1 status=OK arms=2/2 ok=2, inputs_check OK (3 lines), est=applied, wall 0:01.7, maxrss 43 MB; CP 24 hw
+ 941e445b = the fpl22_32 pick's placement (no new candidate); CP 150 hw 441b7b23 = the fpl22_64 placement's, NOT the
+ 32/100 one's: MISS on that detail (CBC returns another of two equal-cost optima: both 18 cycles, 4 buffers); either
+ way no new placement, both edges of test_memory_12 close. M2 status=OK arms=1/1 infeasible=1 (CP 1.5 'The model is
+ infeasible'), wall 0:00.2: MATCH (the low edge of digitdiv closes). NEG: M1 with its freq_vec.csv line of
+ milp_in.sha256 changed -> status=FLOW-FAILED reason=staged-input-differs-(inputs_check.txt): MATCH. Every arm was
+ written to the scratch milp_out only (/orcd/scratch/orcd/012/zjason/afpga/shared/dyn38/milp_out has no test_memory_12 fpl22_24 / _150 nor digitdiv fpl22_1.5).

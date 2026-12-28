@@ -1,0 +1,663 @@
+diff --git a/research/data/signoff/tests/ix_onedge_test.py b/research/data/signoff/tests/ix_onedge_test.py
+new file mode 100644
+index 0000000000..00f88fa6da
+--- /dev/null
++++ b/research/data/signoff/tests/ix_onedge_test.py
+@@ -0,0 +1,292 @@
++#!/usr/bin/env python3
++"""ix_onedge_test.py [TREE] -- row Ix (corner_audit.rule_i_cross) on a synthetic two-link crossing, the shape of the
++fofall Ix rows (formal Q-IX1 / A116, helper ixrow 2026-12-23): an upstream link `u` whose request reaches the receiving
++link `w` through a join C-element and a fused cell's bd_delay_gated line (gate taps from the join), the data from u's
++latch through a long combinational chain to w's latch.  LUT 100 ps, wire 200 ps, enable wire 150, loop wires 50.
++Every LUT also has a routed-netlist cell (written to a temporary *_routed.json): the frozen cells' INITs (bd_c2
++00E8_00E8_00E8_00E8, the bd_c2n_split controller half 00B2_00B2, a station's udone 00C8_00C8, LUT1 2, the gated line's
++AND 8, bd_steer's halves 8888_8888 / 2222_2222 and its uack E), rst on the net every controller's I3 reads, ties on
++the packer's GND driver, and a non-identity X_ORIG_PORT permutation (logical I<k> on physical PERM[k]), so the waiting
++check (corner_audit._waiting_pins, formal A116) reads them exactly as it reads a route.
++Every expected value is hand arithmetic over those weights (the docstring of each case); none was copied from a run.
++Data leg 3600 = up's enable 150 + latch 100 + 10 x (200 + 100) + 200 into w's D + D arc 100 + loop 50; guard
++req_guard = 720; ack leg 600 = w -> the fork's ack C (300) -> u's c_next (300); w's own close 250 = 150 + 100.
++
++  RIGHT  the gated line has 10 stages: rise u -> join 300 -> g[0] 600 -> g[9] 3300 -> w 3600; fall u -> join 300 ->
++         g[9]'s gate tap 600 -> w 900; close 3600 + 600 + 900 + 250 = 5350, margin +1030.  The shipped walk (early_any
++         after the join) lets the RISE through g[9]'s gate tap (a fall-only arc): rise 900, close 2650, margin -1670.
++  NEG    the same with a 2-stage line (the matched delay 600 ps against a 3000 ps datapath, a real bundling fault):
++         rise u -> join 300 -> g[0] 600 -> g[1] 900 -> w 1200, fall 900, close 2950, margin -1370: must stay negative.
++  ACK    the acknowledge leg is unchanged (600 ps here, either walk).
++  OLD    rule_i_cross(one_edge=False), kept for gap_triage's load-station decision, reproduces the shipped walk (2650).
++  BYPASS the RIGHT design plus a neighbouring handshake: u's acknowledge into its upstream link p's (inverting) c_next,
++         p's latch, that latch's output into w's controller (850 ps).  The walk must not cross another link stage's
++         controller or a latch: close 5350, margin +1030.
++  VIA-LINK u's request reaches the join only through another link stage m: no walk avoids the skip set, so both legs
++         are the walk through every node (v2, fail closed; v1 took the one-edge tables through every node, 5950):
++         rise u -> m 300 -> join 600 -> g[9]'s tap 900 -> w 1200, fall the same 1200: close 1200 + 600 + 1200 + 250 =
++         3250, margin -1070.
++  UDONE  (A116 change 1) u's request reaches w only through a load station's udone (both of its edges wait on joined,
++         its I1), which gap_triage maps to the station's capture latch ucap: u -> udone 300 -> the gated line (g[0] and
++         the gate taps from udone) -> w, plus a second walk u -> a -> w (3000 + 100 + 3000 + 100 = 6200) into a pin w's
++         function ignores.  udone must not be skipped: rise 3600, fall 900, close 5350, margin +1030 (as RIGHT), the
++         check passing.  Skipping udone (v1) takes the 6200 walk on both legs: close 13250, margin +8930 -- a bound
++         above the real chain, i.e. not a bound (Lean `fallback_misses`).
++  CNEXT  (A116 change 2, c_next) the VIA-LINK design, plus u's request into w's c_next through a LUT1 (u -> dn 2000 +
++         100 -> w's c_next 200 + 100 = 2400).  With m skipped that is the walk found on both legs (v1: close 2400 +
++         600 + 2400 + 250 = 5650, margin +1330); c_next's wait is inverted, so the check rejects it and both legs are
++         the walk through every node: close 3250, margin -1070 (as VIA-LINK), the row's note saying so.
++  STEER  (A116 change 2, s) u -> m -> a bd_steer half's request pin -> w (the real chain, through m), plus u into the
++         same half's s pin (wire 2000).  The half is req AND s, so its INIT alone says the rise waits on s: only the
++         select rule rejects it.  v1: u -> s 2000 + 100 -> w 300 = 2400 on both legs, close 5650, margin +1330; v2:
++         the walk through every node, rise u -> m 300 -> steer 600 -> w 900, fall 900, close 2650, margin -1670.
++  NOJSON the RIGHT design with no routed netlist (waits=None): fail closed, both legs the walk through every node
++         (close 2650, as OLD), the note saying why.
++RIGHT, NEG, BYPASS and UDONE also require the note to say the check passed (their chains wait at every step: a
++C-element on any input, LUT1s, the AND elements on their chain pins rising and on the gate tap falling, udone on joined,
++w's req_in); RIGHT, NEG and BYPASS only where the tree gives a note.
++Exit 0 iff every check passes.  v1 (ixrow.patch, 37ef60b5) fails VIA-LINK, UDONE, CNEXT, STEER and NOJSON; the tree
++before the one-edge legs fails every case but ACK (VIA-LINK and CNEXT on the note alone: their numbers are its walk's)."""
++import inspect
++import json
++import os
++import sys
++import tempfile
++from collections import defaultdict
++
++TREE = sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
++                                                                           "../../../.."))
++sys.path.insert(0, os.path.join(TREE, "cells/verify"))
++sys.path.insert(0, os.path.join(TREE, "research/tools"))
++sys.argv = [sys.argv[0]]
++import tighten as T          # noqa: E402
++import corner_audit as CA    # noqa: E402
++
++LUT, WIRE = 100, 200
++PERM = {0: "A3", 1: "A5", 2: "A1", 3: "A2", 4: "A4", 5: "A6"}        # logical I<k> -> the physical pin nextpnr chose
++# kind -> (INIT hex, inputs, {logical input: tie}) -- the frozen cells' functions (cells/rtl), as a routed JSON has them
++KINDS = {"c2": ("00E800E800E800E8", 6, {3: "rst", 4: "gnd", 5: "gnd"}),
++         "ctl": ("00B200B2", 5, {3: "rst", 4: "gnd"}),
++         "udone": ("00C800C8", 5, {3: "rst", 4: "gnd"}),
++         "lut1": ("2", 1, {}), "and2": ("8", 2, {}), "or2": ("E", 2, {}), "latch": ("B8", 3, {}),
++         "steer6": ("88888888", 5, {2: "gnd", 3: "gnd", 4: "gnd"}),
++         "steer5": ("22222222", 5, {2: "gnd", 3: "gnd", 4: "gnd"})}
++
++
++def P(pin):
++    """inst/I<k> -> inst/<physical pin>; outputs unchanged."""
++    inst, port = pin.rsplit("/", 1)
++    return "%s/%s" % (inst, PERM[int(port[1:])]) if port.startswith("I") else pin
++
++
++def design(n_line, k_data=10, bypass=False, via_link=False, udone=False, cnext=False, steer=False):
++    arcs, kinds = [], {}
++
++    def lut(inst, pins, out="O6", kind="lut1"):
++        kinds[inst] = (kind, out)
++        for p in pins:
++            arcs.append((P("%s/%s" % (inst, p)), "%s/%s" % (inst, out), LUT))
++
++    def wire(src, dst, d=WIRE):
++        arcs.append((P(src), P(dst), d))
++    # C-elements (u, w, v, m, p: link controllers; x.ujoin: the cell's join; x.ackc: the fork's acknowledge C), each
++    # with its own feedback (storage)
++    for c in ("u.ctl.u.u", "w.ctl.u.u", "v.ctl.u.u", "x.ujoin.u", "x.ackc.u"):
++        lut(c, ("I0", "I1", "I2"), kind="ctl" if ".ctl." in c else "c2")
++        wire(c + "/O6", c + "/I2", 50)
++    wire("src.u/O6", "u.ctl.u.u/I0"); lut("src.u", ("I0",))
++    wire("src.u/O6", "v.ctl.u.u/I0")
++    # u's latch (en from u), w's latch (en from w): mux-latch LUT halves with their own feedback
++    for l, c in (("u.lat.pair[0].u$LUT5", "u.ctl.u.u"), ("w.lat.pair[0].u$LUT5", "w.ctl.u.u")):
++        wire(c + "/O6", l + "/I1", 150)
++        lut(l, ("I0", "I1", "I2"), "O5", "latch")
++        wire(l + "/O5", l + "/I2", 50)
++    wire("src.u/O6", "u.lat.pair[0].u$LUT5/I0")
++    if bypass:
++        # a neighbouring handshake: u's acknowledge to its upstream link p (p's inverting c_next input), p's latch, and
++        # that latch's output into w's controller (a pin its function ignores): u -> p -> p's latch -> w is 850 ps, but
++        # p FALLS when u's ack rises, and a latch output is data -- neither is u's request
++        lut("p.ctl.u.u", ("I0", "I1", "I2"), kind="ctl"); wire("p.ctl.u.u/O6", "p.ctl.u.u/I2", 50)
++        wire("src.u/O6", "p.ctl.u.u/I0")
++        wire("u.ctl.u.u/O6", "p.ctl.u.u/I1")
++        wire("p.ctl.u.u/O6", "p.lat.pair[0].u$LUT5/I1", 150)
++        lut("p.lat.pair[0].u$LUT5", ("I0", "I1", "I2"), "O5", "latch")
++        wire("p.lat.pair[0].u$LUT5/O5", "p.lat.pair[0].u$LUT5/I2", 50)
++        wire("src.u/O6", "p.lat.pair[0].u$LUT5/I0")
++        wire("p.lat.pair[0].u$LUT5/O5", "w.ctl.u.u/I4"); lut("w.ctl.u.u", ("I4",), kind="ctl")
++    if via_link or steer:
++        # another link stage m between u and the cell (a structure bdc does not emit between two stages with
++        # combinational data): the forward walk may not cross it
++        lut("m.ctl.u.u", ("I0", "I1", "I2"), kind="ctl"); wire("m.ctl.u.u/O6", "m.ctl.u.u/I2", 50)
++        wire("m.ctl.u.u/O6", "m.lat.pair[0].u$LUT5/I1", 150)
++        lut("m.lat.pair[0].u$LUT5", ("I0", "I1", "I2"), "O5", "latch")
++        wire("m.lat.pair[0].u$LUT5/O5", "m.lat.pair[0].u$LUT5/I2", 50)
++        wire("src.u/O6", "m.lat.pair[0].u$LUT5/I0")
++        wire("u.ctl.u.u/O6", "m.ctl.u.u/I0")
++    if steer:
++        # w's request is one half of a bd_steer (req AND s) whose request comes through m and whose s comes from u
++        wire("m.ctl.u.u/O6", "sx.u$LUT6/I0"); wire("u.ctl.u.u/O6", "sx.u$LUT6/I1", 2000)
++        lut("sx.u$LUT6", ("I0", "I1"), kind="steer6")
++        wire("m.ctl.u.u/O6", "sx.u$LUT5/I0"); wire("u.ctl.u.u/O6", "sx.u$LUT5/I1", 2000)
++        lut("sx.u$LUT5", ("I0", "I1"), "O5", "steer5")
++        wire("sx.u$LUT5/O5", "sx.uack/I0"); wire("sx.u$LUT6/O6", "sx.uack/I1"); lut("sx.uack", ("I0", "I1"), kind="or2")
++        wire("sx.u$LUT6/O6", "w.ctl.u.u/I0")
++    elif udone:
++        # a load station: joined (u's request) -> udone (its own loop; p_ack from outside) -> the gated line -> w; its
++        # capture latch ucap is enabled through ucapen from udone, so gap_triage maps ucap to udone in lat_ctl
++        lut("st.udone$LUT6", ("I0", "I1", "I2"), kind="udone"); wire("st.udone$LUT6/O6", "st.udone$LUT6/I2", 50)
++        wire("u.ctl.u.u/O6", "st.udone$LUT6/I1"); wire("pk.u/O6", "st.udone$LUT6/I0"); lut("pk.u", ("I0",))
++        wire("st.udone$LUT6/O6", "st.ucapen.u/I0"); lut("st.ucapen.u", ("I0",))
++        wire("st.ucapen.u/O6", "st.ucap.pair[0].u$LUT5/I1", 150)
++        lut("st.ucap.pair[0].u$LUT5", ("I0", "I1", "I2"), "O5", "latch")
++        wire("st.ucap.pair[0].u$LUT5/O5", "st.ucap.pair[0].u$LUT5/I2", 50)
++        wire("pk.u/O6", "st.ucap.pair[0].u$LUT5/I0")
++        head = "st.udone$LUT6/O6"
++        # a second walk into a pin w's function ignores (Lean fallback_misses' shape)
++        wire("u.ctl.u.u/O6", "a.u/I0", 3000); lut("a.u", ("I0",))
++        wire("a.u/O6", "w.ctl.u.u/I4", 3000); lut("w.ctl.u.u", ("I4",), kind="ctl")
++    else:
++        wire(("m" if via_link else "u") + ".ctl.u.u/O6", "x.ujoin.u/I0")
++        wire("v.ctl.u.u/O6", "x.ujoin.u/I1")
++        head = "x.ujoin.u/O6"
++    if not steer:
++        # the gated line: g[0] from the head, g[i] = g[i-1] AND gate (the gate tap carries the fall only)
++        wire(head, "x.udly.chain.g[0].u/I0"); lut("x.udly.chain.g[0].u", ("I0",))
++        for i in range(1, n_line):
++            g = "x.udly.chain.g[%d].u" % i
++            wire("x.udly.chain.g[%d].u/O6" % (i - 1), g + "/I0")
++            wire(head, g + "/I1")
++            lut(g, ("I0", "I1"), kind="and2")
++        wire("x.udly.chain.g[%d].u/O6" % (n_line - 1), "w.ctl.u.u/I0")
++    if cnext:
++        wire("u.ctl.u.u/O6", "dn.u/I0", 2000)          # w's c_next derived from u's request (its wait is inverted)
++    wire("dn.u/O6", "w.ctl.u.u/I1"); lut("dn.u", ("I0",))
++    # acknowledge: w -> the fork's ack C -> u's c_next
++    wire("w.ctl.u.u/O6", "x.ackc.u/I0"); wire("x.ackc.u/O6", "u.ctl.u.u/I1")
++    wire("x.ackc.u/O6", "v.ctl.u.u/I1")
++    # data: u's latch -> k LUTs -> w's latch D
++    prev = "u.lat.pair[0].u$LUT5/O5"
++    for j in range(k_data):
++        d = "dp%d.u" % j
++        wire(prev, d + "/I0"); lut(d, ("I0",)); prev = d + "/O6"
++    wire(prev, "w.lat.pair[0].u$LUT5/I0")
++    edges, back = defaultdict(list), defaultdict(set)
++    for s, d, w in arcs:
++        edges[s].append((d, w)); back[d].add(s)
++    stops = T.storage_nodes(edges)
++    return edges, back, stops, routed_json(kinds, back)
++
++
++def routed_json(kinds, back):
++    """The routed netlist of the design: one SLICE_LUTX per LUT, nets numbered by driver pin."""
++    nets = {}
++
++    def net(pin):
++        return nets.setdefault(pin, len(nets) + 10)
++    cells = {"$PACKER_GND_DRV": {"type": "GND", "port_directions": {"Y": "output"}, "connections": {"Y": [1]}},
++             "rst_ff": {"type": "SLICE_FFX", "port_directions": {"Q": "output"}, "connections": {"Q": [2]}}}
++    for inst, (kind, out) in kinds.items():
++        init_hex, n, ties = KINDS[kind]
++        init = bin(int(init_hex, 16))[2:].zfill(1 << n)
++        conns, dirs, attrs = {out: [net("%s/%s" % (inst, out))]}, {out: "output"}, {"X_ORIG_PORT_" + out: "O"}
++        for k in range(n):
++            ph = PERM[k]
++            drv = sorted(back.get("%s/%s" % (inst, ph), ()))
++            conns[ph] = [net(drv[0])] if drv else [1] if ties.get(k) == "gnd" else [2] if ties.get(k) == "rst" else \
++                [net("ext:%s/%s" % (inst, ph))]
++            dirs[ph] = "input"
++            attrs["X_ORIG_PORT_" + ph] = "I%d" % k
++        cells[inst] = {"type": "SLICE_LUTX", "parameters": {"INIT": init}, "attributes": attrs,
++                       "port_directions": dirs, "connections": conns}
++    return {"modules": {"top": {"cells": cells}}}
++
++
++def ix(n_line, nojson=False, **kw):
++    edges, back, stops, rj = design(n_line, **kw)
++    timing = T.Timing(edges, stops)
++    ctl = "w.ctl.u.u/O6"
++    en = {p for p, _ in T.latch_enables(edges, ctl)}
++    d_pins = T.latch_data_pins(back, {T.pin_split(p)[0] for p in en}, en)
++    ks = {s for dp in d_pins for s in T.starts_reaching(back, dp, stops) if s in stops}
++    lat_ctl = {}
++    for c in stops:                                    # as gap_triage builds it
++        for p, _ in T.latch_enables(edges, c):
++            lat_ctl.setdefault(T.pin_split(p)[0], c)
++    udone = {T.pin_split(c)[0].rsplit(".udone", 1)[0]: c for c in stops if ".udone" in T.pin_split(c)[0]}
++    for c in stops:
++        i_ = T.pin_split(c)[0]
++        if ".ucap." in i_ and i_ not in lat_ctl and i_.split(".ucap.", 1)[0] in udone:
++            lat_ctl[i_] = udone[i_.split(".ucap.", 1)[0]]
++    kw2 = {}
++    if "waits" in inspect.signature(CA.rule_i_cross).parameters:
++        with tempfile.TemporaryDirectory(prefix="ixt") as td:
++            jp = os.path.join(td, "soak_routed.json")
++            with open(jp, "w") as fh:
++                json.dump(rj, fh)
++            kw2["waits"] = None if nojson else CA._waiting_pins(T, jp)
++    elif nojson:
++        return "no waits argument", None, None
++    r = CA.rule_i_cross(T, timing, edges, stops, ctl, d_pins, ks, lat_ctl, **kw2)
++    try:
++        r_old = CA.rule_i_cross(T, timing, edges, stops, ctl, d_pins, ks, lat_ctl, one_edge=False)
++    except TypeError:
++        r_old = "no one_edge argument"
++    _, b2 = T.earliest_disturbance(timing, ctl, set(), lambda p: False, falls=False)
++    return r, b2.get("u.ctl.u.u/O6"), r_old
++
++
++def show(r):
++    if not isinstance(r, tuple):
++        return str(r)
++    return "margin %s guard %s close %s data %s from %s%s" % (r[:5] + (("; note: " + r[5]) if len(r) > 5 else "",))
++
++
++def check(name, r, close, margin, note=None, if_noted=False):
++    """r must give close / margin / data 3600, and its note must contain `note` (if_noted: only when r has a note -- a
++    tree before the waiting check has none, and the existing cases keep their pre-v2 verdicts there)."""
++    ok = isinstance(r, tuple) and r[2] == close and r[0] == margin and r[3] == 3600 and \
++        (note is None or (len(r) > 5 and note in r[5]) or (if_noted and len(r) <= 5))
++    if not ok:
++        print("  FAIL %s: expected close %d, data 3600, margin %+d%s" % (name, close, margin,
++                                                                         ", note containing %r" % note if note else ""))
++    return ok
++
++
++def main():
++    ok = True
++    T.SLACK = 0
++    r, ack, r_old = ix(10)
++    print("RIGHT (10-stage line): " + show(r))
++    ok &= check("RIGHT", r, 5350, 1030, "wait at every step", True)
++    r2, _, _ = ix(2)
++    print("NEG (2-stage line): " + show(r2))
++    ok &= check("NEG", r2, 2950, -1370, "wait at every step", True)
++    print("OLD walk (one_edge=False, kept for the load-station decision): " + show(r_old))
++    ok &= check("OLD", r_old, 2650, -1670)
++    print("ACK leg: %s ps (expected 600)" % ack)
++    if ack != 600:
++        print("  FAIL ACK"); ok = False
++    r3, _, _ = ix(10, bypass=True)
++    print("BYPASS (u -> p's c_next -> p's latch -> w in 850 ps): " + show(r3))
++    ok &= check("BYPASS", r3, 5350, 1030, "wait at every step", True)
++    r4, _, _ = ix(10, via_link=True)
++    print("VIA-LINK (u -> m -> join; no walk avoids m): " + show(r4))
++    ok &= check("VIA-LINK", r4, 3250, -1070, "no walk avoids")
++    r5, _, _ = ix(10, udone=True)
++    print("UDONE (u -> udone -> gated line -> w; u -> a -> w 6200 into an ignored pin): " + show(r5))
++    ok &= check("UDONE", r5, 5350, 1030, "wait at every step")
++    r6, _, _ = ix(10, via_link=True, cnext=True)
++    print("CNEXT (u -> dn -> w's c_next 2400; the real chain through m): " + show(r6))
++    ok &= check("CNEXT", r6, 3250, -1070, "FELL BACK")
++    r7, _, _ = ix(10, steer=True)
++    print("STEER (u -> the steer's s 2400; the real chain u -> m -> its request): " + show(r7))
++    ok &= check("STEER", r7, 2650, -1670, "select pin s")
++    r8, _, _ = ix(10, nojson=True)
++    print("NOJSON (RIGHT, no routed netlist): " + show(r8))
++    ok &= check("NOJSON", r8, 2650, -1670, "no routed netlist")
++    print("PASS" if ok else "FAIL")
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 8afe1edc67..5c730d460a 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -572,13 +572,244 @@ def _latch_starts(T, edges, back, stops, label, prefix):
+     return insts, kinds, ctl[0], d_pins
+ 
+ 
+-def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl):
++def _reach_one_edge(timing, start, falls, target, skip=frozenset(), via=None):
++    """earliest_disturbance()'s walk (a Dijkstra over the storage nodes, each firing the moment it is reached) along
++    ONE transition of the FORWARD request: every node's table is the start's (Timing.early for a rising edge,
++    Timing.early_fall for a falling one) instead of early_any from the second node on, and no node of `skip` is
++    crossed (it may be the target).  -> the shortest arrival at `target`, or None.  `via` (a list): filled with the
++    storage nodes of the walk that reached `target`, start first (_leg_pins makes them a pin chain).
++    Why it is a lower bound for rule I's rise and fall legs (formal A116, Lean formal/lean/Formal/Signoff/Ix.lean
++    `chain_bound`): a shortest walk is at most the length of ANY chain in its graph, so it bounds the real leg from
++    below as soon as the real chain of events from `up`'s transition to `ctl`'s is in that graph -- each event WAITING
++    for the one before it (the output cannot make the transition before that pin has, read off the cell's INIT), in
++    the same polarity (so every arc is in that polarity's table: the arcs left out are the one-transition side taps,
++    Timing's docstring), with no node in `skip`.  rule_i_cross does not assume the last part: it TESTS the walk it got
++    (_waiting_pins, A116's check) and falls back to the walk through every node where the test fails.  As shipped
++    (early_any after the first node, every node crossed) the walk let a RISING request through every FASTFALL tap after
++    the first C-element, i.e. past a fused cell's whole matched delay, and through link controllers' inverting
++    acknowledge inputs and latches into the neighbouring handshakes (the fofall Ix rows).  Ends when `target` is popped
++    (its label is final then)."""
++    import heapq
++    tab_of = timing.early_fall if falls else timing.early
++    best, heap, prev = {start: 0}, [(0, start)], {}
++    while heap:
++        t, s = heapq.heappop(heap)
++        if t > best.get(s, t):
++            continue
++        if s == target:
++            if via is not None:
++                via[:] = [s]
++                while via[-1] != start:
++                    via.append(prev[via[-1]])
++                via.reverse()
++            return t
++        for pin, d in tab_of(s).items():
++            at = t + d
++            if pin in timing.stops and pin != s and at < best.get(pin, math.inf) and (pin == target or pin not in skip):
++                best[pin] = at
++                prev[pin] = s
++                heapq.heappush(heap, (at, pin))
++    return None
++
++
++def _leg_pins(timing, nodes, falls):
++    """The pin chain of a one-edge walk through the storage nodes `nodes` (_reach_one_edge's `via`): between each two,
++    a shortest path over the same polarity's arcs with walk()'s semantics (storage is reached, never crossed), i.e. one
++    path that realises that node's table entry.  -> [pin, ...], or None if a step cannot be realised."""
++    import heapq
++    eds = timing.fall_edges if falls else timing.early_edges
++    tab_of = timing.early_fall if falls else timing.early
++    pins = [nodes[0]] if nodes else []
++    for a, b in zip(nodes, nodes[1:]):
++        best, pred, heap = {a: 0}, {}, [(0, a)]
++        while heap:
++            t, p = heapq.heappop(heap)
++            if t > best.get(p, math.inf):
++                continue
++            if p == b:
++                break
++            if p in timing.stops and p != a:
++                continue
++            for dst, d in eds.get(p, ()):
++                if t + d < best.get(dst, math.inf):
++                    best[dst], pred[dst] = t + d, p
++                    heapq.heappush(heap, (t + d, dst))
++        if b not in pred or best[b] != tab_of(a).get(b):
++            return None
++        seg = [b]
++        while seg[-1] != a:
++            seg.append(pred[seg[-1]])
++        pins += seg[-2::-1]
++    return pins
++
++
++def _waiting_pins(T, jpath):
++    """formal A116's check that turns row Ix's chain premise into a test, read off the routed netlist.
++    -> waits(in_pin, out_pin, rising): None when the step in_pin -> out_pin (one LUT, entered through in_pin) WAITS
++    in that polarity, else why not; or None when there is no routed netlist (rule_i_cross then fails closed).
++    A step waits when, with the pins held that are held for the life of a token (a constant driver's net; the reset
++    net, read as the net on logical I3 -- rst -- of every bd_link controller, bd_c2n / bd_c2n_split in
++    cells/rtl/bd_ce.v; the cell's own output fed back, at its present value), the LUT's output cannot make the
++    transition (0 -> 1 rising, 1 -> 0 falling) while in_pin has not made it: every row of the INIT with in_pin at its
++    old value gives the old output.  That is Lean's `Needs` (A116, formal/lean/Formal/Signoff/Ix.lean), evaluated on
++    the routed INIT with nextpnr's X_ORIG_PORT_A<k> permutation (tighten.orig_ports; false_arcs' trap).  It accepts
++    a C-element on any input, a LUT1, a link controller on req_in (never c_next: its wait is inverted), a station's
++    done on joined, a steer half / bd_mux join / FASTFALL or gated delay element rising on its request or chain pin;
++    it rejects every inverted pin (c_next, p_req's done, the arbiter's ~q) and every OR's rise.  On top of the INIT:
++      * never through a select or the arbiter, whatever the INIT says (A116: "never on s; never through A0, q"):
++        a bd_steer's / bd_mux's s pin (tighten.select_consumers), a bdc_muxnN decode's index pins
++        (tighten.muxn_decode_sites), and any pin on the net of an arbiter's q or A0 (bd_arb.v: ustate's I2 / I4,
++        ugrant's I2);
++      * the falls A116 grants by a protocol fact, not by the INIT: a steer half / bd_mux join / bdc_muxnN decode on
++        its request pin (s is held until the cell's acknowledge falls, after w's own fall), and a bd_delay chain
++        element (RE_LINK) on either of the two pins its AND reads (it falls at the first of the element before it
++        and the tap / gate, both on the chain; rule F checks the line drained).
++    No other protocol fact is taken (A116's OR rise in a mux, the arbiter's R0): such a step fails, and the leg
++    falls back."""
++    jpath = pathlib.Path(jpath)
++    if not jpath.exists():
++        return None
++    cells = _routed_cells(jpath)
++    drv = {}
++    for cn, c in cells.items():
++        for p_, d_ in c.get("port_directions", {}).items():
++            if d_ == "output":
++                for b in c.get("connections", {}).get(p_, []):
++                    if isinstance(b, int):
++                        drv[b] = cn
++
++    def one(c, port):
++        b = c.get("connections", {}).get(port, []) if port else []
++        return b[0] if len(b) == 1 else None
++
++    def const(b):
++        if b in ("0", "1"):
++            return int(b)
++        n = drv.get(b, "")
++        if n == "$PACKER_GND_DRV" or n.startswith("$PACKER_GND_NET$LUT"):
++            return 0
++        if n == "$PACKER_VCC_DRV" or n.startswith("$PACKER_VCC_NET$LUT"):
++            return 1
++        return None
++    rst = {one(c, T.orig_ports(c).get("I3")) for cn, c in cells.items() if RE_LINK_C.search(cn + "/O6")} - {None}
++    side, fall_ok = {}, set()
++    for kind, par, reqs, sels in T.select_consumers(jpath) or []:
++        side.update((q, "%s %s's select pin s" % (kind, par)) for q in sels)
++        fall_ok.update(reqs)
++    mx = T.muxn_decode_sites(jpath)
++    for par, dec, rq, idx in (mx[0] if mx else []):
++        side.update((q, "bdc_muxn %s's index pin" % par) for q in idx)
++        fall_ok.add(rq)
++    side_nets = {}
++    for cn, c in cells.items():
++        m = re.search(r"\.(ustate|ugrant)(?:\$LUT[56])?$", cn)
++        if m:
++            for lg, what in (("I2", "q"),) + ((("I4", "A0"),) if m.group(1) == "ustate" else ()):
++                b = one(c, T.orig_ports(c).get(lg))
++                if isinstance(b, int):
++                    side_nets[b] = "the net of arbiter %s's %s" % (cn.rsplit(".", 1)[0], what)
++    memo = {}
++
++    def table(inst, port):
++        c = cells.get(inst)
++        if c is None or c.get("type") != "SLICE_LUTX":
++            return "not a LUT in the routed netlist"
++        init = c.get("parameters", {}).get("INIT")
++        if not init or set(init) - {"0", "1"}:
++            return "no binary INIT"
++        n = len(init).bit_length() - 1
++        if 1 << n != len(init):
++            return "INIT of %d bits" % len(init)
++        if port == "O5" and n == 6:                    # an unsplit LUT6_2: O5 is the lower half over I0..I4
++            init, n = init[32:], 5
++        q = one(c, port)
++        if q is None:
++            return "output %s is not one net" % port
++        bit = lambda a, s_=init: s_[len(s_) - 1 - a] == "1"
++        ports = T.orig_ports(c)
++        logical, fixed, state, dep = {}, {}, set(), set()
++        for k in range(n):
++            if any(bit(a) != bit(a ^ (1 << k)) for a in range(1 << n)):
++                dep.add(k)
++            ph = ports.get("I%d" % k)
++            b = one(c, ph)
++            if ph is None or b is None:
++                if k in dep:
++                    return "logical I%d, which the function reads, has no single physical pin" % k
++                continue
++            logical[ph] = k
++            v = const(b)
++            if v is not None:
++                fixed[k] = v
++            elif b in rst:
++                fixed[k] = 0
++            elif b == q:
++                state.add(k)
++        conj = all(bit(a) == all((a >> j) & 1 for j in dep) for a in range(1 << n))   # an AND of what it reads
++        return n, bit, logical, fixed, state, dep, conj
++
++    def waits(pin, out, rising):
++        inst, ph = T.pin_split(pin)
++        if T.pin_split(out)[0] != inst:
++            return "the chain leaves %s for %s without its LUT arc" % (pin, out)
++        if pin in side:
++            return side[pin]
++        c = cells.get(inst, {})
++        b = one(c, ph)
++        if b in side_nets:
++            return side_nets[b]
++        key = (inst, T.pin_split(out)[1])
++        if key not in memo:
++            memo[key] = table(*key)
++        tb = memo[key]
++        if isinstance(tb, str):
++            return tb
++        n, bit, logical, fixed, state, dep, conj = tb
++        k = logical.get(ph)
++        if k is None or k in fixed or k in state or k not in dep:
++            return "the function does not read this pin as a request (%s)" % (
++                "no permutation record" if k is None else "tied / reset" if k in fixed else "its own state"
++                if k in state else "ignored")
++        old = 0 if rising else 1
++        if all(bit(a) == bool(old) for a in range(1 << n)
++               if (a >> k) & 1 == old and all((a >> j) & 1 == v for j, v in fixed.items())
++               and all((a >> j) & 1 == old for j in state)):
++            return None
++        if not rising and (pin in fall_ok or (T.RE_LINK.match(inst) and conj)):
++            return None                                # A116's protocol facts for these falls (docstring)
++        return "the output can %s while this pin has not (INIT %s)" % ("rise" if rising else "fall",
++                                                                      c.get("parameters", {}).get("INIT"))
++    return waits
++
++
++def _waiting_fail(T, pins, falls, waits):
++    """The first step of the pin chain `pins` that does not wait (_waiting_pins), as text; None when every one does."""
++    for p, o in zip(pins, pins[1:]):
++        if T.is_output(p):
++            continue                                   # a routed wire into the next LUT's pin
++        why = waits(p, o, not falls)
++        if why:
++            return "%s leg enters %s: %s" % ("fall" if falls else "rise", p, why)
++    return None
++
++
++def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl, one_edge=True, waits=None):
+     """Rule I where tighten's own walk cannot pair the stage (its request crosses a join / steer C-element on the way):
+     the same arithmetic (tighten.py rule I: close = rise + ack + fall + the nearest bit's close; data = the upstream
+     node -> its latch -> this latch's D, the farthest bit, its arc and loop wire; guard req_guard), with the three
+-    request-side legs taken by earliest_disturbance() -- through any storage node, each firing the moment it is
+-    reached, a LOWER bound on the close (the must-be-later side) -- and the data leg by the same longest walk rule I
+-    uses (no storage on it).  -> (margin, guard, t_close, t_data, up) for the worst upstream stage, or None."""
++    request-side legs taken through any storage node, each firing the moment it is reached, a LOWER bound on the close
++    (the must-be-later side): the rise and fall legs (up -> ctl, the forward request) following one transition and
++    crossing no other bd_link controller and no latch (_reach_one_edge: rule I's own early() / early_fall() tables at
++    every node), accepted only when the chain that walk took waits at every step (formal A116's check, _waiting_pins
++    over `waits`); where no such walk reaches ctl, where a step does not wait, or with no routed netlist (waits None),
++    that leg is earliest_disturbance()'s walk through every node instead (fail closed, and the row's note says so);
++    the acknowledge leg (ctl -> up, which ends on the inverting input of up's C-element and in general may cross one)
++    by earliest_disturbance() (early_any from the second node on: every arc, a superset of either polarity's); and the
++    data leg by the same longest walk rule I uses (no storage on it).  one_edge=False: the rise and fall legs by
++    earliest_disturbance() (the walk before 2026-12-23, kept for gap_triage's load-station decision only).
++    Not covered by any leg (A116, shipped and patched alike): time borrowing at up's latch (its D settling after up
++    opened) and data derived from the request (a C-element's output reaching ctl's D).
++    -> (margin, guard, t_close, t_data, up, note) for the worst upstream stage, or None."""
+     enables = T.latch_enables(edges, ctl)
+     t_close_rel = min(d + min((a for _, a in edges.get(p, ())), default=0) for p, d in enables)
+     ups = {}
+@@ -587,20 +818,45 @@ def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl):
+         if c is not None and c != ctl:
+             ups.setdefault(c, set()).add(f)
+     dc = T.dc_link_of(ctl)
++    # what a forward request between two link stages never crosses: another bd_link stage's controller, a latch.
++    # Not a station's udone (gap_triage maps a capture latch to it): it sits on the station's forward request (A116).
++    skip = {c for c in lat_ctl.values() if RE_LINK_C.search(c)} | {s for s in stops if T.pin_split(s)[0] in lat_ctl}
++
++    def old(up, falls):
++        return T.earliest_disturbance(timing, up, set(), lambda p: False, falls=falls)[1].get(ctl)
++
++    def fwd(up, falls, why):
++        if not one_edge:
++            return old(up, falls)
++        nodes = []
++        t = _reach_one_edge(timing, up, falls, ctl, skip, nodes)
++        leg = "fall" if falls else "rise"
++        if t is None:
++            why.append("%s leg: no walk avoids the other link controllers and latches" % leg)
++        elif waits is None:
++            why.append("%s leg: no routed netlist to test its chain on" % leg)
++        else:
++            pins = _leg_pins(timing, nodes, falls)
++            w = "%s leg: its chain could not be rebuilt pin by pin" % leg if pins is None else \
++                _waiting_fail(T, pins, falls, waits)
++            if w is None:
++                return t
++            why.append(w)
++        return old(up, falls)
+     worst = None
+     for up, feeders in sorted(ups.items()):
+-        _, b1 = T.earliest_disturbance(timing, up, set(), lambda p: False, falls=False)
+-        t_rise = b1.get(ctl)
++        why = []
++        t_rise = fwd(up, False, why)
+         if t_rise is None:
+             continue
+         if dc is not None:
+             t_close = t_rise + t_close_rel
+         else:
+             _, b2 = T.earliest_disturbance(timing, ctl, set(), lambda p: False, falls=False)
+-            _, b3 = T.earliest_disturbance(timing, up, set(), lambda p: False, falls=True)
+-            if b2.get(up) is None or b3.get(ctl) is None:
++            t_fall = fwd(up, True, why)
++            if b2.get(up) is None or t_fall is None:
+                 continue
+-            t_close = t_rise + b2[up] + b3[ctl] + t_close_rel
++            t_close = t_rise + b2[up] + t_fall + t_close_rel
+         l_up = timing.late(up)
+         arrivals = []
+         for f in feeders:
+@@ -614,8 +870,11 @@ def rule_i_cross(T, timing, edges, stops, ctl, d_pins, kernel_starts, lat_ctl):
+         t_data = max(arrivals)
+         guard = T.req_guard(None, t_data)
+         m = t_close - t_data - guard
++        note = "rise and fall legs through every node (one_edge=False)" if not one_edge else \
++            "FELL BACK to the walk through every node (fail closed): " + "; ".join(why) if why else \
++            "rise and fall legs: one-edge walks whose chains wait at every step (formal A116's check)"
+         if worst is None or m < worst[0]:
+-            worst = (m, guard, t_close, t_data, up)
++            worst = (m, guard, t_close, t_data, up, note)
+     return worst
+ 
+ 
+@@ -693,7 +952,11 @@ def gap_triage(T, sdf, out, prefix):
+                 if kind != "H-nodata":
+                     if "timing" not in X:
+                         X["timing"] = T.Timing(edges, stops)
+-                    ix = rule_i_cross(T, X["timing"], edges, stops, ctl, d_pins, ks["kernel"], lat_ctl)
++                    if "waits" not in X:
++                        X["waits"] = _waiting_pins(T, pathlib.Path(sdf).with_name(pathlib.Path(sdf).stem
++                                                                                    + "_routed.json"))
++                    ix = rule_i_cross(T, X["timing"], edges, stops, ctl, d_pins, ks["kernel"], lat_ctl,
++                                      waits=X["waits"])
+                 st_ = sorted(st for st in ks["kernel"] if ".ucap." in T.pin_split(st)[0]
+                              or ".udone" in T.pin_split(st)[0])
+                 srow = (out.get("s_status") or {}).get(label)
+@@ -701,23 +964,30 @@ def gap_triage(T, sdf, out, prefix):
+                     add(kind, sec, label, ln, "COVERED", "by %s (rule S, sized): the station's data from its RAM clock "
+                         "edge against this latch's close (research/tools/station_row.py)" % srow[1])
+                     continue
+-                if kind != "H-nodata" and st_ and (ix is None or ix[0] < 0):
++                ix0 = ix
++                if kind != "H-nodata" and st_:
++                    # the load-station decision exactly as before the one-edge legs (rule_i_cross's one_edge): those
++                    # legs are argued for forward requests between link controllers, not through a station, so they
++                    # must not turn this gate into a measurement (rule S is the station-aware row)
++                    ix0 = rule_i_cross(T, X["timing"], edges, stops, ctl, d_pins, ks["kernel"], lat_ctl, one_edge=False)
++                if kind != "H-nodata" and st_ and (ix0 is None or ix0[0] < 0):
+                     # data from a load station (its capture latch, or the RAM output its done selects): the crossing
+                     # bound is not causal through the station (each node "fires when reached", but the station's
+                     # response waits for its clock-to-out line, rule C), so it is not a measurement either way
+                     add("I-capture", sec, label, ln, "GATE", "data from a load station (%s): not measured; %s; rule S "
+                         "did not pair: %s" % (", ".join(st_[:2]),
+                         "the crossing bound (rule_i_cross, not causal through the station) gives close >= %d ps vs "
+-                        "data <= %d ps from %s" % (ix[2], ix[3], ix[4]) if ix is not None else
++                        "data <= %d ps from %s" % (ix0[2], ix0[3], ix0[4]) if ix0 is not None else
+                         "no crossing bound either (rule_i_cross found no timed upstream stage)",
+                         srow[1] if srow else "no rule S status for this controller"))
+                     continue
+                 if ix is not None:
+-                    m_, g_, tc_, td_, up_ = ix
++                    m_, g_, tc_, td_, up_, nt_ = ix
+                     rows.append({"kind": kind, "rule": "Ix", "label": label, "text": ln.strip(), "margin": int(m_),
+                                  "disp": "MEASURED",
+                                  "why": "rule I across the request's storage crossings (rule_i_cross): from %s, close "
+-                                        ">= %d ps, data <= %d ps, guard %d, margin %d" % (up_, tc_, td_, g_, m_)})
++                                        ">= %d ps, data <= %d ps, guard %d, margin %d; %s" % (up_, tc_, td_, g_, m_,
++                                                                                             nt_)})
+                     continue
+                 # the data is a cell's own output (a bdc_amerge's index from its arbiter): covered where that cell
+                 # has a sized rule-A row, whose peers include those nodes (its request tail leaves after them)

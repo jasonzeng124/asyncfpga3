@@ -1,0 +1,1047 @@
+diff --git a/bdc/compute.py b/bdc/compute.py
+index 49e50d767c0..ec5181a3354 100644
+--- a/bdc/compute.py
++++ b/bdc/compute.py
+@@ -46,7 +46,7 @@ of the toolchain already imposes:
+   of the die need different lengths, and a module-level key cannot express
+   that.  So the unit takes `parameter DELAY`, and the instantiating top spells
+   the `ifndef` / `define` / `endif` for its own instance path, exactly as
+-  verify/soak_top.v does for `BD_SZ_UMUX`.
++  verify/soak_top.v does for `BD_SZ_UMUX_ULEG0` / `_ULEG1` (one line per mux input).
+ 
+   The delay is a PLACEHOLDER and is deliberately generous.  tighten.py
+   tightens and never pads; a delay that has to GROW after routing is a
+@@ -70,6 +70,15 @@ def request_delay(gate):
+                 f"(.a(either), .gate({gate}), .z(z_req));")
+     return "bd_delay #(.N(DELAY)) udly (.a(either), .z(z_req));"
+ 
++
++def leg_delay(k):
++    """Leg k's line of a bdc_muxn (bdc/emit.py emit_muxn), inside the leg's named block: anchor output a[k], the
++    join j[k] it buffers, the leg's request r[k] into the OR behind the lines; the fall taken from the join as in
++    request_delay()."""
++    if BDC_FASTFALL:
++        return f"bd_delay_gated #(.N(DELAY{k})) udly (.a(a[{k}]), .gate(j[{k}]), .z(r[{k}]));"
++    return f"bd_delay #(.N(DELAY{k})) udly (.a(a[{k}]), .z(r[{k}]));"
++
+ # BDC_SHIFT_MASK=1 (opt-in, 2026-11-22; unset, every expression is the one it was): a variable shift uses only the
+ # low ceil(log2(width)) bits of its amount, (b & (2^k - 1)). Why: arith.shli / shrui / shrsi return poison when the
+ # amount is >= the width (C: undefined), so the masked shifter is a refinement of the operation, and yosys builds the
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 7baa4bdd248..84c03d829ba 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -725,7 +725,7 @@ MUXN_HEADER = """
+ // the arity:
+ //
+ //     j_k    = C(in_k_req, ctl_req . (s == k))
+-//     z_req  = delta(OR of all j_k)
++//     z_req  = OR over k of delta_k(j_k)          one matched delay per input
+ //     in_k_ack = C(j_k, z_ack)
+ //     ctl_ack  = z_ack
+ //     z_data   = in_s_data
+@@ -734,6 +734,17 @@ MUXN_HEADER = """
+ // j_k fired and j_k can only fire if the index said k.  Every other input
+ // keeps its token untouched, which is what a loop header needs.
+ //
++// ONE LINE PER INPUT (2026-12-23, with cells/rtl/bd_mux.v; the owner, 18:48
++// UTC 12-23: "no way we put the same delay on both sides of the select"):
++// delta_k covers input k's data and the index's path through the data mux,
++// and nothing of the other inputs' data, which the held index masks.  Leg k
++// is the named block uleg<k>: its request anchor `uor` (LUT1 on j_k, so
++// verify/tighten.py finds one request site per leg, sizes key
++// BD_SZ_..._<CELL>_ULEG<k>) and its line `udly`; the OR behind the lines is
++// `uzor`.  At most one leg is high at a time and a leg falls before another
++// can rise (z_req, z_ack, ctl_ack, then the next index), so the OR cannot
++// glitch; each leg drains before its own next rise (rule F, per line).
++//
+ // WHY THIS IS NOT A TREE OF bd_mux, which is the obvious thing to try and is
+ // wrong: a tree needs the index at every level, so the index channel has to
+ // be forked.  A fork does not complete until every branch acknowledges, and
+@@ -749,15 +760,12 @@ MUXN_HEADER = """
+ // control channel's contract from ctl_req-rise to ctl_ack-fall, so the decode
+ // is a monotonic function of ctl_req over a window where everything else it
+ // reads is already stable.  It cannot glitch a join input high.
+-//
+-// The OR feeding the delay cannot glitch either: the decode is one-hot, so at
+-// most one j_k is ever changing.
+ // ---------------------------------------------------------------------------
+ """
+ 
+ 
+ def emit_muxn(width, n):
+-    """The N-input index-selected mux, as a module."""
++    """The N-input index-selected mux, as a module: one request line per input."""
+     dw = max(width, 1)
+     pad = "     " if dw > 9 else "      "
+     iw = max(1, (n - 1).bit_length())
+@@ -768,13 +776,19 @@ def emit_muxn(width, n):
+             f"    assign sel[{k}] = ctl_req & (s == {iw}'d{k});\n"
+             f"    bd_c2 uj{k} (.a(in{k}_req), .b(sel[{k}]), .rst(rst), "
+             f".q(j[{k}]));")
++    legs = "\n".join(
++        f"    generate if (1) begin : uleg{k}\n"
++        f"        (* keep *) LUT1 #(.INIT(2'h2)) uor (.I0(j[{k}]), .O(a[{k}]));\n"
++        f"        {compute.leg_delay(k)}\n"
++        f"    end endgenerate" for k in range(n))
+     acks = "\n".join(
+         f"    bd_c2 ua{k} (.a(j[{k}]), .b(z_ack), .rst(rst), "
+         f".q(in{k}_ack));" for k in range(n))
++    params = ", ".join(f"parameter DELAY{k} = 4" for k in range(n))
+ 
+     return MUXN_HEADER + f"""
+ (* keep_hierarchy *)
+-module bdc_muxn{n}_{width} #(parameter DELAY = 4)
++module bdc_muxn{n}_{width} #({params})
+     (input  wire             rst,
+ 
+ {_ports(n, dw, "in")}
+@@ -786,13 +800,12 @@ module bdc_muxn{n}_{width} #(parameter DELAY = 4)
+      input  wire             z_ack,
+      output wire [{dw - 1}:0]{pad}z_data);
+ 
+-    wire [{n - 1}:0] sel, j;
++    wire [{n - 1}:0] sel, j, a, r;
+ 
+ {chr(10).join(joins)}
+ 
+-    wire either;
+-    (* keep *) LUT1 #(.INIT(2'h2)) uor (.I0(|j), .O(either));
+-    {compute.request_delay("|j")}
++{legs}
++    assign z_req = |r;
+ 
+ {acks}
+ 
+@@ -5444,11 +5457,13 @@ class Emitter:
+         z = node.results[0]
+         w = self.width(z)
+         n = len(ins)
+-        d = self.delay(inst, compute.CELL_DELAY["wide"])
++        # one request line per input (cells/rtl/bd_mux.v, emit_muxn): leg k's sizes key is <INST>_ULEG<k>
++        ds = [self.delay(f"{inst}_uleg{k}", compute.CELL_DELAY["wide"]) for k in range(n)]
++        dl = ", ".join(f".DELAY{k}({d})" for k, d in enumerate(ds))
+         if n == 2:
+             # s = 0 picks x, so x is input 0 -- the order the index counts in.
+             ff = ", .FASTFALL(1)" if BDC_LINK_FASTFALL else ""
+-            self.emit(f"    bd_mux #(.W({max(w, 1)}), .DELAY({d}){ff}) {inst} (")
++            self.emit(f"    bd_mux #(.W({max(w, 1)}), {dl}{ff}) {inst} (")
+             self.emit(f"        .rst(rst),")
+             self.emit(f"        .x_req({self.req(ins[0])}), "
+                       f".x_ack({self.ack(ins[0])}), .x_data({self.data(ins[0])}),")
+@@ -5465,7 +5480,7 @@ class Emitter:
+                 f"mux at line {node.src_line}: {n} inputs need {iw} index "
+                 f"bit(s) but the index channel is {self.width(sel)} wide")
+         self.units.setdefault(f"bdc_muxn{n}_{w}", emit_muxn(w, n))
+-        self.emit(f"    bdc_muxn{n}_{w} #(.DELAY({d})) {inst} (")
++        self.emit(f"    bdc_muxn{n}_{w} #({dl}) {inst} (")
+         self.emit(f"        .rst(rst),")
+         for k, o in enumerate(ins):
+             self.emit(f"        .in{k}_req({self.req(o)}), "
+@@ -6546,6 +6561,12 @@ def emit_top(func, delays, inst="uut"):
+         f"`ifndef BD_SZ_{inst.upper()}_{i.upper()}\n"
+         f" `define BD_SZ_{inst.upper()}_{i.upper()} {d}\n"
+         f"`endif" for i, d in delays)
++    # a mux's lines are <INST>_ULEG<k> (one per input): a sizes file with the one-line key BD_SZ_<TOP>_<INST> is refused
++    # by name (an unknown module: yosys hierarchy -check and iverilog stop), not silently built at the placeholder
++    refuse = "".join(
++        f"`ifdef BD_SZ_{inst.upper()}_{i.upper()[:-6]}\n"
++        f"    BD_SZ_{inst.upper()}_{i.upper()[:-6]}_is_a_one_line_mux_key__this_mux_has_one_line_per_input_ULEG0_ULEGn "
++        f"uerr_{i.lower()[:-6]} ();\n`endif\n" for i, d in delays if i.upper().endswith("_ULEG0"))
+     params = ",\n".join(f"        .DELAY_{i.upper()}(`BD_SZ_{inst.upper()}_{i.upper()})"
+                         for i, d in delays)
+ 
+@@ -6603,7 +6624,8 @@ def emit_top(func, delays, inst="uut"):
+ // design that ignored its own measurements.
+ //
+ // Each key is named after the INSTANCE PATH, because that is what
+-// verify/tighten.py calls it: macro('{inst}.umux0') -> BD_SZ_{inst.upper()}_UMUX0.
++// verify/tighten.py calls it: macro('{inst}.umux0.uleg1') -> BD_SZ_{inst.upper()}_UMUX0_ULEG1
++// (a mux has one line per input: its legs uleg<k>).
+ // A key named after the module would be proposed by resize.sh, written to
+ // sizes.vh, read by nothing, and the loop would report success having changed
+ // nothing.
+@@ -6623,7 +6645,7 @@ def emit_top(func, delays, inst="uut"):
+ 
+ `default_nettype none
+ module {name}_top (input wire pin_in, output wire pin_out);
+-
++{refuse}
+     wire rst = pin_in;
+ 
+     // A free-running spine: the pipe acknowledges itself, so nothing settles
+diff --git a/cells/hw/gen_bench.py b/cells/hw/gen_bench.py
+index 76e055303fb..e535e1a0d90 100644
+--- a/cells/hw/gen_bench.py
++++ b/cells/hw/gen_bench.py
+@@ -1443,6 +1443,14 @@ def emit(kernel, is_null, top_name):
+         P("`ifndef " + m)
+         P(" `define " + m + " " + str(dflt))
+         P("`endif")
++        # a mux has one line per input (rtl/bd_mux.v, bdc/emit.py emit_muxn: <INST>_ULEG<k>); a sizes file written for
++        # the one-line mux sets BD_SZ_..._<INST>, which nothing reads now: refuse it by name instead of building the
++        # placeholder lines (yosys hierarchy -check and iverilog both stop on the unknown module)
++        if re.fullmatch(r"\w+_ULEG0", inst.upper()):
++            old = m[:-len("_ULEG0")]
++            P("`ifdef " + old)
++            P("    " + old + "_is_a_one_line_mux_key__this_mux_has_one_line_per_input_ULEG0_ULEGn uerr_" + old.lower() + " ();")
++            P("`endif")
+     if dut_delays:
+         P("")
+         P(f"    {dut_module} #(")
+diff --git a/cells/rtl/bd_mux.v b/cells/rtl/bd_mux.v
+index 3e5e88a6832..0aa02d1abdf 100644
+--- a/cells/rtl/bd_mux.v
++++ b/cells/rtl/bd_mux.v
+@@ -1,16 +1,57 @@
+ // ---------------------------------------------------------------------------
+-// bd_mux.v -- select-driven mux.
++// bd_mux.v -- select-driven mux, ONE MATCHED DELAY PER INPUT.
++//
++// FROZEN-CELL CHANGE (2026-12-23, research helper selline; cells/rtl/ is frozen,
++// CLAUDE.md): the owner, 18:48 UTC 12-23, "no way we put the same delay on both
++// sides of the select" (research/PROGRAM.md open work 5).  Until this change the
++// cell had one line after the OR, z_req = delta(j0 + j1), so the cheap input
++// waited for the line sized for the expensive one: if_loop_3's mux3 line, 441
++// elements (~120 ns a phase), was sized by the divider's input and paid on 553
++// of 570 trips that never divide (research/data/validation/trace/if_loop_3).
++// Now each input has its own line, sized for its own path, and the OR moves
++// behind the lines.  The routed-GLS result the rule asks for is in the commit
++// that lands this (helper selline's REPORT.md: if_loop_3 and one 2-way kernel,
++// SLOW_MAX and FAST, ANNOTATE_DONE, EQUIVALENT).
+ //
+ // The classical dual-rail-control form rebuilt on bundled data.  A control
+ // channel picks the input, so the sources need not be exclusive.
+ //
+ //     j0     = C(x_req, ctl_req . ~s)
+ //     j1     = C(y_req, ctl_req .  s)
+-//     z_req  = delta(j0 + j1)
++//     z_req  = delta0(j0) + delta1(j1)
+ //     x_ack  = C(j0, z_ack)             y_ack = C(j1, z_ack)
+ //     ctl_ack = z_ack
+ //     z_data = s ? y_data : x_data
+ //
++// Per input k the race is the one the single line used to cover, split: the
++// request in_k_req (or ctl_req, whichever is last) -> j_k -> delta_k -> the OR
++// -> z_req, against the data in_k_data and the select s -> bd_datamux -> z_data.
++// Both launch at the input channel's / control channel's own C node upstream
++// and are captured by z_req's consumer.  delta_k covers in_k's data AND the
++// select's path (every leg must: s moves the data mux whichever input fires);
++// it does not cover the OTHER input's data: with s held at k by the control
++// channel's contract, in_j_data is a masked input of the data LUTs -- the same
++// property the single-line cell already relied on, since an input without a
++// token may move while the other one's token is out.
++//
++// The OR behind the lines cannot glitch: at most one leg is high, and a leg's
++// output falls before the other can rise (z_req falls with it, then z_ack,
++// then ctl_ack, and only then can the control present the next token).  With
++// FASTFALL the inactive leg's output is 0 outright (its taps AND its input,
++// which is 0).  A leg drains before ITS OWN next rise -- verify/tighten.py rule
++// F, per line: the next rise of leg k needs another token through input k, at
++// least one whole handshake behind leg k's fall; a leg that did not fire was
++// already empty.
++//
++// Instance names (the tools key on them): each leg is a named block uleg<k>
++// holding the request anchor `uor` (LUT1, the same anchor a generated cell
++// has, so verify/tighten.py request_sites() finds one site per leg, parent
++// <cell>.uleg<k>, sizes macro BD_SZ_..._<CELL>_ULEG<k>) and its line `udly`;
++// the joins stay uj0 / uj1 (select_consumers() finds the select pins there),
++// the acknowledges uxa / uya, the OR behind the lines is `uzor`.  The old
++// parameter DELAY is gone, so an instantiation or a sizes file written for
++// the one-line cell fails to elaborate instead of being ignored.
++//
+ // The control decode needs no gates of its own: folding ctl_req.~s into the
+ // C-element leaves a function of four wires, which is one LUT6 once rst joins
+ // it.  But the two joins together touch six distinct wires, so -- unlike the
+@@ -39,12 +80,15 @@
+ // identical -- and here the decode is free, because it disappears into the
+ // join's LUT.
+ //
+-// Cost: 2 (joins) + 1 (request OR) + DELAY + 2 (acknowledges) + W/2 (data).
++// Cost: 2 (joins) + 2 (leg anchors) + DELAY0 + DELAY1 + 1 (OR behind the
++// lines) + 2 (acknowledges) + W/2 (data): against the one-line cell, +2 LUTs
++// and DELAY0 + DELAY1 - DELAY elements.
+ // ---------------------------------------------------------------------------
+ 
+ `default_nettype none
+ 
+-module bd_mux #(parameter W = 8, parameter DELAY = 4, parameter FASTFALL = 0)
++module bd_mux #(parameter W = 8, parameter DELAY0 = 4, parameter DELAY1 = 4,
++                parameter FASTFALL = 0)
+     (input  wire             rst,
+ 
+      input  wire             x_req,
+@@ -72,15 +116,22 @@ module bd_mux #(parameter W = 8, parameter DELAY = 4, parameter FASTFALL = 0)
+         .I0(y_req), .I1(ctl_req), .I2(s), .I3(j1), .I4(rst), .I5(1'b0),
+         .O(j1));
+ 
+-    // Either join makes the output request, after a matched delay.
+-    wire either;
+-    LUT2 #(.INIT(4'hE)) uor (.I0(j0), .I1(j1), .O(either));
+-    // FASTFALL (default 0) as in bd_link's RFAST and the generated bdc_muxn:
+-    // z_req's fall carries no obligation -- x/y/ctl data are held until their
+-    // acknowledges fall, which follow the downstream node's fall, which
+-    // follows this one -- and the next rise is matched once the line has
+-    // drained (verify/tighten.py rule F).  bdc/emit.py: BDC_LINK_FASTFALL=1.
+-    bd_delay #(.N(DELAY), .FASTFALL(FASTFALL)) udly (.a(either), .z(z_req));
++    // One line per input, then the OR.  FASTFALL (default 0) as in bd_link's
++    // RFAST and the generated bdc_muxn: z_req's fall carries no obligation --
++    // x/y/ctl data are held until their acknowledges fall, which follow the
++    // downstream node's fall, which follows this one -- and a leg's next rise
++    // is matched once that leg has drained (verify/tighten.py rule F, per
++    // line).  bdc/emit.py: BDC_LINK_FASTFALL=1.
++    wire a0, a1, r0, r1;
++    generate if (1) begin : uleg0
++        (* keep *) LUT1 #(.INIT(2'h2)) uor (.I0(j0), .O(a0));
++        bd_delay #(.N(DELAY0), .FASTFALL(FASTFALL)) udly (.a(a0), .z(r0));
++    end endgenerate
++    generate if (1) begin : uleg1
++        (* keep *) LUT1 #(.INIT(2'h2)) uor (.I0(j1), .O(a1));
++        bd_delay #(.N(DELAY1), .FASTFALL(FASTFALL)) udly (.a(a1), .z(r1));
++    end endgenerate
++    (* keep *) LUT2 #(.INIT(4'hE)) uzor (.I0(r0), .I1(r1), .O(z_req));
+ 
+     // Only the join that fired is acknowledged.
+     bd_c2 uxa (.a(j0), .b(z_ack), .rst(rst), .q(x_ack));
+diff --git a/cells/tb/tb_mux.v b/cells/tb/tb_mux.v
+index 4d0d9940c2c..44a3c7c2ffd 100644
+--- a/cells/tb/tb_mux.v
++++ b/cells/tb/tb_mux.v
+@@ -10,6 +10,17 @@
+ // a token that is offered and not taken is the normal, correct state of a
+ // mux input, and a testbench that can only do complete handshakes cannot
+ // express it.
++//
++// One line per input (2026-12-23): the two legs are built at different
++// lengths (DELAY0 = 2, DELAY1 = 9), and every round checks that the request
++// took the SELECTED input's leg -- control-to-output latency on an x round
++// short, on a y round longer by about seven hops -- so a cell that wired the
++// legs crosswise, or still had one line behind the OR, fails here.  A second
++// phase sends the rounds back to back (no idle gap, the next control token
++// raised as soon as the previous one is acknowledged, alternating s), which is
++// where the OR behind the lines would glitch if one leg could still be high
++// when the other rises: bd_monitor counts every z_req edge.
++// BD_SIM_DEFS=-DTB_MUX_FASTFALL builds the legs as FASTFALL lines.
+ 
+ `timescale 1ps / 1ps
+ 
+@@ -40,7 +51,13 @@ module tb_mux;
+     bd_source #(.W(W)) ysrc (.req(y_req), .ack(y_ack), .data(y_data));
+     bd_source #(.W(1)) csrc (.req(c_req), .ack(c_ack), .data(c_data));
+ 
+-    bd_mux #(.W(W), .DELAY(4)) dut (
++`ifdef TB_MUX_FASTFALL
++    localparam integer FF = 1;
++`else
++    localparam integer FF = 0;
++`endif
++    localparam integer D0 = 2, D1 = 9;
++    bd_mux #(.W(W), .DELAY0(D0), .DELAY1(D1), .FASTFALL(FF)) dut (
+         .rst(rst),
+         .x_req(x_req), .x_ack(x_ack), .x_data(x_data),
+         .y_req(y_req), .y_ack(y_ack), .y_data(y_data),
+@@ -57,6 +74,23 @@ module tb_mux;
+     always @* if (watching && x_ack === 1'b1 && y_ack === 1'b1)
+         fail("both branches acknowledged at once");
+ 
++    // Control-to-output latency of the last round: c_req rise to z_req rise.
++    time t_c, t_z;
++    always @(posedge c_req) t_c = $time;
++    always @(posedge z_req) t_z = $time;
++    time lat_x_max, lat_y_min;
++    initial begin lat_x_max = 0; lat_y_min = 0; end
++    task note_lat(input sv);
++    begin
++        if (t_z <= t_c) fail("z_req did not rise after the control token");
++        else if (sv) begin
++            if (lat_y_min == 0 || t_z - t_c < lat_y_min) lat_y_min = t_z - t_c;
++        end else begin
++            if (t_z - t_c > lat_x_max) lat_x_max = t_z - t_c;
++        end
++    end
++    endtask
++
+     // -- one round ----------------------------------------------------------
+     // The control send and the selected input's retraction have to run
+     // concurrently: ctl_ack is z_ack, and z_ack cannot fall until the taken
+@@ -102,6 +136,7 @@ module tb_mux;
+ 
+             round(sv);
+             nz = nz + 1;
++            note_lat(sv);
+ 
+             if (zsnk.n != nz) fail("mux dropped a token");
+             else if (zsnk.seen[nz-1] !== (sv ? yheld : xheld)) begin
+@@ -128,6 +163,45 @@ module tb_mux;
+ 
+         $display("  %0d rounds, %0d tokens out", 16, zsnk.n);
+ 
++        // -- back to back: no idle time between rounds, s alternating ------
++        // The selected input is re-offered by the same fork that sends the
++        // control, so the next round's control token can rise as soon as
++        // ctl_ack has fallen.
++        for (i = 0; i < 16; i = i + 1) begin : b2b
++            reg sv;
++            sv = i[0] ^ (i >= 8 ? i[1] : 1'b0);
++            xheld = x_data;
++            yheld = y_data;
++            fork
++                csrc.send({sv});
++                begin
++                    if (sv) begin
++                        wait (y_ack === 1'b1); ysrc.retract;
++                        ny = ny + 1; ysrc.offer(ny);
++                    end else begin
++                        wait (x_ack === 1'b1); xsrc.retract;
++                        nx = nx + 1; xsrc.offer(nx);
++                    end
++                end
++            join
++            nz = nz + 1;
++            note_lat(sv);
++            if (zsnk.n != nz) fail("mux dropped a token (back to back)");
++            else if (zsnk.seen[nz-1] !== (sv ? yheld : xheld)) begin
++                errors = errors + 1;
++                $display("  FAIL b2b s=%b: got %h expected %h at %0t",
++                         sv, zsnk.seen[nz-1], sv ? yheld : xheld, $time);
++            end
++        end
++        $display("  back to back: %0d tokens out", zsnk.n);
++
++        // The request must have taken the selected input's own leg.
++        $display("  latency c_req->z_req: x max %0t, y min %0t (legs %0d / %0d, hop %0d)",
++                 lat_x_max, lat_y_min, D0, D1, H);
++        if (!(lat_y_min > lat_x_max + (D1 - D0 - 2) * `BD_HOP_PS / 2))
++            fail("the y round's request did not take the longer y leg");
++        if (lat_x_max == 0 || lat_y_min == 0) fail("a latency was not measured");
++
+         errors = errors + mz.errors;
+         if (errors == 0) $display("tb_mux PASS");
+         else             $display("tb_mux FAIL (%0d)", errors);
+diff --git a/cells/verify/lutcost.py b/cells/verify/lutcost.py
+index 4a41170f935..283f9d70253 100644
+--- a/cells/verify/lutcost.py
++++ b/cells/verify/lutcost.py
+@@ -115,13 +115,13 @@ CASES = [
+      " .y_req(y_req), .y_ack(y_ack), .y_data(y_data),"
+      " .z_req(z_req), .z_ack(z_ack), .z_data(z_data));"),
+ 
+-    # ---- mux: 2 joins + 1 OR + 4 delay + 2 acks + 4 data
+-    ("mux8", 13,
++    # ---- mux: 2 joins + 2 leg anchors + 2 x 4 delay (one line per input) + 1 OR behind the lines + 2 acks + 4 data
++    ("mux8", 19,
+      "input rst, input x_req, output x_ack, input [7:0] x_data,"
+      " input y_req, output y_ack, input [7:0] y_data,"
+      " input ctl_req, output ctl_ack, input s,"
+      " output z_req, input z_ack, output [7:0] z_data",
+-     "bd_mux #(.W(8), .DELAY(4)) u (.rst(rst),"
++     "bd_mux #(.W(8), .DELAY0(4), .DELAY1(4)) u (.rst(rst),"
+      " .x_req(x_req), .x_ack(x_ack), .x_data(x_data),"
+      " .y_req(y_req), .y_ack(y_ack), .y_data(y_data),"
+      " .ctl_req(ctl_req), .ctl_ack(ctl_ack), .s(s),"
+diff --git a/cells/verify/skew.py b/cells/verify/skew.py
+index 629f2a82faa..9f4967d9567 100644
+--- a/cells/verify/skew.py
++++ b/cells/verify/skew.py
+@@ -906,7 +906,9 @@ def main():
+                                                       T.find_chains(edges)):
+             ins = {ip for q in outs_of.get(p + ".uor", ())
+                    for ip, _ in binc[q] if (q, ip) not in feed}
+-            if len(ins) == 1:
++            # a mux leg's anchor (<cell>.uleg<k>.uor, one line per input) has one input too, but a mux's request
++            # bounds nothing, as a merge's does not (the one-line mux's `.uor` had two)
++            if len(ins) == 1 and T.site_cell(p) == p:
+                 ops[p] = tail
+ 
+     def steer_self_site(rp, sp):
+diff --git a/cells/verify/soak_top.v b/cells/verify/soak_top.v
+index 5841f4933af..eec451a2de4 100644
+--- a/cells/verify/soak_top.v
++++ b/cells/verify/soak_top.v
+@@ -36,8 +36,12 @@
+ `ifndef BD_SZ_UMERGE
+  `define BD_SZ_UMERGE 8
+ `endif
+-`ifndef BD_SZ_UMUX
+- `define BD_SZ_UMUX 4
++// the mux has one line per input (rtl/bd_mux.v, 2026-12-23): tighten.py's keys are umux.uleg0 / umux.uleg1
++`ifndef BD_SZ_UMUX_ULEG0
++ `define BD_SZ_UMUX_ULEG0 4
++`endif
++`ifndef BD_SZ_UMUX_ULEG1
++ `define BD_SZ_UMUX_ULEG1 4
+ `endif
+ `ifndef BD_SZ_UMEM_USETUP
+  `define BD_SZ_UMEM_USETUP 8
+@@ -70,6 +74,10 @@
+ `default_nettype none
+ 
+ module soak_top (input wire pin_in, output wire pin_out);
++// a sizes file with the one-line mux key is refused by name (rtl/bd_mux.v has one line per input)
++`ifdef BD_SZ_UMUX
++    BD_SZ_UMUX_is_a_one_line_mux_key__this_mux_has_one_line_per_input_ULEG0_ULEG1 uerr_umux ();
++`endif
+ 
+     wire rst = pin_in;
+ 
+@@ -134,7 +142,7 @@ module soak_top (input wire pin_in, output wire pin_out);
+     // free-running node paired with a select it has no contract with, which
+     // is what verify/skew.py's rule E was catching.
+     wire u_xack, u_yack, u_cack, u_req;  wire [7:0] u_data;
+-    bd_mux #(.W(8), .DELAY(`BD_SZ_UMUX)) umux (
++    bd_mux #(.W(8), .DELAY0(`BD_SZ_UMUX_ULEG0), .DELAY1(`BD_SZ_UMUX_ULEG1)) umux (
+         .rst(rst),
+         .x_req(m_req),     .x_ack(u_xack), .x_data(m_data),
+         .y_req(dec_req),   .y_ack(u_yack), .y_data(p_data_out),
+diff --git a/cells/verify/test_muxn_sites.py b/cells/verify/test_muxn_sites.py
+index 6e91ac10402..c71eb0217d7 100644
+--- a/cells/verify/test_muxn_sites.py
++++ b/cells/verify/test_muxn_sites.py
+@@ -37,7 +37,8 @@ def netlist(dec0_init="00010000"):
+         phys = {1: (b_pin, 20 + k), 0: (others[0], 30 + k), 2: (others[1], 40 + k), 3: (others[2], 50)}
+         cells["%s.uj%d.u" % (P, k)] = lut("0" * 48 + "0000000011101000", phys, 40 + k)
+         cells["%s.ua%d.u" % (P, k)] = lut("0" * 48 + "0000000011101000", {0: ("A1", 40 + k), 1: ("A2", 60)}, 70 + k)
+-    cells[P + ".uor"] = lut("10", {0: ("A5", 80)}, 81)
++    for k in range(3):   # one request line per input (emit_muxn since 2026-12-23): leg k's anchor buffers j_k
++        cells["%s.uleg%d.uor" % (P, k)] = lut("10", {0: ("A5", 40 + k)}, 81 + k)
+     return {"modules": {"top": {"cells": cells}}}
+ 
+ 
+@@ -72,7 +73,17 @@ def test_no_mux_without_acks():
+     assert run(nl) == ([], [])
+ 
+ 
++def test_one_line_naming_is_not_a_muxn():
++    nl = netlist()                                          # the one-line form: one `.uor`, no legs -- not emit_muxn's
++    c = nl["modules"]["top"]["cells"]
++    for k in range(3):
++        del c["%s.uleg%d.uor" % (P, k)]
++    c[P + ".uor"] = lut("10", {0: ("A5", 80)}, 81)
++    assert run(nl) == ([], [])
++
++
+ if __name__ == "__main__":
+-    for t in (test_found, test_abstains, test_minterm_over_read_pins, test_no_mux_without_acks):
++    for t in (test_found, test_abstains, test_minterm_over_read_pins, test_no_mux_without_acks,
++              test_one_line_naming_is_not_a_muxn):
+         t()
+         print("ok", t.__name__)
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index 8c9f2d92fdb..2ea12786e91 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -926,23 +926,105 @@ def downstream_of(edges, stops, parent, tail):
+     return seen | {p for p in full if p in stops}
+ 
+ 
++# A mux has ONE REQUEST LINE PER INPUT (rtl/bd_mux.v, bdc/emit.py emit_muxn; 2026-12-23): leg k is the block
++# <cell>.uleg<k> holding the anchor `uor` and the line `udly`, and request_sites() finds one site per leg with parent
++# <cell>.uleg<k>.  That parent is the SIZING KNOB (BD_SZ_..._<CELL>_ULEG<k>), but the cell whose outputs the leg's
++# request must trail (the data mux) and whose boundary starts the data paths is <cell>: site_cell().  A leg's peers
++# exclude everything of the cell's legs (anchors, lines) and everything that feeds ANY leg's anchor (the joins, a
++# bdc_muxn's index decode): those are request paths, not data, as the join and the OR were for the one-line cell.
++RE_MUX_LEG = re.compile(r"^(?P<cell>.+)\.uleg(?P<k>\d+)$")
++
++
++def site_cell(parent):
++    """The cell a request site belongs to: <cell> for a mux leg <cell>.uleg<k>, else the parent itself."""
++    m = RE_MUX_LEG.match(parent)
++    return m.group("cell") if m else parent
++
++
++def leg_pins(edges, parent):
++    """For a mux leg site: (the pins of every leg of its cell, the input pins of every leg's anchor); else two empty
++    sets."""
++    cell = site_cell(parent)
++    if cell == parent:
++        return set(), set()
++    in_leg = re.compile(re.escape(cell) + r"\.uleg\d+\.")
++    anchor = re.compile(re.escape(cell) + r"\.uleg\d+\.uor$")
++    pins = {p for p in set(edges) | {d for l in edges.values() for d, _ in l} if in_leg.match(pin_split(p)[0])}
++    heads = {p for p in pins if anchor.match(pin_split(p)[0]) and not is_output(p)}
++    return pins, heads
++
++
++def leg_joins(edges, stops, parent, head):
++    """For a mux leg site: (this leg's join -- the cell's storage node(s) reaching the leg's chain head without
++    crossing storage, j_k --, every other leg's join); else two empty sets."""
++    cell = site_cell(parent)
++    if cell == parent:
++        return set(), set()
++    _, lheads = leg_pins(edges, parent)
++    cs = [o for o in stops if pin_split(o)[0].startswith(cell + ".")]
++    cone = {o: reaches(edges, o, stops) for o in cs}
++    own = {o for o in cs if head in cone[o]}
++    return own, {o for o in cs if o not in own and any(h in cone[o] for h in lheads)}
++
++
++def other_leg_outs(edges, stops, parent, head):
++    """For a mux leg site: the cell's outputs that only ANOTHER leg's join drives without crossing storage (that
++    input's acknowledge C-element, in_m_ack = C(j_m, z_ack)).  They are handshake outputs of another input's token,
++    held while this leg's token is out (j_m stays low), and no peer of this leg; at the one-line cell they were peers
++    paired with their own join as common source and never bound.  Left in, rule A' found no common source for them
++    and refused the whole leg on the consumer's acknowledge path as a foreign launch (12-23: every A'm row of
++    if_loop_3 / collatz disappeared).  Empty for any other site."""
++    own, other = leg_joins(edges, stops, parent, head)
++    if not other:
++        return set()
++    cell = site_cell(parent)
++    mine = set().union(*(reaches(edges, o, stops) for o in own)) if own else set()
++    theirs = set().union(*(reaches(edges, o, stops) for o in other))
++    return {p for p in theirs - mine if is_output(p) and pin_split(p)[0].startswith(cell + ".")}
++
++
++def leg_launch_filter(edges, stops, parent, head):
++    """For a mux leg site: a predicate on an upstream link's C node -- does its request reach THIS leg's join (the
++    storage node feeding the leg's anchor, j_k) without crossing storage?  True for input k's own link and for the
++    select's link; False for a link that feeds only another input, whose request reaches this leg's line only a lap
++    later (another token), and whose data the held select masks at the data mux.  A' / A'm / A'j measure a leg from
++    the launches this keeps (research/tools/corner_audit.py).  None for any other site (every launch, as before)."""
++    if site_cell(parent) == parent:
++        return None
++    joins, _ = leg_joins(edges, stops, parent, head)
++    return lambda c: bool(joins & reaches(edges, c, stops))
++
++
+ def site_peers(edges, stops, parent, head, tail, links):
+     """Rule A's peers at one request site: every other output the parent
+     cell produces -- minus the ones that are not peers at all: anything
+     upstream of the chain (the OR that feeds it is not a datapath the chain
+     must cover) and anything downstream of it inside the cell (a second line
+     hanging off this one is not a race against it either; downstream_of()).
++    At a mux leg the cell is the mux (site_cell) and every leg's own pins,
++    everything feeding any leg's anchor (leg_pins) and what only another leg's
++    join drives (other_leg_outs: that input's acknowledge) are not peers either.
+     -> sorted list.  (A function of the graph's topology alone, so
+     research/tools/ca_fast.py can reuse it.)"""
+-    downstream = downstream_of(edges, stops, parent, tail)
++    cell = site_cell(parent)
++    downstream = downstream_of(edges, stops, cell, tail)
++    lpins, lheads = leg_pins(edges, parent)
++    heads = {head} | lheads
++    others = other_leg_outs(edges, stops, parent, head)
++
++    def feeds_a_head(p):
++        r = reaches(edges, p, stops)
++        return any(h in r for h in heads)
+     upstream   = {p for p in edges
+-                  if is_output(p) and head in reaches(edges, p, stops)}
++                  if is_output(p) and feeds_a_head(p)}
+     # The line's own links are not peers of their own output.
+     own = set(links)
+     return sorted({p for p in edges
+                    if is_output(p)
+-                   and pin_split(p)[0].startswith(parent + ".")
++                   and pin_split(p)[0].startswith(cell + ".")
+                    and pin_split(p)[0] not in own
++                   and p not in lpins
++                   and p not in others
+                    and p not in downstream
+                    and p not in upstream})
+ 
+@@ -1862,7 +1944,8 @@ def muxn_decode_sites(jpath):
+     measured the decode (research/data/benchcap/notes.txt; research/data/muxsel/).
+ 
+     Found by STRUCTURE, the way select_consumers() is: a parent with joins uj0..uj<N-1> and acknowledges
+-    ua0..ua<N-1> (each `.u`, a bd_c2) and a `.uor` -- emit_muxn's own instance names -- is a bdc_muxnN.  The
++    ua0..ua<N-1> (each `.u`, a bd_c2) and one request anchor per input `.uleg<k>.uor` -- emit_muxn's own instance
++    names -- is a bdc_muxnN.  The
+     decode of input k is the LUT driving uj<k>'s logical I1 (b).  Which of its pins is ctl_req is read off the
+     LUTs' functions, not off any name: sel[0] = ctl_req & ~s[0] & ... is a single minterm whose ONLY positive
+     literal is ctl_req, so the net on that pin is the request; on every decode LUT the pin on that net is the
+@@ -1914,7 +1997,9 @@ def muxn_decode_sites(jpath):
+     sites, notes = [], []
+     for parent, js in sorted(joins.items()):
+         n = len(js)
+-        if (n < 3 or sorted(js) != list(range(n)) or parent + ".uor" not in cells
++        # the anchor: one per input since the one-line-per-input mux (emit_muxn: <parent>.uleg<k>.uor)
++        if (n < 3 or sorted(js) != list(range(n))
++                or not all("%s.uleg%d.uor" % (parent, k) in cells for k in range(n))
+                 or not all("%s.ua%d.u" % (parent, k) in cells for k in range(n))):
+             continue
+         dec, why = {}, None
+@@ -2077,17 +2162,18 @@ def main():
+         n = len(links)
+         label = parent
+ 
++        cell = site_cell(parent)        # a mux leg's cell is the mux (site_peers)
+         peers = site_peers(edges, stops, parent, head, tail, links)
+         if not peers:
+-            print(f"  {label:<22} {n:>2} links   nothing inside {parent} for "
++            print(f"  {label:<22} {n:>2} links   nothing inside {cell} for "
+                   f"this request to wait for")
+             continue
+ 
+-        parent_srcs = cell_boundary(edges, back, stops, parent)
++        parent_srcs = cell_boundary(edges, back, stops, cell)
+         upstream_links = upstream_bd_links(parent_srcs)
+-        region = (parent,) + upstream_links
++        region = (cell,) + upstream_links
+         srcs = cell_boundary(edges, back, stops, region)
+-        confine = region if upstream_links else parent
++        confine = region if upstream_links else cell
+         res = check(timing, srcs, peers, tail, req_guard, confine=confine)
+         # A cell whose request and data arrive on different nets -- every
+         # generated compute unit -- has no common start point, and used to be
+@@ -2114,7 +2200,7 @@ def main():
+             t_l += upstream_lag
+         # what the chain itself contributes, on the path being measured
+         chain_ps = None
+-        e_tab = timing.early(s, parent)
++        e_tab = timing.early(s, cell)
+         if head in e_tab and tail in e_tab:
+             chain_ps = e_tab[tail] - e_tab[head]
+         # One link's cost: what ONE MORE link adds on this route, LUT plus hop
+diff --git a/research/tools/auto/cycle_macros.py b/research/tools/auto/cycle_macros.py
+index 1dfe54d93c7..5f78e135837 100755
+--- a/research/tools/auto/cycle_macros.py
++++ b/research/tools/auto/cycle_macros.py
+@@ -2,7 +2,7 @@
+ """cycle_macros.py CYC_TXT SIZES_VH [PREFIX] -- the sizes.vh macros of the delay lines of every instance on a critical
+ cycle (research/tools/eventgraph/cycdecomp.py's output: one "== NAME P=..." block, then one row per instance), one per
+ line.  An instance X maps to BD_SZ_<PREFIX>X (its udly / rdly), _UACK and _SDELAY (a link's acknowledge and a pipe's
+-inner stages), each only if SIZES_VH defines it.  PREFIX defaults to BRIDGE_I_UDUT_ (the kernel bench).  Used by
++inner stages), and a mux to every _ULEG<k> (one line per input), each only if SIZES_VH defines it.  PREFIX defaults to BRIDGE_I_UDUT_ (the kernel bench).  Used by
+ research/tools/auto/auto_size.sh AUTO_TRIM_SCOPE=cycle: a trim off the critical cycle cannot lower the period and only
+ spends a race's margin (formal B25: ipow s1's loop-exit compare 16 -> 11, its steer's proved bound 0.171 -> 0.017, P
+ unchanged).
+@@ -40,6 +40,11 @@ def main():
+         for m in (base, base + "_UACK", base + "_SDELAY"):
+             if m in defined and m not in out:
+                 out.append(m)
++        # a mux's lines are one per input (rtl/bd_mux.v, bdc/emit.py emit_muxn; 2026-12-23): BD_SZ_<PREFIX>X_ULEG<k>.
++        # cycdecomp groups a mux's legs under the mux, so every leg of a mux on the cycle may move, as the one line could
++        for m in sorted(defined, key=lambda m: (len(m), m)):
++            if re.fullmatch(re.escape(base) + r"_ULEG\d+", m) and m not in out:
++                out.append(m)
+         mp = re.match(r"^(.+)_uport$", x)
+         if ports is not None and mp:
+             pb = pre + mp.group(1).upper() + "_"
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 0db73db200d..7ee90957d40 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -51,7 +51,7 @@ deliver
+          route ever placed.
+ and a padded line D(n) + (m - n) * c_lo.  Lines keep >= --floor links (default 1: a line is never removed; 0 stays 0).
+ The harness's own lines (upipe, uspin) are measured but kept unless --all-lines.
+-SELECT PATHS ARE NEVER SHORTENED (default; --shrink-selects to allow): every mux's own delay (BD_SZ_UUT_UMUX*) and
++SELECT PATHS ARE NEVER SHORTENED (default; --shrink-selects to allow): every mux's own lines (BD_SZ_UUT_UMUX*_ULEG*) and
+ every link on a channel bdc reads as a SELECT (bdc/emit.py select_channels(), from the route's input.mlir; DELAY and
+ SDELAY) keep at least their current size.  None of the rules here sees the race these lines guard -- a select that
+ arrives before its data token, after which the mux fires on the data request alone -- and two shortened select paths
+@@ -1110,21 +1110,28 @@ def rule_a_from_link(T, skew, sdf):
+         if not X:
+             build()
+         timing = X["timing"]
+-        downstream = T.downstream_of(edges, stops, parent, tail)     # inside the cell (BD_PEERS_CELL; tighten.py)
+-        cand = _outs_under(T, edges, parent)    # rulefast7: the peers below are these; `upstream` is read only for them
+-        upstream = {p for p in cand if head in T.reaches(edges, p, stops)}
+-        own = set(links)
++        # a mux leg (<cell>.uleg<k>, tighten.site_cell): the cell is the mux, the knob stays the leg; every leg's pins
++        # and whatever feeds any leg's anchor are request paths, and what only another leg's join drives (that
++        # input's acknowledge) is another token's handshake: none of them is a peer (tighten.site_peers)
++        cell = T.site_cell(parent)
++        lpins, lheads = T.leg_pins(edges, parent)
++        heads = {head} | lheads
++        xo = T.other_leg_outs(edges, stops, parent, head)
++        downstream = T.downstream_of(edges, stops, cell, tail)     # inside the cell (BD_PEERS_CELL; tighten.py)
++        cand = _outs_under(T, edges, cell)      # rulefast7: the peers below are these; `upstream` is read only for them
++        upstream = {p for p in cand if any(h in r for r in [T.reaches(edges, p, stops)] for h in heads)}
++        own = set(links) | {T.pin_split(q)[0] for q in lpins}
+         # the cell's own request join (parent.ujoin.*) is the request path, not data: its inner C nodes reach the chain
+         # head only through the join's top C node (a stop), so the 'upstream' test above misses them, and every request
+         # or reset feeding the join then looked like a foreign data launch (2026-11-16: refused A' at collatz's uselect0
+         # for the reset flop and the folded constant's request, which reach nothing but the join).  CA_JOIN_PEERS=1: old.
+-        join_pfx = parent + ".ujoin."
++        join_pfx = cell + ".ujoin."
+         peers = sorted({p for p in cand
+-                        if T.pin_split(p)[0] not in own and p not in downstream and p not in upstream
++                        if T.pin_split(p)[0] not in own and p not in downstream and p not in upstream and p not in xo
+                         and (os.environ.get("CA_JOIN_PEERS") == "1" or not T.pin_split(p)[0].startswith(join_pfx))})
+         if not peers:
+             return None
+-        bnd = T.cell_boundary(edges, back, stops, parent)
++        bnd = T.cell_boundary(edges, back, stops, cell)
+         ups = T.upstream_bd_links(bnd)
+         # a 1-bit link's latch is one whole LUT, '<link>.lat.odd.u' (no $LUT5/6 half), which tighten's
+         # RE_UPSTREAM_BD_LINK does not match: a select link was then never an upstream link, and its latch output
+@@ -1132,10 +1139,10 @@ def rule_a_from_link(T, skew, sdf):
+         if os.environ.get("CA_ODD_LINKS") != "0":
+             odd = {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.odd\.u$", T.pin_split(q)[0])] if mm}
+             ups = tuple(sorted(set(ups) | odd))
+-        region = (parent,) + ups
++        region = (cell,) + ups
+         srcs = T.cell_boundary(edges, back, stops, region)
+         partial = False
+-        if not ups or T.check(timing, srcs, peers, tail, T.req_guard, confine=region if ups else parent) is not None:
++        if not ups or T.check(timing, srcs, peers, tail, T.req_guard, confine=region if ups else cell) is not None:
+             # T.check pairs the request with ANY peer it shares a source with and says nothing about the peers no common
+             # source reaches.  At a bd_mux those are the 32 data outputs the select drives (select latch -> data LUTs):
+             # the request comes from the join, the select from the select link's latch, a storage crossing apart, so
+@@ -1196,10 +1203,13 @@ def rule_a_from_link(T, skew, sdf):
+             if any(p in full for p in peers):
+                 lap = (RE_LINK.match(links[0]).group("base") + ".") if links else (T.pin_split(tail)[0] + "/")
+         worst = None
++        own_launch = T.leg_launch_filter(edges, stops, parent, head)   # a mux leg: only input k's and the select's links
+         for link in ups:
+             for c in (link + ".ctl.u.u/O6", link + ".ctl.ub/O6"):
+                 if c not in stops:
+                     continue
++                if own_launch is not None and not own_launch(c):
++                    continue
+                 wf, wt = walk(c, False), walk(c, True, lap)
+                 r = at(wf, tail)
+                 # the data may cross one storage node more than the request (the link's latch, when the request
+@@ -1573,12 +1583,16 @@ def rule_a_joined(T, skew, sdf, aprime):
+         return min(ws) if ws else 0
+ 
+     def site(parent, head, tail, links):              # one operator's A'j row (or its "j" row)
+-        own = set(links)
+-        inside = _outs_under(T, edges, parent)          # rulefast7: made once per route, not per site and fork
+-        downstream = T.downstream_of(edges, stops, parent, tail)     # inside the cell (BD_PEERS_CELL; tighten.py)
+-        upstream = {p for p in inside if head in T.reaches(edges, p, stops)}
++        cell = T.site_cell(parent)                    # a mux leg: the cell is the mux (tighten.site_peers)
++        lpins, lheads = T.leg_pins(edges, parent)
++        heads = {head} | lheads
++        xo = T.other_leg_outs(edges, stops, parent, head)
++        own = set(links) | {T.pin_split(q)[0] for q in lpins}
++        inside = _outs_under(T, edges, cell)            # rulefast7: made once per route, not per site and fork
++        downstream = T.downstream_of(edges, stops, cell, tail)     # inside the cell (BD_PEERS_CELL; tighten.py)
++        upstream = {p for p in inside if any(h in r for r in [T.reaches(edges, p, stops)] for h in heads)}
+         peers = sorted(p for p in inside if T.pin_split(p)[0] not in own and p not in downstream and p not in upstream
+-                       and not T.pin_split(p)[0].startswith(parent + ".ujoin."))
++                       and p not in xo and not T.pin_split(p)[0].startswith(cell + ".ujoin."))
+         if T.PEERS_CELL:
+             # a peer the request reaches only through its consumer's acknowledge (rule_a_from_link): the walks below
+             # are unconfined and would time its data through the request itself; this cell keeps its A' row
+@@ -1623,19 +1637,23 @@ def rule_a_joined(T, skew, sdf, aprime):
+                     inst = T.pin_split(d)[0]
+                     if T.RE_BD_LATCH.search(inst) and en_of.get(inst) and d not in en_of[inst]:
+                         caps[d] = (sorted(en_of[inst]), "latch", inst)
+-                    elif BENCHCAP and BENCHCAP_OWNJOIN and inst.startswith(parent + ".") and any(
+-                            o in stops and head in T.reaches(edges, o, stops) for o, _ in edges.get(d, ())):
++                    elif BENCHCAP and BENCHCAP_OWNJOIN and inst.startswith(cell + ".") and any(
++                            o in stops and any(h in r for r in [T.reaches(edges, o, stops)] for h in heads)
++                            for o, _ in edges.get(d, ())):
+                         bench["ownjoin"] += 1                     # the operator's own join: its request, not data
+                     else:
+                         odd.add(d)
+                     continue
+                 if d not in stops:
+                     work.append(d)
+-        bnd = T.cell_boundary(edges, back, stops, parent)
++        bnd = T.cell_boundary(edges, back, stops, cell)
+         ups = set(T.upstream_bd_links(bnd))
+         if os.environ.get("CA_ODD_LINKS") != "0":
+             ups |= {mm.group(1) for q in bnd for mm in [re.match(r"^(.*?)\.lat\.odd\.u$", T.pin_split(q)[0])] if mm}
+         srcs = [c for link in sorted(ups) for c in (link + ".ctl.u.u/O6", link + ".ctl.ub/O6") if c in stops]
++        own_launch = T.leg_launch_filter(edges, stops, parent, head)   # a mux leg: only input k's and the select's links
++        if own_launch is not None:
++            srcs = [c for c in srcs if own_launch(c)]
+         reach_tail = T.reaches(edges, tail, stops)
+         rs = sorted(q for q in reach_tail if q in stops)
+         J = rs[0] if len(rs) == 1 and rs[0] in and_nodes else None
+@@ -2106,10 +2124,11 @@ def read_sizes(path):
+ 
+ 
+ def select_path_macros(route_dir, macros):
+-    """sizes.vh macros guarding a select path: every BD_SZ_UUT_UMUX<n>, and the DELAY/SDELAY of every link on a channel
++    """sizes.vh macros guarding a select path: every mux line BD_SZ_UUT_UMUX<n>_ULEG<k> (one per input since
++    2026-12-23; the one-line BD_SZ_UUT_UMUX<n> of older sizes files too), and the DELAY/SDELAY of every link on a channel
+     bdc reads as a select (emit.select_channels on the route's input.mlir, which bdc/fusion_bench.py copies next to the
+     seedN/ dirs).  No input.mlir -> the mux delays only, with a warning."""
+-    out = {m for m in macros if re.fullmatch(MPFX + r"UMUX\d+", m)}
++    out = {m for m in macros if re.fullmatch(MPFX + r"UMUX\d+(?:_ULEG\d+)?", m)}
+     mlir = pathlib.Path(route_dir).resolve().parent / "input.mlir"
+     if not mlir.exists():
+         print("corner_audit: no %s; protecting the mux delays only" % mlir, file=sys.stderr)
+diff --git a/cells/verify/test_mux_legs.py b/cells/verify/test_mux_legs.py
+new file mode 100644
+index 00000000000..8e716f80301
+--- /dev/null
++++ b/cells/verify/test_mux_legs.py
+@@ -0,0 +1,183 @@
++#!/usr/bin/env python3
++"""test_mux_legs.py -- a mux with ONE REQUEST LINE PER INPUT (rtl/bd_mux.v, bdc/emit.py emit_muxn; 2026-12-23) on a
++synthetic routed graph: tighten.request_sites() finds one site per leg (<cell>.uleg<k>, the sizing knob) and
++site_peers() gives each leg the MUX's data outputs (site_cell) -- not the other legs' lines or anchors, not the joins
++that feed any leg's anchor, not the OR behind the lines, not another input's acknowledge (other_leg_outs); the leg's
++own acknowledge and a bdc_muxn's index decode (behind its bd_c2 join) stay peers exactly as they are of the one-line
++cell's site.
++Negative controls: with the cell taken to be the leg itself (what the code did before site_cell), a leg has no peers
++and rule A would print "nothing inside ... to wait for" and never size the line; with other_leg_outs empty (the first
++version of this patch), another input's acknowledge is a peer of the leg -- on a routed design rule A' then finds no
++common source for it and refuses the leg on the consumer's acknowledge path (every A'm mux row of collatz and
++if_loop_3 disappeared, 12-23 20:1xZ).  The tests check that both fail so."""
++import pathlib, sys
++from collections import defaultdict
++
++HERE = pathlib.Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++sys.argv = [sys.argv[0], "/nonexistent.sdf"]
++import tighten as T                                                     # noqa: E402
++
++M = "top.udut.umux3"
++
++
++def graph(n=2, lens=(2, 3)):
++    e = defaultdict(list)
++
++    def arc(a, b, w=100):
++        e[a].append((b, w))
++
++    def lut(inst, ins, out="O6", w=100):
++        for i in ins:
++            arc(f"{inst}/{i}", f"{inst}/{out}", w)
++        return f"{inst}/{out}"
++    # upstream links: C node and latch of the select and of each input (outside the cell)
++    sel_c, sel_q = "top.udut.ulink_s.ctl.u.u/O6", "top.udut.ulink_s.lat.odd.u/O6"
++    for k in ["s"] + list(range(n)):                     # each link's C node is storage: its own feedback loop
++        cn = f"top.udut.ulink_{k if k == 's' else 'i%d' % k}.ctl.u.u"
++        arc(f"{cn}/O6", f"{cn}/A6"); arc(f"{cn}/A6", f"{cn}/O6")
++    heads, tails, chains = {}, {}, {}
++    for k in range(n):
++        c, q = f"top.udut.ulink_i{k}.ctl.u.u/O6", f"top.udut.ulink_i{k}.lat.odd.u/O6"
++        # the join j_k = C(in_k_req, ctl_req . (s == k)): a LUT with its own feedback (storage)
++        if n == 2:
++            j = lut(f"{M}.uj{k}", ["A1", "A2", "A3", "A4"])
++            arc(c, f"{M}.uj{k}/A1"); arc(sel_c, f"{M}.uj{k}/A2"); arc(sel_q, f"{M}.uj{k}/A3")
++            arc(j, f"{M}.uj{k}/A4")
++        else:                                            # bdc_muxn: decode LUT sel[k] -> bd_c2 uj<k>.u
++            d = lut(f"{M}.$abc$dec{k}", ["A1", "A2"])
++            arc(sel_c, f"{M}.$abc$dec{k}/A1"); arc(sel_q, f"{M}.$abc$dec{k}/A2")
++            j = lut(f"{M}.uj{k}.u", ["A1", "A2", "A3"])
++            arc(c, f"{M}.uj{k}.u/A1"); arc(d, f"{M}.uj{k}.u/A2"); arc(j, f"{M}.uj{k}.u/A3")
++        # leg k: anchor, line
++        a = lut(f"{M}.uleg{k}.uor", ["A1"]); arc(j, f"{M}.uleg{k}.uor/A1")
++        prev, links = a, []
++        for i in range(lens[k]):
++            g = f"{M}.uleg{k}.udly.chain.g[{i}].u"
++            arc(prev, f"{g}/A1"); prev = lut(g, ["A1"]); links.append(g)
++        heads[k], tails[k], chains[k] = f"{M}.uleg{k}.udly.chain.g[0].u/A1", prev, links
++        # the data: the input's latch into the data mux
++        arc(q, f"{M}.udat.pair[0].u/A{2 + k}")
++    # the OR behind the lines, z_req to the consumer, whose acknowledge comes back to the ack C-elements
++    z = lut(f"{M}.uzor", [f"A{k + 1}" for k in range(n)])
++    for k in range(n):
++        arc(tails[k], f"{M}.uzor/A{k + 1}")
++    arc(z, "top.udut.ucons.ctl.u.u/A1")
++    cons = lut("top.udut.ucons.ctl.u.u", ["A1", "A2"]); arc(cons, "top.udut.ucons.ctl.u.u/A2")
++    for k in range(n):
++        ak = lut(f"{M}.ua{k}.u", ["A1", "A2", "A3"])
++        arc(cons, f"{M}.ua{k}.u/A1"); arc(f"{M}.uj{k}/O6" if n == 2 else f"{M}.uj{k}.u/O6", f"{M}.ua{k}.u/A2")
++        arc(ak, f"{M}.ua{k}.u/A3")
++    # the data mux: select + both inputs -> z_data, to the consumer's latch
++    dm = lut(f"{M}.udat.pair[0].u", ["A1"] + [f"A{2 + k}" for k in range(n)])
++    arc(sel_q, f"{M}.udat.pair[0].u/A1")
++    arc(dm, "top.udut.ucons.lat.odd.u/A1")
++    return e, heads, tails, chains
++
++
++def sites_and_peers(n=2, lens=(2, 3)):
++    e, heads, tails, chains = graph(n, lens)
++    stops = T.storage_nodes(e)
++    back = T.back_map(e)
++    got = {}
++    for parent, head, tail, links in T.request_sites(e, back, T.find_chains(e)):
++        got[parent] = (head, tail, links, set(T.site_peers(e, stops, parent, head, tail, links)))
++    return got, heads, tails, chains
++
++
++def test_one_site_per_leg():
++    got, heads, tails, chains = sites_and_peers()
++    assert set(got) == {M + ".uleg0", M + ".uleg1"}, sorted(got)
++    for k in range(2):
++        head, tail, links, _ = got[f"{M}.uleg{k}"]
++        assert (head, tail, links) == (heads[k], tails[k], chains[k]), (k, head, tail, links)
++    assert T.macro("top.udut.umux3.uleg1") == "BD_SZ_TOP_UDUT_UMUX3_ULEG1"
++
++
++# The leg's own acknowledge C-element stays a peer, as at the one-line cell (the consumer's C node stops
++# downstream_of's walk; it is one LUT from its join, so it never binds a line); another input's is not.
++DATA = {M + ".udat.pair[0].u/O6"}
++
++
++def ack(k):
++    return {f"{M}.ua{k}.u/O6"}
++
++
++def test_leg_peers_are_the_data_mux():
++    got, _, _, _ = sites_and_peers()
++    for k in range(2):
++        peers = got[f"{M}.uleg{k}"][3]
++        assert peers == DATA | ack(k), (k, sorted(peers))
++
++
++def test_muxn_other_legs_are_not_peers():
++    got, _, _, _ = sites_and_peers(n=3, lens=(1, 4, 2))
++    assert set(got) == {f"{M}.uleg{k}" for k in range(3)}, sorted(got)
++    # a bdc_muxn's index decode sits behind its join (a bd_c2: storage), so it stays a peer of every leg exactly as it
++    # is of the one-line cell's site (one LUT from the select: the data mux, also from the select, is later)
++    decs = {f"{M}.$abc$dec{k}/O6" for k in range(3)}
++    for k in range(3):
++        peers = got[f"{M}.uleg{k}"][3]
++        assert peers == DATA | ack(k) | decs, (k, sorted(peers))
++        assert not any(".uleg" in p or ".uzor" in p for p in peers), sorted(peers)
++
++
++def test_zero_length_leg():
++    got, heads, tails, chains = sites_and_peers(lens=(0, 3))   # bd_delay N=0: no chain, the site is the anchor
++    head, tail, links, peers = got[M + ".uleg0"]
++    assert links == [] and tail == M + ".uleg0.uor/O6", (head, tail, links)
++    assert peers == DATA | ack(0), sorted(peers)
++
++
++def test_leg_launches():
++    e, heads, tails, chains = graph(n=3, lens=(1, 4, 2))
++    stops = T.storage_nodes(e)
++    sel_c = "top.udut.ulink_s.ctl.u.u/O6"
++    assert sel_c in stops
++    for k in range(3):
++        f = T.leg_launch_filter(e, stops, f"{M}.uleg{k}", heads[k])
++        assert f(sel_c), k                                          # the select's link: every leg
++        for j in range(3):
++            assert f(f"top.udut.ulink_i{j}.ctl.u.u/O6") == (j == k), (k, j)   # input j's link: leg j only
++    assert T.leg_launch_filter(e, stops, M, heads[0]) is None       # not a leg: every launch, as before
++
++
++def test_other_leg_outs():
++    e, heads, tails, chains = graph(n=3, lens=(1, 4, 2))
++    stops = T.storage_nodes(e)
++    for k in range(3):
++        own, other = T.leg_joins(e, stops, f"{M}.uleg{k}", heads[k])
++        assert own == {f"{M}.uj{k}.u/O6"}, (k, own)
++        assert other == {f"{M}.uj{j}.u/O6" for j in range(3) if j != k}, (k, other)
++        xo = T.other_leg_outs(e, stops, f"{M}.uleg{k}", heads[k])
++        assert set().union(*(ack(j) for j in range(3) if j != k)) <= xo, (k, sorted(xo))
++        assert not (xo & (DATA | ack(k))), (k, sorted(xo))
++    assert T.other_leg_outs(e, stops, M, heads[0]) == set()          # not a leg: nothing removed, as before
++
++
++def test_negative_control_other_acks_without_the_filter():
++    real = T.other_leg_outs
++    try:
++        T.other_leg_outs = lambda *a: set()           # the first version of this patch
++        got, _, _, _ = sites_and_peers()
++    finally:
++        T.other_leg_outs = real
++    assert got[M + ".uleg1"][3] == DATA | ack(0) | ack(1), sorted(got[M + ".uleg1"][3])
++
++
++def test_negative_control_leg_as_cell_has_no_peers():
++    real = T.site_cell
++    try:
++        T.site_cell = lambda p: p                     # the pre-2026-12-23 behaviour: the site's parent is the cell
++        got, _, _, _ = sites_and_peers()
++    finally:
++        T.site_cell = real
++    assert all(not v[3] for v in got.values()), {k: sorted(v[3]) for k, v in got.items()}
++
++
++if __name__ == "__main__":
++    for t in (test_one_site_per_leg, test_leg_peers_are_the_data_mux, test_muxn_other_legs_are_not_peers,
++              test_zero_length_leg, test_leg_launches, test_other_leg_outs,
++              test_negative_control_other_acks_without_the_filter, test_negative_control_leg_as_cell_has_no_peers):
++        t()
++        print("ok", t.__name__)

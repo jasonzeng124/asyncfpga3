@@ -1,0 +1,23 @@
+PREDICTION for floor13c_o / _o8 / _d / _d8 (the 16 kernels h13c did not floor locally, 64 routes a side), written by main
+(cluster-research-34200543-1) at 2026-12-25T06:41:30Z, before any farm row and before the local start tests finished.
+
+Rows and status
+- ours: status OK on >= 60 of 64. A lost row is FLOW-FAILED board_rebuild (an INPLACE rebuild that does not give the table's
+  sdf) and never an OK row at another sdf: every OK row's rcache name carries the spec's SDF / FASM.
+- Dynamatic: status OK (FASM-EQUAL to the farm) on >= 62 of 64.
+- Checks A and C PASS on every OK row; B (F <= time) fails on 0 rows; D (Dynamatic arcs <= sta_smax) fails on 0 rows.
+- Times: ours x2 / p8 / u4 median <= 45 min, the longest is an if_loop_3 row (<= 4 h, its full flow took 4.1 h at it 0);
+  u8 <= 3 h; Dynamatic <= 10 min each. No task reaches its limit.
+
+Numbers (geomean of per-kernel means, as REPORT.md)
+- The 16 new kernels: 10 are p8 / u4 / u8 forms, 6 are x2. h13c's 20: long recurrences sit 1.8-2.4x, short ones 3.9-8.8x.
+  - ours / F_ours 3.3 (2.3-4.8);
+  - Dyn / F_dyn 1.9 (1.4-2.8);
+  - F_ours / F_dyn 0.95 (0.75-1.25), 12 or more of 16 kernels inside 0.7-1.5.
+- All 36 table kernels (h13c's 20 + these 16):
+  - ours / F_ours 4.5 (3.8-5.3);
+  - Dyn / F_dyn 2.3 (1.9-2.8);
+  - F_ours / F_dyn 0.95 (0.8-1.2).
+- Suite rule (PREDICTION.txt): ours / F_ours >= 1.5 x Dyn / F_dyn still holds over 36 (central 4.5 vs 3.45; ~85 %).
+- Per kernel: the p8 / u-form kernels fall in (c) "neither" or (b) on Dynamatic's low side, as collatz / varshift / quadrec /
+  while_loop_3 did; the x2 kernels in (b), except exit-test-bound ones (a).

@@ -1,0 +1,5 @@
+#!/bin/bash
+# shim: log every iverilog call (time, cwd, args, the caller chain up to 7 script levels), then run the real one
+anc() { local p=$PPID n=0 s="" c; while [ "$p" -gt 1 ] && [ $n -lt 7 ]; do c=$(tr '\0\n' '  ' < /proc/$p/cmdline 2>/dev/null | cut -c1-140); case $c in claude*|*bot_inner*|*job_*.sh*) break;; esac; s="$s <- $c"; p=$(awk '{print $4}' /proc/$p/stat 2>/dev/null || echo 1); n=$((n+1)); done; echo "$s"; }
+echo "$(date -u +%FT%TZ) iverilog cwd=$PWD args=$(echo "$*" | tr '\n' ' ' | cut -c1-300) chain=$(anc)" >> ${SHIM_LOG:-/orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_switch/shim/calls.log}
+exec /usr/bin/iverilog "$@"

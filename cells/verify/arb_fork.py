@@ -46,7 +46,7 @@ RE_IC = re.compile(r"\(INTERCONNECT\s+(\S+)\s+(\S+)\s+\((\d+):")
 
 
 def unesc(s):
-    return s.replace("\\", "")
+    return re.sub(r"\\(.)", r"\1", s)
 
 
 def main(argv):

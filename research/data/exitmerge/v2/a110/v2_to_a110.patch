@@ -1,0 +1,42 @@
+--- a/bdc/frontend.sh	2026-12-22 16:01:20.953719394 -0500
++++ b/bdc/frontend.sh	2026-12-22 16:01:20.955719377 -0500
+@@ -31,6 +31,7 @@
+ # pattern, the same convention cells/flow.sh uses for cells/build/).
+ 
+ set -euo pipefail
++SELF="$(readlink -f "$0")"   # step 4h's A110 fallback runs this script again
+ cd "$(dirname "$0")/.."   # repo root, so every path below is unambiguous
+ 
+ # ---------------------------------------------------------------------------
+@@ -328,6 +329,11 @@
+   cat "$COMP/exitmerge.txt"
+   require_nonempty "$COMP/clang.opt.em.ll" "exitmerge"
+   mv "$COMP/clang.opt.em.ll" "$COMP/clang.opt.ll"
++elif [ -n "${FE_EXITMERGE_A110:-}" ]; then
++  # This is the second run of an FE_EXITMERGE=1 compile whose 4h output met formal A110's shape (see the check before
++  # lower-cf-to-handshake): the kernel is compiled without 4h, and exitmerge.txt says so.
++  echo "fe_exitmerge: $KERNEL refused after lowering: $FE_EXITMERGE_A110; compiled without step 4h (formal A110)" \
++    | tee "$COMP/exitmerge.txt"
+ fi
+ 
+ # ---------------------------------------------------------------------------
+@@ -416,8 +422,17 @@
+ 
+ # lower-cf-to-handshake miscompiles a cond_br whose two successors are the same block with different arguments: the
+ # false edge gets the true edge's values (formal A110: gy7, gx129, gv1). Refuse it here, loudly; bdc/samecond_check.py.
+-python3 bdc/samecond_check.py "$COMP/cf_mem_interface_marked.mlir" \
+-  || fail "a cond_br to one block twice, which lower-cf-to-handshake miscompiles (formal A110)"
++# Step 4h can make that shape (its exit block X, when canonicalize folds a passthrough exit into the edge). Then the
++# whole kernel is compiled again without 4h: the refusal is decided on the file that is lowered, not predicted.
++if ! SC=$(python3 bdc/samecond_check.py "$COMP/cf_mem_interface_marked.mlir"); then
++  echo "$SC"
++  if [ "${FE_EXITMERGE:-0}" = 1 ] && [ -z "${FE_EXITMERGE_A110:-}" ] && grep -q "given one exit" "$COMP/exitmerge.txt"; then
++    echo "== $KERNEL: step 4h's output has a cond_br to one block twice (formal A110); compiling again without 4h =="
++    FE_EXITMERGE=0 FE_EXITMERGE_A110="a cond_br to one block twice in cf_mem_interface_marked.mlir" bash "$SELF" "$KERNEL"
++    exit $?
++  fi
++  fail "a cond_br to one block twice, which lower-cf-to-handshake miscompiles (formal A110)"
++fi
+ 
+ "$DYNAMATIC_OPT" "$COMP/cf_mem_interface_marked.mlir" \
+   --lower-cf-to-handshake \

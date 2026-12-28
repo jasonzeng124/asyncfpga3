@@ -1,0 +1,74 @@
+sosize v2 -- formal A117 Q-SOS1a (pair minimum in b_value) + Q-SOS1b (join dip in the sizer's stop rule). Helper sosize.
+Written 2026-12-23T13:50:09Z (date -u).
+
+FILES (md5)
+f22f8084deb59280e42842e7336bbe1a  sosize_v2.patch
+7c24742b9d05607da46eb7cbbe0b3295  sosize_combined.patch
+2e7ceb6026cf2b96fe1fa1d930a8de18  RESULTS.txt
+55725031af8b39a0b36042ed089bc34d  results/census.txt
+0ba5fe772d74793d9deb9601b3735298  results/collatz_s1/fixed_fast.tsv
+821222effada0c022b7c39aadbbe0953  results/collatz_s1/fixed_slow.tsv
+656612d4743a06814078fca193e2765a  results/collatz_s1/head_fast.tsv
+fdaa6558ee81cff7c36ad1e2baa1a974  results/collatz_s1/head_slow.tsv
+e744a4a87592036d889d48480a03eb2c  results/collatz_s1/joindip.tsv
+b88e622307d4ea8e524e2fee9766046b  results/forkeq_gather_slow.log
+2ff5f8907ff6d522a267e65d73b90343  results/forkeq_mul_fast.log
+8542ef058fdc24798f6a431942e8c3df  results/gather_s4/fixed_fast.tsv
+5af96efefa84fee93d5a901f50dda418  results/gather_s4/fixed_slow.tsv
+ddaac78f5c401df88b7f004cd0d58370  results/gather_s4/head_fast.tsv
+9d554acfb79fea2a14c0820eb1d0bddc  results/gather_s4/head_slow.tsv
+0a033ef4d3c55a5aa045083f9c688dc9  results/gather_s4/joindip.tsv
+6471e150856f1011bf5464503c2aa3f7  results/lfsr_s1/fixed_fast.tsv
+643d277290f8962d684a0752721a46cd  results/lfsr_s1/fixed_slow.tsv
+3fd3a4f6974b301df39c032d5415da2a  results/lfsr_s1/head_fast.tsv
+9183d6b80b1335ab54d694c003f1245a  results/lfsr_s1/head_slow.tsv
+7124536bacb1e99cc5e1bc35819aecae  results/lfsr_s1/joindip.tsv
+6976371a28c6b155a1399d40375c5832  results/mul_s1/fixed_fast.tsv
+c8cf24c186fdc5a3434391e59dd3a638  results/mul_s1/fixed_slow.tsv
+9d3352414f594de236e3b2fe8f5ae320  results/mul_s1/head_fast.tsv
+f4ab01fe81b8dd1e7a00f857f1553a84  results/mul_s1/head_slow.tsv
+65bcd4c64ad79b167f8339f9b8f823f0  results/mul_s1/joindip.tsv
+370dac892aa140c6874b7ac855022cb4  results/sz2_A.log
+f5445027fbd0418dd5f4e2c990e3640d  results/sz2_B.log
+695f7e8c0917af9923bac62bacdf7a58  results/tests_final.txt
+c4912a4eb03c19d7869706e65b994bab  results/v2_A.log
+8c962e2003bbd0bebd4cbe9c33a3c0e1  results/v2_B.log
+80f476167a4ffea7399ed851faa26a51  tools/fork_eq.sh
+d37482d75c6f52f65dbfc4652ee868bb  tools/mkpatch.sh
+22a4e929c68ac8beea41fd124f6ccd88  tools/route_v2b.sh
+a52c88a1ca3bee5af4061ed251f5f5e8  tools/so_env.sh
+b7a93f884e0b2b415470415b4aa68f04  tools/sz_v2c.sh
+  PREDICTION.txt (written 13:33:58Z, before any v2 measurement; unchanged)
+
+WHAT
+  sosize_v2.patch        on top of sosize.patch (base tree = f3a4c34af4 + sosize.patch). 6 files:
+                         research/tools/signoff_audit.py (check(): pair census + replay of pairs below m* + bridge* + CAP;
+                         pair_min; b_value uses it; check_triples for the in-net candidates), research/tools/signoff_size.py
+                         (jd/ outputs of the base run, --dip-gate, --dip carry in b_apply), research/tools/inplace/
+                         size_step.sh (gate + carry), research/tools/auto/auto_size.sh (rule(): gate; ck_tools +=
+                         signoff_joindip.py), research/data/signoff/sosize/tests/test_pairmin.py, test_dipgate.py (new)
+  sosize_combined.patch  sosize.patch + sosize_v2.patch in one, base f3a4c34af4
+  RESULTS.txt            the measurements, tests, CPU, prediction vs outcome, what is not shown
+  results/               v2_A/B.log (per-route verdict diff, joindip, first test_equal/CPU), sz2_A/B.log (final-code sizer
+                         recheck: test_equal, the dip gate on real base runs vs the verdict's joindip, NEG, CPU),
+                         census.txt, tests_final.txt, forkeq_*.log, <route>/{head,fixed}_{slow,fast}.tsv + joindip.tsv
+  tools/                 the measurement scripts (route_v2b.sh: verdict fixed vs head + joindip [+ EQ]; sz_v2c.sh; fork_eq.sh;
+                         so_env.sh: the rule env; mkpatch.sh: how the patches were made)
+
+APPLY CHECKS (git apply --cached --check on a scratch index)
+  f3a4c34af4 + sosize.patch + sosize_v2.patch: OK; f3a4c34af4 + sosize_combined.patch: OK
+  5aa3ff670c (origin/claude/research at 13:47Z; auto_size.sh changed since f3a4 by pmarker, applies clean): both OK
+
+MEASURED CODE
+  every number in RESULTS.txt is from the files in sosize_v2.patch as delivered (signoff_audit.py md5 b4d28695...,
+  signoff_size.py 6f4e681e...); the first sizer-side runs in v2_A/B.log used an earlier signoff_size.py (before the
+  dip-gate fixes: relative CA path, key dedupe, so_b) -- superseded by sz2_A/B.log (same results, plus the dip gate).
+  toolchain npnr_a18 8eb763d9512916cd (toolchain.sh rc 0); no route built.
+
+LANDING
+  - land with sosize.patch (held for v34). Changes rck_key (signoff_audit.py, signoff_size.py, rule() text, ck_tools):
+    land between AUTO_CKPT flows.
+  - a twin run cached by sosize.patch's code (14-field check() records, no pair census) gives check() rows credit 0
+    (pessimistic, said in the row's how); signoff_audit's run cache is keyed by its code id, so this only matters with
+    --reuse-runs.
+  - no env knob; CAP = 500 is a module constant (formal's).

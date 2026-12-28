@@ -20,24 +20,19 @@ module {
     %5 = memref.get_global @".str.3" : memref<1xi8>
     %6 = arith.muli %arg1, %c10_i32 : i32
     cf.br ^bb1(%c0_i32 : i32)
-  ^bb1(%7: i32):  // 2 preds: ^bb0, ^bb4
+  ^bb1(%7: i32):  // 2 preds: ^bb0, ^bb1
     %8 = arith.extui %7 : i32 to i64
     %9 = arith.index_cast %8 : i64 to index
     %10 = memref.load %arg0[%9] {handshake.deps = #handshake<deps[{dstAccess : "store1", loopDepth : 0, distance : 0, isActive : true}]>, handshake.name = "load0"} : memref<100xi32>
     %11 = "dynamatic.prediction_marker"(%10) {dynamatic.predict = {location = "start", marker = 0 : i32, type = "int", values = "[2]"}} : (i32) -> i32
     %12 = arith.shli %11, %c1_i32 : i32
     %13 = arith.cmpi sgt, %11, %c1_i32 : i32
-    cf.cond_br %13, ^bb2, ^bb3
-  ^bb2:  // pred: ^bb1
     %14 = arith.cmpi sgt, %arg1, %c5_i32 : i32
     %15 = arith.shli %11, %c2_i32 : i32
     %16 = arith.addi %12, %arg1 : i32
     %17 = arith.select %14, %15, %16 : i32
-    cf.br ^bb4(%17 : i32)
-  ^bb3:  // pred: ^bb1
     %18 = arith.addi %6, %12 : i32
-    cf.br ^bb4(%18 : i32)
-  ^bb4(%19: i32):  // 2 preds: ^bb2, ^bb3
+    %19 = arith.select %13, %17, %18 : i32
     %20 = arith.addi %19, %c3_i32 : i32
     %21 = "dynamatic.prediction_marker"(%20) {dynamatic.predict = {location = "end", marker = 0 : i32, type = "", values = ""}} : (i32) -> i32
     %22 = arith.extui %7 : i32 to i64
@@ -45,8 +40,8 @@ module {
     memref.store %21, %arg0[%23] {handshake.deps = #handshake<deps[{dstAccess : "load0", loopDepth : 0, distance : 0, isActive : true}]>, handshake.name = "store1"} : memref<100xi32>
     %24 = arith.addi %7, %c1_i32 : i32
     %25 = arith.cmpi ult, %24, %c100_i32 : i32
-    cf.cond_br %25, ^bb1(%24 : i32), ^bb5
-  ^bb5:  // pred: ^bb4
+    cf.cond_br %25, ^bb1(%24 : i32), ^bb2
+  ^bb2:  // pred: ^bb1
     return
   }
 }

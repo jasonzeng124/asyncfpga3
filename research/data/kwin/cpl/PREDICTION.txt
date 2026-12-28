@@ -1,0 +1,34 @@
+# PREDICTION (helper complete), written 2026-12-23T09:55:54Z, BEFORE any rebuild / GLS result of the routes below.
+# Routes: ours' missing seeds of the leading partial forms that have build records (all npnr_a18 8eb763d9512916cd routes).
+# Estimates: kernel window at SLOW_MAX = the route's own build-time bench figure (suite lat_call_sum_ns, draw median) x the
+# same kernel/form's kwin_smax / build-lat ratio on its OK seeds (table_kt_0900Z + kwin_ship_x8 at 446e9b2a91).
+
+A. Rebuilds (board_rebuild.sh INPLACE, local, npnr_a18): SDF = the build's recorded sdf on
+   lfsrfind s1 x4 (a2569aaa), iterative_sqrt s2 x4 (ec3e79c2), s4 x4 (388b64bd), horner s1 x8 (d0bed80a), s3 x8 (8fc60623),
+   edn_fir s2 u4 (e6e2804c, validation fixtures).  Base rate of REBUILD-FAILED on shipped routes today is ~15-40 % (kwin_ship
+   28, r30 12 / 32, x8 4 / 18); the same parts' sibling routes rebuilt (x4all_a x4 6 / 8, val u4 3 / 3, u8b x8 horner 2 / 2),
+   so: each rebuilds with p ~0.8; expect 4-6 of 6 OK.  A REBUILD-FAILED is recorded with the reason and not chased (helper repro).
+
+B. Ship run at the measured band (margin_gate meas, TBATCH 1.2 ms, generator + forced vvp shadow): PASS on every rebuilt route,
+   shadow SAME; bench-inclusive lat_ship (latmin x 12 summed) ~ build lat x 0.97:
+   lfsrfind s1 x4 ~6180 (6000-6400) ns; iterative_sqrt s2 x4 ~3940, s4 ~3960 (3800-4100); horner s1 x8 ~4250, s3 ~4230
+   (4100-4400); edn_fir s2 u4 ~513000 (495000-530000).
+
+C. Kernel window at SLOW_MAX (farm kw_task, or the local start-test):
+   lfsrfind s1 x4 ~10930 ns (10000-12000); iterative_sqrt s2 x4 ~6640, s4 ~6670 (6450-6900); horner s1 x8 ~7230, s3 ~7190
+   (6900-7500); edn_fir s2 u4 ~998000 (940000-1060000).  SLOW_MAX PASS on each (risk: 3 of ~230 shipped routes are
+   SHIP-FAILED at SLOW_MAX: xorshift s2 x4, fold64 s2 x4, twoloops s1 x8).
+
+D. Table (SLOW_MAX / SLOW_MAX, Dynamatic as table_kt_0900Z):
+   lfsrfind: x4 becomes complete and is picked: mean ~8690 ns, ratio ~1.19 (1.15-1.22) from 1.429 (x2).  NOT the ~1.08 of
+     the brief: lfsrfind s1 x4 is the slow x4 seed (its build: it=0, untrimmed, lat_max_cyc 279 vs 191, bench 6330 vs
+     4542-4716 on s2-4).  x2 keeps the pick only if s1 x4 > 18044 ns.
+   edn_fir (validation): u4 becomes complete (enters the table; today NO-REQUEST): mean ~819000 ns, ratio ~1.08 (1.04-1.11)
+     vs Dynamatic x2/front_val 761073; PROVISIONAL (x2 partial 1/4 leads on s2: its s2 x2 810707 < u4 s2 ~998000).
+   horner: x8 over seeds 1-4 (s1 enters the seed set): ~7100 ns, ratio ~0.227 (0.220-0.233) from 0.232; x4 becomes partial 3/4
+     (s1 x4 REBUILD-FAILED in r30).  If only s3 x8 comes in: x8 over 2-4 ~7060, 0.225.
+   iterative_sqrt: x4 complete but SLOWER than x2 (x4 mean ~6570 vs x2 6445, +1.9 %): x2 keeps the pick, ratio unchanged 0.330;
+     the PROVISIONAL flag ("x4 partial leads") goes.  x4 would win only if s2 + s4 x4 < 12814 ns.
+E. NEG (one ship trim added to a reference): NO-CHECK by the fasm check, no run.
+Decision rule: a route enters the request only with its spec rebuilding to the recorded SDF locally and its ship run PASS with
+the vvp shadow SAME; the table moves as D only for routes whose farm task is status OK.

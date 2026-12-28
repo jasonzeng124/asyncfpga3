@@ -1,0 +1,29 @@
+twoloops x4 seed 1 + BDC_SEL_INIT=1 (spec research/data/tripfuse/board_comp/twoloops_s1.spec + ENV BDC_SEL_INIT=1, CA_JOBS=1 DRAW_JOBS=1), worktree commit 3e2aa2309e (base 50388a0c84 + selinit.patch)
+nextpnr 8eb763d9512916cd (TC=$SHARED/research_tc/npnr_a18, toolchain.sh ok)
+2026-12-23T00:47:49Z start twoloops_sel /tmp/bot/tmp/selfork/specs/twoloops_sel_s1.spec wt 3e2aa2309e
+toolchain ok nextpnr 8eb763d9512916cd
+2026-12-23T02:28:17Z rebuild rc=0 board_rebuild: trimmed fasm 9be6c1fb NOT CHECKED (the spec names no judged fasm; BQ_FASM_REPORT=1) board_rebuild: twoloops seed 1 OK -- sdf 597e1c07, trimmed fasm 9be6c1fb, bit 9bc270a8 in cells/build/hw/twoloops_bench_gen/ (an older bit there: twoloops_bench_gen.bit.before_bq) 
+sizer rounds:
+round 1 short 35 up 6 down 358 added 20 removed 730 refused 0 elements 749 seconds 1354.65 bench_clock 97.7326
+round 2 short 6 up 5 down 31 added 5 removed 48 refused 0 elements 706 seconds 825.594 bench_clock 97.7326
+round 3 short 49 up 17 down 0 added 22 removed 0 refused 0 elements 728 seconds 1179.49 bench_clock 97.7326
+round 4 short 2 up 1 down 0 added 1 removed 0 refused 0 elements 729 seconds 889.612 bench_clock 97.7326
+round 5 clean 0 up 0 down 0 added 0 removed 0 refused 0 elements 729 seconds 929.933 bench_clock 97.7326 final
+md5: sdf 597e1c07 fasm 9be6c1fb bit 9bc270a8; init links in the netlist: 4 (ulink_n134__5 ulink_n213__5 ulink_n245__4 ulink_n89__6, all RESET_VALUE 0)
+GLS (research/tools/eventgraph/bench_gate.sh, GATE_ANNOTATE=1 GATE_RUNTS=1 GATE_NRUNS=2; vectors VEC=/tmp/bot/tmp/selfork/wt/kernels/twoloops/vec.hex; expected from the C via oracle.sh):
+2026-12-23T02:31:29Z twoloops_sel twoloops max :: PASS 11/11 cycles 1203 VERDICT: EQUIVALENT  | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 1 on 1 of 1243 nets (chan 1/362), narrowest 3816 ps, loops <= 1312 ps: chan ulink_n124__1.uack.chain.g[1].u 0+1x (11750 ps)
+2026-12-23T02:31:55Z twoloops_sel twoloops min :: PASS 11/11 cycles 566 VERDICT: EQUIVALENT  | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 1243 nets, narrowest 1340 ps, loops <= 472 ps
+  (the one x pulse at SLOW_MAX: ulink_n124__1's ack chain, a constant source's link, first at 10.3 ns for 11.75 ns: inside the bench's reset (>= 16 x 12 ns), not an init link)
+NEGATIVE CONTROL (same route, only the 4 init links' latch reset bits inverted: scripts/wrong_bits.py + fasm2frames + xc7frames2bit):
+flip bridge_i.udut.ulink_n134__5.many.stage[0].u.lat.gbit[0].u: reset 0 -> 1 (INIT 000000001011100000000000101
+flip bridge_i.udut.ulink_n134__5.many.stage[1].u.lat.gbit[0].u: reset 0 -> 1 (INIT 000000001011100000000000101
+flip bridge_i.udut.ulink_n213__5.many.stage[0].u.lat.gbit[0].u: reset 0 -> 1 (INIT 000000001011100000000000101
+flip bridge_i.udut.ulink_n213__5.many.stage[1].u.lat.gbit[0].u: reset 0 -> 1 (INIT 000000001011100000000000101
+flip bridge_i.udut.ulink_n245__4.many.stage[0].u.lat.gbit[0].u: reset 0 -> 1 (INIT 000000001011100000000000101
+flip bridge_i.udut.ulink_n245__4.many.stage[1].u.lat.gbit[0].u: reset 0 -> 1 (INIT 000000001011100000000000101
+flip bridge_i.udut.ulink_n89__6.many.stage[0].u.lat.gbit[0].u: reset 0 -> 1 (INIT 0000000010111000000000001011
+flip bridge_i.udut.ulink_n89__6.many.stage[1].u.lat.gbit[0].u: reset 0 -> 1 (INIT 0000000010111000000000001011
+wrong_bits: 8 latch cell(s) flipped, 8 FASM LUT INIT line(s) changed
+2026-12-23T02:33:20Z bits: arm 9bc270a87c69 wrong 096aaafee46f; fasm lines differing 8
+2026-12-23T02:38:08Z twoloops_sel WRONG twoloops max :: FAIL 2/11 cycles 900101 VERDICT: EQUIVALENT  | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 1 on 1 of 1243 nets (chan 1/362), narrowest 9951 ps, loops <= 1312 ps: chan ulink_n124__1.uack.chain.g[1].u 0+1x (155758 ps)
+2026-12-23T02:40:29Z twoloops_sel WRONG twoloops min :: FAIL 2/11 cycles 900089 VERDICT: EQUIVALENT  | annotate DONE sdf-warn/err 0 | runts <150/500/1000 ps 0/0/0 x 0 on 0 of 1243 nets, narrowest 3824 ps, loops <= 472 ps

@@ -1,0 +1,911 @@
+diff --git a/cells/gls/fid/arb_holdreach.py b/cells/gls/fid/arb_holdreach.py
+index 56f353f1760..101388fb4f5 100644
+--- a/cells/gls/fid/arb_holdreach.py
++++ b/cells/gls/fid/arb_holdreach.py
+@@ -9,7 +9,7 @@ J,S=sys.argv[1:3]; col=0
+ cells=json.load(open(J))['modules']['top']['cells']
+ adj=collections.defaultdict(list); arc={}; wire={}; inst=None
+ RI=re.compile(r"\(INTERCONNECT\s+(\S+)\s+(\S+)\s+\((\d+):(\d+):(\d+)\)"); RN=re.compile(r"\(INSTANCE\s+(\S*?)\)"); RO=re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+\((\d+):(\d+):(\d+)\)")
+-u=lambda s:s.replace('\\','')
++u=lambda s:re.sub(r"\\(.)", r"\1", s)
+ for l in open(S):
+     m=RI.search(l)
+     if m:
+diff --git a/cells/gls/fid/arb_roundtrip.py b/cells/gls/fid/arb_roundtrip.py
+index fb2e3477d94..6a36d5036fd 100644
+--- a/cells/gls/fid/arb_roundtrip.py
++++ b/cells/gls/fid/arb_roundtrip.py
+@@ -46,7 +46,7 @@ RE_IO = re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+\((\d+):(\d+):(\d+)\)")
+ 
+ 
+ def unesc(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)
+ 
+ 
+ def main():
+diff --git a/cells/verify/arb_fork.py b/cells/verify/arb_fork.py
+index b1d86d834c2..00c8df1603b 100644
+--- a/cells/verify/arb_fork.py
++++ b/cells/verify/arb_fork.py
+@@ -46,7 +46,7 @@ RE_IC = re.compile(r"\(INTERCONNECT\s+(\S+)\s+(\S+)\s+\((\d+):")
+ 
+ 
+ def unesc(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)
+ 
+ 
+ def main(argv):
+diff --git a/cells/verify/rloc_dist.py b/cells/verify/rloc_dist.py
+index 271571179aa..df1e7faaec6 100644
+--- a/cells/verify/rloc_dist.py
++++ b/cells/verify/rloc_dist.py
+@@ -36,7 +36,7 @@ RE_SELPIN = re.compile(r"\.(?:uj0|uj1|u)/A\d$")
+ 
+ 
+ def unescape(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)
+ 
+ 
+ def pct(v, q):
+diff --git a/cells/verify/skew.py b/cells/verify/skew.py
+index 629f2a82faa..a816b704faf 100644
+--- a/cells/verify/skew.py
++++ b/cells/verify/skew.py
+@@ -324,14 +324,33 @@ def _feed_srcs(feed):
+     return _cache(("f", id(feed)), (feed,), lambda: {o for o, _ in feed})
+ 
+ 
++_ORDER = {}      # stop_order: id(stops) -> (the stops object, its size, its storage nodes in name order); 8 at most
++
++
++def stop_order(stops):
++    """`stops` (a set) in NAME order (str order = byte order for these names), one tuple per stops object: the order a
++    level walk visits the storage nodes in for its crossing seeds (walk(), corner_audit.walk_floor and the compiled loop,
++    which is handed this tuple).  A set's own order is its hash order (PYTHONHASHSEED); the seeds' order decides a pin's
++    predecessor where two relaxations tie (research/data/speed/rulec/SPEC.md 30 1, ORDER HAZARD).  Name order is the C++
++    round's (npnr FOR-RESEARCH 12-24 11:15 / 13:22).  The same tuple object while `stops` is the same: the compiled walk
++    keeps its stop ids by the identity of what it is handed."""
++    e = _ORDER.get(id(stops))
++    if e is None or e[0] is not stops or e[1] != len(stops):
++        if len(_ORDER) >= 8:
++            _ORDER.pop(next(iter(_ORDER)))
++        e = _ORDER[id(stops)] = (stops, len(stops), tuple(sorted(stops)))
++    return e[2]
++
++
+ def _stop_index(binc, stops):
+-    """(rev {input pin: [storage nodes it feeds]}, pos {storage node: its place in `stops`' iteration order})."""
++    """(rev {input pin: [storage nodes it feeds]}, pos {storage node: its place in stop_order(stops)})."""
+     def make():
+         rev = {}
+-        for o in stops:
++        order = stop_order(stops)
++        for o in order:
+             for ip, _ in binc.get(o, ()):
+                 rev.setdefault(ip, []).append(o)
+-        return rev, {o: i for i, o in enumerate(stops)}
++        return rev, {o: i for i, o in enumerate(order)}
+     return _cache(("s", id(binc), id(stops)), (binc, stops), make)
+ 
+ 
+@@ -455,8 +474,8 @@ def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
+     # The loop below, compiled (_walkc.c: the same loop over the same arcs in the same order, so the same tables,
+     # predecessors and seeds), when this Python could build it; the loop below runs for what it cannot represent.
+     if _WALKC is not None:
+-        r = _WALKC.walk(walked_edges, stops, binc, feed, _feed_srcs(feed), AND_NODES, launch, longest, term, floor,
+-                        fhit, _resume, K, len(walked_edges) + 1)
++        r = _WALKC.walk(walked_edges, stop_order(stops), binc, feed, _feed_srcs(feed), AND_NODES, launch, longest,
++                        term, floor, fhit, _resume, K, len(walked_edges) + 1)
+         if r is not None:
+             return r
+     cap = len(walked_edges) + 1
+@@ -465,7 +484,7 @@ def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
+     # Speed, not semantics (2026-12-03): (a) a pin is expanded again only if its arrival changed since it was last
+     # expanded in this level -- arrivals only improve, so expanding it at the same value relaxes nothing (that is
+     # every duplicate in a frontier); (b) the feedback test is made only for pins that have a feedback arc out;
+-    # (c) the crossing seeds visit only the storage nodes with an input in the level's table, in `stops`' own order.
++    # (c) the crossing seeds visit only the storage nodes with an input in the level's table, in stop_order(stops).
+     # Frontiers, tables, predecessors and seeds are exactly those of the plain loops.
+     fsrc = _feed_srcs(feed)
+     rev, pos = _stop_index(binc, stops)
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index b36e78f2ce4..39cb9aca5d6 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -53,8 +53,15 @@ F.  A FAST FALL IS A FLUSH.  A FASTFALL line's tail falls on its own side
+     tap, before the fall has rippled through; its next rise is matched only
+     if every stage has fallen by the time the handshake can bring the input
+     back up.  Every stage's latest fall against the tail's earliest fall
+-    plus the shortest routed path from the tail back to the input.  No other
+-    rule sees this: A, D and E all time the rise from a drained line.
++    plus the shortest routed path from the tail's FALL back to the input's
++    next RISE, each hop carrying the transition it really carries (a
++    one-sided delay-line tap carries one: shortest_to_pol).  No other rule
++    sees this: A, D and E all time the rise from a drained line.
++
++F'. A FAST RISE IS A FILL.  Rule F's way back crosses a FASTRISE (Muller
++    ack-hold) line on its fall through every element; that is true only if
++    the line was full before its input fell.  The same check as F with the
++    polarities swapped, on every FASTRISE line (formal A124).
+ 
+ -- how a setup check is actually done ---------------------------------------
+ 
+@@ -333,7 +340,7 @@ RE_LINK     = re.compile(r"^(?P<base>.+)\.chain\.g\[(?P<i>\d+)\]\.u$")
+ 
+ 
+ def unescape(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)
+ 
+ 
+ def pin_split(pin):
+@@ -744,6 +751,132 @@ def shortest_to(edges, start, target, limit=200000):
+     return None
+ 
+ 
++# ------------------------------------------------ rule F's back walk, by polarity
++# shortest_to() does not say which transition it follows.  Rule F's back walk does: it starts at a FALL of the line's
++# tail and ends at the next RISE of the line's input, and on the way every one-sided delay-line tap carries one
++# transition only (Timing's docstring).  Crossing a Muller link's FASTRISE `.uack` line on its FALL by its rise-only
++# side tap credits one hop for a fall that really ripples through every element (helper v341c part 3, if_loop_3 x2 s1:
++# ~1.1 ps bought per padded element of ~505 ps).  The argument and what it rests on: research/data/signoff/polf/
++# ARGUMENT.md (helper polf, 2026-12-24).
++_UNATE = {}
++
++
++def arc_unateness(sdf=None):
++    """{(input pin, output pin): +1 | -1}: the LUT arcs on which the cell's function is UNATE in that input -- +1 when a
++    rise of the input can only raise the output (or leave it), -1 when it can only lower it.  Read off the routed
++    netlist's INIT the way false_arcs() reads dead pins, through the same X_ORIG_PORT_A<k> record (logical index ->
++    physical pin; a physical pin whose record names no single logical port is left out, as there) and the same
++    canon_routed_cells() view of a bd_c2n_split pair.  An arc NOT in the map may carry either polarity to either: a
++    binate input (a latch's enable, a mux select, an XOR), a pin with no permutation record, a cell with no INIT (FF,
++    CARRY4, RAMB18E1, DSP48E1, MUXF7/8), or no routed netlist at all ({}: the walk below is then polarity-blind past the
++    first cell).  Memoized per netlist file (path, size, mtime)."""
++    sdf = SDF if sdf is None else pathlib.Path(sdf)
++    jpath = sdf.with_name(sdf.stem + "_routed.json")
++    if not jpath.exists():
++        return {}
++    st = jpath.stat()
++    key = (str(jpath), st.st_size, st.st_mtime_ns)
++    if key in _UNATE:
++        return _UNATE[key]
++    unate = {}
++    top = list(json.loads(jpath.read_text())["modules"].values())[0]
++    for name, cell in canon_routed_cells(top.get("cells", {})).items():
++        init = cell.get("parameters", {}).get("INIT")
++        conns = cell.get("connections", {})
++        attrs = cell.get("attributes", {})
++        outs = [p for p in conns if p.startswith("O")]
++        if not init or not outs or set(init) - {"0", "1"}:
++            continue
++        n = len(init).bit_length() - 1
++        if 1 << n != len(init):
++            continue
++        phys = {}
++        for k in range(1, 7):
++            orig = attrs.get(f"X_ORIG_PORT_A{k}")
++            if orig and orig.startswith("I") and orig[1:].isdigit():
++                phys[int(orig[1:])] = f"A{k}"
++        bit = lambda a: init[len(init) - 1 - a]
++        for k, pin in phys.items():
++            if k >= n:
++                continue
++            up = down = False
++            for a in range(len(init)):
++                if not a >> k & 1:
++                    lo, hi = bit(a), bit(a | 1 << k)
++                    up, down = up or lo < hi, down or lo > hi
++            if up == down:                    # binate (both), or dead (neither: false_arcs() cut it)
++                continue
++            for o in outs:
++                unate[(f"{name}/{pin}", f"{name}/{o}")] = 1 if up else -1
++    _UNATE.clear()
++    _UNATE[key] = unate
++    return unate
++
++
++class WalkLimit(Exception):
++    """shortest_to_pol() passed its expansion limit: the target may still be reachable, so this is never "no path"."""
++
++
++def shortest_to_pol(edges, back, start, start_rise, target, target_rise, unate, limit=400000, sides=None):
++    """shortest_to() with each pin's transition tracked: the shortest walk from a `start_rise` transition at `start` to a
++    `target_rise` transition at `target`, through state nodes and round cycles.  None if not reached after an
++    EXHAUSTIVE search; WalkLimit past `limit` expansions (two states a pin, so twice shortest_to's).
++      * along a wire the polarity is kept; through a cell arc it follows arc_unateness() (+1 kept, -1 flipped) and any
++        arc not in that map yields BOTH polarities (the walk takes the min over both there);
++      * a FASTFALL side tap carries the fall only, a FASTRISE tap the rise only (fastfall_side_arcs /
++        fastrise_side_arcs, the arcs Timing's early / early_fall tables drop): the other transition comes down the
++        chain;
++      * EVERY hop through a cell (an input pin to an output of the same instance) is charged elem_arc: the smallest of
++        that output's live input arcs, not the arc of the input it entered by.  On a delay element crossed on its
++        chain-forced transition, the element moves on its LAST input, whichever that was.  On any other cell, the
++        GLS's tie rule: when two inputs of one cell change in the same picosecond, iverilog's specify paths take the
++        SMALLER delay, even from the input whose move did not cause the output's (formal A124 condition 2,
++        `iopath_hop_min`; formal/tools-A/polf/tie.v).  It costs nothing where a cell's input arcs are equal (every O6
++        on the if_loop_3 r1 route); LUT O5 halves differ by up to 38 ps there, CARRY4 outputs by more.
++    Every arc is read through arc_later(): the walk is a must-be-LATER term (rule F's t_back), so the corner sign-off
++    (signoff_audit.install_twin) reads it at the corner's MIN, as it does shortest_to.  `sides`: (fastfall_side_arcs,
++    fastrise_side_arcs) of `edges` when the caller has them (speed only)."""
++    fall_only, rise_only = sides or (fastfall_side_arcs(edges), fastrise_side_arcs(edges))
++    emin = {}
++
++    def elem_arc(inst, out):
++        r = emin.get(out)
++        if r is None:
++            r = emin[out] = min(arc_later(p, out, w) for p in back.get(out, ()) if pin_split(p)[0] == inst
++                                for x, w in edges.get(p, ()) if x == out)
++        return r
++
++    best, heap, n = {(start, start_rise): 0}, [(0, start, start_rise)], 0
++    while heap:
++        t, pin, r = heapq.heappop(heap)
++        if pin == target and r == target_rise:
++            return t
++        if t > best.get((pin, r), t):
++            continue
++        n += 1
++        if n > limit:
++            raise WalkLimit(f"{limit} expansions")
++        inst = pin_split(pin)[0]
++        skip = fall_only if r else rise_only
++        cell_in = not is_output(pin)
++        for dst, d in edges.get(pin, ()):
++            if (pin, dst) in skip:
++                continue
++            through = cell_in and is_output(dst) and pin_split(dst)[0] == inst
++            if through:                                                         # through the cell
++                u = unate.get((pin, dst))
++                outs = (r,) if u == 1 else (not r,) if u == -1 else (r, not r)
++            else:                                                               # along a wire
++                outs = (r,)
++            v = t + (elem_arc(inst, dst) if through else arc_later(pin, dst, d))
++            for r2 in outs:
++                k = (dst, r2)
++                if k not in best or v < best[k]:
++                    best[k] = v
++                    heapq.heappush(heap, (v, dst, r2))
++    return None
++
++
+ RE_PAYLOAD = re.compile(r"/(ADDRARDADDR|DIADI|WEA)\d*$")      # a RAMB18E1's port-A payload: address, write data, we
+ 
+ 
+@@ -794,12 +927,42 @@ def link_pins(edges, back):
+     return inputs_of, output_of
+ 
+ 
+-def audit_fastfall(edges, back, chains, timing):
++NO_PATH_BACK = "no path back to its input (exhaustive)"
++
++
++def audit_fastfall(edges, back, chains, timing, unate=None):
+     """Rule F (see main): -> [(base, links, t_flush, t_reuse, guard, margin)],
+-    margin None (and t_flush a reason) when a line could not be traced."""
+-    ffside = fastfall_side_arcs(edges)
++    margin None (and t_flush a reason) when a line could not be traced.
++    t_back is shortest_to_pol() from the tail's FALL to the input's next RISE; `unate` its arc polarities (None: read
++    from the routed netlist beside SDF, arc_unateness())."""
++    return audit_oneside(edges, back, chains, timing, unate, False)
++
++
++def audit_fastrise(edges, back, chains, timing, unate=None):
++    """Rule F' (see main): rule F with the polarities swapped, on every FASTRISE line (a Muller link's `.uack`
++    ack-hold line, OR elements whose side taps carry the rise only).  Premise P3 of rule F's polarity walk: such a line
++    is FILLED -- every element high -- before its input can fall again; where it is not, an element whose chain input
++    is still low passes the fall in one hop and the walk's charge for crossing the line on its fall overstates t_back
++    (formal A124 condition 1: `or_fall_needs_P3`; F and F' carry each other, `first_violation`).
++    -> [(base, links, t_fill, t_reuse, guard, margin)] as audit_fastfall: t_fill every element's latest rise (an OR
++    rises on its EARLIER input) and the ripple-in-flight term, t_reuse = the tail's earliest rise by its tap
++    (timing.early) + shortest_to_pol() from the tail's RISE to the input's next FALL.  margin None and t_fill a reason
++    where the line could not be timed; t_fill == NO_PATH_BACK only where an exhaustive search finds no path at all,
++    polarity-blind, from the tail to the input (no rule F walk can then cross the line: formal A124
++    `no_path_back_uncrossed`); every other None is a gap."""
++    return audit_oneside(edges, back, chains, timing, unate, True)
++
++
++def audit_oneside(edges, back, chains, timing, unate, rise):
++    """Rules F (rise False: FASTFALL lines, flushed before the input RISES again) and F' (rise True: FASTRISE lines,
++    filled before the input FALLS again): one code, the polarities swapped (research/data/signoff/polf/ARGUMENT.md
++    4(e), formal A124)."""
++    if unate is None:
++        unate = arc_unateness()
++    ffside, frside = fastfall_side_arcs(edges), fastrise_side_arcs(edges)
++    sides = (ffside, frside)
+     side_by_base = defaultdict(list)
+-    for (src, dst) in ffside:
++    for (src, dst) in (frside if rise else ffside):
+         m = RE_LINK.match(pin_split(dst)[0])
+         side_by_base[m.group("base")].append((src, dst))
+     arc_of = lambda a, b: max((d for x, d in edges.get(a, ()) if x == b),
+@@ -851,20 +1014,32 @@ def audit_fastfall(edges, back, chains, timing):
+             # it.  So the input may rise again only once the ripple input is
+             # low by the time the tap sees the rise: input fall + (ripple
+             # arrival - tap delay), latest ripple against the fastest tap.
++            # (F': the same with rise and fall swapped.)
+             if ripple_in and tap_in:
+                 t_flush = max(t_flush, max(ripple_in) - min(tap_in))
+-            # an AND falls on its EARLIER input; the head (LUT1) has one
++            # an AND falls on its EARLIER input (F': an OR rises on its earlier input); the head (LUT1) has one
+             fall, prev = min(cand), out
+             t_flush = max(t_flush, fall)
+-        t_exit = timing.early_fall(src).get(tail)
++        t_exit = (timing.early if rise else timing.early_fall)(src).get(tail)
+         if fall is None or t_exit is None:
+             rows.append((base, len(links), "chain not traceable in the SDF",
+                          None, None, None))
+             continue
+-        t_back = shortest_to(edges, tail, src)
++        try:
++            t_back = shortest_to_pol(edges, back, tail, rise, src, not rise, unate, sides=sides)
++        except WalkLimit as e:
++            if not rise:                                # rule F: a gap, as before
++                t_back = None
++            else:
++                rows.append((base, len(links), f"the walk back from the tail passed its limit ({e})",
++                             None, None, None))
++                continue
+         if t_back is None:
+-            rows.append((base, len(links), "no path from the tail back to "
+-                         "its input", None, None, None))
++            if rise and src not in reaches(edges, tail, ()):
++                rows.append((base, len(links), NO_PATH_BACK, None, None, None))
++            else:
++                rows.append((base, len(links), "no path from the tail back to "
++                             "its input", None, None, None))
+             continue
+         t_reuse = t_exit + t_back
+         guard = req_guard(None, t_flush)
+@@ -1151,6 +1326,10 @@ def check_bundled(timing, srcs, late_pins, early_pin, guard_of, confine=None):
+ # ------------------------------------------------------------------ chains
+ 
+ def find_chains(edges):
++    """{line base: its elements in stage order}, the bases in NAME order (str order = byte order for these names): the
++    pins are a set, so the dict's order would otherwise be the set's hash order (PYTHONHASHSEED), and the order of the
++    lines is read where two of them tie (the greedy shrink's equal-D lines; the first line under a parent).  Name order
++    is the C++ round's (npnr FOR-RESEARCH 12-24 11:15 / 13:22: std::sort on the base names)."""
+     links = defaultdict(dict)
+     pins = set(edges)
+     for lst in edges.values():
+@@ -1160,7 +1339,7 @@ def find_chains(edges):
+         m = RE_LINK.match(inst)
+         if m:
+             links[m.group("base")][int(m.group("i"))] = inst
+-    return {b: [d[i] for i in sorted(d)] for b, d in links.items()}
++    return {b: [links[b][i] for i in sorted(links[b])] for b in sorted(links)}
+ 
+ 
+ def chain_endpoints(edges, back, links):
+@@ -2612,7 +2791,11 @@ def main():
+     # credited.  So: every stage's LATEST fall must come before the tail's
+     # EARLIEST fall plus two LUT arcs.  A stage falls on whichever of its two
+     # inputs falls first -- its own side tap or the stage before it -- so the
+-    # latest fall is computed with that min, from the longest arcs.
++    # latest fall is computed with that min, from the longest arcs.  The way
++    # back (t_back) follows the tail's FALL to the input's next RISE through
++    # each cell's unateness, and a one-sided tap only on the transition it
++    # carries: an ack-hold (FASTRISE) line crossed on its fall is crossed
++    # through every element (shortest_to_pol).
+     f_rows = audit_fastfall(edges, back, chains, timing)
+     if f_rows:
+         print()
+@@ -2641,6 +2824,48 @@ def main():
+               f"{f_worst[0] if f_worst else 'n/a'} ps"
+               f"{(' (' + f_worst[1] + ')') if f_worst else ''}")
+ 
++    # ---------------------------------- F': a fast rise is a fill (formal A124)
++    # Rule F's way back credits a FASTRISE (Muller ack-hold) line crossed on
++    # its FALL with the ripple through every element.  That holds only if the
++    # line was FILLED -- every element high -- before its input fell (premise
++    # P3; an element whose chain input is still low passes the fall in one
++    # hop).  So the same check as F with the polarities swapped: every
++    # element's latest rise against the tail's earliest rise plus the
++    # shortest routed path from the tail's RISE back to the input's next
++    # FALL.  F and F' carry each other (formal A124, first_violation): both
++    # gate.  Only an exhaustive "no path back at all" excuses a line: no rule
++    # F walk can then cross it (formal A124, no_path_back_uncrossed).
++    fr_rows = audit_fastrise(edges, back, chains, timing)
++    if fr_rows:
++        print()
++        print("F'. a fast-rise line is filled before its input can fall again")
++        print("-" * 78)
++    fr_worst = None
++    for base, n, t_fill, t_reuse, guard, margin in fr_rows:
++        if margin is None:
++            if t_fill == NO_PATH_BACK:
++                print(f"  {base:<40} {t_fill}: no rule F walk crosses this line")
++                continue
++            print(f"  {base:<40} {t_fill} -- not audited")
++            problems += 1
++            continue
++        if fr_worst is None or margin < fr_worst[0]:
++            fr_worst = (margin, base)
++        if margin < 0:
++            problems += 1
++            print(f"  {base:<40} {n:>2} links   filled {t_fill:>5}  "
++                  f"reusable {t_reuse:>5}  guard {guard:>4}  margin {margin:>6}   "
++                  f"VIOLATION")
++    for base, n, t_fill, t_reuse, guard, margin in sorted(
++            (r for r in fr_rows if r[-1] is not None and r[-1] >= 0),
++            key=lambda r: r[-1])[:3]:
++        print(f"  {base:<40} {n:>2} links   filled {t_fill:>5}  "
++              f"reusable {t_reuse:>5}  guard {guard:>4}  margin {margin:>6}   ok")
++    if fr_rows:
++        print(f"  {len(fr_rows)} fast-rise lines audited; worst margin "
++              f"{fr_worst[0] if fr_worst else 'n/a'} ps"
++              f"{(' (' + fr_worst[1] + ')') if fr_worst else ''}")
++
+     # ------------------------------- W: the mux acknowledge race (formal A121)
+     # bd_mux / bdc_muxnN acknowledge input k with ack_k = C(j_k, z_ack), and
+     # ctl_ack IS z_ack.  After a token through input j, z_ack's fall excites
+diff --git a/research/data/signoff/v341d/tests/test_v341d_rule.py b/research/data/signoff/v341d/tests/test_v341d_rule.py
+new file mode 100644
+index 00000000000..93d84e0f11e
+--- /dev/null
++++ b/research/data/signoff/v341d/tests/test_v341d_rule.py
+@@ -0,0 +1,274 @@
++#!/usr/bin/env python3
++"""test_v341d_rule.py [TREE] [--neg MODE] -- the rule part of v34.1d (helper v341d, 2026-12-24) on constructed graphs.
++TREE (the code under test) defaults to the checkout this file sits in (research/data/signoff/v341d/tests/ when committed).
++Every expected value is a sum of the arcs written below (wires 100 ps, LUT arcs 50 ps, taps 20 ps unless said), not a value
++read from a run.
++
++ 1. elem_arc on a NON-forced LUT hop (formal A124 condition 2, iverilog's tie rule): the tail T falls into c/A1 (wire
++    100), c's O5 half has A1 -> O5 80 ps and A2 -> O5 40 ps (A2 live, fed from elsewhere), c is + on A1; c/O5 -> S/A1
++    (wire 100), S + on A1 (arc 50); the walk T FALL -> S FALL: 100 + min(80, 40) + 100 + 50 = 290 (polf's walk, which
++    charges the entered arc: 100 + 80 + 100 + 50 = 330).
++ 2. rule F' passes a filled line: a Muller link n's ack-hold line n.uack (FASTRISE: g[0] LUT1 fed from n's node S0 by a
++    100 ps wire, g[1..3] ORs: chain wire 100, tap 20, every arc 50), whose tail feeds the consumer k (+, wire 100, arc 50)
++    and k feeds n's node's c_next pin A2 (-, wire 100, arc 50).  t_exit_R = 20 + 50 = 70 (g[3]'s tap); t_back(tail RISE ->
++    S0 FALL) = 100 + 50 + 100 + 50 = 300, t_reuse 370.  t_fill: g0 rises at 100 + 50 = 150; g1's ripple input is high at
++    150 + 100 = 250 while its tap sees S0 20 ps after it moves: 250 - 20 = 230; g2 / g3 rise on their taps at 70, their
++    ripple inputs at 70 + 100 = 170: 150.  t_fill = 230, margin 370 - 230 - 0 = +140.
++ 3. rule F' FAILS a line still filling (the planted violation): case 2 with g[1]'s chain wire 1000: g1's ripple input
++    high at 150 + 1000 = 1150, 1150 - 20 = 1130 = t_fill, margin 370 - 1130 = -760: a gating row.
++ 3b. elem_arc decides a verdict (the planted violation only the tie rule sees): case 2 with g[1]'s chain wire 220 and a
++    second input k/A2 (fed from elsewhere, arc 10 ps): t_fill = 150 + 220 - 20 = 350; polf's walk charges k's entered
++    arc, t_reuse 70 + 300 = 370, margin +20; elem_arc charges min(50, 10): t_reuse 70 + 260 = 330, margin -20.
++ 4. rule F' excuses only an exhaustive, polarity-blind no-path: case 2 without the k -> n arc: NO_PATH_BACK.
++ 5. ... and gates a polarity-only no-path: case 2 with n's node + on A2 (a rise of the tail can only raise S0; the blind
++    graph still reaches S0): NA "no path from the tail back to its input", a gap.
++ 6. a walk that passes its expansion limit is a gap for F' (WalkLimit, never "no path"): case 2 with limit 1.
++ 7. corner_audit: parse_logs turns F' rows into "F' <base>" rows (rule "F'", sized: in SIZED_RULES, so below slack they
++    gate); gap_triage reads the F' section: "-- not audited" -> F'-unmeasured GATE, the exhaustive no-path -> COVERED.
++ 8. the tie order: find_chains' bases and skew.stop_order in name order, and skew.walk's predecessor on a tie the same,
++    under PYTHONHASHSEED 0..7 (subprocesses), in the compiled walk and the Python loop.
++ 9. part (3): tighten.unescape keeps an escaped backslash ('\\$flatten\\\\b\\.u' -> '$flatten\\b.u').
++NEGs (each must exit 1, failing its cases): nohopmin (polf's walk: elem_arc on forced elements only) 1, 3b;
++nofprime (audit_fastrise returns no rows) 2-6, 3b, 7a; excuseall (every None excused: reaches() finds nothing) 5; unsorted (HEAD's
++find_chains and stop_order = the set's order) 8; oldunesc (HEAD's unescape) 9."""
++import json, os, pathlib, subprocess, sys, types
++from collections import defaultdict
++
++args = [a for a in sys.argv[1:] if not a.startswith("--")]
++neg = sys.argv[sys.argv.index("--neg") + 1] if "--neg" in sys.argv else None
++if neg:
++    args = [a for a in args if a != neg]
++TREE = pathlib.Path(args[0]).resolve() if args else next(d for d in pathlib.Path(__file__).resolve().parents
++                                                          if (d / "cells/verify/tighten.py").exists())
++sys.path.insert(0, str(TREE / "research" / "tools"))
++sys.path.insert(0, str(TREE / "cells" / "verify"))
++sys.argv = [sys.argv[0], "/nonexistent.sdf"]
++import tighten as T                                                     # noqa: E402
++import skew                                                             # noqa: E402
++import corner_audit as CA                                               # noqa: E402
++
++T.req_guard = lambda p, t: 0
++ok = True
++
++
++def check(name, got, want):
++    global ok
++    good = got == want
++    ok &= good
++    print("%-66s %s (got %s, want %s)" % (name, "ok" if good else "FAIL", got, want))
++
++
++def back_of(e):
++    b = defaultdict(set)
++    for s, lst in e.items():
++        for d, _ in lst:
++            b[d].add(s)
++    return b
++
++
++# ---------------------------------------------------------------------------------------------- NEG modes
++def polf_walk(edges, back, start, start_rise, target, target_rise, unate, limit=400000, sides=None):
++    """polf_rule_f_polarity.patch's walk (elem_arc on chain-forced delay elements only)"""
++    import heapq
++    fall_only, rise_only = sides or (T.fastfall_side_arcs(edges), T.fastrise_side_arcs(edges))
++    forced = {}
++    for _, d in fall_only:
++        forced[T.pin_split(d)[0]] = True
++    for _, d in rise_only:
++        forced[T.pin_split(d)[0]] = False
++    emin = {}
++
++    def elem_arc(inst, out):
++        if out not in emin:
++            emin[out] = min(T.arc_later(p, out, w) for p in back.get(out, ()) if T.pin_split(p)[0] == inst
++                            for x, w in edges.get(p, ()) if x == out)
++        return emin[out]
++    best, heap, n = {(start, start_rise): 0}, [(0, start, start_rise)], 0
++    while heap:
++        t, pin, r = heapq.heappop(heap)
++        if pin == target and r == target_rise:
++            return t
++        if t > best.get((pin, r), t):
++            continue
++        n += 1
++        if n > limit:
++            raise T.WalkLimit("limit")
++        inst = T.pin_split(pin)[0]
++        skip = fall_only if r else rise_only
++        cell_in = not T.is_output(pin)
++        for dst, d in edges.get(pin, ()):
++            if (pin, dst) in skip:
++                continue
++            through = cell_in and T.is_output(dst) and T.pin_split(dst)[0] == inst
++            u = unate.get((pin, dst)) if through else 1
++            outs = (r,) if u == 1 else (not r,) if u == -1 else (r, not r)
++            w = T.arc_later(pin, dst, d)
++            for r2 in outs:
++                v = t + (elem_arc(inst, dst) if through and forced.get(inst) is r2 else w)
++                if (dst, r2) not in best or v < best[(dst, r2)]:
++                    best[(dst, r2)] = v
++                    heapq.heappush(heap, (v, dst, r2))
++    return None
++
++
++if neg == "nohopmin":
++    T.shortest_to_pol = polf_walk
++elif neg == "nofprime":
++    T.audit_fastrise = lambda *a, **k: []
++elif neg == "excuseall":
++    T.reaches = lambda edges, start, stops: set()
++elif neg == "oldunesc":
++    T.unescape = lambda s: s.replace("\\", "")
++elif neg not in (None, "unsorted"):
++    sys.exit("unknown NEG " + neg)
++
++# ---------------------------------------------------------------------------------------------- 1. elem_arc
++e1 = defaultdict(list)
++e1["t.x/O6"] += [("c/A1", 100)]
++e1["c/A1"] += [("c/O5", 80)]
++e1["z/O6"] += [("c/A2", 100)]
++e1["c/A2"] += [("c/O5", 40)]
++e1["c/O5"] += [("s/A1", 100)]
++e1["s/A1"] += [("s/O6", 50)]
++u1 = {("c/A1", "c/O5"): 1, ("c/A2", "c/O5"): 1, ("s/A1", "s/O6"): 1}
++check("1: a LUT hop is charged its output's smallest live input arc",
++      T.shortest_to_pol(e1, back_of(e1), "t.x/O6", False, "s/O6", False, u1), 290)
++
++# ---------------------------------------------------------------------------------------------- 2-6. rule F'
++S0 = "n.ctl.u.u/O6"
++
++
++def fr_graph(w1=100, ret=True, a2_sign=-1, k_a2=None):
++    e = defaultdict(list)
++    e["up.x/O6"] += [("n.ctl.u.u/A1", 100)]
++    e["n.ctl.u.u/A1"] += [(S0, 50)]
++    e["n.ctl.u.u/A2"] += [(S0, 50)]
++    prev = S0
++    for i in range(4):
++        g = f"n.uack.chain.g[{i}].u"
++        e[prev] += [(g + "/A1", w1 if i == 1 else 100)]
++        e[g + "/A1"] += [(g + "/O6", 50)]
++        if i > 0:
++            e[S0] += [(g + "/A2", 20)]
++            e[g + "/A2"] += [(g + "/O6", 50)]
++        prev = g + "/O6"
++    e[prev] += [("k.u/A1", 100)]
++    e["k.u/A1"] += [("k.u/O6", 50)]
++    if k_a2 is not None:
++        e["z.u/O6"] += [("k.u/A2", 100)]
++        e["k.u/A2"] += [("k.u/O6", k_a2)]
++    if ret:
++        e["k.u/O6"] += [("n.ctl.u.u/A2", 100)]
++    u = {("k.u/A1", "k.u/O6"): 1, ("k.u/A2", "k.u/O6"): 1, ("n.ctl.u.u/A1", S0): 1, ("n.ctl.u.u/A2", S0): a2_sign}
++    for i in range(4):
++        g = f"n.uack.chain.g[{i}].u"
++        u[(g + "/A1", g + "/O6")] = 1
++        if i:
++            u[(g + "/A2", g + "/O6")] = 1
++    return e, u
++
++
++def fprime(e, u):
++    b = back_of(e)
++    return T.audit_fastrise(e, b, T.find_chains(e), T.Timing(e, {S0}), u)
++
++
++def row(rows):
++    r = [x for x in rows if x[0] == "n.uack"]
++    return (r[0][2], r[0][3], r[0][5]) if r else None
++
++
++e2, u2 = fr_graph()
++assert len(T.fastrise_side_arcs(e2)) == 3 and not T.fastfall_side_arcs(e2)
++check("2: F' row of a filled line (t_fill, t_reuse, margin)", row(fprime(e2, u2)), (230, 370, 140))
++e3, u3 = fr_graph(w1=1000)
++check("3: F' row of a line still filling (planted violation)", row(fprime(e3, u3)), (1130, 370, -760))
++e3b, u3b = fr_graph(w1=220, k_a2=10)
++check("3b: elem_arc decides a verdict (margin -20, polf's walk +20)", row(fprime(e3b, u3b)), (350, 330, -20))
++e4, u4 = fr_graph(ret=False)
++check("4: exhaustive no-path: excused (NO_PATH_BACK)", row(fprime(e4, u4)), (T.NO_PATH_BACK, None, None))
++e5, u5 = fr_graph(a2_sign=1)
++check("5: polarity-only no-path: a gap", row(fprime(e5, u5)), ("no path from the tail back to its input", None, None))
++real = T.shortest_to_pol
++T.shortest_to_pol = lambda *a, **k: real(*a, **dict(k, limit=1))
++r6 = row(fprime(e2, u2))
++T.shortest_to_pol = real
++check("6: past the walk limit: a gap that names the limit", (r6[0].startswith("the walk back from the tail passed its "
++                                                                              "limit"), r6[2]) if r6 else None, (True, None))
++
++# ---------------------------------------------------------------------------------------------- 7. corner_audit
++fr_rows = fprime(e3, u3) + [("x.uack", 2, T.NO_PATH_BACK, None, None, None)]
++cons = CA.parse_logs({"tighten_log": "", "skew_log": "", "arb_log": ""}, [], T, fr_rows)
++k7 = cons.get("F' n.uack")
++check("7a: parse_logs: an F' row, rule F', sized (SIZED_RULES)",
++      (k7["rule"], k7["margin"], k7["rule"] in CA.SIZED_RULES) if k7 else None, ("F'", -760, True))
++log = ("F'. a fast-rise line is filled before its input can fall again\n" + "-" * 78 + "\n"
++       "  x.uack                                   %s: no rule F walk crosses this line\n" % T.NO_PATH_BACK +
++       "  y.uack                                   chain not traceable in the SDF -- not audited\n")
++stub = types.SimpleNamespace(routed_graph=lambda p: ({}, {}, set()), latch_enables=lambda e, c: [], pin_split=T.pin_split)
++g7 = CA.gap_triage(stub, "/nonexistent.sdf", {"constraints": cons, "tighten_log": log, "skew_log": "", "arb_log": ""}, "")
++check("7b: gap_triage: F' no-path COVERED, F' not audited GATE",
++      sorted((g["kind"], g["label"], g["disp"]) for g in g7),
++      [("F'-nopath", "x.uack", "COVERED"), ("F'-unmeasured", "y.uack", "GATE")])
++
++# ---------------------------------------------------------------------------------------------- 8. the tie order
++PROBE = r'''
++import sys, json
++sys.path.insert(0, sys.argv[1] + "/research/tools"); sys.path.insert(0, sys.argv[1] + "/cells/verify")
++sys.argv = [sys.argv[0], "/nonexistent.sdf"]
++import tighten as T, skew
++from collections import defaultdict
++if __NEG__:
++    def fc(edges):
++        links = defaultdict(dict)
++        pins = set(edges)
++        for lst in edges.values():
++            pins.update(d for d, _ in lst)
++        for pin in pins:
++            inst, _ = T.pin_split(pin)
++            m = T.RE_LINK.match(inst)
++            if m:
++                links[m.group("base")][int(m.group("i"))] = inst
++        return {b: [d[i] for i in sorted(d)] for b, d in links.items()}
++    T.find_chains = fc
++    skew.stop_order = lambda s: tuple(s)
++names = ["u%02d_%s" % (i, w) for i, w in enumerate("kq zb mm aa rt pe xc lo dd fy hu jw ns ov gq bt".split())]
++e = defaultdict(list)
++for nm in names:
++    e[nm + ".d.chain.g[0].u/O6"].append((nm + ".d.chain.g[1].u/A1", 10))
++order = list(T.find_chains(e))
++# the walk: launch L -> stop o_k (each a C node with a feedback arc) -> x_k -> D, every path the same length
++E = defaultdict(list); stops = set()
++for nm in names:
++    o = nm + ".c/O6"; stops.add(o)
++    E["L/O6"].append((nm + ".c/A1", 10)); E[nm + ".c/A1"].append((o, 10))
++    E[o].append((nm + ".c/A2", 1)); E[nm + ".c/A2"].append((o, 10))
++    E[o].append((nm + ".x/A1", 10)); E[nm + ".x/A1"].append(("D/A1", 10))
++stops.add("L/O6")
++binc, srcs, feed = skew._incoming(E, stops)
++res = {}
++for mode in ("c", "py"):
++    if mode == "py":
++        skew._WALKC = None
++    out, pred = skew.walk(E, stops, binc, feed, "L/O6", False)
++    lv = next(k for k in range(len(out)) if "D/A1" in out[k])
++    res[mode] = [lv, list(pred[lv]["D/A1"]), skew.stop_order(stops)[:3]]
++print(json.dumps({"chains": order, "walk": res}))
++'''.replace("__NEG__", "True" if neg == "unsorted" else "False")
++outs = set()
++for hs in range(8):
++    r = subprocess.run([sys.executable, "-c", PROBE, str(TREE)], capture_output=True, text=True,
++                       env=dict(os.environ, PYTHONHASHSEED=str(hs)))
++    outs.add(r.stdout.strip() or ("ERR " + r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "ERR"))
++o8 = json.loads(sorted(outs)[0]) if len(outs) == 1 and not sorted(outs)[0].startswith("ERR") else None
++check("8a: find_chains, stop_order, walk pred: one answer under 8 hash seeds", len(outs), 1)
++first = "u00_kq"
++check("8b: ... and it is name order (chains sorted; D/A1's pred via the first stop by name)",
++      (o8["chains"] == sorted(o8["chains"]), o8["walk"]["c"][1][1].split(".")[0], o8["walk"]["py"][1][1].split(".")[0])
++      if o8 else None, (True, first, first))
++
++# ---------------------------------------------------------------------------------------------- 9. part (3)
++check("9: unescape keeps an escaped backslash", T.unescape(r"\$flatten\\bridge_i\.u\[3\]"), r"$flatten\bridge_i.u[3]")
++
++print("RESULT %s%s" % ("PASS" if ok else "FAIL", " (NEG %s)" % neg if neg else ""))
++sys.exit(0 if ok else 1)
+diff --git a/research/tools/ce_return.py b/research/tools/ce_return.py
+index e4e9dc1e479..7b94bbb7bd8 100644
+--- a/research/tools/ce_return.py
++++ b/research/tools/ce_return.py
+@@ -79,7 +79,7 @@ INF = float("inf")
+ 
+ 
+ def un(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)
+ 
+ 
+ def parse_sdf(path):
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 72b7008c04b..04b7310e22f 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -191,7 +191,9 @@ DIP_CAPTURE = False
+ _ORIG = {}                     # the functions worker() wraps, as first imported (CA_FAST: as ca_fast wrapped them)
+ BASE_ARB = []                  # CA_FAST: the base run's (arb_rc, arb_log); rule J reads no scaled arc
+ NOMINAL = {"E": None}          # rule E: the request leg is guarded at GUARD_LO; set from args
+-SIZED_RULES = set("AEFHIKLBCSW")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C + one stage)
++SIZED_RULES = set("AEFHIKLBCSW") | {"F'"}  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C
++# + one stage).  F': tighten.py rule F' (a FASTRISE line filled before its input falls, premise P3 of rule F's polarity
++# walk; formal A124): sized like F (no knob), and below slack it gates like every sized row
+ # W: tighten.py rule W, the mux acknowledge race (formal A121 Q2): sized like F (no knob; padded on the line it depends on
+ # most -- the select link's line or the mux's own, both on its later side), and below slack it gates like every sized row
+ # THE VERDICT (PROGRAM 2026-12-22 23:16 item 4: "CLEAN can mean a check did not run"; research/data/signoff/README.md).
+@@ -351,7 +353,7 @@ def worker(sdf, spec):
+                 ca_fast.M.decrease_only = False
+             ca_fast.M._stale = None
+             ca_fast.stale_keys()      # before this run replaces any base entry
+-    for name in ("parse_sdf", "line_links", "cell_boundary", "audit_fastfall", "false_arcs"):
++    for name in ("parse_sdf", "line_links", "cell_boundary", "audit_fastfall", "audit_fastrise", "false_arcs"):
+         _ORIG.setdefault(name, getattr(T, name))
+     # CA_TRIM's verify: spec['entry'] {chain base: [k, e]} re-times the route as if trim_lines.py had moved the line's
+     # entry from g[e] to g[k]: exactly what false_arcs() makes of a trimmed route's INITs -- g[k]'s pin from g[k-1]
+@@ -447,6 +449,14 @@ def worker(sdf, spec):
+         f_rows.extend(r)
+         return r
+     T.audit_fastfall = ff
++    fr_rows = []
++    orig_fr = _ORIG["audit_fastrise"]
++
++    def fr(*a, **k):
++        r = orig_fr(*a, **k)
++        fr_rows.extend(r)
++        return r
++    T.audit_fastrise = fr
+ 
+     out = {}
+     buf = io.StringIO()
+@@ -478,7 +488,7 @@ def worker(sdf, spec):
+                 print("arb_fork raised %s: %s" % (type(e).__name__, e))
+                 out["arb_rc"] = 2
+     out["arb_log"] = buf.getvalue()
+-    out["constraints"] = parse_logs(out, f_rows, T)
++    out["constraints"] = parse_logs(out, f_rows, T, fr_rows)
+     if spec.get("rule_a_link", True):
+         buf = io.StringIO()
+         with contextlib.redirect_stdout(buf):
+@@ -533,6 +543,8 @@ GAP_KINDS = [
+     ("I", r"data enters from outside the design, or from no link stage that also requests -- not audited", "I-noup"),
+     ("I", r"no upstream node both requests and feeds this latch -- not audited", "I-notime"),
+     ("F", r"-- not audited", "F-unmeasured"),
++    ("F'", r"-- not audited", "F'-unmeasured"),
++    ("F'", r"no path back to its input \(exhaustive\)", "F'-nopath"),
+     ("L", r"controller incomplete in the SDF -- not audited", "L-incomplete"),
+     ("L", r"lt -> ld -> b path not routed -- not audited", "L-unrouted"),
+     ("K", r"-- not audited", "K-unmeasured"),
+@@ -546,6 +558,7 @@ GAP_KINDS = [
+ ]
+ GAP_GATE_WHY = {
+     "F-unmeasured": "a fast-fall line's flush (rule F, sized) was not measured",
++    "F'-unmeasured": "a fast-rise line's fill (rule F', sized; premise P3 of rule F's walk, formal A124) was not measured",
+     "L-incomplete": "rule L (sized) could not find the decoupled controller's nodes",
+     "L-unrouted": "rule L (sized) found no routed lt -> ld -> b path",
+     "K-unmeasured": "rule K (sized) was not measured here",
+@@ -954,7 +967,7 @@ def gap_triage(T, sdf, out, prefix):
+         rows.append({"kind": kind, "rule": sec, "label": label, "text": text.strip(), "disp": disp, "why": why})
+     sec = None
+     for ln in out["tighten_log"].splitlines():
+-        m = re.match(r"^([A-Z])\. ", ln)
++        m = re.match(r"^([A-Z]'?)\. ", ln)
+         if m:
+             sec = m.group(1)
+             continue
+@@ -1062,6 +1075,9 @@ def gap_triage(T, sdf, out, prefix):
+                     len(ks["kernel"]), sorted(ks["kernel"])[0],
+                     "no timed path from this node's fall to them (rule H)" if kind == "H-nodata" else
+                     "not every latch is a measured A'j capture (missing: %s)" % ", ".join(sorted(insts - caps)[:2])))
++        elif kind == "F'-nopath":
++            add(kind, sec, label, ln, "COVERED", "no rule F walk can cross this line: an exhaustive search finds no "
++                "path at all from its tail back to its input (formal A124, no_path_back_uncrossed; tighten.py rule F')")
+         elif kind == "D-unmeasured":
+             if label in e_parents:
+                 add(kind, sec, label, ln, "COVERED", "by rule E (sized): the select gate has an E row")
+@@ -1773,7 +1789,8 @@ def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes
+     req_only = req_only or {}
+     C = getattr(skew, "_WALKC", None)
+     if C is not None:
+-        r = C.walk(walked_edges, stops, binc, feed, skew._feed_srcs(feed), and_nodes, launch, longest, None,
++        r = C.walk(walked_edges, skew.stop_order(stops), binc, feed, skew._feed_srcs(feed), and_nodes, launch, longest,
++                   None,
+                    {o: (t, None) for o, t in floor.items()} if floor else None, {} if floor else None, _resume,
+                    skew.K, len(walked_edges) + 1, req_only or None, 1)
+         if r is not None:
+@@ -1806,7 +1823,7 @@ def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes
+         out.append(tab)
+         pred_out.append(pred)
+         seeds, seed_pred = {}, {}
+-        for o in stops:
++        for o in skew.stop_order(stops):           # name order, as skew.walk (skew.stop_order)
+             if o == launch:
+                 continue
+             if not longest and o in and_nodes:
+@@ -2279,8 +2296,9 @@ def _routed_cells(jpath):
+     return cells
+ 
+ 
+-def parse_logs(out, f_rows, T):
+-    """-> {key: {rule, margin, text, knob}} ; margin is the GUARDED margin each audit gates on."""
++def parse_logs(out, f_rows, T, fr_rows=()):
++    """-> {key: {rule, margin, text, knob}} ; margin is the GUARDED margin each audit gates on.  f_rows / fr_rows: rule F's
++    and rule F' rows (tighten.audit_fastfall / audit_fastrise, hooked in worker())."""
+     cons = {}
+ 
+     def put(key, d):
+@@ -2291,11 +2309,11 @@ def parse_logs(out, f_rows, T):
+     sec = None
+     lines = out["tighten_log"].splitlines()
+     for i, ln in enumerate(lines):
+-        m = re.match(r"^([A-Z])\. ", ln)
++        m = re.match(r"^([A-Z]'?)\. ", ln)
+         if m:
+             sec = m.group(1)
+             continue
+-        if sec is None or sec == "F" or not ln.startswith("  "):
++        if sec is None or sec in ("F", "F'") or not ln.startswith("  "):
+             continue
+         mm = re.search(r"margin\s+(-?\d+)", ln)
+         if not mm:
+@@ -2333,6 +2351,12 @@ def parse_logs(out, f_rows, T):
+         put("F %s" % base, {"rule": "F", "margin": int(margin), "knob": None,
+                             "text": "%s %d links flushed %d reusable %d guard %d margin %d"
+                                     % (base, n, t_flush, t_reuse, guard, margin)})
++    for base, n, t_fill, t_reuse, guard, margin in fr_rows:
++        if margin is None:
++            continue
++        put("F' %s" % base, {"rule": "F'", "margin": int(margin), "knob": None,
++                             "text": "%s %d links filled %d reusable %d guard %d margin %d"
++                                     % (base, n, t_fill, t_reuse, guard, margin)})
+     # rule E, verbose blocks
+     blk = None
+     for ln in out["skew_log"].splitlines() + [""]:
+diff --git a/research/tools/corner_sdf.py b/research/tools/corner_sdf.py
+index f853273932e..45f47fa9e91 100644
+--- a/research/tools/corner_sdf.py
++++ b/research/tools/corner_sdf.py
+@@ -43,7 +43,7 @@ RE_TRI = re.compile(r"\((-?\d+):(-?\d+):(-?\d+)\)")
+ 
+ 
+ def unesc(s):
+-    return s.replace("\\", "")
++    return re.sub(r"\\(.)", r"\1", s)
+ 
+ 
+ def parse_args(argv):
+diff --git a/research/tools/static/hold_fast.py b/research/tools/static/hold_fast.py
+index 7523f2c1a47..0c2a4369a93 100755
+--- a/research/tools/static/hold_fast.py
++++ b/research/tools/static/hold_fast.py
+@@ -57,7 +57,13 @@ import re
+ import sys
+ 
+ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "suite"))
+-from dyn_sta import CLOCK_PINS, RE_TRI, split_pin, tokenize, unescape  # noqa: E402
++from dyn_sta import CLOCK_PINS, RE_TRI, split_pin, tokenize  # noqa: E402
++
++
++def unescape(name):
++    """an SDF name's backslash escapes undone (\\x -> x), as research/data/static/patches/dynsta/dyn_sta.patch's: the
++    landed research/tools/suite/dyn_sta.py defines none (the import of it failed at 69707e22fee: npnr 12-24 20:38)."""
++    return re.sub(r"\\(.)", r"\1", name)
+ 
+ 
+ def fields(lst):

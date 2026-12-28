@@ -1,0 +1,88 @@
+# helper dynbuf4, 2026-12-23 ~17:00Z: classification of the rows of the main session's addenda (f22c, f22d, f20b, f20c, f20d), from the
+# farm's own outputs only (no rerun, as asked): the extracted copies /tmp/bot/tmp/ccg/results/dynbuf_*/<N> (= origin/claude/cluster
+# e7f3ba68b2). Every row was routed by nextpnr e5015ac1c00ecc25 (npnr_a21; result.txt nextpnr=). One route per row: a sample.
+# P = the period of dyn_ctl's P run (sta_meas rounded up to 10 ps); "P-sta" = P - sta_meas; the GLS lines quoted are the P run's
+# own log (ctl/sweep/p<P>_m0.log), printed by cells/gls/prims.v's RAMB18E1 model ("RAMB18 SETUP/HOLD VIOLATION ... input moved
+# M ps before/after the edge, needs N ps"); a violating edge writes X into the word (all words if the address is X).
+# Judge: HEAD's judge38 already said VERDICT FAIL on all 15 flip-at-P runs; the X rows fail because an x never matches. ctlfix's
+# judge (landed 26ab27ce75) makes an x in a result / cycles / status a wrong call, so it gives the same FAIL: none of these is a
+# judge artefact.
+#
+# FLIP-AT-P (ctl_flip=BAD(at_P_FAIL)): 15 rows
+f22c 321 if_loop_2 x2      UNKNOWN: a real wrong value at P (call 0 result 1c148ddd, C 1d7cdef4; valid DYNRES, no x) and the GLS printed NO setup/hold violation; P 4540, P-sta 4.4, sta_meas endpoint an FF CE; hold FAIL (exact -33 ps FAST, one FF D). Cause unknown without a rebuild.
+f22c 342 iir x2            REAL FAIL AT P, class A (RAMB18 address setup at the STA's own critical pin, mem_y_1/ADDRARDADDR6): 1000 steady violations, 543 of 566 ps (23 short); P 4350, P-sta 5.3; array y 1000/1000 x.
+f22c 347 iir x2            REAL FAIL AT P, class A (mem_x_1/ADDRARDADDR11): 1 violation, 549/566 (17 short); P 6210, P-sta 0.8; result x, y 8/1000 x.
+f22c 462 matrix x2         REAL FAIL AT P, class A (mem_inA_1/ADDRARDADDR10): 390 steady violations, worst 562/566 steady (4 short); P 5010, P-sta 0.4; outC 390/900 x.
+f22c 531 share_test_1 x2   REAL FAIL AT P, class A (mem_b_1/ADDRARDADDR11): 168 violations, 540/566 (26 short); P 6140, P-sta 1.4; result x.
+f22d 652 vector_rescale x2 REAL FAIL, class B (period-independent hold; a WRAP38_PORTB=1 row): RAMB18 port-B DIB HOLD, 192 violations, 642 of 667 ps after the edge (25 short); array a 192/1000 x. The row's own hold check already says FAIL, worst at mem_a_1/DIBDI14 (exact -283 ps FAST).
+f22d 663 video_filter x2   REAL FAIL, class B (PORTB): 433 DIB hold violations, 628-663/667; pixelG 379/900 x; hold FAIL, worst mem_pixelG_0/DIBDI4 (exact -280).
+f22d 667 video_filter x2   REAL FAIL, class B (PORTB): 97 DIB hold violations, 632/667; pixelB 97/900 x; hold FAIL, worst mem_pixelB_1/DIBDI5 (exact -256).
+f22d 672 video_filter x2   REAL FAIL, class B (PORTB): 40 DIB hold violations, 647-652/667 (+ 8 address violations at 4.5 ns, start-up); pixelB 40/900 x; hold FAIL, worst mem_pixelB_0/DIBDI10 (exact -275).
+f20b 204 dot2 x2           REAL FAIL AT P, class A (mem_a_1/ADDRARDADDR6): 48 steady violations, 544-551/566 (22 short); P 4410, P-sta 5.9; result x.
+f20b 205 dot2 x2           REAL FAIL AT P, class A (mem_b_0/ADDRARDADDR4): 16 violations, 539/566 (27 short); P 5160, P-sta 1.2; result x.
+f20b 220 edn_fir x4        REAL FAIL AT P, class A (mem_array1_0/ADDRARDADDR9): 2 violations, 542/566 (24 short); P 5990, P-sta 5.3; output 2/50 x.
+f20c 489 single_loop x2    REAL FAIL AT P, class A (mem_b_0/ADDRARDADDR12): 1 violation at 16384 ns, 451/566 (115 short); P 6610, P-sta 7.2; HANG at call 0 (the poisoned read).
+f20d 572 video_filter x2   REAL FAIL, class B (PORTB): 115 DIB hold violations, 652/667 (15 short); pixelG 115/900 x; hold FAIL, worst mem_pixelG_0/DIBDI12 (exact -265).
+f20d 573 video_filter x2   REAL FAIL, class B (PORTB): 494 DIB hold violations, 608-665/667 (59 short); pixelR 292 + pixelG 202 = 494 x; hold FAIL, worst mem_pixelR_0/DIBDI4 (exact -303).
+#
+# Class A over every routed row with a P run in the extracted results (alta/b, f20a-d, f22a-d, ompb: 1502 rows; cls/census.py,
+# cls/gap.py): 119 rows have their sta_meas endpoint at a RAMB18 ADDR pin; 8 failed at P, every one with steady address-setup
+# violations; the other 111 passed with no steady violation. The GLS needs (deficit + P-sta) = 4.4, 17.8, 27.4, 27.9, 28.2,
+# 28.3, 29.3 and 122.2 ps (f20c 489) more than sta_meas on the 8 failures: sta_meas under-counts SOME RAMB18 address paths
+# against the routed GLS, and P (sta_meas rounded up to 10 ps) has no room for it. The GLS check is doing its job; the
+# period rule is short. Cause of the gap (ideal-clock STA vs the routed clock tree to CLKARDCLK, or a path-delay difference)
+# not identified: one rebuild of a class-A row with its SDFs would settle it. Not done (time went to video_filter, below).
+# Class B: 109 routed rows have the hold check's worst endpoint on a port-B DIBDI pin; 6 of them fail at P in the GLS, all
+# WRAP38_PORTB=1 rows. In all 6 every wrong element is a word the RAMB18 model poisoned on a DIB hold violation (violations =
+# wrong elements: 192/192, 97/97, 40/40, 115/115, 494/494; 663: 433 slice violations over its 2 BRAMs = 379 words).
+# TARGETED CHECK (video_filter, main's question): f22d 672 rebuilt in the B worktree (ac3573f94f, its filing tree), nextpnr
+# e5015ac1c00ecc25: the farm's route (fasm md5 2e23fc55a252, sta_meas 7366.3, CONTROL-FAILED at P = 7370, wall 2:59), then
+# sweep38.sh on that build at P, 1.5P, 2P, 4P (7370 / 11060 / 14740 / 29480 ps): FAIL at all four with the SAME 40 DIB hold
+# violations (33 at 647 ps, 7 at 652 ps after the write edge; the hold is 667 ps) and the same 40 x words of pixelB
+# (keep/videofilter_f22d_672/). PERIOD-INDEPENDENT: not Dynamatic at its STA clock (no setup violation; 4x the period changes
+# nothing), and not the lost arc (the 4 lost-arc video_filter rows never reached the controls). It is the port-B store path:
+# the hold check's worst path is a store-data FF -> 1 LUT -> DIBDI (FF clk 528 + clk->Q 99 + 108 + 45 + 168 ps at FAST)
+# against the 667 ps DI hold prjxray gives for WRITE_FIRST (wrap38.py and bd_mem2p.v set WRITE_MODE_B WRITE_FIRST;
+# xray_delay.ram_checks_b() takes that entry; READ_FIRST's entry is 405 ps). One route, one rebuilt row: a sample.
+# video_filter MILP rows (f20d 11, f22d 11, all WRAP38_PORTB=1: rtl_scan finds every MILP placement colliding on one port) and
+# ompb 4: every row with a hold check (22) is hold FAIL on a port-B DI pin (exact -126 to -303 ps FAST); of the 20 with
+# controls, 5 fail at P (class B) and 15 pass at P and both controls with no DIB hold violation at the GLS's delays. The 5
+# on-merges rows (omc 356-360, one-port wrapper, env '-', no controls in that wave; 359 lost-arc NO-CHECK) are hold FAIL on
+# port A's DIADI (exact -212 to -263): the same store-data hold hazard, on port A. Over the 1502 rows the hold check's worst
+# pin is a RAMB18 DI pin on 225 (DIADI 116, DIBDI 109), yet the GLS has failed on it only on these 6 port-B rows. So: no
+# video_filter row is hold-clean; 15 MILP rows are GLS-clean at P. Whether any is a valid Dynamatic row is the hold policy's
+# call (hold FAIL on 1105 of the 1502). A design remedy to weigh (not done; bd_mem2p.v is in frozen cells/rtl): WRITE_MODE_B
+# READ_FIRST on the write-only port B (prjxray DI hold 405 ps, not 667), with xray_delay / fasm2net taught the mode; check
+# UG473's collision rules first.
+#
+# GLS-FAILED (NO-CHECK reason GLS-FAILED): 20 rows. Every one is gls38.sh's delay gate on fasm2net lost arcs, "0 nocell arcs,
+# N lost", with fasm_equiv EQUIVALENT (only the benign kinds) -- the signature of Task B's cause, verified on 4 rebuilt rows of 4
+# forms (f20a 7 u8, f22b 180 x2, f22b 137 p8, omb 162 x4): nextpnr's SDF names its GND net, the bits drive the pin from an INIT-0
+# LUT in another slice, HEAD's re-key counted "DRIVER MISMATCH". Per row this is NOT verified (results carry no fasm2net.log):
+# HARNESS (fasm2net re-key of a constant-LUT tie; fixed by keep/patches/dynbuf4_fasm2net_constlut.patch) on the signature:
+f22c 405 iterative_sqrt x2 front_v20__fpl22_2      0 nocell / 8 lost, EQUIVALENT
+f22c 492 nested_loop x2 front__fpl22_6             0 / 1, EQUIVALENT
+f22c 501 ns_search x2 front_val__fpl22_5           0 / 1, EQUIVALENT
+f22c 511 prime x2 front_val__fpl22_5               0 / 1, EQUIVALENT
+f22d 552 sqrtsub p8 front_p8__fpl22_2              0 / 1, EQUIVALENT
+f22d 666 video_filter x2 front_v22__fpl22_3        0 / 2, EQUIVALENT
+f22d 681 while_loop_3 p8 front_p8__fpl22_8         0 / 4, EQUIVALENT
+f22d 693 xbingcd x2 front_v32__fpl22_3             0 / 1, EQUIVALENT
+f22d 711 xorshift x4 front_u4__fpl22_2             0 / 1, EQUIVALENT
+f22d 712 xorshift x4 front_u4__fpl22_2.5           0 / 1, EQUIVALENT
+f20b 123 collatz p8 front_p8__fpga20_4             0 / 1, EQUIVALENT
+f20b 186 crcu8 x4 front_val_u4__fpga20_4           0 / 1, EQUIVALENT
+f20b 249 fir x2 front_v22__fpga20_3                0 / 2, EQUIVALENT
+f20b 263 fold64 x2 front_v20__fpga20_2.5           0 / 1, EQUIVALENT
+f20b 270 gather x2 front__fpga20_2                 0 / 1, EQUIVALENT
+f20c 436 mul_example x2 front_v22__fpga20_2        0 / 8, EQUIVALENT
+f20d 576 video_filter x2 front_v22__fpga20_3       0 / 16, EQUIVALENT
+f20d 580 video_filter x2 front_v22__fpga20_6       0 / 1, EQUIVALENT
+f20d 582 video_filter x2 front_v22__fpga20_8       0 / 1, EQUIVALENT
+f20d 607 xbingcd x2 front_v32__fpga20_5            0 / 1, EQUIVALENT
+# All 42 GLS-FAILED rows on origin/claude/cluster e7f3ba68b2 (1935 route results) have this signature (lost_count3.tsv).
+#
+# edn_fir 220 and edn22: no bearing on the staging (220 is an fpga20 placement, staged and manifest-checked before f20 was filed;
+# edn22's 20 fpl22 placements are separate dirs, sha256sum -c rc 0). It bears on the expectation: class A can hit edn22 rows
+# (1 of edn_fir's 9 f20b rows with a RAMB18 ADDR sta_meas endpoint failed), against edn22's PREDICTION "ctl_flip=ok on every row" (written 15:27Z,
+# before this was known); added as KNOWN (5) in the header.

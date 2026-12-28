@@ -1,0 +1,2714 @@
+diff -ruN a/research/data/speed/gen/README.md b/research/data/speed/gen/README.md
+--- a/research/data/speed/gen/README.md	2026-12-22 07:40:18.811161109 -0500
++++ b/research/data/speed/gen/README.md	2026-12-22 08:40:12.995612008 -0500
+@@ -497,3 +497,76 @@
+ - Dynamatic's WRAP38_PORTB host (image_resize x4) is still refused; port B was checked on our side only.
+ - The x merge on the routes of routes_x.tsv other than the ones above.
+ - An undriven net whose z never reaches a value pin would be harmless, but is refused.
++
++## gensuite_c task 13 (fold64 s1 x4) DIFFERS at d6_m0: a cut-short reference row, not the generator (helper gen_x7, 2026-12-22)
++
++The farm (results/gensuite_c/13, generator 116c4da501, gen_md5 184db0e5) said d6_m0 "FAIL 8/10 cycles 11171"
++against the reference's "FAIL 4/10 cycles 5713" (research/data/tripfuse/local_comp2_t1, a local edge with rows only).
++That row is not a verdict: the research agent killed that vvp by PID after 1 h 50 (JOURNAL 2026-12-14 13:45, commit
++e208958155: "Their rows read FAIL 4 / 10 and 4 / 18 (cut-short runs)"), and bench_gate.sh's verdict code then read the
++batches printed so far. Measured (nextpnr 8eb763d9512916cd, npnr_a18, toolchain.sh passed; route rebuilt by
++board_rebuild.sh: sdf 5c7e9768 = the spec's, trimmed fasm 22c0d0ee; the rungs by mkrung.sh from trims rebuilt out of the
++source's ladder.txt, every rung's fasm md5 = rows.tsv's: d6 1ad19ae1, d5 4e973b3a; exp.txt = the farm task's):
++- bench_gate.sh's verdict code on the generator's own d6_m0 run.log with batches 5-9 removed prints the reference row
++  byte for byte (22+5224+413+22+32 = 5713 cycles; batches 0, 2, 3, 4 pass). Batch 5 is a HANG whose kernel starts an
++  event storm at ~81.58 us (the generator's trace: 3.5 M net changes in the first 20 ns, ~80 M per us after): the
++  generator needs ~1100 s for the run, vvp ~44 x that (its ratio on d5).
++- A fresh vvp judge of d6 META 0, exactly as edge_task.sh's judge() runs it (margin_gate.sh meas, GATE_TBATCH 62784,
++  stdout line-buffered with libstdbuf so its lines can be read before $finish; bytes unchanged): its batches 0-4 are
++  byte-identical to the generator's (batch 1 included: fsm=000000X3, HANG); its batch 5 was still running at the
++  time of writing (helper REPORT.md has the late result).
++- Net traces, fresh vvp (zz_dump2.v, depth-1 nets of tb_ps.dut) vs the generator's -trace on every scalar net, inside
++  batch 5: the storm's onset [81.54, 81.60] us: 71 162 nets, 2 756 019 changes on each side, IDENTICAL; 1.4 us into
++  it, [83.00, 83.02] us: 1 332 734 changes on each side, IDENTICAL; in both, the vvp's 5 bench lines = the generator's
++  first 5. (The second window's vvp took 1291 s against the first's 649 s: ~7.5 min of vvp per us of storm, so the
++  full vvp of d6, whose batch 5 storms until ~145 us, needs ~8 h.)
++- The generator at HEAD and at HEAD + the held patches (gen_s6, gen_dyn x3; gen_md5 195dfdd5): d6_m0 FAIL 8/10 cycles
++  11171, benchres md5 9250dd8d, identical to each other and to the farm's.
++- d5 (the first failing rung, batch 1 also fsm=000000X3 HANG): a fresh full vvp judge prints the reference row (FAIL
++  6/10 cycles 5986 | MISMATCH in batch(es) 5,7,8) and a benchres byte-identical (md5 2ccde4e2) to the generator's at
++  HEAD (farm and local) and HEAD + held.
++- gs_task.sh from a HEAD + held tree on this rebuild (GS_BQ, the rungs' trims in the reference, no GS_LADDER): every
++  run SAME but d6_m0 (the cut-short row), edge d4 / d5 the same, traces ship and d5 IDENTICAL on every net.
++- Negative controls: (1) bench.c printing a partial-x nibble as 'x' (vvp prints 'X'): d5's verdict line is unchanged
++  and its benchres DIFFERS (fsm=000000x3): a benchres compare catches such a defect, a verdict-line compare cannot;
++  (2) gs_task.sh GS_NEG=1 (+1 ps on ICBUF #2615 -> w9836 of ship, 441 -> 442 ps) on the reference with d6_m0
++  STOPPED (suite/gen_x7/ref_stop.ref): DIFFERS, by the ship trace alone (2 nets differ, first w9836 at 861 vs 862 ps);
++  its 10 runs stay SAME: a +1 ps defect is below what the verdicts can see, the trace sees it.
++
++Correction (this commit): suite/cut_short.tsv lists the four reference runs known to be vvp runs stopped by hand,
++with the evidence; mkref.py writes such a run as `verdict R STOPPED (...)`, which gs_task.sh does not compare (or, when
++the table's `fresh` column names a repo dir with a fresh full vvp judge, that judge's verdict and benchres md5). The
++four refs are regenerated accordingly (only those lines change; sqrtsub s1 p8, a control, comes out byte-identical):
++- fold64_s1_x4 d6_m0 (c/13; below the first failure: the edge does not need it). gs_task.sh (HEAD + held tree, this
++  rebuild, the patched ref + the rungs' trims: suite/gen_x7/ref_patched.ref): SAME, 10/10 runs, d6_m0 not compared,
++  edge d4 / d5 the same, traces ship and d5 IDENTICAL (suite/gen_x7/gs_patched/); the same reference under GS_NEG=1
++  is DIFFERS (control (2) above);
++- digitdiv_s1_x2 d6_m0 (c/14; killed the same minute; below the first failure);
++- quadrec_s1_u8 d5_m0 (c/6; killed after 6 h 53; it is that edge's FIRST_FAIL, so edge_from.py says INCOMPLETE and
++  the task NO-CHECK until a full vvp of d5 exists -- and the headline's quadrec s1 x8 edge itself rests on a run
++  counted as FAIL without a verdict);
++- horner_s2_u8 d8_m0 (c/5; stopped after 7.4 h, FIRST_FAIL; a HANG in batches 1-2, so it fails whatever follows, but
++  its verdict line cannot be compared: INCOMPLETE -> NO-CHECK).
++The farm has since returned c/5 and c/6 (claude/cluster e9b4f7f399): both DIFFER on exactly these rows (horner d8_m0:
++generator FAIL 8/11 cycles 12128 vs the stopped row FAIL 1/11 cycles 7861; quadrec d5_m0: FAIL 8/10 cycles 3360 |
++MISMATCH 8 vs FAIL 3/10 cycles 86), edge the same in both. horner's stopped run left run_replica.log (the same image,
++line-buffered): its 3 BENCHRES lines, two of them with an x in fsm (000000X3, 000005X4), are byte-identical to the
++farm generator's first 3. c/6 also reports its d5 trace DIFFERENT, but that is a tool failure, not a difference:
++cmp_trace.py was OOM-killed in the 32G job (gs.log: "Killed ... cmp_trace.py"; log.txt: 1 oom_kill event; cmp.txt has
++no "nets compared" line); the window is inside a storm (its vvp side took 2476 s for 3 us). gs_task.sh counts an empty
++cmp as DIFFERENT; it should be NO-CHECK (not changed here: gs_task.sh is the filed body). c/14 (digitdiv s1) is
++still running and will DIFFER on d6_m0 for the same reason if its generator run ends.
++
++Runs with an x in a BENCHRES field (farm results on claude/cluster at e9b4f7f399; suite/gen_x7/xscan.py, xscan2.py):
++66 runs in 50 tasks print an x / X / z in a BENCHRES value (fsm, odata, sig, mism_st). 48 of them (parts b, v; 34
++tasks) had their benchres md5-compared with vvp's, all SAME: the x printing and the bench after an x are byte-checked
++there. 18 are part-c runs compared on the verdict line only, so their x lines were never compared with vvp: c/1 d6,
++c/4 d6 (countloop u8), c/5 d8 (horner u8, DIFFERS: cut-short row), c/6 d6 (quadrec u8), c/9 d2, c/10 d4, c/11 d2, c/12
++d2 (xorshift u8), c/13 d5 and d6 (fold64 x4), c/15 d4, c/16 d4, c/17 d3 (branchloop p8), c/26 d3 (ipow p8), c/31 d5,
++c/32 d4 and d5, c/33 d7 (sqrtsub p8). Of these, c/13 d5 is now byte-checked in full (above), and the first lines of
++c/13 d6 (batches 0-4) and c/5 d8 (batches 0-2, from run_replica.log). Part a had no result yet. List with the x
++values: suite/gen_x7/xruns.tsv (xlines.tsv: one line per BENCHRES line).
++
++Not shown: the full fresh vvp verdict of d6 (running at the time of writing, ~8 h); the other three cut-short runs
++under a fresh vvp; the other verdict-line-only x runs under vvp; the annotation gate (ANNOTATE_DONE) for these
++rungs; any generator change (none was needed: the generator's sources are untouched by this commit).
+diff -ruN a/research/data/speed/gen/suite/cut_short.tsv b/research/data/speed/gen/suite/cut_short.tsv
+--- a/research/data/speed/gen/suite/cut_short.tsv	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/cut_short.tsv	2026-12-22 07:40:32.669046515 -0500
+@@ -0,0 +1,10 @@
++# cut_short.tsv -- reference runs whose vvp was stopped by hand before its $finish (helper gen_x7, 2026-12-22).  The row
++# the source edge kept is bench_gate.sh's verdict over the batches printed before the kill, not a verdict: mkref.py writes
++# such a run as 'verdict R STOPPED (...)', which gs_task.sh does not compare (edge_from.py then needs no verdict below
++# the first failure; a STOPPED first failure makes the edge INCOMPLETE = NO-CHECK).  fresh = a repo dir holding a FRESH
++# full vvp judge of that run (verdict.txt, benchres.txt in gs_task.sh's form), used instead when present.
++# source (repo path of the edge's dir)	run	row_kept	evidence	fresh
++research/data/tripfuse/local_comp2_t1	d6_m0	FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT 	JOURNAL 2026-12-14 13:45 (commit e208958155): vvp killed by PID after 1 h 50; bench_gate.sh's verdict code on the generator's d6 run cut after batch 4 prints this row exactly; a fresh vvp prints batches 0-4 identical to the generator's and runs batch 5's HANG (an event storm) long after (gen_x7)	-
++research/data/tripfuse/local_comp4_t1	d6_m0	FAIL 4/18 cycles 52660 VERDICT: EQUIVALENT 	JOURNAL 2026-12-14 13:45 (commit e208958155): 'the two d6 vvp processes killed by PID ... digitdiv s1 after 39 min'	-
++research/data/unroll8/edge_local/quadrec_s1	d5_m0	FAIL 3/10 cycles 86 VERDICT: EQUIVALENT 	JOURNAL 2026-12-20 progress 01:00: d5 META 0's vvp killed by PID after 6 h 53 min without finishing its 10 calls (d5 is this edge's FIRST_FAIL: counted as a fail, the edge an upper bound by at most one rung)	-
++research/data/unroll8/edge_local/horner_s2	d8_m0	FAIL 1/11 cycles 7861 VERDICT: EQUIVALENT 	edge_local/horner_s2/STOPPED.txt: d8 META 0's vvp stopped 2026-12-21 23:44 after 7.4 h; batches 0-2 printed (1 and 2 HANG, so FAIL whatever follows); batches 3-10 never simulated	-
+diff -ruN a/research/data/speed/gen/suite/gen_x7/cutshort_verdict.txt b/research/data/speed/gen/suite/gen_x7/cutshort_verdict.txt
+--- a/research/data/speed/gen/suite/gen_x7/cutshort_verdict.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/cutshort_verdict.txt	2026-12-22 07:57:56.833412141 -0500
+@@ -0,0 +1,7 @@
++# bench_gate.sh's verdict code (cut from research/tools/eventgraph/bench_gate.sh; argv[3] = the env's equiv.txt verdict, as gs_task.sh passes it)
++# on the generator's d6_m0 run.log (HEAD = HEAD + held = the farm's, benchres md5 9250dd8d); whole log:
++FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT $
++# the same log with batches 5-9 removed (what a vvp killed during batch 5 had printed):
++FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT $
++# the reference row (research/data/speed/gen/suite/ref/fold64_s1_x4.ref, before this commit):
++FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT $
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_neg/edge.txt b/research/data/speed/gen/suite/gen_x7/gs_neg/edge.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_neg/edge.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_neg/edge.txt	2026-12-22 08:02:13.593288949 -0500
+@@ -0,0 +1,3 @@
++gen status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788
++ref status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788
++edge_same=yes
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_neg/gs_neg.wall b/research/data/speed/gen/suite/gen_x7/gs_neg/gs_neg.wall
+--- a/research/data/speed/gen/suite/gen_x7/gs_neg/gs_neg.wall	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_neg/gs_neg.wall	2026-12-22 08:02:13.593288949 -0500
+@@ -0,0 +1,2 @@
++start 2026-12-22T12:25:49Z tree /tmp/bot/runs/gen_x7/wth head 62569568cd gen_md5 195dfdd5 GS_NEG=1
++exit 0 end 2026-12-22T13:01:58Z
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_neg/log.txt b/research/data/speed/gen/suite/gen_x7/gs_neg/log.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_neg/log.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_neg/log.txt	2026-12-22 08:02:13.593288949 -0500
+@@ -0,0 +1,13 @@
++2026-12-22T12:25:49Z gs_task fold64 s1 spec /tmp/bot/runs/gen_x7/wth/research/data/tripfuse/board_comp/fold64_s1.spec ref /tmp/bot/runs/gen_x7/ref_stop.ref TC /orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18 nextpnr 8eb763d9512916cd gen 62569568cd gen_mode faithful gen_md5 195dfdd5 gen_path gensim.sh gcc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 J 1 opt -O1
++2026-12-22T12:25:50Z rebuilt: board_rebuild: fold64 seed 1 OK -- sdf 5c7e9768, trimmed fasm 22c0d0ee, bit 54f83a13 in cells/build/hw/fold64_bench_gen/ (an older bit there: fold64_b
++2026-12-22T12:25:50Z NOTE the reference kept no exp.txt: expected values not compared with it
++2026-12-22T12:25:50Z rungs judged by the reference: ship d2 d1 ke ke1 d4 d3 d5 d6
++2026-12-22T12:54:17Z rungs built: 9 of 9; binaries 9
++2026-12-22T12:54:18Z NOTE GS_NEG=1: ship's delay table edited: ICBUF #2615 (-> w9836): D 441 -> 442 ps
++2026-12-22T12:57:57Z NOTE run d6_m0 not compared: the reference's verdict is 'STOPPED (gen_x7 control ref: the source row was a vvp killed by PID mid-batch 5,' (no judged run)
++2026-12-22T12:58:51Z runs: 10 same (10 on the verdict line only), 0 differ, 0 not checked; TBATCH below ship 62784
++2026-12-22T12:58:51Z edge: gen status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 ref status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 edge_same=yes 
++2026-12-22T13:00:19Z NOTE trace ship [0, 3000000] ps: default (faithful), every net: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 2   first diff t=861 w9836 vvp=(861, '0') gensim=(862, '0') (changes 500 vs 500)   first diff t=199042 n2077 vvp=(199042, 'x') gensim=(199043, 'x') (changes 3 vs 3) -faithful: the default, same run: nets compared 34746 (vvp side 71738, gensim side 34748); changes bench lines in the window: none
++2026-12-22T13:00:19Z trace ship [0, 3000000]: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 2 / faithful: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 2 -> DIFFERENT; vvp bench lines in the window (0): none
++2026-12-22T13:01:56Z trace d5 [3018953, 6018953]: nets compared 46633 (vvp side 71738, gensim side 46635); changes vvp 173428 gensim 173428; nets differing 0 / faithful: nets compared 46633 (vvp side 71738, gensim side 46635); changes vvp 173428 gensim 173428; nets differing 0 -> IDENTICAL; vvp bench lines in the window (1): same
++2026-12-22T13:01:57Z RESULT status=DIFFERS kernel=fold64 seed=1 level=full runs=10/10 verdict_only=10 vvp_ship=none differ=0 unchecked=0 rungs_nocheck=0 edge_same=yes traces=1/2 ship[0,3000000]:DIFFERENT/bench-lines-none d5[3018953,6018953]:IDENTICAL/bench-lines-same bins=9 cpu_s=2041 rebuild_s=0 mkrung_s=422 env_s=892 gen_s=18 gcc_s=269 runs_s=260 trace_vvp_s=179 trace_gen_s=0 ke_iter_s=0 vvp_ship_s=0 trace_gen_faithful_s=0 gen_mode=faithful reason=the_reference_kept_no_exp.txt:_expected_values_not_compared_with_it;GS_NEG=1:_ship's_delay_table_edited:_ICBUF_#2615_(->_w9836):_D_441_->_442_ps;run_d6_m0_not_compared:_the_reference's_verdict_is_'STOPPED_(gen_x7_control_ref:_the_source_row_was_a_vvp_killed_by_PID_mid-batch_5,'_(no_judged_run); gen=62569568cd gen_mode=faithful gen_md5=195dfdd5 gen_path=gensim.sh opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=8eb763d9512916cd
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_neg/notes.txt b/research/data/speed/gen/suite/gen_x7/gs_neg/notes.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_neg/notes.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_neg/notes.txt	2026-12-22 08:02:13.593288949 -0500
+@@ -0,0 +1,4 @@
++the reference kept no exp.txt: expected values not compared with it
++GS_NEG=1: ship's delay table edited: ICBUF #2615 (-> w9836): D 441 -> 442 ps
++run d6_m0 not compared: the reference's verdict is 'STOPPED (gen_x7 control ref: the source row was a vvp killed by PID mid-batch 5,' (no judged run)
++trace ship [0, 3000000] ps: default (faithful), every net: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 2   first diff t=861 w9836 vvp=(861, '0') gensim=(862, '0') (changes 500 vs 500)   first diff t=199042 n2077 vvp=(199042, 'x') gensim=(199043, 'x') (changes 3 vs 3) -faithful: the default, same run: nets compared 34746 (vvp side 71738, gensim side 34748); changes bench lines in the window: none
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_neg/result.txt b/research/data/speed/gen/suite/gen_x7/gs_neg/result.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_neg/result.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_neg/result.txt	2026-12-22 08:02:13.593288949 -0500
+@@ -0,0 +1 @@
++status=DIFFERS kernel=fold64 seed=1 level=full runs=10/10 verdict_only=10 vvp_ship=none differ=0 unchecked=0 rungs_nocheck=0 edge_same=yes traces=1/2 ship[0,3000000]:DIFFERENT/bench-lines-none d5[3018953,6018953]:IDENTICAL/bench-lines-same bins=9 cpu_s=2041 rebuild_s=0 mkrung_s=422 env_s=892 gen_s=18 gcc_s=269 runs_s=260 trace_vvp_s=179 trace_gen_s=0 ke_iter_s=0 vvp_ship_s=0 trace_gen_faithful_s=0 gen_mode=faithful reason=the_reference_kept_no_exp.txt:_expected_values_not_compared_with_it;GS_NEG=1:_ship's_delay_table_edited:_ICBUF_#2615_(->_w9836):_D_441_->_442_ps;run_d6_m0_not_compared:_the_reference's_verdict_is_'STOPPED_(gen_x7_control_ref:_the_source_row_was_a_vvp_killed_by_PID_mid-batch_5,'_(no_judged_run); gen=62569568cd gen_mode=faithful gen_md5=195dfdd5 gen_path=gensim.sh opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=8eb763d9512916cd
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_neg/rows.tsv b/research/data/speed/gen/suite/gen_x7/gs_neg/rows.tsv
+--- a/research/data/speed/gen/suite/gen_x7/gs_neg/rows.tsv	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_neg/rows.tsv	2026-12-22 08:02:13.593288949 -0500
+@@ -0,0 +1,10 @@
++ship	0	SAME	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	29.201
++d2	0	SAME	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	28.019
++d1	0	SAME	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	25.179
++ke	0	SAME	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	24.852
++ke1	0	SAME	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	24.060
++d4	0	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	25.738
++d3	0	SAME	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	25.256
++d5	0	SAME	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	24.841
++d4	2	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	24.354
++d4	1	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	28.211
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_patched/edge.txt b/research/data/speed/gen/suite/gen_x7/gs_patched/edge.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_patched/edge.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_patched/edge.txt	2026-12-22 08:40:12.973612187 -0500
+@@ -0,0 +1,3 @@
++gen status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788
++ref status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788
++edge_same=yes
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_patched/gs_stop.wall b/research/data/speed/gen/suite/gen_x7/gs_patched/gs_stop.wall
+--- a/research/data/speed/gen/suite/gen_x7/gs_patched/gs_stop.wall	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_patched/gs_stop.wall	2026-12-22 08:40:12.973612187 -0500
+@@ -0,0 +1,2 @@
++start 2026-12-22T13:02:15Z tree /tmp/bot/runs/gen_x7/wth head 62569568cd gen_md5 195dfdd5 
++exit 0 end 2026-12-22T13:39:57Z
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_patched/log.txt b/research/data/speed/gen/suite/gen_x7/gs_patched/log.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_patched/log.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_patched/log.txt	2026-12-22 08:40:12.973612187 -0500
+@@ -0,0 +1,11 @@
++2026-12-22T13:02:16Z gs_task fold64 s1 spec /tmp/bot/runs/gen_x7/wth/research/data/tripfuse/board_comp/fold64_s1.spec ref /tmp/bot/runs/gen_x7/ref_patched.ref TC /orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18 nextpnr 8eb763d9512916cd gen 62569568cd gen_mode faithful gen_md5 195dfdd5 gen_path gensim.sh gcc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 J 1 opt -O1
++2026-12-22T13:02:16Z rebuilt: board_rebuild: fold64 seed 1 OK -- sdf 5c7e9768, trimmed fasm 22c0d0ee, bit 54f83a13 in cells/build/hw/fold64_bench_gen/ (an older bit there: fold64_b
++2026-12-22T13:02:17Z NOTE the reference kept no exp.txt: expected values not compared with it
++2026-12-22T13:02:18Z rungs judged by the reference: ship d2 d1 ke ke1 d4 d3 d5 d6
++2026-12-22T13:31:57Z rungs built: 9 of 9; binaries 9
++2026-12-22T13:35:51Z NOTE run d6_m0 not compared: the reference's verdict is 'STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: FAIL 4/10 cycles ' (no judged run)
++2026-12-22T13:36:46Z runs: 10 same (10 on the verdict line only), 0 differ, 0 not checked; TBATCH below ship 62784
++2026-12-22T13:36:46Z edge: gen status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 ref status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 edge_same=yes 
++2026-12-22T13:38:23Z trace ship [0, 3000000]: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 0 / faithful: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 0 -> IDENTICAL; vvp bench lines in the window (0): none
++2026-12-22T13:39:56Z trace d5 [3018953, 6018953]: nets compared 46633 (vvp side 71738, gensim side 46635); changes vvp 173428 gensim 173428; nets differing 0 / faithful: nets compared 46633 (vvp side 71738, gensim side 46635); changes vvp 173428 gensim 173428; nets differing 0 -> IDENTICAL; vvp bench lines in the window (1): same
++2026-12-22T13:39:56Z RESULT status=SAME kernel=fold64 seed=1 level=full runs=10/10 verdict_only=10 vvp_ship=none differ=0 unchecked=0 rungs_nocheck=0 edge_same=yes traces=2/2 ship[0,3000000]:IDENTICAL/bench-lines-none d5[3018953,6018953]:IDENTICAL/bench-lines-same bins=9 cpu_s=2074 rebuild_s=0 mkrung_s=427 env_s=905 gen_s=19 gcc_s=274 runs_s=266 trace_vvp_s=183 trace_gen_s=0 ke_iter_s=0 vvp_ship_s=0 trace_gen_faithful_s=0 gen_mode=faithful gen=62569568cd gen_mode=faithful gen_md5=195dfdd5 gen_path=gensim.sh opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=8eb763d9512916cd
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_patched/notes.txt b/research/data/speed/gen/suite/gen_x7/gs_patched/notes.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_patched/notes.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_patched/notes.txt	2026-12-22 08:40:12.973612187 -0500
+@@ -0,0 +1,2 @@
++the reference kept no exp.txt: expected values not compared with it
++run d6_m0 not compared: the reference's verdict is 'STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: FAIL 4/10 cycles ' (no judged run)
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_patched/result.txt b/research/data/speed/gen/suite/gen_x7/gs_patched/result.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_patched/result.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_patched/result.txt	2026-12-22 08:40:12.973612187 -0500
+@@ -0,0 +1 @@
++status=SAME kernel=fold64 seed=1 level=full runs=10/10 verdict_only=10 vvp_ship=none differ=0 unchecked=0 rungs_nocheck=0 edge_same=yes traces=2/2 ship[0,3000000]:IDENTICAL/bench-lines-none d5[3018953,6018953]:IDENTICAL/bench-lines-same bins=9 cpu_s=2074 rebuild_s=0 mkrung_s=427 env_s=905 gen_s=19 gcc_s=274 runs_s=266 trace_vvp_s=183 trace_gen_s=0 ke_iter_s=0 vvp_ship_s=0 trace_gen_faithful_s=0 gen_mode=faithful gen=62569568cd gen_mode=faithful gen_md5=195dfdd5 gen_path=gensim.sh opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=8eb763d9512916cd
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_patched/rows.tsv b/research/data/speed/gen/suite/gen_x7/gs_patched/rows.tsv
+--- a/research/data/speed/gen/suite/gen_x7/gs_patched/rows.tsv	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_patched/rows.tsv	2026-12-22 08:40:12.973612187 -0500
+@@ -0,0 +1,10 @@
++ship	0	SAME	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	26.445
++d2	0	SAME	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	27.192
++d1	0	SAME	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	25.674
++ke	0	SAME	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	25.457
++ke1	0	SAME	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	25.481
++d4	0	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	25.959
++d3	0	SAME	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	31.526
++d5	0	SAME	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	27.051
++d4	2	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	25.810
++d4	1	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	25.724
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_trims/edge.txt b/research/data/speed/gen/suite/gen_x7/gs_trims/edge.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_trims/edge.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_trims/edge.txt	2026-12-22 07:57:43.755520284 -0500
+@@ -0,0 +1,3 @@
++gen status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788
++ref status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788
++edge_same=yes
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_trims/gs_trims.wall b/research/data/speed/gen/suite/gen_x7/gs_trims/gs_trims.wall
+--- a/research/data/speed/gen/suite/gen_x7/gs_trims/gs_trims.wall	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_trims/gs_trims.wall	2026-12-22 07:57:43.755520284 -0500
+@@ -0,0 +1,2 @@
++start 2026-12-22T11:24:22Z tree /tmp/bot/runs/gen_x7/wth head 62569568cd gen_md5 195dfdd5 
++exit 0 end 2026-12-22T12:22:50Z
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_trims/log.txt b/research/data/speed/gen/suite/gen_x7/gs_trims/log.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_trims/log.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_trims/log.txt	2026-12-22 07:57:43.755520284 -0500
+@@ -0,0 +1,11 @@
++2026-12-22T11:24:23Z gs_task fold64 s1 spec /tmp/bot/runs/gen_x7/wth/research/data/tripfuse/board_comp/fold64_s1.spec ref /tmp/bot/runs/gen_x7/ref_trims.ref TC /orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18 nextpnr 8eb763d9512916cd gen 62569568cd gen_mode faithful gen_md5 195dfdd5 gen_path gensim.sh gcc gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 J 1 opt -O1
++2026-12-22T11:24:23Z rebuilt: board_rebuild: fold64 seed 1 OK -- sdf 5c7e9768, trimmed fasm 22c0d0ee, bit 54f83a13 in cells/build/hw/fold64_bench_gen/ (an older bit there: fold64_b
++2026-12-22T11:24:25Z NOTE the reference kept no exp.txt: expected values not compared with it
++2026-12-22T11:24:25Z rungs judged by the reference: ship d2 d1 ke ke1 d4 d3 d5 d6
++2026-12-22T11:54:20Z rungs built: 9 of 9; binaries 9
++2026-12-22T12:18:29Z NOTE run d6_m0 DIFFERS: verdict differs (gen: FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT ; ref: FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT ), benchres same (rc 0)
++2026-12-22T12:19:28Z runs: 10 same (11 on the verdict line only), 1 differ, 0 not checked; TBATCH below ship 62784
++2026-12-22T12:19:28Z edge: gen status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 ref status=EDGE edge=d4 first_fail=d5 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 edge_same=yes 
++2026-12-22T12:21:13Z trace ship [0, 3000000]: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 0 / faithful: nets compared 34746 (vvp side 71738, gensim side 34748); changes vvp 144471 gensim 144471; nets differing 0 -> IDENTICAL; vvp bench lines in the window (0): none
++2026-12-22T12:22:49Z trace d5 [3018953, 6018953]: nets compared 46633 (vvp side 71738, gensim side 46635); changes vvp 173428 gensim 173428; nets differing 0 / faithful: nets compared 46633 (vvp side 71738, gensim side 46635); changes vvp 173428 gensim 173428; nets differing 0 -> IDENTICAL; vvp bench lines in the window (1): same
++2026-12-22T12:22:50Z RESULT status=DIFFERS kernel=fold64 seed=1 level=full runs=10/11 verdict_only=11 vvp_ship=none differ=1 unchecked=0 rungs_nocheck=0 edge_same=yes traces=2/2 ship[0,3000000]:IDENTICAL/bench-lines-none d5[3018953,6018953]:IDENTICAL/bench-lines-same bins=9 cpu_s=3210 rebuild_s=0 mkrung_s=438 env_s=911 gen_s=19 gcc_s=274 runs_s=1373 trace_vvp_s=196 trace_gen_s=0 ke_iter_s=0 vvp_ship_s=0 trace_gen_faithful_s=0 gen_mode=faithful reason=the_reference_kept_no_exp.txt:_expected_values_not_compared_with_it;run_d6_m0_DIFFERS:_verdict_differs_(gen:_FAIL_8/10_cycles_11171_VERDICT:_EQUIVALENT_;_ref:_FAIL_4/10_cycles_5713_VERDICT:_EQUIVALENT_),_benchres_same_(rc_0); gen=62569568cd gen_mode=faithful gen_md5=195dfdd5 gen_path=gensim.sh opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=8eb763d9512916cd
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_trims/notes.txt b/research/data/speed/gen/suite/gen_x7/gs_trims/notes.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_trims/notes.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_trims/notes.txt	2026-12-22 07:57:43.755520284 -0500
+@@ -0,0 +1,2 @@
++the reference kept no exp.txt: expected values not compared with it
++run d6_m0 DIFFERS: verdict differs (gen: FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT ; ref: FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT ), benchres same (rc 0)
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_trims/result.txt b/research/data/speed/gen/suite/gen_x7/gs_trims/result.txt
+--- a/research/data/speed/gen/suite/gen_x7/gs_trims/result.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_trims/result.txt	2026-12-22 07:57:43.755520284 -0500
+@@ -0,0 +1 @@
++status=DIFFERS kernel=fold64 seed=1 level=full runs=10/11 verdict_only=11 vvp_ship=none differ=1 unchecked=0 rungs_nocheck=0 edge_same=yes traces=2/2 ship[0,3000000]:IDENTICAL/bench-lines-none d5[3018953,6018953]:IDENTICAL/bench-lines-same bins=9 cpu_s=3210 rebuild_s=0 mkrung_s=438 env_s=911 gen_s=19 gcc_s=274 runs_s=1373 trace_vvp_s=196 trace_gen_s=0 ke_iter_s=0 vvp_ship_s=0 trace_gen_faithful_s=0 gen_mode=faithful reason=the_reference_kept_no_exp.txt:_expected_values_not_compared_with_it;run_d6_m0_DIFFERS:_verdict_differs_(gen:_FAIL_8/10_cycles_11171_VERDICT:_EQUIVALENT_;_ref:_FAIL_4/10_cycles_5713_VERDICT:_EQUIVALENT_),_benchres_same_(rc_0); gen=62569568cd gen_mode=faithful gen_md5=195dfdd5 gen_path=gensim.sh opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=8eb763d9512916cd
+diff -ruN a/research/data/speed/gen/suite/gen_x7/gs_trims/rows.tsv b/research/data/speed/gen/suite/gen_x7/gs_trims/rows.tsv
+--- a/research/data/speed/gen/suite/gen_x7/gs_trims/rows.tsv	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/gs_trims/rows.tsv	2026-12-22 07:57:43.755520284 -0500
+@@ -0,0 +1,11 @@
++ship	0	SAME	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	31.457
++d2	0	SAME	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	29.822
++d1	0	SAME	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	25.542
++ke	0	SAME	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	31.984
++ke1	0	SAME	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	28.304
++d4	0	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	26.545
++d3	0	SAME	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	27.333
++d5	0	SAME	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	29.478
++d6	0	DIFFERS	FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT 	FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT 	1088.075
++d4	2	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	26.113
++d4	1	SAME	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	27.966
+diff -ruN a/research/data/speed/gen/suite/gen_x7/ref_patched.ref b/research/data/speed/gen/suite/gen_x7/ref_patched.ref
+--- a/research/data/speed/gen/suite/gen_x7/ref_patched.ref	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/ref_patched.ref	2026-12-22 07:57:43.771520151 -0500
+@@ -0,0 +1,439 @@
++# gs_task.sh reference (research/data/speed/gen/suite/mkref.py) from dir /orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_suite/wt4/research/data/tripfuse/local_comp2_t1
++result status=EDGE kernel=fold64 seed=1 edge=d4 first_fail=d5 removed=180 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 ship_repro=none ke=ok runs=11 nextpnr=8eb763d9512916cd
++exp_md5 NONE
++row	ship	0	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	4668	22c0d0ee
++row	d2	0	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	4332	00870dcb
++row	d1	0	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	4380	71c8864c
++row	ke	0	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	4524	326f1055
++row	ke1	0	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	4440	e9ecbe5a
++row	d4	0	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++row	d3	0	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	4176	a7eb3336
++row	d5	0	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	4068	4e973b3a
++row	d6	0	FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT 	2772	1ad19ae1
++row	d4	2	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++row	d4	1	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++rungmd5 ship fasm 22c0d0ee (rows.tsv)
++trims ship 1
++trim ship BD_SZ_BRIDGE_I_UDUT_UMUX1=6
++rungmd5 d2 fasm 00870dcb (rows.tsv)
++trims d2 54
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI0=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI1=6
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI6=12
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI9=10
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX1=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX10=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX11=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX13=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX2=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX5=5
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX6=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX7=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX9=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_USELECT4=23
++trim d2 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UXORI1=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UXORI7=83
++rungmd5 d1 fasm 71c8864c (rows.tsv)
++trims d1 54
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI0=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI1=7
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI6=13
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI9=11
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX0=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX1=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX10=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX11=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX13=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX2=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX5=6
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX6=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX7=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX9=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_USELECT4=24
++trim d1 BD_SZ_BRIDGE_I_UDUT_USUBI0=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_UXORI1=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UXORI7=84
++rungmd5 ke fasm 326f1055 (rows.tsv)
++trims ke 28
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=5
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX0=3
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX1=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX10=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX11=4
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX2=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX5=7
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX6=6
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX7=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX8=2
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX9=6
++trim ke BD_SZ_BRIDGE_I_UDUT_UXORI7=85
++rungmd5 ke1 fasm e9ecbe5a (rows.tsv)
++trims ke1 28
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX0=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX1=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX10=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX11=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX2=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX5=6
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX6=5
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX7=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX9=5
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UXORI7=84
++rungmd5 d4 fasm 0adfa88f (rows.tsv)
++trims d4 54
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI0=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI1=4
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI6=10
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI9=8
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX5=3
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX6=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX9=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_USELECT4=21
++trim d4 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UXORI1=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UXORI7=81
++rungmd5 d3 fasm a7eb3336 (rows.tsv)
++trims d3 54
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI0=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI1=5
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI6=11
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI9=9
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX1=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX10=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX13=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX2=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX5=4
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX6=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX7=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX9=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_USELECT4=22
++trim d3 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UXORI1=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UXORI7=82
++rungmd5 d5 fasm 4e973b3a (rows.tsv)
++trims d5 54
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI1=3
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI6=9
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI9=7
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX5=2
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX6=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX9=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_USELECT4=20
++trim d5 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UXORI1=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UXORI7=80
++rungmd5 d6 fasm 1ad19ae1 (rows.tsv)
++trims d6 54
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI1=2
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI6=8
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI9=6
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX5=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX6=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX9=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_USELECT4=19
++trim d6 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UXORI1=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UXORI7=79
++ladder_md5 c01b100b05e3f99847ee242c0e960d1f
++run ship_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ship_m0 PASS 10/10 cycles 878 VERDICT: EQUIVALENT 
++run d2_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d2_m0 PASS 10/10 cycles 822 VERDICT: EQUIVALENT 
++run d1_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d1_m0 PASS 10/10 cycles 830 VERDICT: EQUIVALENT 
++run ke_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ke_m0 PASS 10/10 cycles 854 VERDICT: EQUIVALENT 
++run ke1_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ke1_m0 PASS 10/10 cycles 841 VERDICT: EQUIVALENT 
++run d4_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m0 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++run d3_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d3_m0 PASS 10/10 cycles 797 VERDICT: EQUIVALENT 
++run d5_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d5_m0 FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8
++run d6_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d6_m0 STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT)
++run d4_m2 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m2 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++run d4_m1 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m1 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++# gen_x7: trims added from the source's ladder.txt (mkrung fasm md5 = rows.tsv's decides); runs from a fresh vvp: none
++# rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)
++# cut_short.tsv: 1 run(s) of this source were vvp runs stopped by hand (STOPPED, or a fresh full vvp judge)
+diff -ruN a/research/data/speed/gen/suite/gen_x7/ref_stop.ref b/research/data/speed/gen/suite/gen_x7/ref_stop.ref
+--- a/research/data/speed/gen/suite/gen_x7/ref_stop.ref	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/ref_stop.ref	2026-12-22 07:57:43.771520151 -0500
+@@ -0,0 +1,438 @@
++# gs_task.sh reference (research/data/speed/gen/suite/mkref.py) from dir /orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_suite/wt4/research/data/tripfuse/local_comp2_t1
++result status=EDGE kernel=fold64 seed=1 edge=d4 first_fail=d5 removed=180 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 ship_repro=none ke=ok runs=11 nextpnr=8eb763d9512916cd
++exp_md5 NONE
++row	ship	0	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	4668	22c0d0ee
++row	d2	0	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	4332	00870dcb
++row	d1	0	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	4380	71c8864c
++row	ke	0	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	4524	326f1055
++row	ke1	0	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	4440	e9ecbe5a
++row	d4	0	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++row	d3	0	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	4176	a7eb3336
++row	d5	0	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	4068	4e973b3a
++row	d6	0	FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT 	2772	1ad19ae1
++row	d4	2	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++row	d4	1	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++rungmd5 ship fasm 22c0d0ee (rows.tsv)
++trims ship 1
++trim ship BD_SZ_BRIDGE_I_UDUT_UMUX1=6
++rungmd5 d2 fasm 00870dcb (rows.tsv)
++trims d2 54
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI0=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI1=6
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI6=12
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI9=10
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX1=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX10=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX11=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX13=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX2=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX5=5
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX6=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX7=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX9=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_USELECT4=23
++trim d2 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UXORI1=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UXORI7=83
++rungmd5 d1 fasm 71c8864c (rows.tsv)
++trims d1 54
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI0=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI1=7
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI6=13
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI9=11
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX0=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX1=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX10=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX11=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX13=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX2=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX5=6
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX6=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX7=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX9=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_USELECT4=24
++trim d1 BD_SZ_BRIDGE_I_UDUT_USUBI0=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_UXORI1=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UXORI7=84
++rungmd5 ke fasm 326f1055 (rows.tsv)
++trims ke 28
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=5
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX0=3
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX1=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX10=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX11=4
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX2=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX5=7
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX6=6
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX7=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX8=2
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX9=6
++trim ke BD_SZ_BRIDGE_I_UDUT_UXORI7=85
++rungmd5 ke1 fasm e9ecbe5a (rows.tsv)
++trims ke1 28
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX0=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX1=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX10=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX11=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX2=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX5=6
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX6=5
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX7=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX9=5
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UXORI7=84
++rungmd5 d4 fasm 0adfa88f (rows.tsv)
++trims d4 54
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI0=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI1=4
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI6=10
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI9=8
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX5=3
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX6=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX9=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_USELECT4=21
++trim d4 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UXORI1=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UXORI7=81
++rungmd5 d3 fasm a7eb3336 (rows.tsv)
++trims d3 54
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI0=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI1=5
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI6=11
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI9=9
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX1=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX10=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX13=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX2=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX5=4
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX6=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX7=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX9=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_USELECT4=22
++trim d3 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UXORI1=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UXORI7=82
++rungmd5 d5 fasm 4e973b3a (rows.tsv)
++trims d5 54
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI1=3
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI6=9
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI9=7
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX5=2
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX6=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX9=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_USELECT4=20
++trim d5 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UXORI1=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UXORI7=80
++rungmd5 d6 fasm 1ad19ae1 (rows.tsv)
++trims d6 54
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI1=2
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI6=8
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI9=6
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX5=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX6=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX9=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_USELECT4=19
++trim d6 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UXORI1=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UXORI7=79
++ladder_md5 c01b100b05e3f99847ee242c0e960d1f
++run ship_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ship_m0 PASS 10/10 cycles 878 VERDICT: EQUIVALENT 
++run d2_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d2_m0 PASS 10/10 cycles 822 VERDICT: EQUIVALENT 
++run d1_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d1_m0 PASS 10/10 cycles 830 VERDICT: EQUIVALENT 
++run ke_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ke_m0 PASS 10/10 cycles 854 VERDICT: EQUIVALENT 
++run ke1_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ke1_m0 PASS 10/10 cycles 841 VERDICT: EQUIVALENT 
++run d4_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m0 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++run d3_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d3_m0 PASS 10/10 cycles 797 VERDICT: EQUIVALENT 
++run d5_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d5_m0 FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8
++run d6_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d6_m0 STOPPED (gen_x7 control ref: the source row was a vvp killed by PID mid-batch 5, JOURNAL 12-14 13:45)
++run d4_m2 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m2 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++run d4_m1 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m1 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++# gen_x7: trims added from the source's ladder.txt (mkrung fasm md5 = rows.tsv's decides); runs from a fresh vvp: none
++# rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)
+diff -ruN a/research/data/speed/gen/suite/gen_x7/ref_trims.ref b/research/data/speed/gen/suite/gen_x7/ref_trims.ref
+--- a/research/data/speed/gen/suite/gen_x7/ref_trims.ref	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/ref_trims.ref	2026-12-22 07:57:43.771520151 -0500
+@@ -0,0 +1,438 @@
++# gs_task.sh reference (research/data/speed/gen/suite/mkref.py) from dir /orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_suite/wt4/research/data/tripfuse/local_comp2_t1
++result status=EDGE kernel=fold64 seed=1 edge=d4 first_fail=d5 removed=180 lat_ship=4668 lat_edge=4128 ratio=0.8843 cyc_ship=878 cyc_edge=788 ship_repro=none ke=ok runs=11 nextpnr=8eb763d9512916cd
++exp_md5 NONE
++row	ship	0	PASS 10/10 cycles 878 VERDICT: EQUIVALENT 	4668	22c0d0ee
++row	d2	0	PASS 10/10 cycles 822 VERDICT: EQUIVALENT 	4332	00870dcb
++row	d1	0	PASS 10/10 cycles 830 VERDICT: EQUIVALENT 	4380	71c8864c
++row	ke	0	PASS 10/10 cycles 854 VERDICT: EQUIVALENT 	4524	326f1055
++row	ke1	0	PASS 10/10 cycles 841 VERDICT: EQUIVALENT 	4440	e9ecbe5a
++row	d4	0	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++row	d3	0	PASS 10/10 cycles 797 VERDICT: EQUIVALENT 	4176	a7eb3336
++row	d5	0	FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8	4068	4e973b3a
++row	d6	0	FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT 	2772	1ad19ae1
++row	d4	2	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++row	d4	1	PASS 10/10 cycles 788 VERDICT: EQUIVALENT 	4128	0adfa88f
++rungmd5 ship fasm 22c0d0ee (rows.tsv)
++trims ship 1
++trim ship BD_SZ_BRIDGE_I_UDUT_UMUX1=6
++rungmd5 d2 fasm 00870dcb (rows.tsv)
++trims d2 54
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI0=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI1=6
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI6=12
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCMPI9=10
++trim d2 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX1=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX10=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX11=2
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX13=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX2=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX5=5
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX6=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX7=3
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UMUX9=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_USELECT4=23
++trim d2 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d2 BD_SZ_BRIDGE_I_UDUT_UXORI1=4
++trim d2 BD_SZ_BRIDGE_I_UDUT_UXORI7=83
++rungmd5 d1 fasm 71c8864c (rows.tsv)
++trims d1 54
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI0=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI1=7
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI6=13
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCMPI9=11
++trim d1 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX0=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX1=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX10=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX11=3
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX13=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX2=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX5=6
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX6=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX7=4
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d1 BD_SZ_BRIDGE_I_UDUT_UMUX9=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_USELECT4=24
++trim d1 BD_SZ_BRIDGE_I_UDUT_USUBI0=2
++trim d1 BD_SZ_BRIDGE_I_UDUT_UXORI1=5
++trim d1 BD_SZ_BRIDGE_I_UDUT_UXORI7=84
++rungmd5 ke fasm 326f1055 (rows.tsv)
++trims ke 28
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=5
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=4
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=2
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=3
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX0=3
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX1=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX10=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX11=4
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX2=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX5=7
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX6=6
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX7=5
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX8=2
++trim ke BD_SZ_BRIDGE_I_UDUT_UMUX9=6
++trim ke BD_SZ_BRIDGE_I_UDUT_UXORI7=85
++rungmd5 ke1 fasm e9ecbe5a (rows.tsv)
++trims ke1 28
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX0=2
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX1=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX10=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX11=3
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX2=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX5=6
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX6=5
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX7=4
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UMUX9=5
++trim ke1 BD_SZ_BRIDGE_I_UDUT_UXORI7=84
++rungmd5 d4 fasm 0adfa88f (rows.tsv)
++trims d4 54
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI0=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI1=4
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI6=10
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCMPI9=8
++trim d4 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX5=3
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX6=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UMUX9=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_USELECT4=21
++trim d4 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d4 BD_SZ_BRIDGE_I_UDUT_UXORI1=2
++trim d4 BD_SZ_BRIDGE_I_UDUT_UXORI7=81
++rungmd5 d3 fasm a7eb3336 (rows.tsv)
++trims d3 54
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI0=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI1=5
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI6=11
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCMPI9=9
++trim d3 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX1=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX10=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX13=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX2=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX5=4
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX6=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX7=2
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UMUX9=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_USELECT4=22
++trim d3 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d3 BD_SZ_BRIDGE_I_UDUT_UXORI1=3
++trim d3 BD_SZ_BRIDGE_I_UDUT_UXORI7=82
++rungmd5 d5 fasm 4e973b3a (rows.tsv)
++trims d5 54
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI1=3
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI6=9
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCMPI9=7
++trim d5 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX5=2
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX6=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UMUX9=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_USELECT4=20
++trim d5 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UXORI1=1
++trim d5 BD_SZ_BRIDGE_I_UDUT_UXORI7=80
++rungmd5 d6 fasm 1ad19ae1 (rows.tsv)
++trims d6 54
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI1=2
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI6=8
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI7=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCMPI9=6
++trim d6 BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE4=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__0_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N122__1_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N12_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N136__4_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N143__3=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N166_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N30_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N43_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N44_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N47_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N53__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N60__2=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__1_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N83__4_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_25_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_FALSERESULT_47_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_26_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_36_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_38_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_50_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_52_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_8_UACK=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX1=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX10=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX11=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX13=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX2=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX3=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX4=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX5=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX6=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX7=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX8=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UMUX9=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_USELECT4=19
++trim d6 BD_SZ_BRIDGE_I_UDUT_USUBI0=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UXORI1=1
++trim d6 BD_SZ_BRIDGE_I_UDUT_UXORI7=79
++ladder_md5 c01b100b05e3f99847ee242c0e960d1f
++run ship_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ship_m0 PASS 10/10 cycles 878 VERDICT: EQUIVALENT 
++run d2_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d2_m0 PASS 10/10 cycles 822 VERDICT: EQUIVALENT 
++run d1_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d1_m0 PASS 10/10 cycles 830 VERDICT: EQUIVALENT 
++run ke_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ke_m0 PASS 10/10 cycles 854 VERDICT: EQUIVALENT 
++run ke1_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict ke1_m0 PASS 10/10 cycles 841 VERDICT: EQUIVALENT 
++run d4_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m0 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++run d3_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d3_m0 PASS 10/10 cycles 797 VERDICT: EQUIVALENT 
++run d5_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d5_m0 FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8
++run d6_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d6_m0 FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT 
++run d4_m2 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m2 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++run d4_m1 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
++verdict d4_m1 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
++# gen_x7: trims added from the source's ladder.txt (mkrung fasm md5 = rows.tsv's decides); runs from a fresh vvp: none
++# rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/farm13_gen_head_d5_m0/benchres.txt b/research/data/speed/gen/suite/gen_x7/runs/farm13_gen_head_d5_m0/benchres.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/farm13_gen_head_d5_m0/benchres.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/farm13_gen_head_d5_m0/benchres.txt	2026-12-22 07:57:53.358440876 -0500
+@@ -0,0 +1,11 @@
++BENCHRES batch=0 fclk_ps=12000 mode=1 op0=00000000 op1=00000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=3018953 DONE
++BENCHRES batch=1 fclk_ps=12000 mode=1 op0=00000001 op1=00000000 n=2 completed=1 cycles=5224 prepcyc=32 latmin=7 latmax=7 sig=cd573c5c odata=cd573c5c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=000000X3 t=67626953 HANG
++BENCHRES batch=2 fclk_ps=12000 mode=1 op0=ffffffff op1=7fffffff n=2 completed=2 cycles=418 prepcyc=32 latmin=204 latmax=204 sig=2c7f8e06 odata=1bd57a02 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=75246953 DONE
++BENCHRES batch=3 fclk_ps=12000 mode=1 op0=00000000 op1=80000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=77814953 DONE
++BENCHRES batch=4 fclk_ps=12000 mode=1 op0=55667703 op1=11223344 n=2 completed=2 cycles=32 prepcyc=32 latmin=11 latmax=11 sig=55914ba4 odata=3370c69c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=80382953 DONE
++BENCHRES batch=5 fclk_ps=12000 mode=1 op0=deadbe10 op1=cafebabe n=2 completed=2 cycles=51 prepcyc=32 latmin=18 latmax=23 sig=abfe7f4b odata=e8ab1924 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=83610953 DONE
++BENCHRES batch=6 fclk_ps=12000 mode=1 op0=00000040 op1=ffffffff n=2 completed=2 cycles=120 prepcyc=32 latmin=55 latmax=55 sig=9d796ac5 odata=8b28d9bc mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=87498953 DONE
++BENCHRES batch=7 fclk_ps=12000 mode=1 op0=80000005 op1=00000000 n=2 completed=2 cycles=29 prepcyc=32 latmin=9 latmax=10 sig=f4bbb48b odata=50232a04 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=90066953 DONE
++BENCHRES batch=8 fclk_ps=12000 mode=1 op0=0000000a op1=00000001 n=2 completed=2 cycles=38 prepcyc=32 latmin=13 latmax=15 sig=4b90c293 odata=662c4a78 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=92634953 DONE
++BENCHRES batch=9 fclk_ps=12000 mode=1 op0=00000002 op1=80000000 n=2 completed=2 cycles=30 prepcyc=32 latmin=10 latmax=10 sig=47c217f1 odata=3d41f2af mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=95202953 DONE
++RAMB18 lines: 0
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/benchres.txt b/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/benchres.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/benchres.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/benchres.txt	2026-12-22 07:57:43.240524542 -0500
+@@ -0,0 +1,11 @@
++BENCHRES batch=0 fclk_ps=12000 mode=1 op0=00000000 op1=00000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=3018953 DONE
++BENCHRES batch=1 fclk_ps=12000 mode=1 op0=00000001 op1=00000000 n=2 completed=1 cycles=5224 prepcyc=32 latmin=7 latmax=7 sig=cd573c5c odata=cd573c5c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=000000X3 t=67626953 HANG
++BENCHRES batch=2 fclk_ps=12000 mode=1 op0=ffffffff op1=7fffffff n=2 completed=2 cycles=413 prepcyc=32 latmin=201 latmax=202 sig=2c7f8e06 odata=1bd57a02 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=75246953 DONE
++BENCHRES batch=3 fclk_ps=12000 mode=1 op0=00000000 op1=80000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=77814953 DONE
++BENCHRES batch=4 fclk_ps=12000 mode=1 op0=55667703 op1=11223344 n=2 completed=2 cycles=32 prepcyc=32 latmin=11 latmax=11 sig=55914ba4 odata=3370c69c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=80382953 DONE
++BENCHRES batch=5 fclk_ps=12000 mode=1 op0=deadbe10 op1=cafebabe n=2 completed=0 cycles=5240 prepcyc=16 latmin=4294967295 latmax=0 sig=00000000 odata=3370c69c mism_st=0 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000504 t=144990953 HANG
++BENCHRES batch=6 fclk_ps=12000 mode=1 op0=00000040 op1=ffffffff n=2 completed=2 cycles=118 prepcyc=32 latmin=54 latmax=54 sig=9d796ac5 odata=8b28d9bc mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=149310953 DONE
++BENCHRES batch=7 fclk_ps=12000 mode=1 op0=80000005 op1=00000000 n=2 completed=2 cycles=30 prepcyc=32 latmin=10 latmax=10 sig=f0657e0c odata=50232a04 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=151878953 DONE
++BENCHRES batch=8 fclk_ps=12000 mode=1 op0=0000000a op1=00000001 n=2 completed=2 cycles=40 prepcyc=32 latmin=15 latmax=15 sig=aa74de88 odata=662c4a78 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=154446953 DONE
++BENCHRES batch=9 fclk_ps=12000 mode=1 op0=00000002 op1=80000000 n=2 completed=2 cycles=30 prepcyc=32 latmin=10 latmax=10 sig=47c217f1 odata=3d41f2af mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=157014953 DONE
++RAMB18 lines: 0
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/verdict.txt b/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/verdict.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/verdict.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/gen_head_d6_m0/verdict.txt	2026-12-22 07:57:43.240524542 -0500
+@@ -0,0 +1 @@
++FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT 
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/benchres.txt b/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/benchres.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/benchres.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/benchres.txt	2026-12-22 07:57:43.337523740 -0500
+@@ -0,0 +1,11 @@
++BENCHRES batch=0 fclk_ps=12000 mode=1 op0=00000000 op1=00000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=3018953 DONE
++BENCHRES batch=1 fclk_ps=12000 mode=1 op0=00000001 op1=00000000 n=2 completed=1 cycles=5224 prepcyc=32 latmin=7 latmax=7 sig=cd573c5c odata=cd573c5c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=000000X3 t=67626953 HANG
++BENCHRES batch=2 fclk_ps=12000 mode=1 op0=ffffffff op1=7fffffff n=2 completed=2 cycles=413 prepcyc=32 latmin=201 latmax=202 sig=2c7f8e06 odata=1bd57a02 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=75246953 DONE
++BENCHRES batch=3 fclk_ps=12000 mode=1 op0=00000000 op1=80000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=77814953 DONE
++BENCHRES batch=4 fclk_ps=12000 mode=1 op0=55667703 op1=11223344 n=2 completed=2 cycles=32 prepcyc=32 latmin=11 latmax=11 sig=55914ba4 odata=3370c69c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=80382953 DONE
++BENCHRES batch=5 fclk_ps=12000 mode=1 op0=deadbe10 op1=cafebabe n=2 completed=0 cycles=5240 prepcyc=16 latmin=4294967295 latmax=0 sig=00000000 odata=3370c69c mism_st=0 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000504 t=144990953 HANG
++BENCHRES batch=6 fclk_ps=12000 mode=1 op0=00000040 op1=ffffffff n=2 completed=2 cycles=118 prepcyc=32 latmin=54 latmax=54 sig=9d796ac5 odata=8b28d9bc mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=149310953 DONE
++BENCHRES batch=7 fclk_ps=12000 mode=1 op0=80000005 op1=00000000 n=2 completed=2 cycles=30 prepcyc=32 latmin=10 latmax=10 sig=f0657e0c odata=50232a04 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=151878953 DONE
++BENCHRES batch=8 fclk_ps=12000 mode=1 op0=0000000a op1=00000001 n=2 completed=2 cycles=40 prepcyc=32 latmin=15 latmax=15 sig=aa74de88 odata=662c4a78 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=154446953 DONE
++BENCHRES batch=9 fclk_ps=12000 mode=1 op0=00000002 op1=80000000 n=2 completed=2 cycles=30 prepcyc=32 latmin=10 latmax=10 sig=47c217f1 odata=3d41f2af mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=157014953 DONE
++RAMB18 lines: 0
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/verdict.txt b/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/verdict.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/verdict.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/gen_held_d6_m0/verdict.txt	2026-12-22 07:57:43.337523740 -0500
+@@ -0,0 +1 @@
++FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT 
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/benchres.txt b/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/benchres.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/benchres.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/benchres.txt	2026-12-22 07:57:43.486522508 -0500
+@@ -0,0 +1,11 @@
++BENCHRES batch=0 fclk_ps=12000 mode=1 op0=00000000 op1=00000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=3018953 DONE
++BENCHRES batch=1 fclk_ps=12000 mode=1 op0=00000001 op1=00000000 n=2 completed=1 cycles=5224 prepcyc=32 latmin=7 latmax=7 sig=cd573c5c odata=cd573c5c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=000000x3 t=67626953 HANG
++BENCHRES batch=2 fclk_ps=12000 mode=1 op0=ffffffff op1=7fffffff n=2 completed=2 cycles=418 prepcyc=32 latmin=204 latmax=204 sig=2c7f8e06 odata=1bd57a02 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=75246953 DONE
++BENCHRES batch=3 fclk_ps=12000 mode=1 op0=00000000 op1=80000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=77814953 DONE
++BENCHRES batch=4 fclk_ps=12000 mode=1 op0=55667703 op1=11223344 n=2 completed=2 cycles=32 prepcyc=32 latmin=11 latmax=11 sig=55914ba4 odata=3370c69c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=80382953 DONE
++BENCHRES batch=5 fclk_ps=12000 mode=1 op0=deadbe10 op1=cafebabe n=2 completed=2 cycles=51 prepcyc=32 latmin=18 latmax=23 sig=abfe7f4b odata=e8ab1924 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=83610953 DONE
++BENCHRES batch=6 fclk_ps=12000 mode=1 op0=00000040 op1=ffffffff n=2 completed=2 cycles=120 prepcyc=32 latmin=55 latmax=55 sig=9d796ac5 odata=8b28d9bc mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=87498953 DONE
++BENCHRES batch=7 fclk_ps=12000 mode=1 op0=80000005 op1=00000000 n=2 completed=2 cycles=29 prepcyc=32 latmin=9 latmax=10 sig=f4bbb48b odata=50232a04 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=90066953 DONE
++BENCHRES batch=8 fclk_ps=12000 mode=1 op0=0000000a op1=00000001 n=2 completed=2 cycles=38 prepcyc=32 latmin=13 latmax=15 sig=4b90c293 odata=662c4a78 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=92634953 DONE
++BENCHRES batch=9 fclk_ps=12000 mode=1 op0=00000002 op1=80000000 n=2 completed=2 cycles=30 prepcyc=32 latmin=10 latmax=10 sig=47c217f1 odata=3d41f2af mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=95202953 DONE
++RAMB18 lines: 0
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/verdict.txt b/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/verdict.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/verdict.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/gen_ncfmt_d5_m0/verdict.txt	2026-12-22 07:57:43.486522508 -0500
+@@ -0,0 +1 @@
++FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/benchres.txt b/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/benchres.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/benchres.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/benchres.txt	2026-12-22 07:57:43.110525617 -0500
+@@ -0,0 +1,11 @@
++BENCHRES batch=0 fclk_ps=12000 mode=1 op0=00000000 op1=00000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=3018953 DONE
++BENCHRES batch=1 fclk_ps=12000 mode=1 op0=00000001 op1=00000000 n=2 completed=1 cycles=5224 prepcyc=32 latmin=7 latmax=7 sig=cd573c5c odata=cd573c5c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=000000X3 t=67626953 HANG
++BENCHRES batch=2 fclk_ps=12000 mode=1 op0=ffffffff op1=7fffffff n=2 completed=2 cycles=418 prepcyc=32 latmin=204 latmax=204 sig=2c7f8e06 odata=1bd57a02 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=75246953 DONE
++BENCHRES batch=3 fclk_ps=12000 mode=1 op0=00000000 op1=80000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=77814953 DONE
++BENCHRES batch=4 fclk_ps=12000 mode=1 op0=55667703 op1=11223344 n=2 completed=2 cycles=32 prepcyc=32 latmin=11 latmax=11 sig=55914ba4 odata=3370c69c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=80382953 DONE
++BENCHRES batch=5 fclk_ps=12000 mode=1 op0=deadbe10 op1=cafebabe n=2 completed=2 cycles=51 prepcyc=32 latmin=18 latmax=23 sig=abfe7f4b odata=e8ab1924 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=83610953 DONE
++BENCHRES batch=6 fclk_ps=12000 mode=1 op0=00000040 op1=ffffffff n=2 completed=2 cycles=120 prepcyc=32 latmin=55 latmax=55 sig=9d796ac5 odata=8b28d9bc mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=87498953 DONE
++BENCHRES batch=7 fclk_ps=12000 mode=1 op0=80000005 op1=00000000 n=2 completed=2 cycles=29 prepcyc=32 latmin=9 latmax=10 sig=f4bbb48b odata=50232a04 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=90066953 DONE
++BENCHRES batch=8 fclk_ps=12000 mode=1 op0=0000000a op1=00000001 n=2 completed=2 cycles=38 prepcyc=32 latmin=13 latmax=15 sig=4b90c293 odata=662c4a78 mism_st=3 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=92634953 DONE
++BENCHRES batch=9 fclk_ps=12000 mode=1 op0=00000002 op1=80000000 n=2 completed=2 cycles=30 prepcyc=32 latmin=10 latmax=10 sig=47c217f1 odata=3d41f2af mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=95202953 DONE
++RAMB18 lines: 0
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/verdict.txt b/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/verdict.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/verdict.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/vvp_d5_m0/verdict.txt	2026-12-22 07:57:43.110525617 -0500
+@@ -0,0 +1 @@
++FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8
+diff -ruN a/research/data/speed/gen/suite/gen_x7/runs/vvp_d6_m0_partial_benchres.txt b/research/data/speed/gen/suite/gen_x7/runs/vvp_d6_m0_partial_benchres.txt
+--- a/research/data/speed/gen/suite/gen_x7/runs/vvp_d6_m0_partial_benchres.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/runs/vvp_d6_m0_partial_benchres.txt	2026-12-22 07:57:43.532522128 -0500
+@@ -0,0 +1,5 @@
++BENCHRES batch=0 fclk_ps=12000 mode=1 op0=00000000 op1=00000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=3018953 DONE
++BENCHRES batch=1 fclk_ps=12000 mode=1 op0=00000001 op1=00000000 n=2 completed=1 cycles=5224 prepcyc=32 latmin=7 latmax=7 sig=cd573c5c odata=cd573c5c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=000000X3 t=67626953 HANG
++BENCHRES batch=2 fclk_ps=12000 mode=1 op0=ffffffff op1=7fffffff n=2 completed=2 cycles=413 prepcyc=32 latmin=201 latmax=202 sig=2c7f8e06 odata=1bd57a02 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=75246953 DONE
++BENCHRES batch=3 fclk_ps=12000 mode=1 op0=00000000 op1=80000000 n=2 completed=2 cycles=22 prepcyc=32 latmin=6 latmax=6 sig=99999999 odata=88888888 mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=77814953 DONE
++BENCHRES batch=4 fclk_ps=12000 mode=1 op0=55667703 op1=11223344 n=2 completed=2 cycles=32 prepcyc=32 latmin=11 latmax=11 sig=55914ba4 odata=3370c69c mism_st=2 ill=00000000 ill_tr=0:0->0 ill_rtz=0 ill_cycles=0 fsm=00000f00 t=80382953 DONE
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/chain_stop.sh b/research/data/speed/gen/suite/gen_x7/scripts/chain_stop.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/chain_stop.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/chain_stop.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,4 @@
++#!/bin/bash
++X=/tmp/bot/runs/gen_x7
++until grep -q '^exit' $X/gs_neg.wall 2>/dev/null; do sleep 30; done
++J=1 $X/gs.sh stop $X/ref_patched.ref
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/d5.sh b/research/data/speed/gen/suite/gen_x7/scripts/d5.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/d5.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/d5.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,15 @@
++#!/bin/bash
++# d5.sh: a fresh full vvp judge of d5 META 0 (edge_task.sh judge(), as d6.sh), once d6.sh made the d5 rung
++set -u
++export SHARED=/orcd/scratch/orcd/012/zjason/afpga/shared TMPDIR=/tmp/bot/tmp/gen_x7
++export TC=$SHARED/research_tc/npnr_a18
++unset PS_MON_GEN PS_RUNTS PS_BUNDLE GLS_SCATTER GLS_SCATTER_REGION GLS_SDF_BAND_INST NEXTPNR_ASYNC_GRAPH GATE_MEMEXP
++R=$SHARED/helpers/gen_x7/wt; X=/tmp/bot/runs/gen_x7; K=fold64
++log() { echo "$(date -u +%FT%TZ) $*" >> $X/d6.log; }
++until grep -q "gen held d6 META 0" $X/d6.log 2>/dev/null; do sleep 20; done
++grep -q 'fasm 4e973b3a' $X/h/d5/md5.txt || { log "d5 fasm is not 4e973b3a: no d5 vvp"; exit 1; }
++cd $R; W=$X/vvp/d5_m0; mkdir -p $W; log "vvp d5 META 0 start"
++( LD_PRELOAD=/usr/libexec/coreutils/libstdbuf.so _STDBUF_O=L GATE_PLUSARGS= GATE_TBATCH=62784 research/tools/margin/margin_gate.sh $X/h/d5 $K $R/kernels/fold64/vec.hex $X/exp.txt $W/meas meas < /dev/null 2>&1 | tail -1 ) > $W/verdict.txt
++grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' $W/meas/env/run.log > $W/benchres_edge.txt
++{ grep -E '^(BENCHRES|MEMPORT|RUNT)' $W/meas/env/run.log; echo "RAMB18 lines: $(grep -c '^RAMB18' $W/meas/env/run.log)"; } > $W/benchres.txt
++log "vvp d5 META 0 done: $(head -1 $W/verdict.txt); benchres $(md5sum < $W/benchres.txt | cut -c1-8) vs farm (HEAD gen) $(md5sum < $X/farm13/g/d5_m0/benchres.txt | cut -c1-8)"
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/d6.sh b/research/data/speed/gen/suite/gen_x7/scripts/d6.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/d6.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/d6.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,56 @@
++#!/bin/bash
++# d6.sh: after the rebuild, the d6 (and d5) rung bits by mkrung.sh from trims rebuilt out of ladder.txt; then
++#   (a) a fresh vvp judge of d6 META 0 exactly as edge_task.sh judge() runs it (margin_gate.sh meas, GATE_TBATCH 62784)
++#   (b) the generator on the same bits: env as gs_task.sh envb, gensim.sh build/run at HEAD and at HEAD + held patches
++set -u
++export SHARED=/orcd/scratch/orcd/012/zjason/afpga/shared TMPDIR=/tmp/bot/tmp/gen_x7
++export TC=$SHARED/research_tc/npnr_a18
++unset PS_MON_GEN PS_RUNTS PS_BUNDLE GLS_SCATTER GLS_SCATTER_REGION GLS_SDF_BAND_INST NEXTPNR_ASYNC_GRAPH GATE_MEMEXP
++R=$SHARED/helpers/gen_x7/wt; RH=/tmp/bot/runs/gen_x7/wth; X=/tmp/bot/runs/gen_x7; K=fold64; D=fold64_bench_gen
++SPEC=$R/research/data/tripfuse/board_comp/fold64_s1.spec; HW=$X/bq/hw/bq_fold64_1; PS=$R/cells/gls/ps; PX=$TC/openxc7-src/prjxray
++export KE_D=$D KE_K=$K OE_TC=$TC
++log() { echo "$(date -u +%FT%TZ) $*" >> $X/d6.log; }
++until grep -q '^exit' $X/rebuild.wall; do sleep 20; done
++log "rebuild: $(tail -1 $X/rebuild.wall); $(tail -1 $X/rebuild.txt | cut -c1-200)"
++grep -q "board_rebuild: $K seed 1 OK" $X/rebuild.txt && [ "$(md5sum < $HW/$D.sdf | cut -c1-8)" = 5c7e9768 ] || { log "REBUILD-FAILED"; exit 1; }
++cd $R
++CASE=$(sed -n '/^case \$K in$/,/^esac$/p' research/tools/suite/suite_one.sh)
++read -r V OC <<< "$(eval "$CASE"; echo "$V ${OR// /@}")"; OC=${OC//@/ }
++( $OC < $V ) > $X/exp.txt 2> $X/oracle.err
++log "vectors $V oracle '$OC': exp.txt $(md5sum < $X/exp.txt | cut -c1-8); $(cmp -s $X/exp.txt $X/farm13/exp.txt && echo '= the farm task 13 exp.txt' || echo 'DIFFERS from the farm exp.txt')"
++VEC=$(readlink -f $R/$V)
++for r in d6 d5; do
++  research/tools/ouredge/mkrung.sh $SPEC $HW $X/rungs/$r.txt $X/h/$r > $X/h_$r.txt 2>&1
++  log "mkrung $r: $(cat $X/h/$r/md5.txt 2>/dev/null || tail -1 $X/h_$r.txt)"
++done
++grep -q 'fasm 1ad19ae1' $X/h/d6/md5.txt || { log "d6 fasm is not 1ad19ae1: stop"; exit 1; }
++# (a) fresh vvp, edge_task.sh judge() (META 0: GATE_PLUSARGS empty)
++W=$X/vvp/d6_m0; mkdir -p $W
++( log "vvp d6 META 0 start"
++  ( LD_PRELOAD=/usr/libexec/coreutils/libstdbuf.so _STDBUF_O=L GATE_PLUSARGS= GATE_TBATCH=62784 research/tools/margin/margin_gate.sh $X/h/d6 $K $R/$V $X/exp.txt $W/meas meas < /dev/null 2>&1 | tail -1 ) > $W/verdict.txt
++  grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' $W/meas/env/run.log > $W/benchres_edge.txt
++  { grep -E '^(BENCHRES|MEMPORT|RUNT)' $W/meas/env/run.log; echo "RAMB18 lines: $(grep -c '^RAMB18' $W/meas/env/run.log)"; } > $W/benchres.txt
++  log "vvp d6 META 0 done: $(head -1 $W/verdict.txt)" ) &
++# (b) the generator: env (gs_task.sh envb), then gensim.sh at HEAD and HEAD + held
++G=$X/genv/d6; mkdir -p $G
++( . "$PS/gls_cache.sh"
++  XS=$G/xray.sdf; [ -f "$XS" ] || gls_xray_sdf "$X/h/d6" "$D" "$XS" "$G/xray.log" || exit 1
++  export GLS_SDF=$XS GLS_MODEL=fid PS_DESIGN=$D PS_HOST=ps7_bench.v PYTHONPATH=$PX
++  export GLS_SDF_FIELD=band GLS_SDF_BAND=0.2305 GLS_SDF_BAND_CELL=CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30
++  PS_NO_RUN=1 "$PS/build_ps.sh" "$X/h/d6" "$G/env" "" bit > "$G/env.build.log" 2>&1 || exit 1
++  cd "$G/env" && python3 "$PS/gsplit.py" "$G/env" "$X/h/d6/${D}_routed.json" netlist_split.v > gsplit.log 2>&1 ) || { log "env build failed"; exit 1; }
++log "env built: $(grep -o 'VERDICT: [A-Z_ ]*' $G/env/fid/equiv.txt | head -1)"
++export GENSIM_BENCH_SRC=$PS/ps7_bench.v GENSIM_TB_SRC=$PS/tb_ps.v
++for v in head held; do
++  S=$R/research/data/speed/gen; [ $v = held ] && S=$RH/research/data/speed/gen
++  B=$X/gen_$v/d6; mkdir -p $B
++  GENSIM_SRC=$S GENSIM_OPT=-O1 bash $R/research/tools/eventgraph/gensim.sh build $B $G/env/netlist_split.v $X/bin_$v > $B/gen.log 2>&1
++  log "gen $v build rc $?: $(cat $B/gen.log | tail -1)"
++  M=$X/gen_$v/d6_m0; mkdir -p $M
++  ( cd $M && /usr/bin/time -f '%e s %M KB' -o time.txt "$(cat $B/gensim.bin)" -d $B/delays.bin +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=$VEC +TBATCH=62784 +TEND=2000000000 > run.log 2> gensim.err; echo $? > rc.txt )
++  ( cd $M && python3 $X/verdict.py $X/exp.txt run.log "$(grep -o 'VERDICT: [A-Z_ ]*' $G/env/fid/equiv.txt | head -1)" "" "" 2>&1 | tail -1 > verdict.txt )
++  { grep -E '^(BENCHRES|MEMPORT|RUNT)' $M/run.log; echo "RAMB18 lines: $(grep -c '^RAMB18' $M/run.log)"; } > $M/benchres.txt
++  log "gen $v d6 META 0 rc $(cat $M/rc.txt) $(cat $M/time.txt): $(cat $M/verdict.txt); benchres $(md5sum < $M/benchres.txt | cut -c1-8) farm $(md5sum < $X/farm13/g/d6_m0/benchres.txt | cut -c1-8)"
++done
++wait
++log "all done"
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/finish.sh b/research/data/speed/gen/suite/gen_x7/scripts/finish.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/finish.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/finish.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,23 @@
++#!/bin/bash
++# finish.sh: when the fresh vvp of d6 META 0 ends, record it in $WD (persistent), compare it byte for byte with the
++# generator's (HEAD, HEAD + held, the farm's), make the corrected reference and run gs_task.sh on it (expect SAME)
++set -u
++X=/tmp/bot/runs/gen_x7; WD=/orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_x7; L=$WD/keep/late; mkdir -p $L/vvp_d6_m0
++until grep -q 'vvp d6 META 0 done' $X/d6.log; do sleep 60; done
++V=$X/vvp/d6_m0
++cp $V/verdict.txt $V/benchres.txt $V/benchres_edge.txt $L/vvp_d6_m0/; cp $V/meas/env/run.log $L/vvp_d6_m0/run.log
++{ echo "fresh vvp d6 META 0 (margin_gate.sh meas, GATE_TBATCH 62784; started $(grep 'vvp d6 META 0 start' $X/d6.log | cut -c1-20), ended $(grep 'vvp d6 META 0 done' $X/d6.log | cut -c1-20)): $(head -1 $V/verdict.txt)"
++  for g in gen_head/d6_m0 gen_held/d6_m0 farm13/g/d6_m0 gs_trims/g/d6_m0; do
++    printf '%-20s verdict %s benchres %s\n' $g "$(cmp -s $V/verdict.txt $X/$g/verdict.txt && echo IDENTICAL || echo DIFFERS)" "$(cmp -s $V/benchres.txt $X/$g/benchres.txt && echo IDENTICAL || echo DIFFERS)"
++  done
++  echo "reference row: $(grep '^verdict d6_m0' $X/ref_trims.ref)"; } > $L/cmp_d6.txt
++python3 $X/mkfixref.py $WD/wt/research/data/speed/gen/suite/ref/fold64_s1_x4.ref - d6_m0=$V > $L/fold64_s1_x4.ref.fixed
++python3 $X/mkfixref.py $WD/wt/research/data/speed/gen/suite/ref/fold64_s1_x4.ref $X/rungs d6_m0=$V > $X/ref_fixed.ref
++cp $X/ref_fixed.ref $L/
++echo "$(date -u +%FT%TZ) vvp d6 recorded; gs_task on ref_fixed.ref starting" >> $L/finish.log
++until ! grep -L '^exit' $X/gs_*.wall | grep -q .; do sleep 60; done
++J=2 $X/gs.sh fixed $X/ref_fixed.ref
++mkdir -p $L/gs_fixed; for f in result.txt rows.tsv notes.txt edge.txt log.txt; do cp $X/gs_fixed/$f $L/gs_fixed/ 2>/dev/null; done; cp $X/gs_fixed.wall $L/gs_fixed/
++{ echo; echo "## Late result ($(date -u +%FT%TZ), written by finish.sh)"; sed 's/^/- /' $L/cmp_d6.txt
++  echo "- gs_task.sh (held tree) on the corrected reference (d6_m0 = this fresh vvp's verdict + benchres md5): $(cut -c1-260 $L/gs_fixed/result.txt)"; } >> $WD/REPORT.md
++echo "$(date -u +%FT%TZ) done" >> $L/finish.log
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/genrun.sh b/research/data/speed/gen/suite/gen_x7/scripts/genrun.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/genrun.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/genrun.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,36 @@
++#!/bin/bash
++# genrun.sh RUNG...: the generator on this helper's rung bits (h/RUNG): env as gs_task.sh envb, gensim.sh build + run at
++# HEAD ($R) and at HEAD + held patches ($RH), META 0, TBATCH 62784 (= edge_task.sh's from ship), plusargs as bench_gate.sh
++set -u
++export SHARED=/orcd/scratch/orcd/012/zjason/afpga/shared TMPDIR=/tmp/bot/tmp/gen_x7
++export TC=$SHARED/research_tc/npnr_a18
++unset PS_MON_GEN PS_RUNTS PS_BUNDLE GLS_SCATTER GLS_SCATTER_REGION GLS_SDF_BAND_INST NEXTPNR_ASYNC_GRAPH GATE_MEMEXP
++R=$SHARED/helpers/gen_x7/wt; RH=${RH:-/tmp/bot/runs/gen_x7/wth}; X=/tmp/bot/runs/gen_x7; K=fold64; D=fold64_bench_gen
++PS=$R/cells/gls/ps; G=$R/cells/gls; PX=$TC/openxc7-src/prjxray; VEC=$R/kernels/fold64/vec.hex
++VERS=${VERS:-head held}
++log() { echo "$(date -u +%FT%TZ) $*" >> $X/d6.log; }
++export GENSIM_BENCH_SRC=$PS/ps7_bench.v GENSIM_TB_SRC=$PS/tb_ps.v
++for r in "$@"; do
++  E=$X/genv/$r; mkdir -p $E
++  if [ ! -s $E/env/netlist_split.v ]; then
++  ( . "$PS/gls_cache.sh"
++    XS=$E/xray.sdf; [ -f "$XS" ] || gls_xray_sdf "$X/h/$r" "$D" "$XS" "$E/xray.log" || exit 1
++    export GLS_SDF=$XS GLS_MODEL=fid PS_DESIGN=$D PS_HOST=ps7_bench.v PYTHONPATH=$PX
++    export GLS_SDF_FIELD=band GLS_SDF_BAND=0.2305 GLS_SDF_BAND_CELL=CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30
++    PS_NO_RUN=1 "$PS/build_ps.sh" "$X/h/$r" "$E/env" "" bit > "$E/env.build.log" 2>&1 || exit 1
++    cd "$E/env" && python3 "$PS/gsplit.py" "$E/env" "$X/h/$r/${D}_routed.json" netlist_split.v > gsplit.log 2>&1 ) || { log "$r env build failed"; continue; }
++  fi
++  EQ=$(grep -o 'VERDICT: [A-Z_ ]*' $E/env/fid/equiv.txt | head -1)
++  log "$r env built: $EQ"
++  for v in $VERS; do
++    S=$R/research/data/speed/gen; [ $v = held ] && S=$RH/research/data/speed/gen
++    O=${OUTV:-$v}; B=$X/gen_$O/$r; mkdir -p $B
++    GENSIM_SRC=$S GENSIM_OPT=-O1 bash $R/research/tools/eventgraph/gensim.sh build $B $E/env/netlist_split.v $X/bin_$O > $B/gen.log 2>&1
++    log "gen $O $r build rc $?: $(tail -1 $B/gen.log)"
++    M=$X/gen_$O/${r}_m0; mkdir -p $M
++    ( cd $M && /usr/bin/time -f '%e s %M KB' -o time.txt "$(cat $B/gensim.bin)" -d $B/delays.bin +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=$VEC +TBATCH=62784 +TEND=2000000000 > run.log 2> gensim.err; echo $? > rc.txt )
++    ( cd $M && python3 $X/verdict.py $X/exp.txt run.log "$EQ" "" "" 2>&1 | tail -1 > verdict.txt )
++    { grep -E '^(BENCHRES|MEMPORT|RUNT)' $M/run.log; echo "RAMB18 lines: $(grep -c '^RAMB18' $M/run.log)"; } > $M/benchres.txt
++    log "gen $O $r META 0 rc $(cat $M/rc.txt) $(cat $M/time.txt): $(cat $M/verdict.txt); benchres $(md5sum < $M/benchres.txt | cut -c1-8) farm $(md5sum < $X/farm13/g/${r}_m0/benchres.txt 2>/dev/null | cut -c1-8)"
++  done
++done
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/gs.sh b/research/data/speed/gen/suite/gen_x7/scripts/gs.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/gs.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/gs.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,12 @@
++#!/bin/bash
++# gs.sh NAME REF [GS env...]: gs_task.sh from the held tree (HEAD + held patches [+ gen_x7]) on fold64 s1 x4, the route
++# from this helper's rebuild (GS_BQ), without GS_LADDER (the rungs' trims are in REF; mkrung fasm md5 = rows.tsv's)
++N=$1; REF=$2; shift 2
++export SHARED=/orcd/scratch/orcd/012/zjason/afpga/shared TMPDIR=/tmp/bot/tmp/gen_x7
++export TC=$SHARED/research_tc/npnr_a18 BQ_FASM_REPORT=1
++unset NEXTPNR_ASYNC_GRAPH PS_MON_GEN PS_RUNTS PS_BUNDLE GLS_SCATTER GLS_SCATTER_REGION GLS_SDF_BAND_INST GATE_MEMEXP
++X=/tmp/bot/runs/gen_x7; T=${GS_TREE:-$X/wth}
++cd $T
++echo "start $(date -u +%FT%TZ) tree $T head $(git rev-parse --short=10 HEAD) gen_md5 $(cat research/data/speed/gen/gen_sim.py research/data/speed/gen/rt.c research/data/speed/gen/*.c | md5sum | cut -c1-8) $*" > $X/gs_$N.wall
++env "$@" GS_BQ=$X/bq OE_J=${J:-2} CA_JOBS=${J:-2} GS_J=${J:-2} research/data/speed/gen/suite/gs_task.sh research/data/tripfuse/board_comp/fold64_s1.spec "$REF" $X/gs_$N > $X/gs_$N.log 2>&1
++echo "exit $? end $(date -u +%FT%TZ)" >> $X/gs_$N.wall
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/mkfixref.py b/research/data/speed/gen/suite/gen_x7/scripts/mkfixref.py
+--- a/research/data/speed/gen/suite/gen_x7/scripts/mkfixref.py	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/mkfixref.py	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,23 @@
++# mkfixref.py REF RUNGDIR [RUN=VVPDIR ...] > NEWREF
++#   REF with each judged rung's trims (RUNGDIR/<rung>.txt, as ladder.py wrote them; mkrung's fasm md5 must still equal
++#   the reference's rungmd5) so gs_task.sh runs it without GS_LADDER; RUN=VVPDIR: that run's verdict / benchres taken
++#   from a fresh vvp judge (VVPDIR/verdict.txt, VVPDIR/benchres.txt in gs_task.sh's form) instead of the reference's row
++import hashlib, os, sys
++ref, rd = sys.argv[1], sys.argv[2]
++ov = dict(a.split("=", 1) for a in sys.argv[3:])
++md5 = lambda p: hashlib.md5(open(p, "rb").read()).hexdigest()
++out = []
++for l in open(ref).read().splitlines():
++    f = l.split(" ")
++    if l.startswith("trims ") and f[2] == "NONE" and rd != "-":
++        t = [x for x in open(os.path.join(rd, f[1] + ".txt")).read().split("\n") if x]
++        out.append("trims %s %d" % (f[1], len(t))); out += ["trim %s %s" % (f[1], x) for x in t]; continue
++    if l.startswith("run ") and f[1] in ov:
++        d = ov[f[1]]; n = sum(1 for x in open(d + "/benchres.txt") if x.startswith("BENCHRES"))
++        out.append("run %s verdict_md5 %s benchres_md5 %s benchres_lines %d" % (f[1], md5(d + "/verdict.txt"), md5(d + "/benchres.txt"), n)); continue
++    if l.startswith("verdict ") and f[1] in ov:
++        out.append("verdict %s %s" % (f[1], open(ov[f[1]] + "/verdict.txt").readline().rstrip("\n")[:160])); continue
++    if l.startswith("# rows only"):
++        out.append("# gen_x7: trims added from the source's ladder.txt (mkrung fasm md5 = rows.tsv's decides); runs from a fresh vvp: %s" % (" ".join(sorted(ov)) or "none"))
++    out.append(l)
++print("\n".join(out))
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/rebuild.sh b/research/data/speed/gen/suite/gen_x7/scripts/rebuild.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/rebuild.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/rebuild.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,9 @@
++#!/bin/bash
++export SHARED=/orcd/scratch/orcd/012/zjason/afpga/shared TMPDIR=/tmp/bot/tmp/gen_x7
++export TC=$SHARED/research_tc/npnr_a18 BQ_FASM_REPORT=1 CA_JOBS=2 OE_J=2
++unset NEXTPNR_ASYNC_GRAPH
++cd $SHARED/helpers/gen_x7/wt
++X=/tmp/bot/runs/gen_x7
++echo "start $(date -u +%FT%TZ) head $(git rev-parse --short=10 HEAD)" > $X/rebuild.wall
++BQ_RUNS=$X/bq BQ_LANE=gx7 research/tools/suite/board_rebuild.sh research/data/tripfuse/board_comp/fold64_s1.spec > $X/rebuild.txt 2>&1 < /dev/null
++echo "exit $? end $(date -u +%FT%TZ)" >> $X/rebuild.wall
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/rungs_from_ladder.py b/research/data/speed/gen/suite/gen_x7/scripts/rungs_from_ladder.py
+--- a/research/data/speed/gen/suite/gen_x7/scripts/rungs_from_ladder.py	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/rungs_from_ladder.py	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,17 @@
++import re, sys
++# rungs_from_ladder.py LADDER SHIP_TRIMS OUTDIR NAME...: a rung's trims file (as ladder.py writes it) from ladder.txt's
++# line for it: ship's trims, then every "LINE a->b" change; keys = BD_SZ_BRIDGE_I_UDUT_ + LINE
++lad, ship, out = sys.argv[1:4]
++st = dict(t.split("=") for t in open(ship).read().split())
++lines = {l.split()[0]: l for l in open(lad)}
++for n in sys.argv[4:]:
++    e = {k: int(v) for k, v in st.items()}
++    body = lines[n].split("; ", 1)[1].strip()
++    if body != "-":
++        for ch in body.split(", "):
++            m = re.match(r"(\S+) (\d+)->(\d+)$", ch); k = "BD_SZ_BRIDGE_I_UDUT_" + m.group(1)
++            if k in e: assert e[k] == int(m.group(2)), (k, e[k], m.group(2))
++            e[k] = int(m.group(3))
++    with open("%s/%s.txt" % (out, n), "w") as f:
++        for k in sorted(e): f.write("%s=%d\n" % (k, e[k]))
++    print(n, len(e))
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/t5.sh b/research/data/speed/gen/suite/gen_x7/scripts/t5.sh
+--- a/research/data/speed/gen/suite/gen_x7/scripts/t5.sh	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/t5.sh	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,21 @@
++#!/bin/bash
++# t5.sh: a net-trace window at the onset of d6 batch 5's event storm (the HANG the 12-14 vvp was killed in), gs_task.sh
++# step 6b's way: a FRESH vvp of the window (iverilog + zz_dump2.v, depth-1 nets of tb_ps.dut) vs the generator's -trace
++# (HEAD + held, faithful default), cmp_trace.py on every scalar net
++set -u
++export SHARED=/orcd/scratch/orcd/012/zjason/afpga/shared TMPDIR=/tmp/bot/tmp/gen_x7
++R=$SHARED/helpers/gen_x7/wt; X=/tmp/bot/runs/gen_x7; G=$R/cells/gls; PS=$G/ps; SU=$X/wth/research/data/speed/gen/suite
++GEN=$X/wth/research/data/speed/gen; E=$X/genv/d6/env; Y=${Y:-$X/t5/w}; mkdir -p $Y
++A=${A:-81540000}; B=${B:-81600000}
++log() { echo "$(date -u +%FT%TZ) $*" >> $X/d6.log; }
++PA="+FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=$R/kernels/fold64/vec.hex +TBATCH=62784"
++[ -s $Y/dump.vvp ] || ( cd $E && $R/research/tools/compile_slot.sh iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I$G -I. -o $Y/dump.vvp \
++    $PS/tb_ps.v netlist_split.v $G/prims.v $PS/ps7_bench.v $SU/zz_dump2.v > $Y/iverilog.log 2>&1 ) || { log "t5[$A,$B] iverilog failed"; exit 1; }
++log "t5[$A,$B] window [$A, $B] ps: vvp start"
++( cd $Y && /usr/bin/time -f '%e s' -o vvp.time vvp -n dump.vvp $PA +TEND=2000000000 +DUMP_FROM=$A +DUMP_TO=$B > vvp.log 2>&1 )
++log "t5[$A,$B] vvp done $(cat $Y/vvp.time): $(tail -1 $Y/vvp.log | cut -c1-80)"
++export GENSIM_BENCH_SRC=$PS/ps7_bench.v GENSIM_TB_SRC=$PS/tb_ps.v
++( cd $Y && "$(cat $X/gen_held/d6/gensim.bin)" -d $X/gen_held/d6/delays.bin $PA +TEND=$((B / 1000 + 2)) -trace gen.trace -trace-from $A -trace-end $B > gen.log 2> gen.err )
++python3 $GEN/cmp_trace.py $Y/dump2.vcd $Y/gen.trace $B > $Y/cmp.txt 2>&1
++log "t5[$A,$B] cmp (held gen vs fresh vvp, every scalar net): $(head -1 $Y/cmp.txt | cut -c1-200) -> $(tail -1 $Y/cmp.txt)"
++nv=$(grep -c '^BENCHRES' $Y/vvp.log); [ "$(grep '^BENCHRES' $Y/vvp.log)" = "$(grep '^BENCHRES' $X/gen_held/d6_m0/run.log | head -$nv)" ] && log "t5[$A,$B] vvp bench lines in the window ($nv) = the generator's first $nv" || log "t5[$A,$B] vvp bench lines DIFFER"
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/verdict_from_bench_gate.py b/research/data/speed/gen/suite/gen_x7/scripts/verdict_from_bench_gate.py
+--- a/research/data/speed/gen/suite/gen_x7/scripts/verdict_from_bench_gate.py	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/verdict_from_bench_gate.py	2026-12-22 07:57:42.211533051 -0500
+@@ -0,0 +1,107 @@
++import sys, re
++exp = open(sys.argv[1]).read().split(); got = {}
++memexp = {}
++if sys.argv[4]:   # the C's final array contents per call (oracle_mem.sh ORACLE_MEMOUT)
++    for l in open(sys.argv[4]):
++        d = dict(re.findall(r"(\w+)=(\S+)", l)); memexp[(int(d["call"]), int(d["mem"]))] = d["data"]
++memgot, membad = {}, set()
++mon, onehot_fail = [], 0
++ramev = 0
++for l in open(sys.argv[2]):
++    if l.startswith("BENCHRES"):
++        d = dict(re.findall(r"(\w+)=(\S+)", l)); got[int(d["batch"])] = d
++    elif l.startswith("BENCHMEMCHK"):
++        d = dict(re.findall(r"(\w+)=(\S+)", l))
++        if int(d["bad"]): membad.add(int(d["batch"]))
++    elif l.startswith("BENCHMEM ") and "FILL FAILED" in l:
++        membad.add(int(re.search(r"batch=(\d+)", l).group(1)))
++    elif l.startswith("BENCHMEM "):
++        d = dict(re.findall(r"(\w+)=(\S+)", l)); memgot[(int(d["batch"]), int(d["mem"]))] = d["data"]
++    elif l.startswith("MEMPORTMON"):   # cells/gls/ps/gen_memport_mon.py (PS_MON_GEN): the ports' one-hot check
++        d = dict(re.findall(r"(\w+)=(\S+)", l)); mon.append(d)
++        if int(d["overlaps"]): membad.add(int(d["batch"]))
++    elif l.startswith("MEMPORT ONEHOT FAIL"):
++        onehot_fail += 1
++    elif l.startswith("RAMB18 "):      # the GLS RAM model (cells/gls/prims.v): a setup / hold violation, or a clock that
++        ramev += 1                     # went x ("treated as a possible edge"); either poisons what that edge did
++for (j, m), v in memexp.items():
++    if memgot.get((j, m)) != v: membad.add(j)
++for j in membad: got.pop(j, None)   # a batch whose arrays were not what the C had is not a pass
++# mism_st bit 0 = the bench's FIXED-mode repeatability latch: the batch's runs did not all return the same value. odata is
++# the LAST run's result only, so a wrong first run followed by a right one passed this gate until 2026-11-16 (farm
++# steerneg: 5 such runs judged PASS). A batch counts only if every run agreed AND the last one equals the oracle.
++mm = [j for j in got if int(got[j].get("mism_st", "0"), 16) & 1]
++# SIG folds EVERY run's result; an x / z in it means some run of the batch returned an unknown value, which the
++# repeatability latch cannot see (its `!=` against an x reference is never true) and odata (the last run) hides
++# (if_loop_1 seed 1, route sizes_7 + UMEM0_USETUP 3: run 0 of batch 0 read x through an x pulse on the RAM clock,
++# run 1 was right, and this gate said PASS; research/data/suite/ifloop.md).  Such a batch is not a pass.
++xr = [j for j in got if re.search(r"[xXzZ]", got[j].get("sig", ""))]
++if onehot_fail: got.clear()   # two slots of one port at once: no batch of this run is a pass
++# `void` (oracle_mem.sh, a kernel that returns nothing): no out0; the bench's ODATA is its constant 0 and the answer is
++# the arrays, so such a call passes only if GATE_MEMEXP held this call's arrays and they matched (membad above).
++def right(j, e):
++    if e == "void":
++        return got[j]["odata"] == "00000000" and any(c == j for c, _ in memexp)
++    return got[j]["odata"] == e
++# mism_st bit 2 = hold_fallback (cells/hw/gen_bench.py S_WAIT_RES): the bench's async edge latch saw the kernel's o_req
++# rise, its 2-flop sample never saw the level, and it captured on the res_wait timeout -- a transient on the output
++# request, i.e. a runt; the bench's own note says not to trust that batch. Since 2026-12-10 such a batch is not a pass:
++# fold64 s2 under forced back-pressure (research/data/ceret/fold64_bp/README.md) put a 1671 ps runt on o_req on every
++# release, against a 2069 ps C-element loop, and this gate said PASS 10/10 with 8 batches flagged here. Never seen
++# set on a real draw (0 in 16 390 BENCHRES lines of suite_v26 + smax_ours).
++hf = [j for j in got if int(got[j].get("mism_st", "0"), 16) & 4]
++ok = sum(1 for j, e in enumerate(exp) if j in got and right(j, e) and got[j]["completed"] == got[j]["n"]
++         and j not in mm and j not in xr and j not in hf)
++if ramev: ok = 0     # the RAM saw an edge it could not resolve: no batch of this run is a pass
++cyc = sum(int(got[j]["cycles"]) for j in got)
++nvoid = sum(1 for e in exp if e == "void")
++if nvoid:
++    sys.argv[5] = (" | void: arrays only" if memexp else " | void kernel WITHOUT GATE_MEMEXP: nothing checked, no pass") \
++        + sys.argv[5]
++# an EXPFILE with no line (an oracle that failed, a truncated file) is a run with nothing to compare: never a pass
++passed = bool(exp and ok == len(exp))
++if len(sys.argv) > 6:   # GATE_RUNTS (cells/gls/ps/gen_runt_mon.py): narrow pulses on the kernel's handshake outputs
++    rsum, rnet, rcls = None, {}, {}
++    for l in open(sys.argv[2]):
++        if l.startswith("RUNTSUM ") and "minall=" in l:
++            rsum = dict(re.findall(r"(\w+)=(\S+)", l))
++        elif l.startswith("RUNTCLS "):   # (a line cut short by a killed run is skipped)
++            d = dict(re.findall(r"(\w+)=(\S+)", l))
++            if "minall" in d: rcls[d["cls"]] = d
++        elif l.startswith("RUNTMON batch="):
++            d = dict(re.findall(r"(\w+)=(\S+)", l))
++            if "net" in d: rnet[int(d["k"])] = d   # cumulative: a net's last line wins
++    fcls = [c for c in sys.argv[7].split(",") if c] if len(sys.argv) > 7 else []
++    if rsum is None:
++        sys.argv[5] += " | runts: NO MONITOR OUTPUT"
++        if sys.argv[6] == "fail": passed = False
++    else:
++        hits = sorted(rnet.values(), key=lambda d: -(int(d["n3"]) + int(d["x"])))
++        bad = [d for d in hits if (not fcls or d["cls"] in fcls) and int(d["n3"]) + int(d["x"]) > 0]
++        top = ", ".join("%s %s.%s %s%s (%s ps)" % (d["cls"], d["inst"], d["role"], d["n3"],
++                        ("+%sx" % d["x"]) if int(d["x"]) else "", d["min"]) for d in hits[:4])
++        cl = " ".join("%s %s/%s" % (c, d["hit"], d["nets"]) for c, d in sorted(rcls.items()) if int(d["hit"]))
++        sys.argv[5] += " | runts <%s/%s/%s ps %s/%s/%s x %s on %s of %s nets%s, narrowest %s ps, loops <= %s ps%s%s" % (
++            rsum["t1"], rsum["t2"], rsum["t3"], rsum["n1"], rsum["n2"], rsum["n3"], rsum["x"], rsum["hit"], rsum["nets"],
++            " (%s)" % cl if cl else "", rsum["minall"], rsum.get("tloopmax", "?"),
++            (": " + top + (" ..." if len(hits) > 4 else "")) if hits else "",
++            (" RUNTS FAIL (%d net(s)%s)" % (len(bad), " of " + "/".join(fcls) if fcls else "")) if sys.argv[6] == "fail" and bad else "")
++        if sys.argv[6] == "fail" and bad: passed = False
++        with open("runts.txt", "w") as f:
++            f.write("# k cls inst role net n<%s n<%s n<%s hi lo x min_any_width_ps first_ps (cumulative, batch %s)\n"
++                    % (rsum["t1"], rsum["t2"], rsum["t3"], rsum["batch"]))
++            for d in hits:
++                f.write(" ".join(d[c] for c in ("k", "cls", "inst", "role", "net", "n1", "n2", "n3", "hi", "lo", "x", "min",
++                                                 "first")) + "\n")
++            for c, d in sorted(rcls.items()):   # per class: the narrowest pulse of ANY width (handshakes included)
++                f.write("# class %s nets %s hit %s pulses<%s %s narrowest_any %s\n" % (c, d["nets"], d["hit"], rsum["t3"],
++                                                                                  d["n3"], d["minall"]))
++print("%s %d/%d cycles %d %s%s%s" % ("PASS" if passed else "FAIL", ok, len(exp), cyc, sys.argv[3],
++      (" | MISMATCH in batch(es) %s" % ",".join(map(str, sorted(mm)))) if mm else "",
++      (" | MEMORY wrong in batch(es) %s" % ",".join(map(str, sorted(membad)))) if membad else "") + sys.argv[5]
++      + ((" | X in a run's result (SIG) in batch(es) %s" % ",".join(map(str, sorted(xr)))) if xr else "")
++      + ((" | o_req transient (hold_fallback) in batch(es) %s" % ",".join(map(str, sorted(hf)))) if hf else "")
++      + ((" | RAMB18 timing events %d" % ramev) if ramev else "")
++      + ((" | memport one-hot: %d batch line(s), host reqs %d, kernel reqs %d, overlaps %d%s" % (
++          len(mon), sum(int(d["host_reqs"]) for d in mon), sum(int(d["kernel_reqs"]) for d in mon),
++          sum(int(d["overlaps"]) for d in mon), " ONEHOT FAIL" if onehot_fail else "")) if mon or onehot_fail else ""))
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/xscan.py b/research/data/speed/gen/suite/gen_x7/scripts/xscan.py
+--- a/research/data/speed/gen/suite/gen_x7/scripts/xscan.py	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/xscan.py	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,42 @@
++# xscan.py: every BENCHRES line with an x / z in a field VALUE in the farm's gensuite results (origin/claude/cluster)
++import re, subprocess, sys, collections
++G = ["git", "-C", sys.argv[1]]
++ref = "origin/claude/cluster"
++names = subprocess.run(G + ["ls-tree", "-r", "--name-only", ref, "results/"], capture_output=True, text=True).stdout.split("\n")
++pat = re.compile(r"^results/(gensuite_[abcvx]\w*)/(\d+)/(g/([^/]+)/benchres.txt|vvp_ship/benchres.txt|rows.tsv|result.txt)$")
++files = [n for n in names if pat.match(n)]
++p = subprocess.Popen(G + ["cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
++def cat(n):
++    p.stdin.write(("%s:%s\n" % (ref, n)).encode()); p.stdin.flush()
++    hdr = p.stdout.readline().split()
++    if hdr[-1] == b"missing": return ""
++    data = p.stdout.read(int(hdr[2])); p.stdout.read(1); return data.decode(errors="replace")
++rows, res = {}, {}
++for n in files:
++    m = pat.match(n); part, task = m.group(1), int(m.group(2))
++    if n.endswith("rows.tsv"):
++        for l in cat(n).splitlines():
++            f = l.split("\t")
++            if len(f) >= 3: rows[(part, task, f[0] + "_m" + f[1] if not f[2].startswith("vvp-") else "vvp_ship")] = f[2]
++    elif n.endswith("result.txt"):
++        res[(part, task)] = cat(n).strip()
++out = []
++for n in files:
++    m = pat.match(n); part, task = m.group(1), int(m.group(2))
++    if not n.endswith("benchres.txt"): continue
++    run = m.group(4) or "vvp_ship"
++    for l in cat(n).splitlines():
++        if not l.startswith("BENCHRES"): continue
++        d = re.findall(r"(\w+)=(\S+)", l)
++        xf = [k for k, v in d if re.search(r"[xXzZ]", v)]
++        if xf:
++            b = dict(d)["batch"]; st = l.split()[-1]
++            out.append((part, task, run, b, ",".join(xf), st, rows.get((part, task, run), "?"),
++                        " ".join("%s=%s" % (k, v) for k, v in d if k in xf)))
++k = lambda r: (r[0], r[1], r[2], int(r[3]))
++for r in sorted(out, key=k): print("\t".join(map(str, r)))
++sys.stderr.write("files %d, x lines %d, runs %d, tasks %d\n" % (sum(1 for n in files if n.endswith('benchres.txt')), len(out),
++                 len({r[:3] for r in out}), len({r[:2] for r in out})))
++for (part, task) in sorted({r[:2] for r in out}):
++    kern = re.search(r"kernel=(\S+) seed=(\S+)", res.get((part, task), "")); st = re.match(r"status=(\S+)", res.get((part, task), ""))
++    sys.stderr.write("%s/%d %s s%s %s\n" % (part, task, kern.group(1) if kern else "?", kern.group(2) if kern else "?", st.group(1) if st else "?"))
+diff -ruN a/research/data/speed/gen/suite/gen_x7/scripts/xscan2.py b/research/data/speed/gen/suite/gen_x7/scripts/xscan2.py
+--- a/research/data/speed/gen/suite/gen_x7/scripts/xscan2.py	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/scripts/xscan2.py	2026-12-22 07:57:41.990534879 -0500
+@@ -0,0 +1,24 @@
++# xscan2.py REPO: from xlines.tsv (xscan.py), per run: was its benchres compared with vvp's (the reference's benchres_md5),
++# and which x values it printed
++import re, sys, collections
++R = sys.argv[1]
++routes = {}
++for l in open(R + "/research/data/speed/gen/suite/routes.tsv"):
++    if l.startswith("#"): continue
++    f = l.rstrip("\n").split("\t")
++    if len(f) > 6 and f[0].isdigit(): routes[("gensuite_" + f[1], int(f[0]))] = (f[2], f[3], f[4], f[6])
++runs = collections.OrderedDict()
++for l in open("xlines.tsv"):
++    part, task, run, b, xf, st, row, vals = l.rstrip("\n").split("\t")
++    runs.setdefault((part, int(task), run), []).append((int(b), xf, st, row, vals))
++print("# part/task kernel seed form run status_in_rows benchres_vs_vvp n_x_lines x_values(batch:field=value ...)")
++for (part, task, run), L in runs.items():
++    k, s, form, ref = routes.get((part, task), ("?", "?", "?", ""))
++    bm = "?"
++    try:
++        for l in open(R + "/" + ref):
++            m = re.match(r"run %s verdict_md5 (\S+) benchres_md5 (\S+)" % re.escape(run), l)
++            if m: bm = "md5-compared" if m.group(2) != "NONE" else "NOT-compared(verdict-line-only)"
++    except OSError: pass
++    vals = " ".join("b%d:%s" % (b, v.replace(" ", ",")) for b, xf, st, row, v in L)
++    print("%s/%d\t%s\ts%s\t%s\t%s\t%s\t%s\t%d\t%s" % (part, task, k, s, form, run, L[0][3], bm, len(L), vals))
+diff -ruN a/research/data/speed/gen/suite/gen_x7/storm_hist_250ns.txt b/research/data/speed/gen/suite/gen_x7/storm_hist_250ns.txt
+--- a/research/data/speed/gen/suite/gen_x7/storm_hist_250ns.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/storm_hist_250ns.txt	2026-12-22 07:57:43.707520680 -0500
+@@ -0,0 +1,50 @@
++ 79946
++1 9347
++2 9100
++3 8900
++4 3895773
++5 21997306
++6 24021833
++7 22480456
++8 20082680
++9 17965335
++10 21003566
++11 18167983
++12 20152600
++13 20588229
++14 22424831
++15 24517365
++16 18504501
++17 21886153
++18 22868765
++19 21813070
++20 21607095
++21 24264779
++22 21945264
++23 18515699
++24 20305999
++25 21950257
++26 22264917
++27 23568130
++28 15800619
++29 18578731
++30 23858171
++31 20552282
++32 19466103
++33 18496633
++34 22926032
++35 19212892
++36 17253498
++37 20465166
++38 21483830
++39 20893435
++40 19837551
++41 19946219
++42 18964570
++43 20672755
++44 18598186
++45 21070400
++46 18962249
++47 18556425
++48 20401190
++49 7248950
+diff -ruN a/research/data/speed/gen/suite/gen_x7/timeline_d6.log b/research/data/speed/gen/suite/gen_x7/timeline_d6.log
+--- a/research/data/speed/gen/suite/gen_x7/timeline_d6.log	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/timeline_d6.log	2026-12-22 08:14:27.139223136 -0500
+@@ -0,0 +1,24 @@
++2026-12-22T11:21:54Z rebuild: exit 0 end 2026-12-22T11:21:48Z; board_rebuild: fold64 seed 1 OK -- sdf 5c7e9768, trimmed fasm 22c0d0ee, bit 54f83a13 in cells/build/hw/fold64_bench_gen/ (an older bit there: fold64_bench_gen.bit.before_bq)
++2026-12-22T11:21:56Z vectors kernels/fold64/vec.hex oracle 'research/tools/suite/oracle.sh fold64': exp.txt 9e1bfe92; = the farm task 13 exp.txt
++2026-12-22T11:22:46Z mkrung d6: sdf 5c7e9768 fasm 1ad19ae1 bit-from-sync 173fe199 trims 54
++2026-12-22T11:23:34Z mkrung d5: sdf 5c7e9768 fasm 4e973b3a bit-from-sync 3aae477b trims 54
++2026-12-22T11:23:34Z vvp d6 META 0 start
++2026-12-22T11:23:34Z env build failed
++2026-12-22T11:25:39Z d6 env built: VERDICT: EQUIVALENT 
++2026-12-22T11:26:15Z gen head d6 build rc 0: gensim: structure b6bdcd0e13b0440f, binary /tmp/bot/runs/gen_x7/bin_head/b6bdcd0e13b0440f_3eeb4f700749/gensim (gcc)
++2026-12-22T11:46:28Z gen head d6 META 0 rc 0 1212.74 s 20224 KB: FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT ; benchres 9250dd8d farm 9250dd8d
++2026-12-22T11:47:03Z gen held d6 build rc 0: gensim: structure b6bdcd0e13b0440f, binary /tmp/bot/runs/gen_x7/bin_held/b6bdcd0e13b0440f_17b28d816f9c/gensim (gcc)
++2026-12-22T12:05:40Z gen held d6 META 0 rc 0 1116.07 s 19104 KB: FAIL 8/10 cycles 11171 VERDICT: EQUIVALENT ; benchres 9250dd8d farm 9250dd8d
++2026-12-22T12:05:43Z vvp d5 META 0 start
++2026-12-22T12:25:27Z vvp d5 META 0 done: FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8; benchres 2ccde4e2 vs farm (HEAD gen) 2ccde4e2
++2026-12-22T12:25:56Z d5 env built: VERDICT: EQUIVALENT 
++2026-12-22T12:26:31Z gen ncfmt d5 build rc 0: gensim: structure 74b385d96b5e5ca7, binary /tmp/bot/runs/gen_x7/bin_ncfmt/74b385d96b5e5ca7_e3396f611338/gensim (gcc)
++2026-12-22T12:26:58Z gen ncfmt d5 META 0 rc 0 27.08 s 19412 KB: FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8; benchres 0dd050ba farm 2ccde4e2
++2026-12-22T12:40:15Z t5 window [81540000, 81600000] ps: vvp start
++2026-12-22T12:51:04Z t5 vvp done 648.98 s: /tmp/bot/runs/gen_x7/wth/research/data/speed/gen/suite/zz_dump2.v:17: $finish ca
++2026-12-22T12:51:34Z t5 cmp (held gen vs fresh vvp, every scalar net): nets compared 71162 (vvp side 71738, gensim side 71164); changes vvp 2756019 gensim 2756019; nets differing 0 -> IDENTICAL
++2026-12-22T12:51:34Z t5 vvp bench lines in the window (5) = the generator's first 5
++2026-12-22T12:51:52Z t5[83000000,83020000] window [83000000, 83020000] ps: vvp start
++2026-12-22T13:13:24Z t5[83000000,83020000] vvp done 1290.99 s: /tmp/bot/runs/gen_x7/wth/research/data/speed/gen/suite/zz_dump2.v:17: $finish ca
++2026-12-22T13:14:07Z t5[83000000,83020000] cmp (held gen vs fresh vvp, every scalar net): nets compared 71162 (vvp side 71738, gensim side 71164); changes vvp 1332734 gensim 1332734; nets differing 0 -> IDENTICAL
++2026-12-22T13:14:07Z t5[83000000,83020000] vvp bench lines in the window (5) = the generator's first 5
+diff -ruN a/research/data/speed/gen/suite/gen_x7/trace_storm_83000000_83020000.txt b/research/data/speed/gen/suite/gen_x7/trace_storm_83000000_83020000.txt
+--- a/research/data/speed/gen/suite/gen_x7/trace_storm_83000000_83020000.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/trace_storm_83000000_83020000.txt	2026-12-22 08:14:27.020224121 -0500
+@@ -0,0 +1,2 @@
++nets compared 71162 (vvp side 71738, gensim side 71164); changes vvp 1332734 gensim 1332734; nets differing 0
++IDENTICAL
+diff -ruN a/research/data/speed/gen/suite/gen_x7/trace_storm_onset_81540000_81600000.txt b/research/data/speed/gen/suite/gen_x7/trace_storm_onset_81540000_81600000.txt
+--- a/research/data/speed/gen/suite/gen_x7/trace_storm_onset_81540000_81600000.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/trace_storm_onset_81540000_81600000.txt	2026-12-22 07:57:43.723520548 -0500
+@@ -0,0 +1,2 @@
++nets compared 71162 (vvp side 71738, gensim side 71164); changes vvp 2756019 gensim 2756019; nets differing 0
++IDENTICAL
+diff -ruN a/research/data/speed/gen/suite/gen_x7/trace_w2_vvp_time.txt b/research/data/speed/gen/suite/gen_x7/trace_w2_vvp_time.txt
+--- a/research/data/speed/gen/suite/gen_x7/trace_w2_vvp_time.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/trace_w2_vvp_time.txt	2026-12-22 08:14:27.085223583 -0500
+@@ -0,0 +1 @@
++1290.99 s
+diff -ruN a/research/data/speed/gen/suite/gen_x7/trace_w_vvp_time.txt b/research/data/speed/gen/suite/gen_x7/trace_w_vvp_time.txt
+--- a/research/data/speed/gen/suite/gen_x7/trace_w_vvp_time.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/trace_w_vvp_time.txt	2026-12-22 08:14:27.024224087 -0500
+@@ -0,0 +1 @@
++648.98 s
+diff -ruN a/research/data/speed/gen/suite/gen_x7/trace_windows_log.txt b/research/data/speed/gen/suite/gen_x7/trace_windows_log.txt
+--- a/research/data/speed/gen/suite/gen_x7/trace_windows_log.txt	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/trace_windows_log.txt	2026-12-22 08:14:27.137223153 -0500
+@@ -0,0 +1,4 @@
++2026-12-22T12:51:52Z t5[83000000,83020000] window [83000000, 83020000] ps: vvp start
++2026-12-22T13:13:24Z t5[83000000,83020000] vvp done 1290.99 s: /tmp/bot/runs/gen_x7/wth/research/data/speed/gen/suite/zz_dump2.v:17: $finish ca
++2026-12-22T13:14:07Z t5[83000000,83020000] cmp (held gen vs fresh vvp, every scalar net): nets compared 71162 (vvp side 71738, gensim side 71164); changes vvp 1332734 gensim 1332734; nets differing 0 -> IDENTICAL
++2026-12-22T13:14:07Z t5[83000000,83020000] vvp bench lines in the window (5) = the generator's first 5
+diff -ruN a/research/data/speed/gen/suite/gen_x7/xlines.tsv b/research/data/speed/gen/suite/gen_x7/xlines.tsv
+--- a/research/data/speed/gen/suite/gen_x7/xlines.tsv	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/xlines.tsv	2026-12-22 07:58:59.769891708 -0500
+@@ -0,0 +1,294 @@
++gensuite_b	1	d5_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_b	1	d5_m0	2	odata	HANG	SAME	odata=xxxxxxxx
++gensuite_b	1	d6_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxX fsm=000005X4
++gensuite_b	4	d4_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_b	6	d4_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_b	7	d3_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_b	7	d4_m0	3	fsm	HANG	SAME	fsm=000005X4
++gensuite_b	7	d4_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_b	8	d5_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_b	8	d6_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_b	10	d2_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	1	d6_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_c	4	d6_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_c	5	d8_m0	1	odata,fsm	HANG	DIFFERS	odata=xxxxxxxx fsm=000000X3
++gensuite_c	5	d8_m0	2	odata,fsm	HANG	DIFFERS	odata=xxxxxxxx fsm=000005X4
++gensuite_c	5	d8_m0	3	odata	HANG	DIFFERS	odata=xxxxxxxx
++gensuite_c	6	d6_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_c	6	d6_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_c	6	d6_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxX fsm=000005X4
++gensuite_c	6	d6_m0	7	odata	HANG	SAME	odata=xxxxxxxX
++gensuite_c	6	d6_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	9	d2_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	10	d4_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_c	11	d2_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_c	12	d2_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	13	d5_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	13	d6_m0	1	fsm	HANG	DIFFERS	fsm=000000X3
++gensuite_c	15	d4_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	15	d4_m0	2	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	10	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	11	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	12	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	15	d4_m0	13	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	16	d4_m0	2	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	10	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	11	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	12	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	16	d4_m0	13	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	17	d3_m0	0	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	26	d3_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_c	31	d5_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_c	32	d4_m0	0	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	32	d5_m0	0	fsm	HANG	SAME	fsm=000000X3
++gensuite_c	33	d7_m0	0	fsm	HANG	SAME	fsm=000000X3
++gensuite_v	1	ke1_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxx0e3X odata=xxxx05e8 mism_st=X
++gensuite_v	1	ke1_m0	4	sig,odata,mism_st	DONE	SAME	sig=xxxx03eX odata=xxxx015b mism_st=X
++gensuite_v	1	ke1_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxx064X odata=xxxx023b mism_st=X
++gensuite_v	1	ke1_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxx013X odata=xxxx00eb mism_st=X
++gensuite_v	1	ke1_m0	7	sig,odata,mism_st	DONE	SAME	sig=xxxx025X odata=xxxx01cb mism_st=X
++gensuite_v	1	ke1_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxx00dX odata=xxxx004d mism_st=X
++gensuite_v	1	ke1_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxx93aX odata=xxxx8e98 mism_st=X
++gensuite_v	1	ke1_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxx059X odata=xxxx0371 mism_st=X
++gensuite_v	1	ke1_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxx020X odata=xxxx01fb mism_st=X
++gensuite_v	2	d2_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	2	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	10	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	11	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	2	d2_m0	12	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	2	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	10	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	11	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	3	d2_m0	12	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	d1_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	4	ke1_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	d1_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	5	ke1_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	6	d1_m0	0	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	1	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	2	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	3	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	4	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	6	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	7	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	8	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	d1_m0	9	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	0	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	1	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	2	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	3	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	4	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	6	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	7	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	8	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	6	ke1_m0	9	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	7	d2_m0	0	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	3	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	4	sig,odata,mism_st	DONE	SAME	sig=760Xxxxx odata=2dfdxxxx mism_st=X
++gensuite_v	7	d2_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	7	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	7	d2_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	4	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	7	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	d1_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxx020X odata=xxxx01fb mism_st=X
++gensuite_v	8	d1_m0	12	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	4	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	7	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	8	ke1_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxx020X odata=xxxx01fb mism_st=X
++gensuite_v	8	ke1_m0	12	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	9	ke1_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	9	ke1_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	10	d4_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_v	10	d5_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_v	13	d1_m0	1	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	d1_m0	2	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	d1_m0	4	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	d1_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	d1_m0	6	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	d1_m0	7	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	d1_m0	8	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	ke1_m0	1	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	ke1_m0	2	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	ke1_m0	4	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	ke1_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	ke1_m0	6	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	ke1_m0	7	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	13	ke1_m0	8	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	14	ke1_m0	1	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	14	ke1_m0	2	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	14	ke1_m0	3	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	14	ke1_m0	4	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	14	ke1_m0	6	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	14	ke1_m0	7	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	14	ke1_m0	8	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	d1_m0	1	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	d1_m0	2	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	d1_m0	4	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	d1_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	d1_m0	6	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	d1_m0	8	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	ke1_m0	1	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	ke1_m0	2	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	ke1_m0	4	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	ke1_m0	5	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	ke1_m0	6	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	15	ke1_m0	8	fsm	HANG	SAME	fsm=000005X4
++gensuite_v	17	d2_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	17	d2_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	17	d2_m0	2	odata	HANG	SAME	odata=xxxxxxxx
++gensuite_v	17	d2_m0	3	odata	HANG	SAME	odata=xxxxxxxx
++gensuite_v	18	d3_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	19	ke1_m0	0	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	3	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	4	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	7	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	19	ke1_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	0	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	3	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	4	sig,odata,mism_st	DONE	SAME	sig=760Xxxxx odata=2dfdxxxx mism_st=X
++gensuite_v	20	ke1_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	7	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	20	ke1_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	0	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	3	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	4	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	7	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke1_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	0	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	2	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	3	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	4	sig,mism_st	DONE	SAME	sig=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	5	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	6	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	7	sig,mism_st	DONE	SAME	sig=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	8	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	9	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	10	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	21	ke_m0	11	sig,odata,mism_st	DONE	SAME	sig=xxxxxxxx odata=xxxxxxxx mism_st=X
++gensuite_v	24	d3_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_v	24	d4_m0	1	fsm	HANG	SAME	fsm=000000X3
++gensuite_v	25	d26_m0	0	sig,mism_st	DONE	SAME	sig=XxxxxxxX mism_st=X
++gensuite_v	28	d1_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	28	d2_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	1	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	2	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	3	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	4	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	5	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	6	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	7	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	8	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	9	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	10	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	11	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	12	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	32	d6_m0	13	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	38	d5_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	39	d2_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	40	d2_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	41	d5_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	41	d6_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000000X3
++gensuite_v	42	d4_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
++gensuite_v	43	d4_m0	0	odata,fsm	HANG	SAME	odata=xxxxxxxx fsm=000005X4
+diff -ruN a/research/data/speed/gen/suite/gen_x7/xruns.tsv b/research/data/speed/gen/suite/gen_x7/xruns.tsv
+--- a/research/data/speed/gen/suite/gen_x7/xruns.tsv	1969-12-31 19:00:00.000000000 -0500
++++ b/research/data/speed/gen/suite/gen_x7/xruns.tsv	2026-12-22 07:58:59.769891708 -0500
+@@ -0,0 +1,67 @@
++# part/task kernel seed form run status_in_rows benchres_vs_vvp n_x_lines x_values(batch:field=value ...)
++gensuite_b/1	quadrec	s2	u8	d5_m0	SAME	md5-compared	2	b1:odata=xxxxxxxx,fsm=000000X3 b2:odata=xxxxxxxx
++gensuite_b/1	quadrec	s2	u8	d6_m0	SAME	md5-compared	1	b0:odata=xxxxxxxX,fsm=000005X4
++gensuite_b/4	twoloops	s2	u8	d4_m0	SAME	md5-compared	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_b/6	varshift	s4	u8	d4_m0	SAME	md5-compared	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_b/7	twoloops	s4	u8	d3_m0	SAME	md5-compared	1	b5:fsm=000005X4
++gensuite_b/7	twoloops	s4	u8	d4_m0	SAME	md5-compared	2	b3:fsm=000005X4 b5:fsm=000005X4
++gensuite_b/8	horner	s4	u8	d5_m0	SAME	md5-compared	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_b/8	horner	s4	u8	d6_m0	SAME	md5-compared	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_b/10	twoloops	s1	u8	d2_m0	SAME	md5-compared	1	b6:odata=xxxxxxxx,fsm=000005X4
++gensuite_c/1	countloop	s1	u8	d6_m0	SAME	NOT-compared(verdict-line-only)	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_c/4	countloop	s4	u8	d6_m0	SAME	NOT-compared(verdict-line-only)	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_c/5	horner	s2	u8	d8_m0	DIFFERS	NOT-compared(verdict-line-only)	3	b1:odata=xxxxxxxx,fsm=000000X3 b2:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx
++gensuite_c/6	quadrec	s1	u8	d6_m0	SAME	NOT-compared(verdict-line-only)	5	b1:odata=xxxxxxxx,fsm=000000X3 b3:odata=xxxxxxxx,fsm=000000X3 b6:odata=xxxxxxxX,fsm=000005X4 b7:odata=xxxxxxxX b9:odata=xxxxxxxx,fsm=000005X4
++gensuite_c/9	xorshift	s1	u8	d2_m0	SAME	NOT-compared(verdict-line-only)	1	b1:fsm=000000X3
++gensuite_c/10	xorshift	s2	u8	d4_m0	SAME	NOT-compared(verdict-line-only)	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_c/11	xorshift	s3	u8	d2_m0	SAME	NOT-compared(verdict-line-only)	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_c/12	xorshift	s4	u8	d2_m0	SAME	NOT-compared(verdict-line-only)	1	b1:fsm=000000X3
++gensuite_c/13	fold64	s1	x4	d5_m0	SAME	NOT-compared(verdict-line-only)	1	b1:fsm=000000X3
++gensuite_c/13	fold64	s1	x4	d6_m0	DIFFERS	NOT-compared(verdict-line-only)	1	b1:fsm=000000X3
++gensuite_c/15	branchloop	s1	p8	d4_m0	SAME	NOT-compared(verdict-line-only)	11	b1:fsm=000000X3 b2:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4 b10:odata=xxxxxxxx,fsm=000005X4 b11:odata=xxxxxxxx,fsm=000005X4 b12:odata=xxxxxxxx,fsm=000005X4 b13:odata=xxxxxxxx,fsm=000005X4
++gensuite_c/16	branchloop	s2	p8	d4_m0	SAME	NOT-compared(verdict-line-only)	11	b1:fsm=000000X3 b2:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4 b10:odata=xxxxxxxx,fsm=000005X4 b11:odata=xxxxxxxx,fsm=000005X4 b12:odata=xxxxxxxx,fsm=000005X4 b13:odata=xxxxxxxx,fsm=000005X4
++gensuite_c/17	branchloop	s4	p8	d3_m0	SAME	NOT-compared(verdict-line-only)	1	b0:fsm=000000X3
++gensuite_c/26	ipow	s4	p8	d3_m0	SAME	NOT-compared(verdict-line-only)	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_c/31	sqrtsub	s1	p8	d5_m0	SAME	NOT-compared(verdict-line-only)	1	b1:odata=xxxxxxxx,fsm=000000X3
++gensuite_c/32	sqrtsub	s2	p8	d4_m0	SAME	NOT-compared(verdict-line-only)	1	b0:fsm=000000X3
++gensuite_c/32	sqrtsub	s2	p8	d5_m0	SAME	NOT-compared(verdict-line-only)	1	b0:fsm=000000X3
++gensuite_c/33	sqrtsub	s3	p8	d7_m0	SAME	NOT-compared(verdict-line-only)	1	b0:fsm=000000X3
++gensuite_v/1	ns_search	s4	x2	ke1_m0	SAME	md5-compared	9	b2:sig=xxxx0e3X,odata=xxxx05e8,mism_st=X b4:sig=xxxx03eX,odata=xxxx015b,mism_st=X b5:sig=xxxx064X,odata=xxxx023b,mism_st=X b6:sig=xxxx013X,odata=xxxx00eb,mism_st=X b7:sig=xxxx025X,odata=xxxx01cb,mism_st=X b8:sig=xxxx00dX,odata=xxxx004d,mism_st=X b9:sig=xxxx93aX,odata=xxxx8e98,mism_st=X b10:sig=xxxx059X,odata=xxxx0371,mism_st=X b11:sig=xxxx020X,odata=xxxx01fb,mism_st=X
++gensuite_v/2	ns_search	s3	x2	d2_m0	SAME	md5-compared	12	b0:odata=xxxxxxxx,fsm=000005X4 b2:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4 b10:odata=xxxxxxxx,fsm=000005X4 b11:odata=xxxxxxxx,fsm=000005X4 b12:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/3	ns_search	s2	x2	d2_m0	SAME	md5-compared	12	b0:odata=xxxxxxxx,fsm=000005X4 b2:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4 b10:odata=xxxxxxxx,fsm=000005X4 b11:odata=xxxxxxxx,fsm=000005X4 b12:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/4	if_loop_3	s1	x2	d1_m0	SAME	md5-compared	9	b0:odata=xxxxxxxx,fsm=000005X4 b1:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/4	if_loop_3	s1	x2	ke1_m0	SAME	md5-compared	9	b0:odata=xxxxxxxx,fsm=000005X4 b1:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/5	if_loop_3	s4	x2	d1_m0	SAME	md5-compared	9	b0:odata=xxxxxxxx,fsm=000005X4 b1:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/5	if_loop_3	s4	x2	ke1_m0	SAME	md5-compared	9	b0:odata=xxxxxxxx,fsm=000005X4 b1:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/6	countnegative	s3	x2	d1_m0	SAME	md5-compared	10	b0:fsm=000005X4 b1:fsm=000005X4 b2:fsm=000005X4 b3:fsm=000005X4 b4:fsm=000005X4 b5:fsm=000005X4 b6:fsm=000005X4 b7:fsm=000005X4 b8:fsm=000005X4 b9:fsm=000005X4
++gensuite_v/6	countnegative	s3	x2	ke1_m0	SAME	md5-compared	10	b0:fsm=000005X4 b1:fsm=000005X4 b2:fsm=000005X4 b3:fsm=000005X4 b4:fsm=000005X4 b5:fsm=000005X4 b6:fsm=000005X4 b7:fsm=000005X4 b8:fsm=000005X4 b9:fsm=000005X4
++gensuite_v/7	crc32buf	s4	x2	d2_m0	SAME	md5-compared	11	b0:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b2:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b3:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b4:sig=760Xxxxx,odata=2dfdxxxx,mism_st=X b5:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b6:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b7:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b8:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b9:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b10:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b11:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X
++gensuite_v/8	ns_search	s1	x2	d1_m0	SAME	md5-compared	10	b2:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b4:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b5:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b6:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b7:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b8:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b9:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b10:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b11:sig=xxxx020X,odata=xxxx01fb,mism_st=X b12:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X
++gensuite_v/8	ns_search	s1	x2	ke1_m0	SAME	md5-compared	10	b2:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b4:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b5:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b6:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b7:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b8:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b9:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b10:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b11:sig=xxxx020X,odata=xxxx01fb,mism_st=X b12:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X
++gensuite_v/9	if_loop_3	s2	x2	ke1_m0	SAME	md5-compared	9	b0:odata=xxxxxxxx,fsm=000005X4 b1:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/10	prime	s1	x2	d4_m0	SAME	md5-compared	1	b1:fsm=000000X3
++gensuite_v/10	prime	s1	x2	d5_m0	SAME	md5-compared	1	b1:fsm=000000X3
++gensuite_v/13	countnegative	s4	x2	d1_m0	SAME	md5-compared	7	b1:fsm=000005X4 b2:fsm=000005X4 b4:fsm=000005X4 b5:fsm=000005X4 b6:fsm=000005X4 b7:fsm=000005X4 b8:fsm=000005X4
++gensuite_v/13	countnegative	s4	x2	ke1_m0	SAME	md5-compared	7	b1:fsm=000005X4 b2:fsm=000005X4 b4:fsm=000005X4 b5:fsm=000005X4 b6:fsm=000005X4 b7:fsm=000005X4 b8:fsm=000005X4
++gensuite_v/14	countnegative	s2	x2	ke1_m0	SAME	md5-compared	7	b1:fsm=000005X4 b2:fsm=000005X4 b3:fsm=000005X4 b4:fsm=000005X4 b6:fsm=000005X4 b7:fsm=000005X4 b8:fsm=000005X4
++gensuite_v/15	countnegative	s1	x2	d1_m0	SAME	md5-compared	6	b1:fsm=000005X4 b2:fsm=000005X4 b4:fsm=000005X4 b5:fsm=000005X4 b6:fsm=000005X4 b8:fsm=000005X4
++gensuite_v/15	countnegative	s1	x2	ke1_m0	SAME	md5-compared	6	b1:fsm=000005X4 b2:fsm=000005X4 b4:fsm=000005X4 b5:fsm=000005X4 b6:fsm=000005X4 b8:fsm=000005X4
++gensuite_v/17	xbingcd	s2	x2	d2_m0	SAME	md5-compared	4	b0:odata=xxxxxxxx,fsm=000005X4 b1:odata=xxxxxxxx,fsm=000005X4 b2:odata=xxxxxxxx b3:odata=xxxxxxxx
++gensuite_v/18	if_loop_3	s3	x2	d3_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/19	crc32buf	s2	x2	ke1_m0	SAME	md5-compared	11	b0:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b2:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b3:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b4:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b5:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b6:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b7:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b8:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b9:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b10:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b11:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X
++gensuite_v/20	crc32buf	s3	x2	ke1_m0	SAME	md5-compared	11	b0:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b2:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b3:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b4:sig=760Xxxxx,odata=2dfdxxxx,mism_st=X b5:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b6:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b7:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b8:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b9:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b10:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b11:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X
++gensuite_v/21	crc32buf	s1	x2	ke1_m0	SAME	md5-compared	11	b0:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b2:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b3:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b4:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b5:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b6:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b7:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b8:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b9:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b10:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b11:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X
++gensuite_v/21	crc32buf	s1	x2	ke_m0	SAME	md5-compared	11	b0:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b2:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b3:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b4:sig=xxxxxxxx,mism_st=X b5:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b6:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b7:sig=xxxxxxxx,mism_st=X b8:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b9:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b10:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X b11:sig=xxxxxxxx,odata=xxxxxxxx,mism_st=X
++gensuite_v/24	prime	s3	x2	d3_m0	SAME	md5-compared	1	b1:fsm=000000X3
++gensuite_v/24	prime	s3	x2	d4_m0	SAME	md5-compared	1	b1:fsm=000000X3
++gensuite_v/25	usqrt	s4	u4	d26_m0	SAME	md5-compared	1	b0:sig=XxxxxxxX,mism_st=X
++gensuite_v/28	xbingcd	s1	x2	d1_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/28	xbingcd	s1	x2	d2_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/32	usqrt	s2	u4	d6_m0	SAME	md5-compared	14	b0:odata=xxxxxxxx,fsm=000005X4 b1:odata=xxxxxxxx,fsm=000005X4 b2:odata=xxxxxxxx,fsm=000005X4 b3:odata=xxxxxxxx,fsm=000005X4 b4:odata=xxxxxxxx,fsm=000005X4 b5:odata=xxxxxxxx,fsm=000005X4 b6:odata=xxxxxxxx,fsm=000005X4 b7:odata=xxxxxxxx,fsm=000005X4 b8:odata=xxxxxxxx,fsm=000005X4 b9:odata=xxxxxxxx,fsm=000005X4 b10:odata=xxxxxxxx,fsm=000005X4 b11:odata=xxxxxxxx,fsm=000005X4 b12:odata=xxxxxxxx,fsm=000005X4 b13:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/38	bit_count	s2	p8	d5_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/39	xbingcd	s3	x2	d2_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/40	xbingcd	s4	x2	d2_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/41	fibcall	s3	u4	d5_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/41	fibcall	s3	u4	d6_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000000X3
++gensuite_v/42	fibcall	s4	u4	d4_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
++gensuite_v/43	fibcall	s2	u4	d4_m0	SAME	md5-compared	1	b0:odata=xxxxxxxx,fsm=000005X4
+diff -ruN a/research/data/speed/gen/suite/mkref.py b/research/data/speed/gen/suite/mkref.py
+--- a/research/data/speed/gen/suite/mkref.py	2026-12-22 07:40:19.206157843 -0500
++++ b/research/data/speed/gen/suite/mkref.py	2026-12-22 07:40:41.085976914 -0500
+@@ -74,5 +74,28 @@
+         g, md5(v) if v is not None else 'NONE', md5(b) if b is not None else 'NONE',
+         len(b.splitlines()) if b is not None else 'NONE'))
+     o.append('verdict %s %s' % (g, (v or 'NONE').split('\n')[0]))
++# runs whose vvp was stopped by hand before $finish (cut_short.tsv): their kept row is not a verdict.  Written as
++# STOPPED (gs_task.sh does not compare it), or from a fresh full vvp judge of the run when the table names one.
++cs = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cut_short.tsv')
++R0 = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', '..'))
++nstop = 0
++for l in (open(cs).read().splitlines() if os.path.isfile(cs) else []):
++    f = l.split('\t')
++    if l.startswith('#') or len(f) < 5 or not (origin.rstrip('/').endswith('/' + f[0].rstrip('/')) or origin == 'dir ' + f[0]):
++        continue
++    fr = os.path.join(R0, f[4]) if f[4] != '-' else None
++    for i, x in enumerate(o):
++        if x.startswith('run %s ' % f[1]):
++            if fr:
++                v, b = open(os.path.join(fr, 'verdict.txt')).read(), open(os.path.join(fr, 'benchres.txt')).read()
++                o[i] = 'run %s verdict_md5 %s benchres_md5 %s benchres_lines %d' % (f[1], md5(v), md5(b), len(b.splitlines()))
++            else:
++                o[i] = 'run %s verdict_md5 NONE benchres_md5 NONE benchres_lines NONE' % f[1]
++        elif x.startswith('verdict %s ' % f[1]):
++            o[i] = 'verdict %s %s' % (f[1], open(os.path.join(fr, 'verdict.txt')).read().split('\n')[0] if fr else
++                   'STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: %s)' % f[2].strip())
++            nstop += 1
++if nstop:
++    o.append('# cut_short.tsv: %d run(s) of this source were vvp runs stopped by hand (STOPPED, or a fresh full vvp judge)' % nstop)
+ open(out, 'w').write('\n'.join(o) + '\n')
+ print('%s: %d rows, %d rungs, %d runs' % (out, len(rows), len(judged), len(runs)))
+diff -ruN a/research/data/speed/gen/suite/ref/digitdiv_s1_x2.ref b/research/data/speed/gen/suite/ref/digitdiv_s1_x2.ref
+--- a/research/data/speed/gen/suite/ref/digitdiv_s1_x2.ref	2026-12-22 07:40:19.372156471 -0500
++++ b/research/data/speed/gen/suite/ref/digitdiv_s1_x2.ref	2026-12-22 07:40:51.450891205 -0500
+@@ -53,9 +53,10 @@
+ run d5_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d5_m0 FAIL 11/18 cycles 47028 VERDICT: EQUIVALENT 
+ run d6_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+-verdict d6_m0 FAIL 4/18 cycles 52660 VERDICT: EQUIVALENT 
++verdict d6_m0 STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: FAIL 4/18 cycles 52660 VERDICT: EQUIVALENT)
+ run d4_m1 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d4_m1 PASS 18/18 cycles 2852 VERDICT: EQUIVALENT 
+ run d4_m2 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d4_m2 PASS 18/18 cycles 2852 VERDICT: EQUIVALENT 
+ # rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)
++# cut_short.tsv: 1 run(s) of this source were vvp runs stopped by hand (STOPPED, or a fresh full vvp judge)
+diff -ruN a/research/data/speed/gen/suite/ref/fold64_s1_x4.ref b/research/data/speed/gen/suite/ref/fold64_s1_x4.ref
+--- a/research/data/speed/gen/suite/ref/fold64_s1_x4.ref	2026-12-22 07:40:19.365156528 -0500
++++ b/research/data/speed/gen/suite/ref/fold64_s1_x4.ref	2026-12-22 07:40:51.447891230 -0500
+@@ -48,9 +48,10 @@
+ run d5_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d5_m0 FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH in batch(es) 5,7,8
+ run d6_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+-verdict d6_m0 FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT 
++verdict d6_m0 STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: FAIL 4/10 cycles 5713 VERDICT: EQUIVALENT)
+ run d4_m2 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d4_m2 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
+ run d4_m1 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d4_m1 PASS 10/10 cycles 788 VERDICT: EQUIVALENT 
+ # rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)
++# cut_short.tsv: 1 run(s) of this source were vvp runs stopped by hand (STOPPED, or a fresh full vvp judge)
+diff -ruN a/research/data/speed/gen/suite/ref/horner_s2_u8.ref b/research/data/speed/gen/suite/ref/horner_s2_u8.ref
+--- a/research/data/speed/gen/suite/ref/horner_s2_u8.ref	2026-12-22 07:40:19.510155329 -0500
++++ b/research/data/speed/gen/suite/ref/horner_s2_u8.ref	2026-12-22 07:40:51.481890949 -0500
+@@ -58,9 +58,10 @@
+ run d7_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d7_m0 PASS 11/11 cycles 716 VERDICT: EQUIVALENT 
+ run d8_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+-verdict d8_m0 FAIL 1/11 cycles 7861 VERDICT: EQUIVALENT 
++verdict d8_m0 STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: FAIL 1/11 cycles 7861 VERDICT: EQUIVALENT)
+ run d7_m1 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d7_m1 PASS 11/11 cycles 716 VERDICT: EQUIVALENT 
+ run d7_m2 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d7_m2 PASS 11/11 cycles 716 VERDICT: EQUIVALENT 
+ # rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)
++# cut_short.tsv: 1 run(s) of this source were vvp runs stopped by hand (STOPPED, or a fresh full vvp judge)
+diff -ruN a/research/data/speed/gen/suite/ref/quadrec_s1_u8.ref b/research/data/speed/gen/suite/ref/quadrec_s1_u8.ref
+--- a/research/data/speed/gen/suite/ref/quadrec_s1_u8.ref	2026-12-22 07:40:19.451155817 -0500
++++ b/research/data/speed/gen/suite/ref/quadrec_s1_u8.ref	2026-12-22 07:40:51.466891073 -0500
+@@ -48,9 +48,10 @@
+ run d6_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d6_m0 FAIL 5/10 cycles 15362 VERDICT: EQUIVALENT 
+ run d5_m0 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+-verdict d5_m0 FAIL 3/10 cycles 86 VERDICT: EQUIVALENT 
++verdict d5_m0 STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: FAIL 3/10 cycles 86 VERDICT: EQUIVALENT)
+ run d4_m1 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d4_m1 PASS 10/10 cycles 501 VERDICT: EQUIVALENT 
+ run d4_m2 verdict_md5 NONE benchres_md5 NONE benchres_lines NONE
+ verdict d4_m2 PASS 10/10 cycles 500 VERDICT: EQUIVALENT 
+ # rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)
++# cut_short.tsv: 1 run(s) of this source were vvp runs stopped by hand (STOPPED, or a fresh full vvp judge)

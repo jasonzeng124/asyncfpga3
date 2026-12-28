@@ -1,0 +1,29 @@
+diff --git a/bdc/frontend.sh b/bdc/frontend.sh
+index 9d113de7be..cb479dcb74 100755
+--- a/bdc/frontend.sh
++++ b/bdc/frontend.sh
+@@ -207,6 +207,24 @@ if [ "${BDC_FE_EXITCOND:-0}" = 1 ]; then
+   mv "$COMP/clang.opt.iv.ll" "$COMP/clang.opt.ll"
+ fi
+ 
++# ---------------------------------------------------------------------------
++# Step 4i (ON, no knob; research/data/intrin, the owner's 2026-12-22 02:05 UTC "a gap in the flow to close where the fix is
++# general"): the kernel's integer intrinsic calls, which step 4's instcombine / loop-idiom make out of C idioms, written as
++# plain integer operations (bdc/fe_intrin.py states each form; native differential research/data/intrin/diff_intrin.py).
++# translate-llvm-to-std aborts on llvm.abs, ctpop, ctlz, cttz, bswap, bitreverse and the saturating add / sub ("Not
++# implemented llvm intrinsic function handling!": complexdiv's abs()), and imports fshl / fshr as 2N-bit operations
++# without the amount's modulo N (modul64: i128 channels; and a call left in the kernel keeps 4d from unrolling it).
++# smin / smax / umin / umax are left (imported as arith ops). Runs before 4f / 4d / 4e so that they see plain
++# operations. Only the kernel's own function; a kernel with nothing to rewrite is written out byte for byte as it came.
++# FE_INTRIN_NEG=<intrinsic> (negative control, wrong on purpose): that intrinsic's expansion is wrong.
++# ---------------------------------------------------------------------------
++echo "== $KERNEL: 4i/8 integer intrinsics -> plain operations =="
++python3 bdc/fe_intrin.py "$COMP/clang.opt.ll" "$COMP/clang.opt.in.ll" "$KERNEL" "$OPT" > "$COMP/intrin.txt" \
++  || { cat "$COMP/intrin.txt"; fail "intrinsics"; }
++cat "$COMP/intrin.txt"
++require_nonempty "$COMP/clang.opt.in.ll" "intrinsics"
++mv "$COMP/clang.opt.in.ll" "$COMP/clang.opt.ll"
++
+ # ---------------------------------------------------------------------------
+ # Step 4f (ON, no knob, since 2026-12-22; research/data/ifconv, adopted after the if_ab A/B: 5 kernels 0.44-0.83 of their
+ # same-checkout ctl, 40 / 40 PASS / EQUIVALENT / clean; formal A106 sound; regression test research/data/ifconv/regress;

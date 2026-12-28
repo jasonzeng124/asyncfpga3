@@ -1,0 +1,87 @@
+diff --git a/research/tools/ouredge/edge_task.sh b/research/tools/ouredge/edge_task.sh
+index 65d0c758b7..f72bd65d34 100755
+--- a/research/tools/ouredge/edge_task.sh
++++ b/research/tools/ouredge/edge_task.sh
+@@ -1,4 +1,23 @@
+-#!/bin/bash
++#!/usr/bin/env bash
++# === v31prep DRY-RUN STUB (uncommitted, local clone only): records what the body hands the flow step, then exits ===
++R=$(cd "$(dirname "$0")/../../.." && pwd); K=$1; S=${2:-}; RUNS=${RUNS:-/home/user/runs}
++L=${V31_DRYLOG:-/dev/stderr}
++{ echo "STUB $(basename "$0") args: $*"
++  echo "  cwd $PWD; checkout HEAD $(git -C "$R" log -1 --format='%h %s' | cut -c1-90)"
++  echo "  lane2.sh would check out: $(git -C "$R" rev-parse --short HEAD) (git -C R rev-parse HEAD)"
++  echo "  SUITE_TAG=${SUITE_TAG:-} AUTO_PROVED_RW_CACHE=${AUTO_PROVED_RW_CACHE:-} BDC_LINK_FASTFALL=${BDC_LINK_FASTFALL:-unset} TC=${TC:-} JOBS=${JOBS:-} OE_J=${OE_J:-} CA_JOBS=${CA_JOBS:-}"
++  echo "  knobs: $(env | grep -E '^(BDC_|AUTO_TRIM=|AUTO_PROVED_RW=|CA_CELL_BAND|DRAW_MODEL|SUITE_CORNERS)' | sort | tr '\n' ' ')"
++  SP=$1; echo "  spec $SP: K=$(sed -n 's/^K=//p' $SP) SEED=$(sed -n 's/^SEED=//p' $SP | head -1) SDF=$(sed -n 's/^SDF=//p' $SP) MLIR=$(sed -n 's/^MLIR=//p' $SP) SIZES=$(sed -n 's/^SIZES=//p' $SP) ($( [ -f "$R/$(sed -n 's/^SIZES=//p' $SP)" ] && echo present || echo MISSING)) TRIMS=$(sed -n 's/^TRIMS=//p' $SP)"
++  K=$(sed -n 's/^K=//p' $SP); FX=$R/build/frontend/$K/comp/handshake_transformed.mlir
++  echo "  build/frontend/$K/comp/handshake_transformed.mlir md5 $(md5sum < "$FX" | cut -c1-8)"
++  ML=$(sed -n 's/^MLIR=//p' $SP); [ "$ML" != - ] && echo "  MLIR override md5 $(md5sum < "$R/$ML" | cut -c1-8)"
++  V=""; CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh.orig" 2>/dev/null || sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")
++  V=$(cd "$R" && eval "$CASE" 2>/dev/null; echo "$V")
++  echo "  vectors (edge_task.sh's step 2, suite_one.sh's case block): $V $( [ -n "$V" ] && [ -f "$R/$V" ] && echo "(md5 $(md5sum < "$R/$V" | cut -c1-8))")"
++} >> "$L"
++mkdir -p "$2"; echo "status=STUB kernel=$K seed=$(sed -n 's/^SEED=//p' $1 | head -1) (v31prep dry run: edge_task.sh was not run)" > "$2/result.txt"
++exit 0
++# === end of stub; the original follows ===
+ # edge_task.sh SPEC OUTDIR -- OUR GLS edge on one shipped route, research/data/ouredge/'s method for any kernel (the owner's
+ # headline of 2026-12-03 20:30: ours / Dynamatic with each design at its simulated GLS edge, through the same model).
+ #   SPEC    a board spec (research/data/suite/board/<flow>/K_sS.spec): the route, its sizes, its shipped trims.
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index 030488e0e5..174ca0452e 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -1,4 +1,24 @@
+ #!/usr/bin/env bash
++# === v31prep DRY-RUN STUB (uncommitted, local clone only): records what the body hands the flow step, then exits ===
++R=$(cd "$(dirname "$0")/../../.." && pwd); K=$1; S=${2:-}; RUNS=${RUNS:-/home/user/runs}
++L=${V31_DRYLOG:-/dev/stderr}
++{ echo "STUB $(basename "$0") args: $*"
++  echo "  cwd $PWD; checkout HEAD $(git -C "$R" log -1 --format='%h %s' | cut -c1-90)"
++  echo "  lane2.sh would check out: $(git -C "$R" rev-parse --short HEAD) (git -C R rev-parse HEAD)"
++  echo "  SUITE_TAG=${SUITE_TAG:-} AUTO_PROVED_RW_CACHE=${AUTO_PROVED_RW_CACHE:-} BDC_LINK_FASTFALL=${BDC_LINK_FASTFALL:-unset} TC=${TC:-} JOBS=${JOBS:-} OE_J=${OE_J:-} CA_JOBS=${CA_JOBS:-}"
++  echo "  knobs: $(env | grep -E '^(BDC_|AUTO_TRIM=|AUTO_PROVED_RW=|CA_CELL_BAND|DRAW_MODEL|SUITE_CORNERS)' | sort | tr '\n' ' ')"
++  FX=$R/build/frontend/$K/comp/handshake_transformed.mlir
++  echo "  build/frontend/$K/comp/handshake_transformed.mlir md5 $(md5sum < "$FX" | cut -c1-8) ($(ls "$R/build/frontend/$K/comp" | tr '\n' ' '))"
++  for f in u4 p8; do x=$R/cloud/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir; [ -f "$x" ] && echo "  suite_x4.sh would also try $f: $x md5 $(md5sum < "$x" | cut -c1-8)"; done
++  echo "  memo row for that fixture in $AUTO_PROVED_RW_CACHE: $(awk -F'\t' -v m=$(md5sum < "$FX" | cut -c1-32) '$1 == m {print $2, $3, $6}' "$R/$AUTO_PROVED_RW_CACHE" | head -1)"
++  V=""; CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh.orig" 2>/dev/null || sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")
++  V=$(cd "$R" && eval "$CASE" 2>/dev/null; echo "$V")
++  echo "  vectors: $V $( [ -n "$V" ] && [ -f "$R/$V" ] && echo "(md5 $(md5sum < "$R/$V" | cut -c1-8))")"
++} >> "$L"
++T=""; [ -n "${SUITE_TAG:-}" ] && T=_$SUITE_TAG
++mkdir -p "$RUNS/suite/${K}_$S$T"; echo "$K $S status=STUB form=x2 (v31prep dry run: the flow step was not run)" > "$RUNS/suite/${K}_$S$T/result.txt"
++exit 0
++# === end of stub; the original follows ===
+ # suite_one.sh KERNEL SEED [NDRAWS] [MAXIT] -- one kernel of the compiler suite through the automatic path, one placer
+ # seed (PROGRAM "A benchmark suite for the compiler", owner 2026-11-17).  Nothing here is set for a kernel by name except
+ # where its verification data lives (vectors, oracle), which is per kernel by nature.
+diff --git a/research/tools/suite/suite_x4.sh b/research/tools/suite/suite_x4.sh
+index f758c51199..c2ac7f490e 100755
+--- a/research/tools/suite/suite_x4.sh
++++ b/research/tools/suite/suite_x4.sh
+@@ -1,4 +1,24 @@
+ #!/usr/bin/env bash
++# === v31prep DRY-RUN STUB (uncommitted, local clone only): records what the body hands the flow step, then exits ===
++R=$(cd "$(dirname "$0")/../../.." && pwd); K=$1; S=${2:-}; RUNS=${RUNS:-/home/user/runs}
++L=${V31_DRYLOG:-/dev/stderr}
++{ echo "STUB $(basename "$0") args: $*"
++  echo "  cwd $PWD; checkout HEAD $(git -C "$R" log -1 --format='%h %s' | cut -c1-90)"
++  echo "  lane2.sh would check out: $(git -C "$R" rev-parse --short HEAD) (git -C R rev-parse HEAD)"
++  echo "  SUITE_TAG=${SUITE_TAG:-} AUTO_PROVED_RW_CACHE=${AUTO_PROVED_RW_CACHE:-} BDC_LINK_FASTFALL=${BDC_LINK_FASTFALL:-unset} TC=${TC:-} JOBS=${JOBS:-} OE_J=${OE_J:-} CA_JOBS=${CA_JOBS:-}"
++  echo "  knobs: $(env | grep -E '^(BDC_|AUTO_TRIM=|AUTO_PROVED_RW=|CA_CELL_BAND|DRAW_MODEL|SUITE_CORNERS)' | sort | tr '\n' ' ')"
++  FX=$R/build/frontend/$K/comp/handshake_transformed.mlir
++  echo "  build/frontend/$K/comp/handshake_transformed.mlir md5 $(md5sum < "$FX" | cut -c1-8) ($(ls "$R/build/frontend/$K/comp" | tr '\n' ' '))"
++  for f in u4 p8; do x=$R/cloud/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir; [ -f "$x" ] && echo "  suite_x4.sh would also try $f: $x md5 $(md5sum < "$x" | cut -c1-8)"; done
++  echo "  memo row for that fixture in $AUTO_PROVED_RW_CACHE: $(awk -F'\t' -v m=$(md5sum < "$FX" | cut -c1-32) '$1 == m {print $2, $3, $6}' "$R/$AUTO_PROVED_RW_CACHE" | head -1)"
++  V=""; CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh.orig" 2>/dev/null || sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")
++  V=$(cd "$R" && eval "$CASE" 2>/dev/null; echo "$V")
++  echo "  vectors: $V $( [ -n "$V" ] && [ -f "$R/$V" ] && echo "(md5 $(md5sum < "$R/$V" | cut -c1-8))")"
++} >> "$L"
++T=""; [ -n "${SUITE_TAG:-}" ] && T=_$SUITE_TAG
++mkdir -p "$RUNS/suite/${K}_$S$T"; echo "$K $S status=STUB form=x2 (v31prep dry run: the flow step was not run)" > "$RUNS/suite/${K}_$S$T/result.txt"
++exit 0
++# === end of stub; the original follows ===
+ # suite_x4.sh KERNEL SEED [NDRAWS] [MAXIT] -- the per-kernel step since flow v25: suite_one.sh as before (the frontend's
+ # default form: counted loops x2, predicated loops K = 4), then the same flow on each other form the frontend makes of the
+ # kernel, and another form ships only if it measures faster.  Nothing here names a kernel.  The forms, in this order:

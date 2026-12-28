@@ -1,0 +1,27 @@
+sosize v3 PREDICTION -- written 2026-12-23T13:59:53Z (date -u), before any v3 test or build ran.
+Code: b959b62212 + research/data/signoff/sosize/v2/sosize_combined.patch + B_v34 (judge's B_verdict.patch with LANDING
+items 1-7). nextpnr npnr_a18 8eb763d9512916cd. CPUs 25, 32 only. One seed per route.
+
+1. TESTS (each FAIL at the base, PASS patched, NEG FAIL)
+   - test_signoff_verdict.sh (extended with the B_v34 cases): base b959+sosize (no signoff_verdict.sh) FAIL; judge's
+     B_verdict.patch as is: FAIL on the new cases (VARIANT b, J unmeasured, corner_audit gate rows, dip); B_v34 PASS;
+     NEG (gating variant (c)) FAIL.   P(all as stated) 0.85
+   - test_equal on lfsr_s1 and mul_s1, SLOW and FAST, through B's signoff_verdict.sh: PASS at all 4 (row (b) and the gate
+     row sets equal, 0 differ); at the base: FAIL (no B); NEG (VARIANT=a sizer) FAIL.   P 0.8
+   - one cheap test per changed B item (env = rule()'s, J unmeasured gates, corner_audit gate rows count, B gates on
+     (b) - dip): each FAIL on judge's original, PASS on B_v34, NEG FAIL.   P 0.85
+2. E2E lfsr_s1 (lfsrfind seed 1, start sizes of the board spec, in-place sizer inside nextpnr, no trim step)
+   - ships: the in-place loop ends "clean 0" in 3 rounds (2-4).   P 0.85
+   - B's verdict on the route it ships: so_slow=CLEAN so_fast=CLEAN (the sizer stops at clean on that route under the same
+     (b), gate rows and dip as B).   P 0.8; if not: NOT-CLEAN from a gate row the sizer does not see (P 0.1) or NO-CHECK
+     from a tool failure (P 0.1).  Join dip 0 on every A'j row.  P 0.85
+   - the two SLOW-corner vertex sims: PASS / PASS.   P 0.85.  route_ctl (if run): ctl_fail=ok ctl_flip=ok.   P 0.8
+   - sizes vs v1's after-route (155 elements by the sizer's count, kernel lines 91 / 141 elements as built, sdf 8d6b5610):
+     identical (same netlist, seed and nextpnr; between 22c1 and b959 the rule changed by A115 (Ch: RAM only; A'j credit
+     paths) and A117 (pair minimum: 0 rows on lfsr as built), the dip (0)): same sizes and the same sdf.   P 0.6;
+     else within +-6 elements.   P 0.9
+   - CPU and wall: build + in-place rounds 900-1400 s wall, 700-1100 s CPU; B's signoff_verdict.sh 80-200 s wall (both
+     corners); vertex sims 300-900 s wall together; route_ctl 400-900 s wall.
+3. E2E mul_s1 (RAM), if time allows (start by ~16:15Z): ships clean in 4 rounds (3-5), P 0.7; B CLEAN / CLEAN, P 0.65;
+   sizes vs v1 after (309 sizer elements; 87 lines / 290 as built): differ (A115 Ch moves RAM uco lines; A117's gather-like
+   contender rows), P 0.6, within +-15 elements, P 0.8; build 2500-3800 s wall.

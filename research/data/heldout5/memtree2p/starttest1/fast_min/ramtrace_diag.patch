@@ -1,0 +1,47 @@
+diff --git a/research/data/speed/gen/rt_ext.c b/research/data/speed/gen/rt_ext.c
+index 6a1a02c3af9..2ba6a7c67f9 100644
+--- a/research/data/speed/gen/rt_ext.c
++++ b/research/data/speed/gen/rt_ext.c
+@@ -74,6 +74,10 @@ static void ram_viol(uint32_t r, const char *cls, uint64_t moved, int need, int
+ static const wv QX = {0x3ffff, 0x3ffff};
+ static inline int ne0(wv x) { return !(x.a == 0 && x.b == 0); }          // !== 0
+ static inline int eqc(wv x, uint32_t v) { return x.a == v && x.b == 0; }  // === v (defined)
++static FILE *rtrace_f(void) {   /* memtree2p diagnostic only: RAM clock edges to $RAMTRACE_FILE, never stdout */
++    static FILE *f = 0; if (!f) { const char *n = getenv("RAMTRACE_FILE"); f = fopen(n ? n : "/dev/null", "a"); setvbuf(f, 0, _IOLBF, 0); }
++    return f;
++}
+ static void ram_clk(uint32_t r) {
+     ram_s *m = &RAM[r];
+     v4 clk = wbit(m->cv[RC_CLK], 0);
+@@ -95,6 +99,7 @@ static void ram_clk(uint32_t r) {
+                            "01xz"[m->ckp], "01xz"[clk], (unsigned long long)now);
+         int may_wr = ne0(we) && !eqc(en, 0);
+         m->e_valid = 1; m->e_wr = may_wr; m->e_en = !eqc(en, 0); m->e_we = ne0(we); m->e_a = addr;
++        fprintf(rtrace_f(), "RAMTRACE A %s t=%llu a=%x ab=%x we=%d en=%d\n", RAM_NAME[r], (unsigned long long)now, (addr.a >> 4) & 0x3ff, (addr.b >> 4) & 0x3ff, ne0(we), !eqc(en, 0));
+         if (eqc(en, 0) && !ve && clean) {
+             ;
+         } else if (!clean || va || vd || vw || ve || vr || !eqc(en, 1) || (ne0(we) && !eqc(we, 15)) || ((addr.b >> 4) & 0x3ff)) {
+@@ -108,6 +113,7 @@ static void ram_clk(uint32_t r) {
+             ram_setq(r, eqc(rst, 1) ? WV(ram_srval[r], 0) : eqc(rst, 0) ? d : QX);
+         }
+     }
++    if (m->ckp == V1 && clk != V1) fprintf(rtrace_f(), "RAMTRACE AF %s t=%llu\n", RAM_NAME[r], (unsigned long long)now);
+     m->ckp = clk;
+     if (clk == V0 || clk == V1) m->ckdef = clk;
+ }
+@@ -265,6 +271,7 @@ static void ramb_clk(uint32_t r) {
+                             "01xz"[b->ckpb], "01xz"[clkb], (unsigned long long)now);
+         int mayb = ne0(web) && !eqc(enb, 0);
+         b->eb_valid = 1; b->eb_wr = mayb; b->eb_en = !eqc(enb, 0); b->eb_a = addrb;
++        fprintf(rtrace_f(), "RAMTRACE B %s t=%llu a=%x ab=%x we=%d en=%d\n", RAM_NAME[r], (unsigned long long)now, (addrb.a >> 4) & 0x3ff, (addrb.b >> 4) & 0x3ff, ne0(web), !eqc(enb, 0));
+         if (mayb && m->t_ck > 0 && now - m->t_ck < (uint64_t)RD(r, 0) && ad_eq(addrb, m->e_a)) {
+             char h[8]; wv_hex(h, WV(addrb.a >> 4 & 0x3ff, addrb.b >> 4 & 0x3ff), 10);
+             n_ramb18++, printf("RAMB18 COLLISION tb_ps.dut.%s.portb port B write after a port A access of word %s, %llu ps apart (< %d) at %llu\n",
+@@ -282,6 +289,7 @@ static void ramb_clk(uint32_t r) {
+             b->tb_wr = now; b->wb_a = addrb;
+         }
+     }
++    if (b->ckpb == V1 && clkb != V1) fprintf(rtrace_f(), "RAMTRACE BF %s t=%llu\n", RAM_NAME[r], (unsigned long long)now);
+     b->ckpb = clkb;
+     if (clkb == V0 || clkb == V1) b->ckdefb = clkb;
+ }

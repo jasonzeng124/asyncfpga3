@@ -1,0 +1,43 @@
+// mon_gen.v -- helper benchfall gen_bf_mon.py, BF_MODE=ideal: req n2036 (flop c_001616, SR w8719, ASYNC 1'b1, TCKQ 181),
+// iack n6663 (driver of bridge_i.i_ack_pl), done n5102; fork inputs: a_end=n2269 a_start=n5101 ctrl_o=n2545 n=n5264 start=n6664
+// One BFALL line per call, printed once both the request's fall (as the kernel saw it) and the flop's SR rise are known:
+// clr = reqf - iack (the fall the kernel saw, after the ack), clrpath = srr + TCKQ - 1 - iack (the bench's own clear path,
+// prims.v GLS_FID: SR copy lands 1 ps early, node -> Q = TCKQ - 1: the same in every mode, also where the ideal mode forced req low before the SR rose).
+module bf_mon;
+    time bf_tr, bf_ta, bf_tf, bf_ts; integer bf_n, bf_nf; reg bf_arm, bf_forcing;
+    time bf_a0;
+    time bf_a1;
+    time bf_a2;
+    time bf_a3;
+    time bf_a4;
+    initial begin bf_tr = 0; bf_ta = 0; bf_tf = 0; bf_ts = 0; bf_n = 0; bf_nf = 0; bf_arm = 1'b0; bf_forcing = 1'b0; bf_a0 = 0; bf_a1 = 0; bf_a2 = 0; bf_a3 = 0; bf_a4 = 0;
+        $display("BFMON mode=ideal req=n2036 iack=n6663 done=n5102 sr=w8719 ff=c_001616 tckq=181 nacks=5 release_ps=40000");
+    end
+    task bf_print; begin
+        $display("BFALL call=%0d reqr=%0d iack=%0d reqf=%0d clr=%0d forced=%0d srr=%0d clrpath=%0d ack:a_end=%0d ack:a_start=%0d ack:ctrl_o=%0d ack:n=%0d ack:start=%0d", bf_n, bf_tr, bf_ta, bf_tf,
+                 (bf_ta > 0 && bf_tf > 0) ? bf_tf - bf_ta : -1, bf_nf, bf_ts, (bf_ta > 0 && bf_ts > 0) ? bf_ts + 181 - 1 - bf_ta : -1, bf_a0, bf_a1, bf_a2, bf_a3, bf_a4);
+        bf_n = bf_n + 1; bf_arm = 1'b0;
+    end endtask
+    always @(tb_ps.dut.n2036) begin
+        if (tb_ps.dut.n2036 === 1'b1 && (!bf_arm || bf_tf > 0)) begin
+            if (bf_arm) bf_print;
+            bf_tr = $time; bf_ta = 0; bf_tf = 0; bf_ts = 0; bf_arm = 1'b1; bf_a0 = 0; bf_a1 = 0; bf_a2 = 0; bf_a3 = 0; bf_a4 = 0;
+        end else if (tb_ps.dut.n2036 === 1'b0 && bf_arm && bf_tf == 0) begin
+            bf_tf = $time;
+            if (bf_ts > 0) bf_print;
+        end
+    end
+    always @(posedge tb_ps.dut.n6663) if (bf_arm && bf_ta == 0) bf_ta = $time;
+    always @(posedge tb_ps.dut.w8719) if (bf_arm && bf_ta > 0 && bf_ts == 0) begin bf_ts = $time; if (bf_tf > 0) bf_print; end
+    always @(posedge tb_ps.dut.n2269) if (bf_arm && bf_tf == 0 && bf_a0 == 0) bf_a0 = $time;
+    always @(posedge tb_ps.dut.n5101) if (bf_arm && bf_tf == 0 && bf_a1 == 0) bf_a1 = $time;
+    always @(posedge tb_ps.dut.n2545) if (bf_arm && bf_tf == 0 && bf_a2 == 0) bf_a2 = $time;
+    always @(posedge tb_ps.dut.n5264) if (bf_arm && bf_tf == 0 && bf_a3 == 0) bf_a3 = $time;
+    always @(posedge tb_ps.dut.n6664) if (bf_arm && bf_tf == 0 && bf_a4 == 0) bf_a4 = $time;
+    always @(posedge tb_ps.dut.n6663) if (tb_ps.dut.n2036 === 1'b1 && !bf_forcing) begin
+        bf_forcing = 1'b1; bf_nf = bf_nf + 1; force tb_ps.dut.n2036 = 1'b0;
+        #(40000) release tb_ps.dut.n2036;
+        #1 if (tb_ps.dut.n2036 !== 1'b0) $display("BFALL-ERROR ideal: req reads %b after the release at %0t", tb_ps.dut.n2036, $time);
+        bf_forcing = 1'b0;
+    end
+endmodule

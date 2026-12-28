@@ -1,0 +1,20 @@
+--- bdc/frontend.sh	2026-11-30 23:25:29.921485722 -0500
++++ bdc/frontend_nospec.sh	2026-11-30 23:25:30.733492904 -0500
+@@ -177,7 +177,7 @@
+ # ---------------------------------------------------------------------------
+ echo "== $KERNEL: 4/8 opt canonicalization passes =="
+ "$OPT" -S \
+-  -passes="inline,mem2reg,consthoist,instcombine<max-iterations=1000;no-use-loop-info>,function(loop-mssa(licm<no-allowspeculation>)),function(loop(loop-idiom,indvars,loop-deletion)),simplifycfg,loop-rotate,simplifycfg,sink,lowerswitch,simplifycfg,dce" \
++  -passes="inline,mem2reg,consthoist,instcombine<max-iterations=1000;no-use-loop-info>,function(loop-mssa(licm<no-allowspeculation>)),function(loop(loop-idiom,indvars,loop-deletion)),simplifycfg<no-speculate-blocks>,loop-rotate,simplifycfg<no-speculate-blocks>,sink,lowerswitch,simplifycfg<no-speculate-blocks>,dce" \
+   "$COMP/clang.ll" \
+   > "$COMP/clang.opt.ll" \
+   || fail "opt canonicalization passes"
+@@ -212,7 +212,7 @@
+ # innermost loops, so a ring trip carries N source iterations and pays its handshake / control once (one exit test,
+ # one loop-back mux per value). bdc/fe_unroll.py: outer loops are kept rolled (llvm.loop.unroll.disable on their
+ # latches), then loop-unroll -unroll-runtime -unroll-count=N, indvars (with a 32-bit-only data layout, as step 4b)
+-# to fold the unroller's second counter into the loop's own, simplifycfg, dce; no instcombine (it makes llvm.smin /
++# to fold the unroller's second counter into the loop's own, simplifycfg<no-speculate-blocks>, dce; no instcombine (it makes llvm.smin /
+ # llvm.abs out of the unrolled selects, which translate-llvm-to-std cannot import); an integer undef the unroller
+ # leaves becomes 0, and llvm.smin / smax / umin / umax / abs (a trip count with two exit bounds is a min) become icmp +
+ # select. The kernel is left as it was, with the reason printed, where unrolling would add a divider (a runtime trip

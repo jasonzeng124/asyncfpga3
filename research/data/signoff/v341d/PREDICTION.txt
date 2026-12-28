@@ -1,0 +1,49 @@
+PREDICTION v341d (helper v341d, rule part of v34.1d), written before any census row or routed number of this helper.
+Stamp: see the date -u line appended at the end of this file by the writing command.
+
+What has been measured before this file (disclosed): the patched tree's unit tests (polf's 9 cases PASS, 5 NEGs fail as
+before; cells/verify test_*.py all pass) and ONE sanity run of the patched tighten.py on polf's if_loop_3 s1 r1 route
+(evidence/if3_r1, one SDF, sizing guards, NOT the sign-off twin): 48 FASTRISE lines, 1 "no path back (exhaustive)", F'
+worst margin +580 ps (guard 200). No census row (sign-off twin) and no routed number of this helper exists yet.
+
+The patch (v341d_rule.patch, one patch at origin/claude/research 69707e22fee, parts by file):
+ (1) find_chains in base-name order; the level walks (skew.walk Python + compiled, corner_audit.walk_floor) seed in
+     name order (skew.stop_order).
+ (2) polf (polarity t_back) + formal A124's two conditions: (2a) rule F' (FASTRISE line filled before its input falls)
+     as a sized + gating row ("F'" in corner_audit.SIZED_RULES; NA gates except an exhaustive, polarity-blind no-path);
+     (2b) every cell hop of shortest_to_pol charged elem_arc (min live input arc of that output, through arc_later).
+ (3) npnr's sdf_unescape parts 1 + 2 (applied as given).  (4) hold_fast.py: local unescape.
+
+CENSUS (polf's 128 rcache routes, npnr_a18 8eb763d9512916cd; sign-off twin, guard 0; SLOW and FAST):
+ C1 part (1) alone: F rows changed 0 and F' rows changed 0 (margins are order-free by construction).  On a sample of
+    routes chosen by hash of the route key before any result (tighten.main + skew.main at the SLOW twin, PYTHONHASHSEED=1,
+    HEAD vs HEAD+(1)): rows whose margin changes 0; verdict changes 0; text-only differences (printed predecessor / knob
+    on a tie) on 0-2 routes.  Decision: any margin or verdict change is a finding (npnr's compat must then be re-checked).
+ C2 part (2b) elem_arc, against polf's walk (forced elements only): F rows whose t_back FALLS: 1-10 % of rows, each by
+    <= 40 ps SLOW / <= 20 ps FAST where an O5 half is crossed (larger only where a CARRY4 / MUXF7 hop is on the walk:
+    0-5 rows); rows that rise: 0 (by construction).  Verdict changes: 0 (final routes; polf's smallest changed HEAD
+    margin is +2379 ps).
+ C3 parts (2) together vs HEAD (blind): t_back raised on ~14 % SLOW / ~15 % FAST of F rows (polf's 337 / 311, +-10 rows);
+    lowered vs HEAD (elem_arc) on 0-10 % of rows by <= 40 ps; verdict changes 0.
+ C4 rule F' (v341d walk): FASTRISE lines ~915 SLOW / ~839 FAST; measured ~834 / ~759; excused (exhaustive no path) ~81 / ~80;
+    gating NA 0 (range 0-3); min margin +900..+1038 ps SLOW, +420..+474 ps FAST; rows < 0: 0; so CLEAN -> NOT-CLEAN by F'
+    on final routes: 0.
+ C5 all parts together: verdict changes on final routes 0 (CLEAN -> NOT-CLEAN 0, NOT-CLEAN -> CLEAN 0).
+
+ROUTED (Python sizer: m13 / the a21 flow refuses the changed tighten.py and falls back; one route per arm, seed pinned):
+ R1 digitdiv x2 s3, selline arm (base dba9dde94e8 + selline.patch 19fe6424 + v341d rebased), npnr_a21 e5015ac1c00ecc25,
+    seed 3, row 93.  Control = selab1a_l task 11 (N24__2_UACK 1422 elements, kwin_smax 154988493 ps, k_dline_lut 3817).
+    Arm: ULINK_N24__2_UACK 1..60 elements (point 20); k_dline_lut 500-1000 (point ~650); kwin_smax 38-45 ms (point 41, the
+    other three arm seeds' 39.7-42.5); PASS CLEAN; GLS PASS 18/18 SLOW_MAX and meas; fasm EQUIVALENT; F' >= 0 at both
+    corners.  P(rounds before rule F binds N24 identical to the control's, sizes equal) = 0.8.
+ R2 if_loop_3 x2 s3, head 69707e22fee + v341d, m13 9bddef0ae9102339, seed 3, row 174.  Control = v34c1_l/129 (N30_UACK
+    1112-class, kwin_smax 51627015, k_dline_lut 2110).  Arm: N30_UACK 2-60 (point 18); k_dline_lut 900-1200 (point 1016);
+    kwin_smax 49-53 ms (point 50.95); PASS CLEAN; GLS PASS 10/10; EQUIVALENT.  P(arm byte-equal to polf's s3 arm, sdf ae6b785e
+    fasm 4f209cd1) = 0.5.
+ R3 if_loop_3 x2 s1, same tree, row 87.  Control = v34c1_l/49 (k_dline_lut 2404, kwin_smax 114453000).  Arm: N30_UACK 2-60
+    (point 26); k_dline_lut 1000-1300; kwin_smax within +-5 % of 114.45 ms (UMUX3 sets it, rule A'm, unchanged); PASS CLEAN.
+
+DECISION RULE (for main's landing of the rule part): every unit test passes and every NEG fails; census: part (1) moves
+no margin and no verdict, F' has 0 rows < 0 and 0 gating NA on final routes (or each one triaged); routed: every arm
+PASS CLEAN, GLS PASS at SLOW_MAX, fasm EQUIVALENT, and digitdiv's N24__2_UACK < 10 % of the control's 1422.
+written 2026-12-24T21:47:51Z

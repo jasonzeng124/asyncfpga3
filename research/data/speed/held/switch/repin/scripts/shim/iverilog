@@ -1,0 +1,5 @@
+#!/bin/bash
+# shim (dynrepin): log every iverilog call (time, cwd, args, caller chain), then run the real one (/usr/bin/iverilog)
+anc() { local p=$PPID n=0 s="" c; while [ "$p" -gt 1 ] && [ $n -lt 8 ]; do c=$(tr '\0\n' '  ' < /proc/$p/cmdline 2>/dev/null | cut -c1-140); case $c in claude*|*bot_inner*) break;; esac; s="$s <- $c"; p=$(awk '{print $4}' /proc/$p/stat 2>/dev/null || echo 1); n=$((n+1)); done; echo "$s"; }
+echo "$(date -u +%FT%TZ) iverilog cwd=$PWD args=$(echo "$*" | tr '\n' ' ' | cut -c1-300) chain=$(anc)" >> ${SHIM_LOG:-/dev/null}
+exec /usr/bin/iverilog "$@"

@@ -1,0 +1,14 @@
+UHOLD variant: lut62 -- 29 elements
+== main: RT_A_DIV + RT_H_N30, WITHOUT RT_UHOLD: 66624 reachable states, 0 deadlocked; violated: none -- as expected
+   liveness: 'c rises' reachable from ALL reachable states
+   liveness: 'c falls' reachable from ALL reachable states
+== without RT_H_N30 (rule H at n30), without RT_UHOLD: 86656 reachable states, 0 deadlocked; violated: ['P1'] -- as expected
+   P1 (n30 D pin Dp0 changes while its latch enable is 1; c = 0)
+   shortest trace (36 firings): envr_A+ cs_A+ envr_A- qs_A+ envr_B+ cs_B+ envr_B- qs_B+ joined+ jw_u+ tp0+ tp1+ tp2+ D0+ Dp0+ zreq+ c+ enw+ zack+ zw_u+ ackq+ zw_A+ cs_A- zw_B+ cs_B- joined- jw_u- zreq- ao+ c- zack- zw_u- tp0- tp2- D0- Dp0-
+== negative control: without RT_A_DIV, without RT_UHOLD: 5636096 reachable states, 0 deadlocked; violated: ['P1', 'P2'] -- as expected
+   P1 (n30 D pin Dp1 changes while its latch enable is 1; c = 1)
+   shortest trace (14 firings): envr_A+ cs_A+ envr_B+ cs_B+ joined+ jw_u+ zreq+ tp0+ tp1+ tp2+ D1+ c+ enw+ Dp1+
+   P2 (uhold output tp[0] changes while n30's node c is 1)
+   shortest trace (9 firings): envr_A+ cs_A+ envr_B+ cs_B+ joined+ jw_u+ zreq+ c+ tp0+
+RESULT: PASS (every expectation held)
+exit 0

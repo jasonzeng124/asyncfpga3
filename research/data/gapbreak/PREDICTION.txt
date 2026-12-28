@@ -1,0 +1,16 @@
+# gap breakdown (weekly review 12-24 16:20, part 2): PREDICTION written 2026-12-24T16:54:10Z by main, before any number of the breakdown
+# was computed (only the per-kernel factors already in table_all.tsv / the table were seen; binary_search's row read by hand:
+# om 1653 cycles x 13.9 ns, pick 572 x 16.8 ns).
+# Method (to run after this file is committed): per kernel with a held-out 4.2 pick, from research/data/dynbuf/table_all.tsv
+# (sta_so_crpr_u, pick round 2 + 1a): factor = pick_ns / om_ns = (pick_cycles / om_cycles) x (P_pick / P_om), P = ns / cycles
+# (held-out means; cycles are the estimator's sum over the suite call set, seed-independent). log-share of cycles =
+# log(cycles ratio) / log(factor). Same for ours vs Dynamatic's om where useful: ours has no cycle count, so only the
+# total.
+P1 Cycles carry Dynamatic's gain: on >= 75 % of the kernels with factor < 0.9, the cycles ratio alone is below the factor
+   (period ratio >= 1: MILP buffering lengthens P while it overlaps iterations), and the cycles' log-share is > 1.
+P2 Period gains (P_pick / P_om < 0.9) on at most 8 kernels, mostly the long-combinational-path kernels (div / mul chains:
+   digitdiv, iterative_division-like, fir / iir with DSP); there the lever is ours' open work 5 / 11 (select line, synthesis).
+P3 The kernels with the biggest gaps (ours / Dyn 4.2 > 2.5) are loop kernels whose Dynamatic pick cuts cycles >= 2.5x
+   (II reduction): the lever is open work 13 (overlap / pipelining across iterations), not period.
+P4 Geomean over the held-out picks: cycles ratio 0.45-0.60, period ratio 1.00-1.20 (factor ~0.51).
+P5 Kernels where the pick is on-merges-like (factor > 0.9: tight scalar loops, collatz-like) number 5-12.

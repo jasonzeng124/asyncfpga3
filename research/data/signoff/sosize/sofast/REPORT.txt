@@ -1,0 +1,37 @@
+sofast REPORT (written 2026-12-23T15:04Z) -- FAST / worst / max GLS of sosize.patch's corner-sign-off sizer
+Scope: lfsrfind s1, collatz s1, mul_example s1, gather s4; base e755f19a1d; npnr_a18 nextpnr 8eb763d9512916cd
+(toolchain.sh rc 0, all fingerprints ok); ONE placer seed per route (the spec's), no scatter claimed.
+Details: RESULTS.txt; predictions, stamped before each result: PREDICTION.txt; md5s: MANIFEST.txt.
+
+1. Rebuilds reproduce sosize. The after arm's (HEAD + sosize.patch) sdf md5s equal sosize's after routes on all four
+   routes. The port-A uco shrinks reproduce: mul 12/11/12/12 -> 9/11/9/9, gather 12/12/13/12 -> 9/10/11/9. usetup lines
+   grow (mul 9/7/4/7 -> 13/9/8/11; gather controller3 20/16 -> 32/20).
+2. The after arm passes GLS at min (FAST_MIN), worst and max on all four routes, and so does the before arm
+   (24/24 PASS n/n). On every run: ANNOTATE DONE with 0 SDF warnings, no hold_fallback, no RAMB18 events, no OPEN on the
+   link/pipe stages. Re-runs without monitors (gensim) give the same verdicts, cycles and kernel windows (24/24).
+   Kernel window, after vs before: +1.8-3.5 % on lfsr and collatz, +8.9-9.8 % on mul and gather.
+3. What the uco actually protects on mul is the load station's capture latch (uloadN.ucap closes on done). gen_stage_mon
+   does not watch it, so I added gen_cap_mon.py / capmon.sh (capmon.patch). CAP least clmin, before -> after:
+   min 2767 -> 2034, worst 1698 -> 742 ps (after: uload2 LATE 110 ps), max 6764 -> 5262. A static model
+   (cap_static2.py) matches the GLS exactly at min and max. With skew.py's guardband applied over the whole capture
+   path, the after arm has +3 ps at min and -884 ps at max, where the before arm has +624 / +906. The GLS PASS is not a
+   guarded margin.
+4. NEG. Clean version: delay injection on the after route itself, only the port-A uco chains' arcs scaled down.
+   - min never fails: mul passes with the chains at x0.41 and x0.24 of their delay, gather at x0.40 and x0.22.
+   - worst FAILS mul at x0.39 (MEMORY wrong; a captured bit moves 8 ps after the latch closes) and gather at x0.16.
+     It PASSES gather at x0.38.
+   - max passes both at x0.37; it fails mul at x0.09 and passes gather at x0.08.
+   Fixed-size rebuilds (NEGBASE = after sizes, NEG6 = uco -6, NEG0 = uco 0) are confounded by re-placement:
+   - NEGBASE fails min (port-B usetup_b setup, 1087 RAMB18 events) and worst.
+   - NEG6 PASSES min and fails worst and max.
+   - NEG0 fails all three corners.
+   => The fast-corner GLS cannot vouch for the uco shrink: on the sized route it caught no cut at all. GLS min is the
+   easiest corner for an ack line (T_CO is 13 LUT delays there, 37 at worst). The worst corner can vouch for it on mul.
+   On gather no GLS corner sees a ~60 % cut of the uco lines.
+5. Not shown: no seed scatter; PVT only as the three bench_gate corners plus one wire-scatter draw; no board run;
+   monitored runs used the vvp fallback; port-B and usetup lines were not cut; the static model is a predictor only.
+   The sizer's rule-C X-relative credit was not tested at its own pin, only end to end.
+Recommendation for flow v34 (mine, not measured beyond the above):
+   - Do not take "GLS min passes" as the check of this shrink. Use the worst corner, with the CAP monitor on any route
+     that has load stations. Re-run worst over >= 4 seeds before relying on the after arm's 742 ps at worst on mul.
+   - Look at the guarded capture margin at max (-884 ps static) before shipping.

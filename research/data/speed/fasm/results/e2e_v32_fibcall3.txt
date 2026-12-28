@@ -1,0 +1,54 @@
+# end-to-end v32 flow A/B, research/data/v32/v32_build.sh TASK=3 (fibcall s3, set v, form x2; tasks_build.txt line 'fibcall 3 v x2 x2:8dc44e02' added locally),
+# nextpnr a21 e5015ac1c00ecc25 in both arms. OLD: wt at 0d67f4aebb, SHARED=$SHARED (research_tc/npnr_a21: image fasm, textX), CPU 32.
+# NEW: wt at 0d67f4aebb + p1+p2+p3 (local commit dfdebbcac8), SHARED with research_tc/npnr_a21 -> $SHARED/research_tc/npnr_a21f (fasm antlr), CPU 47.
+# Both on CPUs shared with other helpers (load ~60): whole-task CPU is NOT comparable between arms (every phase the patches do
+# not touch ran 1.3-1.5x more CPU on CPU 47: rule 1196 vs 1741 s, nextpnr 116 vs 148, gls-delaycalc 97 vs 136); the bitstream phase is.
+== old: start 2026-12-23T07:32:44Z head / old end 2026-12-23T09:29:58Z rc=0
+  result: fibcall 3 status=PASS draws=4/4 P=15475 P_untrimmed=15644 trims=1 lat_max_cyc=35 luts=3203 sdf=25e303a8 rule=clean it=0 bits=EQUIVALENT ffmux-clean rw=none(memo@5b4c68912) ceret_int_ps=420/966 lat_call_med_ns=216 lat_call_sum_ns=2910 nvec=13 P_slowmax=29176 P_meas=15110 kwin=2302029 kwtail=500948/43587 sim=gensim@5384c269/faithful/cf9d6e462c shadow=-
+  auto result: CLEAN it=0 route=su_fibcall_3_0 (last it 0) su_fibcall_3_0 25e303a8 P=15475 odata=00000001 odata=00000002 odata=00000005 odata=00000037 odata=00001a6d odata=0000b520 odata=000cb228 odata=01709e79 odata=29cea5dd odata=43a53f82 odata=6d73e55f  VERDICT: EQUIVALENT  ffmux-clean
+  TOTAL (user sys wall maxrss): 1741.20 241.21 7033.75 1794720
+  phase bitstream  wall   359 s  cpu    48 s
+  phase checks     wall     2 s  cpu     0 s
+  phase total      wall  7019 s  cpu  1685 s
+  su_fibcall_3_0   fasm 8e7d0842e94a  sdf 25e303a81409  bit-payload 2a3253e25f65fe9f  bits/ 0
+  su_fibcall_3_0t1 fasm 8e7d0842e94a  sdf 25e303a81409  bit-payload 2a3253e25f65fe9f  bits/ 0
+  su_fibcall_3_0t2 fasm 8e7d0842e94a  sdf 25e303a81409  bit-payload 2a3253e25f65fe9f  bits/ 0
+== new: start 2026-12-23T07:32:44Z head / new end 2026-12-23T09:22:43Z rc=0
+  result: fibcall 3 status=PASS draws=4/4 P=15475 P_untrimmed=15644 trims=1 lat_max_cyc=35 luts=3203 sdf=25e303a8 rule=clean it=0 bits=EQUIVALENT ffmux-clean rw=none(memo@5b4c68912) ceret_int_ps=420/966 lat_call_med_ns=216 lat_call_sum_ns=2910 nvec=13 P_slowmax=29176 P_meas=15110 kwin=2302029 kwtail=500948/43587 sim=gensim@5384c269/faithful/cf9d6e462c shadow=-
+  auto result: CLEAN it=0 route=su_fibcall_3_0 (last it 0) su_fibcall_3_0 25e303a8 P=15475 odata=00000001 odata=00000002 odata=00000005 odata=00000037 odata=00001a6d odata=0000b520 odata=000cb228 odata=01709e79 odata=29cea5dd odata=43a53f82 odata=6d73e55f  VERDICT: EQUIVALENT  ffmux-clean
+  TOTAL (user sys wall maxrss): 2395.12 313.90 6599.21 1794364
+  phase bitstream  wall    26 s  cpu    10 s
+  phase checks     wall     2 s  cpu     0 s
+  phase total      wall  6573 s  cpu  2296 s
+  su_fibcall_3_0   fasm 8e7d0842e94a  sdf 25e303a81409  bit-payload 2a3253e25f65fe9f  bits/ 2
+  su_fibcall_3_0t1 fasm 8e7d0842e94a  sdf 25e303a81409  bit-payload 2a3253e25f65fe9f  bits/ 2
+  su_fibcall_3_0t2 fasm 8e7d0842e94a  sdf 25e303a81409  bit-payload 2a3253e25f65fe9f  bits/ 2
+== auto_size log.txt, OLD vs NEW, the date/head line removed
+3c3
+< it 0: sized in place, 4 evaluation(s), last: round 4 clean 0 up 0 down 0 added 0 removed 0 refused 0 elements 311 seconds 548.609 bench_clock 85.492 final; kernel elements start 431 -> built 270
+---
+> it 0: sized in place, 4 evaluation(s), last: round 4 clean 0 up 0 down 0 added 0 removed 0 refused 0 elements 311 seconds 389.707 bench_clock 85.492 final; kernel elements start 431 -> built 270
+== suite result.txt / draws.txt
+  result.txt identical
+  draws.txt identical
+  exp.txt identical
+== phases (cpu s) OLD | NEW
+#              gensim	#              gensim
+bitstream          48	bdc                 0
+checks              0	bitstream          10
+eventgraph          9	checks              0
+gls-compile        59	eventgraph         11
+gls-decode         32	gls-compile        58
+gls-delaycalc      97	gls-decode         48
+gls-equiv          35	gls-delaycalc     136
+gls-gen            28	gls-equiv          39
+gls-sim             9	gls-gen            31
+idle                0	gls-sim             8
+nextpnr           116	idle                0
+other               0	nextpnr           148
+python-other       44	other               2
+rule             1196	python-other       54
+shell-other         3	rule             1741
+yosys               8	shell-other         3
+	yosys              10
+== bits made: OLD 2 (it 0 build + trim step 1: build_bench.sh and the trim step's mkbit), NEW 2 (bits/ = the untrimmed and the trimmed FASM, made at l2run); 0 saved by p2 on this INPLACE task

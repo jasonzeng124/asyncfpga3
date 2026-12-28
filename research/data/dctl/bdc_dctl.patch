@@ -1,0 +1,47 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 7baa4bdd24..677ab905b9 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -1045,6 +1045,16 @@ BDC_FASTFALL = compute.BDC_FASTFALL
+ # before, byte for byte.  rtl/bd_link.v RFAST says why it is safe and where it
+ # is not (bd_pipe, bd_mem); verify/tighten.py rule F audits the drain.
+ BDC_LINK_FASTFALL = os.environ.get("BDC_LINK_FASTFALL", "0") == "1"
++# BDC_DCTL_LINKS=INST[,INST...] (opt-in TRIAL knob, helper dctl 2026-12-22; unset: the output is byte-identical): each
++# named two-stage link (a bd_pipe N=2) is emitted as its two stages, stage 0 being September's decoupled controller
++# bd_link_dc (cells/rtl/bd_link.v, frozen, unchanged; BROAD=1) and stage 1 the usual bd_link -- the same parameters
++# bd_pipe gives them (stage 0: DELAY = the pipe's SDELAY, stage 1: the pipe's DELAY; DACK on both).  BROAD=1 because
++# stage 1 is a Muller link, transparent until its own C falls (research/data/dctl: the ring model fails with BROAD=0,
++# and with one dc stage in place of the pipe).  For the A/B of research/data/dctl only; not a flow knob.
++BDC_DCTL_LINKS = {x for x in os.environ.get("BDC_DCTL_LINKS", "").split(",") if x}
++# BDC_DCTL_LDN=N (with BDC_DCTL_LINKS; unset / 0: the output is unchanged): the dc stage's LDN (cells/rtl/bd_link.v: N
++# bd_delay elements on its ld path), which tighten.py rule L asks for ("add LDN to this link") and no sizer can set.
++BDC_DCTL_LDN = int(os.environ.get("BDC_DCTL_LDN", "0") or 0)
+ 
+ # BDC_AUTO=1 (off by default; unset, nothing below runs and the output is byte-identical): the hand recipes' general
+ # knobs on, and their instance-named ones replaced by rules over the graph (bdc/auto.py; research/data/auto/README.md).
+@@ -5162,6 +5172,25 @@ class Emitter:
+             # A control channel's link latches a constant: nothing to hold.
+             a = self.delay(f"{inst}_uack", 0 if self.is_control(ssa) else ACK_PAD)
+             wl = 1 if lit else max(w, 1)
++            if n == 2 and inst in BDC_DCTL_LINKS:
++                s = self.delay(f"{inst}_sdelay", STAGE_PAD)
++                v = vname(ssa)
++                di = "1'b0" if lit else self.odata(ssa)
++                self.emit(f"    // BDC_DCTL_LINKS (trial): stage 0 of this two-stage link is bd_link_dc (BROAD=1), stage 1 bd_link")
++                self.emit(f"    wire {inst}_r1, {inst}_a1;")
++                self.emit(f"    wire [{wl - 1}:0] {inst}_d1;")
++                self.emit(f"    bd_link_dc #(.W({wl}), .DELAY({s}), .DACK({a}), .BROAD(1){f', .LDN({BDC_DCTL_LDN})' if BDC_DCTL_LDN > 0 else ''}) {inst}_dc0 (")
++                self.emit(f"        .rst(rst),")
++                self.emit(f"        .req_in({self.oreq(ssa)}), .ack_in({self.oack(ssa)}), .data_in({di}),")
++                self.emit(f"        .req_out({inst}_r1), .ack_out({inst}_a1), .data_out({inst}_d1));")
++                self.emit(f"    bd_link #(.W({wl}), .DELAY({d}), .DACK({a})) {inst}_s1 (")
++                self.emit(f"        .rst(rst),")
++                self.emit(f"        .req_in({inst}_r1), .ack_in({inst}_a1), .data_in({inst}_d1),")
++                self.emit(f"        .req_out({v}_req), .ack_out({v}_ack), "
++                          f".data_out({'' if lit else self.data_out(ssa)}));")
++                if lit:
++                    self.emit(f"    assign {self.data_out(ssa)} = {self.odata(ssa)};   // a source's literal: not latched")
++                continue
+             if n > 1:
+                 # The request line on each internal stage boundary: rule I.
+                 s = self.delay(f"{inst}_sdelay", STAGE_PAD)

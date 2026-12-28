@@ -1,0 +1,35 @@
+sosize tests (research/data/signoff/sosize/tests/), npnr_a18 8eb763d9512916cd. Routes: lfsr_s1 = the shipped lfsrfind s1 x2 route
+(sdf 8043dca9, trimmed fasm 077282d6, board_rebuild rcache); gather_s4 here = a rebuild of the gather s4 spec whose first sizer
+round crashed (sdf cee88634, unsized: a test route only, NOT the judged ad7b05d2).
+
+1. test_target.sh (lfsr_s1; KEY = A'm bridge_i.udut.umux1, (b) -85 at FAST, >= 0 at SLOW on the route as built; the shipped
+   route is band-clean: its spec says "rule CLEAN"). One sizing round (size_step.sh round 1, as nextpnr runs it), its proposal
+   judged by so_eval.py under the sign-off (b) at both corners with predicted chain delays.
+     head    (22c1cfb598 band rule)          FAIL  KEY -85 (UMUX1=5); rows below 0: FAST 5, SLOW 3; proposal 138 -> 121 links
+     patched (corner rule)                   PASS  KEY +105 (UMUX1=7); rows below 0: FAST 0, SLOW 0; proposal 138 -> 136 links
+     NEG     (patched, RULE_CORNERS="slow")  FAIL  KEY -85 (UMUX1=5); rows below 0: FAST 2, SLOW 0
+   (run on the measured tree 22c1cfb598 + patch; wall 876 / 1050 / 1457 s on shared CPUs)
+
+2. test_equal.py VERDICT_TSV SIZER_DIR: the sizer's base run (signoff_size.py --no-size) against signoff_audit.py's verdict
+   on the same route: every gating row's (b) margin equal, and the rows below 0 equal.
+     22c1cfb598 + patch: lfsr_s1 slow PASS (119 rows, 0 differ), fast PASS (119, 0)
+     a3cb05fa07 + patch (A115): lfsr_s1 slow PASS (119, 0), fast PASS (119, 0); gather_s4 slow PASS (110, 0; 14 below 0 in
+       both), fast PASS (110, 0; 18 below 0 in both)
+     NEG (run_variant.py a: the sizer on variant (a)): 22c1 lfsr slow FAIL (17 differ), fast FAIL (19); A115 lfsr fast FAIL (19)
+   At head there is no corner sizer: the band rule calls the shipped lfsr route CLEAN, the verdict (b) has 4 SLOW / 5 FAST
+   rows below 0.
+
+3. test_fork_eq.py ROUTE CORNER OUT [--neg]: a forked, memoized sizer run (CA_FAST: the base run, then a fork with the 3
+   longest lines scaled to 0.6) against a fresh unmemoized process (install_twin + b_value), row for row.
+     22c1 + patch: lfsr_s1 fast PASS (119 rows, 12 moved by the scale); gather_s4 fast PASS, slow PASS (110, 9 moved)
+     A115 + patch: lfsr_s1 fast PASS (119, 12 moved); gather_s4 fast PASS (110, 9 moved)
+     NEG (--neg: the fresh arm without CRPR credit, variant (a)): lfsr_s1 FAIL (17 differ)
+   A test of the new machinery: it has no head arm.
+
+4. Refactor identity (signoff_audit.py's per-row code moved into b_value(); one change: identical check() records count
+   once). A115's own signoff_audit vs the patched one on the same audit runs (--reuse-runs):
+     lfsr_s1: every number identical at both corners; 3 A rows' how-text changes ("2 capture(s) match (credit 0)" ->
+       "0 of 0 shared arc(s) bridges (0 ps) + net split 0 ps").
+     gather_s4 (cee88634): counts identical (SLOW 14, FAST 18 below 0 under (b)); one value moves: A umux1 (b) +24 ps SLOW
+       (252 -> 276), +10 ps FAST (123 -> 133), the in-net split credit of its one capture, which head refused because
+       tighten had recorded that capture twice.

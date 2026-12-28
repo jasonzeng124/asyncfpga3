@@ -1,0 +1,43 @@
+ASK 2: where the FF D hold of 262 / 241 ps comes from (helper sta, 2026-12-23; read only, no runs)
+
+nextpnr's SDF (route of dynsta_a21a task 5, bit_count s1, nextpnr e5015ac1c00ecc25 = npnr_a21, patch set md5 b52ce8af1757;
+gls/san.sdf, CELLTYPE "SLICE_FFX"; xray_delay.py passes SETUPHOLD through unchanged, gls/xray_sta.sdf has the same lines):
+   183  (SETUPHOLD (posedge D) (posedge CK) (-60:-60:-60) (262:262:262))   SLICEM AFF..DFF  = db REG_INIT_FF SLICEM
+    23  (SETUPHOLD (posedge D) (posedge CK) (-60:-60:-60) (241:241:241))   SLICEM A5FF..D5FF = db FF_INIT SLICEM
+   230  (SETUPHOLD (posedge D) (posedge CK) (-45:-45:-45) (241:241:241))   SLICEL AFF..DFF  = db REG_INIT_FF SLICEL
+    72  (SETUPHOLD (posedge D) (posedge CK) (-46:-46:-46) (225:225:225))   SLICEL A5FF..D5FF = db FF_INIT SLICEL
+   (each count x2: posedge and negedge D lines.) Site type checked in prjxray tilegrid: task 5's capture SLICE_X8Y67 =
+   CLBLM_L SLICEM AFF -> 262; the census TSV's capture_site column has it for every pair.
+
+prjxray-db ($XRAY_DB = ~/dev2/lib/xray/prjxray-db/zynq7/timings), TIMINGCHECK lines (HOLD | SETUP, ns):
+   CLBLM_L.sdf:855/857  REG_INIT_FF SLICEM  (HOLD DIN (posedge CLK) (0.211::0.262))  (SETUP DIN (posedge CLK) (-0.074::-0.060))
+   CLBLM_L.sdf:756/758  FF_INIT     SLICEM  (HOLD DIN (posedge CLK) (0.194::0.241))  (SETUP DIN (posedge CLK) (-0.074::-0.060))
+   CLBLL_L.sdf:289/291  REG_INIT_FF SLICEL  (HOLD DIN (posedge CLK) (0.194::0.241))  (SETUP DIN (posedge CLK) (-0.055::-0.045))
+   CLBLL_L.sdf:248/250  FF_INIT     SLICEL  (HOLD DIN (posedge CLK) (0.181::0.225))  (SETUP DIN (posedge CLK) (-0.057::-0.046))
+   nextpnr's four (setup, hold) pairs are exactly the tops of these four db groups.
+   A timing check has ONE group in the db (IOPATHs have two). nextpnr writes the group's TOP (0.262 / 0.241) as the
+   hold for every corner; hold_fast.py uses max of the triple = that number. The group's low end is 51 / 47 / 47 / 44 ps
+   less (262 / 241 / 241 / 225). Which corner the group is was established by the T270 audit (slow); I did not re-derive it.
+
+DS187 v1.21 (XC7Z010/020), Table 62 CLB switching characteristics, column -1C/-1I/-1LI, "ns, Min" (quoted from
+origin/claude/audit:audit/t270/hold/web/SOURCES.md, which copied them from the downloaded PDF; I did not re-open the PDF):
+   TAS/TAH       "AN - DN input to CLK on A - D flip-flops"   0.11 / 0.18   (-1Q 0.11 / 0.28)   <- through the LUT
+   TDICK/TCKDI   "AX - DX input to CLK"                       0.09 / 0.26   (-1Q 0.09 / 0.35)   <- the bypass pin into D
+   TDICK/TCKDI   "AX - DX through MUXs and/or carry logic"    0.81 / 0.11
+   TCECK/TCKCE   CE                                           0.21 / 0.01
+   PDF note: "All AC switching characteristics are representative of worst-case supply voltage and junction
+   temperature conditions."  No fast-corner (best-case) hold figure is published.
+
+PLAUSIBILITY. 262 ps at the FF's D is DS187's TCKDI 0.26 (AX-DX, -1). For a path through the LUT (task 5:
+dut.buffer7.dataReg[29] -> LUT A5 -> O6 -> site path -> D), DS187 puts the hold at the LUT input as TAH = 0.18 ns. In
+task 5's arcs the LUT + site path at FAST_MIN is 84 ps (LUT 45 + site path 39), and 262 - 84 = 178 ~ 180: the two
+figures agree, so checking 262 at D after FAST_MIN LUT delays is the same check as TAH at the LUT pin (slack -33 vs
+-35 ps). So 262 / 241 are plausible -1 numbers. The pessimism is the corner: a worst-case-supply/temperature hold
+(the db's one group, its top) set against FAST_MIN data and FAST_MAX clocks. With the group's low end, a pair with
+slack >= -51 / -47 / -44 (hold 262 / 241 / 225) would pass; that is a sensitivity, not a fast-corner figure.
+
+BRAM data-in hold, which the edn_fir pairs fail against (667 ps at mem_output_*/DIADI*):
+   prjxray BRAM_R.sdf:122  (HOLD DIADIL (posedge CLKBWRCLKL) (-0.737::0.667))  (and :196 a (-0.241::0.405) group)
+   DS187 Table 65, -1: TRDCK_DI_WF_NC/TRCKD_DI_WF_NC "WRITE_FIRST or NO_CHANGE mode" 0.74 / 0.67;
+                       TRDCK_DI_RF/TRCKD_DI_RF "READ_FIRST mode" 0.25 / 0.41
+   The wrapper's mem_output_0/1 are WRITE_MODE_A = WRITE_FIRST (routed JSON), so 0.67 is the matching DS187 row.

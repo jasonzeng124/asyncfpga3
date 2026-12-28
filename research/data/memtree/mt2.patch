@@ -1,0 +1,38 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 041aef304a..b5e9d5eaa4 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -3711,6 +3711,24 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
+         if loads and not STORE_LOOPTOKEN_EXT:
+             why(mc, "it has a load accessor"); continue
+         bbs = {_bb(nodes[s]) for s in stores}
++        pre = ""
++        if len(bbs) == 2 and not loads:
++            # Stores in the entry block before a single-block loop (valslow M2, test_memory_12: LLVM hoisted a[0..2]
++            # into block 0): the entry block's stores keep the per-block join on its terminator, so the loop's entry
++            # token -- this token's start -- already comes after them; only the loop block's stores complete into the
++            # loop-carried token. Taken only when the controller has no load, the other block is block 0 (it has no
++            # control_merge: it runs once per call, before everything) and the loop's merge takes its entry control
++            # straight from block 0's br / cond_br / fork; the loop shape itself is checked below as for one block.
++            # (HYPOTHESIS until formal answers research/ONCALL/formal.md 2026-12-22 03:48 Q2.)
++            b0 = min(bbs)
++            hb = [n for n in nodes if n.op == "control_merge" and _bb(n) == max(bbs) and len(n.operands) == 2]
++            ent = [producer.get(v) for h in hb for v in h.operands]
++            if (b0 == 0 and not any(n.op == "control_merge" and _bb(n) == 0 for n in nodes) and len(hb) == 1
++                    and any(p is not None and _bb(nodes[p]) == 0 and nodes[p].op in ("br", "cond_br", "fork")
++                            for p in ent)):
++                pre = f"; block 0's stores {[nodes[s].attrs.get('handshake.name') for s in stores if _bb(nodes[s]) == 0]} keep its join, before the loop's entry"
++                stores = [s for s in stores if _bb(nodes[s]) != 0]
++                bbs = {max(bbs)}
+         if len(bbs) != 1:
+             why(mc, f"its stores sit in blocks {sorted(bbs)}"); continue
+         b = bbs.pop()
+@@ -3798,7 +3816,7 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
+                else M.attrs.get("handshake.name"))
+         print(f"emit: BDC_STORE_LOOPTOKEN: {func.name}: {name}: stores {[nodes[s].attrs.get('handshake.name') for s in stores]} "
+               f"of block {b} complete into a loop-carried token (exit via {via}"
+-              f"{'; in-place, loads ' + str([nodes[p].attrs.get('handshake.name') for p in loads]) if loads else ''})",
++              f"{'; in-place, loads ' + str([nodes[p].attrs.get('handshake.name') for p in loads]) if loads else ''}{pre})",
+               file=sys.stderr)
+ 
+ 

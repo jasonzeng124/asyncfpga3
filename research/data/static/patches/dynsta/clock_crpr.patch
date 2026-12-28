@@ -1,0 +1,78 @@
+diff --git a/research/tools/static/clock_crpr.py b/research/tools/static/clock_crpr.py
+index 72330dc630..9c5dc9aa5f 100755
+--- a/research/tools/static/clock_crpr.py
++++ b/research/tools/static/clock_crpr.py
+@@ -6,15 +6,17 @@ xray_delay.py (cells/gls/fid, imported here UNCHANGED: same database, same RC-tr
+ arc per clock source-to-sink, so two clock pins' shared spine cannot be told apart from their own legs. This script
+ rebuilds the BUFGCTRL output net's RC tree with xray_delay.py's own NetTiming and writes, per clock pin, the list of
+ the tree's elements from the BUFG to the pin (prjxray's Inpin.get_delays(): Buffer / PassTransistor pips, the RC
+-wires between them, the sink pin), each element's intrinsic FAST_MIN / FAST_MAX, and the pin's totals.
++wires between them, the sink pin), each element's intrinsic [FAST_MIN, FAST_MAX, type, SLOW_MIN, SLOW_MAX] (ps), and the
++pin's totals at all four corners. XRAY_DB_ORDER=1 in the environment applies xray_delay.py's ORDER rule (it must then be
++set for the --arcs run too). The SLOW columns serve setup's common-path removal (dyn_sta.py --signoff slow --crpr).
+ 
+ CRPR credit of a (launch pin, capture pin) pair = the sum, over the elements the two lists share as a common prefix
+ (the same physical element: identity in the tree), of FAST_MAX - FAST_MIN; the RC part of a shared element is the same
+ number in every column (one R, one C per element), so it cancels. The PS7 -> BUFG net and the BUFGCTRL are common to
+ every pin and are credited in hold_fast.py itself.
+ 
+-CHECK (can fail): every pin's FAST_MIN / FAST_MAX total here must equal xray_delay.py's arc for that pin (--arcs TSV of
+-the same route, to the ps); a mismatch stops the script (exit 2).
++CHECK (can fail): every pin's four totals here must equal xray_delay.py's arc for that pin (--arcs TSV of the same route,
++to the ps); a mismatch exits 2.
+ Caveat stated by xray_delay.py itself: prjxray's model was compared against Vivado to +/-1.5 % EXCEPT clock nets.
+ """
+ import argparse
+@@ -79,11 +81,12 @@ def main():
+                 if k not in elem_ix:
+                     i4 = xd.d4(e.get_intrinsic_delays())
+                     elem_ix[k] = len(elems)
+-                    elems.append([xd.ps(i4[0]), xd.ps(i4[1]), type(e).__name__])
++                    elems.append([xd.ps(i4[0]), xd.ps(i4[1]), type(e).__name__, xd.ps(i4[2]), xd.ps(i4[3])])
+                 path.append(elem_ix[k])
+             tot, rc, _, _, _ = nt.delay_to(w)
+             sinks["%s/%s" % (cn, port)] = {"path": path, "fast_min_ps": xd.ps(tot[0] + rc),
+-                                           "fast_max_ps": xd.ps(tot[1] + rc),
++                                           "fast_max_ps": xd.ps(tot[1] + rc), "slow_min_ps": xd.ps(tot[2] + rc),
++                                           "slow_max_ps": xd.ps(tot[3] + rc),
+                                            "extra_fast_ps": [xd.ps(extra[0]), xd.ps(extra[1])]}
+     if not sinks:
+         sys.exit("clock_crpr: no clock pin resolved")
+@@ -96,26 +99,29 @@ def main():
+             for line in f:
+                 r = line.rstrip("\n").split("\t")
+                 if r[ix["kind"]] == "IC" and r[ix["src"]] == bname + "/O":
+-                    ref[r[ix["dst"]]] = (int(r[ix["fast_min_ps"]]), int(r[ix["fast_max_ps"]]))
++                    ref[r[ix["dst"]]] = (int(r[ix["fast_min_ps"]]), int(r[ix["fast_max_ps"]]),
++                                         int(r[ix["slow_min_ps"]]), int(r[ix["slow_max_ps"]]))
+         for k, s in sinks.items():
+             rv = ref.get(k)
+-            if rv is None or abs(rv[0] - s["fast_min_ps"]) > 1 or abs(rv[1] - s["fast_max_ps"]) > 1:
++            mine = (s["fast_min_ps"], s["fast_max_ps"], s["slow_min_ps"], s["slow_max_ps"])
++            if rv is None or any(abs(x - y) > 1 for x, y in zip(rv, mine)):
+                 bad += 1
+                 if bad <= 5:
+-                    sys.stderr.write("clock_crpr: MISMATCH %s: here %s / %s, arcs %s\n"
+-                                     % (k, s["fast_min_ps"], s["fast_max_ps"], rv))
++                    sys.stderr.write("clock_crpr: MISMATCH %s: here %s, arcs %s\n" % (k, mine, rv))
+         missing = len(set(ref) - set(sinks))
+         sys.stderr.write("clock_crpr: %d clock pins, %d checked against --arcs, %d mismatched, %d arcs-only pins\n"
+                          % (len(sinks), len(ref), bad, missing))
+     # how much of each pin's spread is shared with the pin that shares the least / the most with it
+     spread = [e[1] - e[0] for e in elems]
+     tot_sp = [sum(spread[i] for i in s["path"]) for s in sinks.values()]
+-    json.dump({"routed": a.routed, "bufg": bname, "net": netname.get(bit, ""), "elements": elems, "sinks": sinks,
++    json.dump({"routed": a.routed, "db_order": xd.DB_ORDER, "bufg": bname, "net": netname.get(bit, ""), "elements": elems, "sinks": sinks,
+                "skipped": dict(skipped), "unresolved": nt.unresolved},
+               open(a.out, "w"))
+-    print("clock_crpr: %s net %s: %d clock pins, %d tree elements, per-pin intrinsic FAST spread %d..%d ps; "
+-          "skipped %s; unresolved %d; totals check: %s"
+-          % (bname, netname.get(bit, ""), len(sinks), len(elems), min(tot_sp), max(tot_sp), dict(skipped) or "none",
++    ssp = [sum(elems[i][4] - elems[i][3] for i in s["path"]) for s in sinks.values()]
++    print("clock_crpr: %s net %s: %d clock pins, %d tree elements, per-pin intrinsic FAST spread %d..%d ps, SLOW spread "
++          "%d..%d ps; ORDER rule %s; skipped %s; unresolved %d; totals check (4 corners): %s"
++          % (bname, netname.get(bit, ""), len(sinks), len(elems), min(tot_sp), max(tot_sp), min(ssp), max(ssp),
++             "ON (XRAY_DB_ORDER=1)" if xd.DB_ORDER else "off", dict(skipped) or "none",
+              nt.unresolved, ("%d mismatches" % bad) if a.arcs else "not run (no --arcs)"))
+     return 2 if bad else 0
+ 

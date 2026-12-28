@@ -30,6 +30,13 @@ def ring(bb_of_test=1):
 
 @pytest.fixture
 def ring_fuse(monkeypatch):
+    """The ring merge under the base fusion -- the settings before flow v29, which _base_fusion still builds with (no
+    trip fusion, casts not fusable, no sibling fusion), so these shapes test the merge itself."""
+    monkeypatch.setattr(emit, "TRIP_FUSE", False)
+    monkeypatch.setattr(emit, "CAST_FUSE", False)
+    monkeypatch.setattr(emit, "FUSABLE_OPS", emit.FUSABLE_OPS - set(emit.CAST_OPS))
+    monkeypatch.setattr(emit, "SIBLING_FUSE", False)
+    monkeypatch.setattr(emit, "MAX_FUSE_NODES", 4)
     monkeypatch.setattr(emit, "RING_FUSE", True)
     monkeypatch.setattr(emit, "RING_FUSE_MAX", 8)
 

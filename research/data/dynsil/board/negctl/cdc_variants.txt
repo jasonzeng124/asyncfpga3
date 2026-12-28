@@ -1,0 +1,7 @@
+cdc_check.py's negative controls (research/tools/dynsil/board/cdc_check.py must FAIL each): seed 1's dynb_top.v with ONE
+line changed, routed by route.sh (seed 1, nextpnr 6e5d224472232d5d), checked on the routed JSON.
+  variant a: `done_s <= {done_s[0], done_t};` -> `done_s <= {done_t, done_s[0]};`  (STATUS reads done_t through ONE flop)
+             -> CDC FAIL: done_s[1]: a synchronizer stage other than the first sees the other domain   (cdc_variant_a.txt)
+  variant b: `if (go_e) begin` -> `if (go_e && !h_arg1[0]) begin`  (the kernel FSM reads a host register combinationally)
+             -> CDC FAIL: 36 problems, e.g. rc[0] (K) has H-domain sources ['h_arg1']                (cdc_variant_b.txt)
+The four shipped routes: CDC PASS (s1-s4/cdc.txt).

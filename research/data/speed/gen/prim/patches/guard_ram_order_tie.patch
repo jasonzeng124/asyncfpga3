@@ -1,0 +1,39 @@
+diff -ru a/research/data/speed/gen/rt.c b/research/data/speed/gen/rt.c
+--- a/research/data/speed/gen/rt.c	2026-12-21 21:10:48.758310052 -0500
++++ b/research/data/speed/gen/rt.c	2026-12-21 21:10:48.770309949 -0500
+@@ -922,5 +922,5 @@
+         fprintf(stderr, "\n");
+     }
+     if (getenv("GENSIM_STATS")) for (int k = 0; k < 64; k++) if (n_kind[k]) fprintf(stderr, "  kind %2d: %llu\n", k, (unsigned long long)n_kind[k]);
+-    return 0;
++    return n_ram_order_ties ? 5 : 0;
+ }
+diff -ru a/research/data/speed/gen/rt_ext.c b/research/data/speed/gen/rt_ext.c
+--- a/research/data/speed/gen/rt_ext.c	2026-12-21 21:10:48.758310052 -0500
++++ b/research/data/speed/gen/rt_ext.c	2026-12-21 21:10:48.770309949 -0500
+@@ -109,11 +109,24 @@
+     m->ckp = clk;
+     if (clk == V0 || clk == V1) m->ckdef = clk;
+ }
++// A clock edge and an EN / RST change at one RAM in the same ps: both pass through XOR functors, so the order of their
++// always blocks is the order of the two pin events, which follows the order in which the cells driving them fired
++// in an earlier ps.  vvp orders those through its functor graph (MUXZ / XOR / .part evaluations and thread wakes
++// are separate queue entries); this runtime evaluates cell functions at once, so the two orders can differ (latch vs
++// SELMUX2_1 / CARRY4, gen_prim probes) and with them the SETUP / HOLD lines.  Not modelled: the run is refused.
++static uint64_t n_ram_order_ties;
++static void ram_order_tie(uint32_t r, const char *what) {
++    if (!n_ram_order_ties++) fprintf(stderr, "gensim: RAMB18 %s: a CLK edge and an EN/RST change in the same ps (%s) at %llu: order-dependent, "
++                                     "not modelled -- the run is refused (exit 5), simulate it with vvp\n", RAM_NAME[r], what, (unsigned long long)now);
++}
+ static void ram_thread(uint32_t r, int c) {
+     ram_s *m = &RAM[r];
+     uint64_t dt = now - m->t_ck;
++    if ((c == RC_EN || c == RC_RST) && m->t_ck == now && now) ram_order_tie(r, "CLK before EN/RST");
+     switch (c) {
+-    case RC_CLK: ram_clk(r); break;
++    case RC_CLK: ram_clk(r);
++        if (m->t_ck == now && now && (m->t_en == now || m->t_rst == now)) ram_order_tie(r, "EN/RST before CLK");
++        break;
+     case RC_ADDR: {
+         wv addr = m->cv[RC_ADDR];
+         if (m->e_valid && RD(r, 3) > 0 && dt < (uint64_t)RD(r, 3)) {

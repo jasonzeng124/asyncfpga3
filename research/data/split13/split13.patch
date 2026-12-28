@@ -1,0 +1,437 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 3d0fb5a9c8a..8fe5d90fd99 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -1044,6 +1044,22 @@ SIBLING_FUSE = os.environ.get("BDC_SIBLING_FUSE", "1") == "1"      # off before
+ # BDC_RING_FUSE_NEGCTL=1: the NEGATIVE CONTROL of the pass (never for a build): a multi-result region drives every
+ # result after the first with the first result's low bits, so a wrong slice is visible in simcheck / memtb.
+ RING_FUSE_NEGCTL = os.environ.get("BDC_RING_FUSE_NEGCTL", "0") == "1"
++# BDC_RING_SPLIT=1 (opt-in, 2026-12-25, helper split13, PROGRAM open work 13 (d); unset or 0, compute_fusion and the emitted
++# Verilog are byte-identical): the RECURRENCE SPLIT.  The sink-class split keeps a loop-carried (C) member's readers in
++# its region, so dot2's `s = s + a[i] * b[i]` is ONE region whose one matched delay is the multiply and the add in
++# series (88 elements), and the multiply's line sits on s's ring every trip although nothing on that ring feeds it
++# (research/data/h13d: the binding cycle after storage on dot2 / memsum / share_test_1).  With the knob, a trip-fused
++# region keeps only the members that read, directly or through other members, one of its RING INPUTS -- an external
++# input reached by the region's own results (forward over every edge of the graph, through mux / merge / steer /
++# memory / bdc's program-order chain: a later trip counts); the other members (here the multiply) become a region
++# of their own in front of it, so their result is one more external input of the remainder and rule 1
++# (measurability_sites_fused) puts a link on it: the latch that lets the next trip's product wait while this
++# trip's add runs.  Taken only where it pays one 32-bit add's line on the remainder's longest path (default_delay:
++# 24 elements; s13d_storage.py's ADD_ELEMS) and each moved part has logic and a live input of its own; the two parts
++# are separate classes of the union-find (_UnionFind.cls), so every merge rule (siblings, forks, ring merge) and the
++# deadlock check run on the split graph as they run on any other; if that graph would wait on itself the function
++# keeps the unsplit regions (a note says so).  Nothing is keyed on a kernel.
++RING_SPLIT = os.environ.get("BDC_RING_SPLIT", "0") == "1"
+ BDC_FASTFALL = compute.BDC_FASTFALL
+ # Opt-in, default off: a fast fall on every bare bd_link's request line (RFAST)
+ # and every bd_mux's output delay (FASTFALL).  Off emits the same text as
+@@ -1670,12 +1686,138 @@ def _base_fusion(func, forks, mem_chain=None):
+         g.update(keep)
+ 
+ 
+-def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
++def _recurrence_split(func, uf, fork_owners, partial, aliases, value_producer, orig_consumers, const_of, chain,
++                      width=None):
++    """BDC_RING_SPLIT: the members to move out of their trip-fused regions (see the knob's block comment); an empty set
++    when no region pays.  `uf` and the fork maps are compute_fusion's final ones (before _fusion_deadlocks), `width` the
++    Emitter's (None: 32 bits, for a graph built by hand).  Prints one note per region it splits."""
++    nodes = func.nodes
++    chain = _mem_chain_succ(nodes) if chain is None else chain
++    unit = {i: uf.find(i) for i in uf.parent}
++    for f, t in fork_owners.items():
++        unit[f] = uf.find(t)
++    for f in partial:
++        unit[f] = uf.find(value_producer[nodes[f].operands[0]])
++    groups = {}
++    for i, u in unit.items():
++        groups.setdefault(u, set()).add(i)
++
++    def resolve(v):
++        seen = set()
++        while v in aliases and v not in seen:
++            seen.add(v)
++            v = aliases[v]
++        return v
++
++    def own(i):
++        n = nodes[i]
++        if n.op in CAST_OPS:
++            return 0
++        w = 32
++        if width is not None:
++            try:
++                w = width(n.operands[_FUSABLE_CHANS[n.op]["a"]])
++            except (KeyError, IndexError, TypeError):
++                w = 32
++        return compute.default_delay(n.op, w)
++
++    pays = compute.default_delay("addi", 32)
++    moved = set()
++    for root in sorted(groups):
++        gset = groups[root]
++        members = sorted(i for i in gset if i in uf.parent)
++        if len(members) < 2:
++            continue
++        mset = set(members)
++        wires, ext = {}, {}             # member -> [member producers]; member -> [(value, producer)] of live inputs
++        for i in members:
++            n = nodes[i]
++            wires[i], ext[i] = [], []
++            for port, pos in _FUSABLE_CHANS[n.op].items():
++                if (i, port) in const_of:
++                    continue
++                v = resolve(n.operands[pos])
++                p = value_producer.get(v)
++                if p in mset:
++                    wires[i].append(p)
++                elif p is None or p not in gset:
++                    ext[i].append((v, p))
++        # the region's ring inputs: external inputs whose producer its own results reach (any edge, any trip)
++        seen, stack = set(), [c for i in gset for r in nodes[i].results for c in orig_consumers.get(r, [])
++                              if c not in gset]
++        while stack:
++            x = stack.pop()
++            if x in seen:
++                continue
++            seen.add(x)
++            for r in nodes[x].results:
++                stack.extend(orig_consumers.get(r, []))
++            stack.extend(chain.get(x, []))
++        keep, changed = set(), True
++        while changed:
++            changed = False
++            for i in members:
++                if i not in keep and (any(p is not None and p in seen for _v, p in ext[i])
++                                      or any(p in keep for p in wires[i])):
++                    keep.add(i)
++                    changed = True
++        out = mset - keep
++        if not keep or not out:
++            continue
++        # each moved part (connected through its members' own wires) needs logic and a live input of its own
++        comp = {i: i for i in out}
++
++        def find(x):
++            while comp[x] != x:
++                comp[x] = comp[comp[x]]
++                x = comp[x]
++            return x
++        for i in out:
++            for p in wires[i]:
++                if p in out:
++                    comp[find(p)] = find(i)
++        parts = {}
++        for i in out:
++            parts.setdefault(find(i), set()).add(i)
++        for part in parts.values():
++            if not any(nodes[i].op not in CAST_OPS for i in part) or not any(ext[i] for i in part):
++                out -= part
++        if not out:
++            continue
++        rest = mset - out
++
++        def longest(within):
++            memo = {}
++
++            def go(i):
++                if i not in memo:
++                    memo[i] = own(i) + max([go(p) for p in wires[i] if p in within] or [0])
++                return memo[i]
++            return {i: go(i) for i in within}
++        p_all = longest(mset)
++        d_all, d_rest = max(p_all.values()), max(longest(rest).values())
++        if d_all - d_rest < pays:
++            continue
++        moved |= out
++        anchor = max(members, key=lambda i: (p_all[i], i))
++        print("emit: recurrence split: @%s: region of %s (%s; longest path %d): the ring keeps %s (%d); %s move in "
++              "front of a link (BDC_RING_SPLIT)"
++              % (getattr(func, "name", "?"), vname(nodes[anchor].results[0]) if nodes[anchor].results else anchor,
++                 " + ".join(nodes[i].op for i in members), d_all,
++                 " + ".join(nodes[i].op for i in sorted(rest)), d_rest,
++                 " + ".join(nodes[i].op for i in sorted(out))), file=sys.stderr)
++    return moved
++
++
++def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None, width=None, _moved=None):
+     """BDC_OP_FUSION's whole analysis: which nodes fuse, which constants
+     fold.  Pure graph analysis -- no widths needed, so this can run before
+     Emitter._resolve_widths, and does not depend on the Emitter at all.
+     `mem_chain` (trip fusion's walks): the Emitter's program-order chains, access -> [the access it releases]
+     (Emitter.mem_chain); None: _mem_chain_succ's superset.
++    `width` (BDC_RING_SPLIT only: the split's price of a member; None = 32 bits): the Emitter's width of a value.
++    `_moved` (BDC_RING_SPLIT's second pass, internal): the members _recurrence_split moves; they and the rest of their
++    regions are different classes of the union-find.  That pass returns None where its graph would wait on itself.
+     """
+     forks = BDC_FORK_FUSION if forks is None else forks
+     max_nodes = MAX_FUSE_NODES if max_nodes is None else max_nodes
+@@ -1773,8 +1915,10 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
+     # -- region grouping ------------------------------------------------------
+     # Union nodes across every direct fusable-to-fusable edge, in a
+     # deterministic order, capped so no component exceeds MAX_FUSE_NODES.
+-    uf = _UnionFind(fusable, weight,
+-                    _sink_classes(nodes, fusable, value_consumers) if TRIP_FUSE else None)
++    cls = _sink_classes(nodes, fusable, value_consumers) if TRIP_FUSE else None
++    if cls is not None and _moved is not None:          # BDC_RING_SPLIT's second pass: moved members are a class apart
++        cls = {m: (c, m in _moved) for m, c in cls.items()}
++    uf = _UnionFind(fusable, weight, cls)
+     edges = []
+     for i in fusable:
+         for opnd in nodes[i].operands:
+@@ -1851,6 +1995,8 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
+ 
+     if TRIP_FUSE:
+         bad = _fusion_deadlocks(nodes, uf, value_producer, orig_consumers, fork_owners, partial, mem_chain)
++        if bad and _moved is not None:
++            return None                   # BDC_RING_SPLIT's second pass: the caller keeps the unsplit regions
+         if bad:
+             # A region that would wait on its own result is never built.  This function is fused as WITHOUT the knob
+             # instead (audit T262: refusing, as before, left kernels the base flow builds and runs unbuildable).
+@@ -1862,6 +2008,17 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
+                   % (getattr(func, "name", "?"), why), file=sys.stderr)
+             return _base_fusion(func, forks, mem_chain)
+ 
++    if RING_SPLIT and TRIP_FUSE and _moved is None:
++        moved = _recurrence_split(func, uf, fork_owners, partial, aliases, value_producer, orig_consumers, const_of,
++                                  mem_chain, width)
++        if moved:
++            split = compute_fusion(func, forks=forks, max_nodes=max_nodes, mem_chain=mem_chain, width=width,
++                                   _moved=moved)
++            if split is not None:
++                return split
++            print("emit: recurrence split: @%s: the split graph would wait on itself; the regions stay unsplit"
++                  % getattr(func, "name", "?"), file=sys.stderr)
++
+     groups = {}
+     for i in fusable:
+         groups.setdefault(uf.find(i), []).append(i)
+@@ -4291,12 +4448,12 @@ class Emitter:
+         # constants fold into a literal.  None when the flag is off, so every
+         # site below that checks `self.fusion` takes its original branch and
+         # the emitted Verilog is byte-identical to before this existed.
+-        self.fusion = compute_fusion(func, mem_chain=self.mem_chain) if BDC_OP_FUSION else None
++        self.fusion = compute_fusion(func, mem_chain=self.mem_chain, width=self.width) if BDC_OP_FUSION else None
+         if FORK_DEDUP and self.fusion is not None:
+             regions = lambda p: sorted(sorted(r.node_ids) for r in p.anchor_region.values())
+             rewrites, undo = fork_dedup_rewrite(func, self.fusion)
+             if rewrites:
+-                fusion = compute_fusion(func, mem_chain=self.mem_chain)
++                fusion = compute_fusion(func, mem_chain=self.mem_chain, width=self.width)
+                 lost = [r[0] for r in rewrites if r[4] not in fusion.region_of]
+                 if lost:
+                     undo()
+diff --git a/bdc/test_ring_split.py b/bdc/test_ring_split.py
+new file mode 100644
+index 00000000000..d6ca63a28bb
+--- /dev/null
++++ b/bdc/test_ring_split.py
+@@ -0,0 +1,197 @@
++"""BDC_RING_SPLIT, the recurrence split (helper split13, PROGRAM open work 13 (d)): a trip-fused region keeps only the
++members that read one of its ring inputs (an external input its own results reach, any edge, any trip); the rest
++becomes a region of its own in front of it, so its result is one more external input of the remainder (a rule-1 link,
++measurability_sites_fused), where it pays one 32-bit add's line on the remainder's longest path.
++
++The shape is dot2's `s = s + a[i] * b[i]` (and memsum's `s + a[i] * (i + 1)`): unsplit, the multiply's 64 elements and
++the add's 24 are one matched delay on s's ring.  The negative controls: a region whose every member reads the ring, a
++moved part too short to pay, a loop test (its result reaches the loop's control, so every input is on the ring), a
++moved part with no live input, and a ring that runs through memory.
++"""
++import pytest
++
++from test_fusion_sharing import F, N
++import emit
++
++
++def B(op, operands=(), results=(), bb=1, **attrs):
++    attrs["handshake.bb"] = bb
++    return N(op, operands, results, attrs=attrs)
++
++
++@pytest.fixture
++def trip(monkeypatch):
++    monkeypatch.setattr(emit, "TRIP_FUSE", True)
++    monkeypatch.setattr(emit, "RING_FUSE", True)
++    monkeypatch.setattr(emit, "RING_FUSE_MAX", 64)
++    monkeypatch.setattr(emit, "SIBLING_FUSE", True)
++    monkeypatch.setattr(emit, "CAST_FUSE", True)
++    monkeypatch.setattr(emit, "FUSABLE_OPS", emit.FUSABLE_OPS | set(emit.CAST_OPS))
++
++
++def _bbs(g):
++    for n in g.nodes:                      # _ring_bb reads handshake.bb's .value, as the MLIR attribute objects carry it
++        if "handshake.bb" in n.attrs:
++            n.attrs["handshake.bb"] = type("A", (), {"value": n.attrs["handshake.bb"]})()
++    return g
++
++
++def acc(update):
++    """s = mux(c0, s0, t) -> region(update) -> cond_br(c, .) -> t (the ring) / f (the result); `update` lists the region's
++    nodes, reading s and the off-ring inputs a, b (function arguments, as two loads' data would be)."""
++    return _bbs(F([
++        B("mux", ["c0", "s0", "t"], ["s"]),                       # 0 the loop-carried mux
++        *update,
++        B("cond_br", ["c", "z"], ["t", "f"]),                     # the steer (z = the region's result)
++        N("sink", ["f"]),
++    ]))
++
++
++def regions(plan):
++    return sorted(sorted(r.node_ids) for r in plan.anchor_region.values())
++
++
++def dot2_shape():
++    return acc([B("muli", ["a", "b"], ["p"]),                     # 1 off the ring
++                B("addi", ["s", "p"], ["z"])])                    # 2 on it
++
++
++def test_off_the_split_is_one_region(trip, monkeypatch):
++    monkeypatch.setattr(emit, "RING_SPLIT", False)
++    assert regions(emit.compute_fusion(dot2_shape(), forks=True)) == [[1, 2]]
++
++
++def test_the_multiply_leaves_the_accumulator(trip, monkeypatch, capsys):
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    plan = emit.compute_fusion(dot2_shape(), forks=True)
++    assert regions(plan) == [[1], [2]]
++    rest = plan.region_of[2]
++    assert "p" in rest.ext_inputs and "s" in rest.ext_inputs   # the product is the remainder's input: rule 1 links it
++    assert plan.region_of[1].ext_inputs == ["a", "b"]
++    assert "p" not in plan.dead_values
++    assert "recurrence split" in capsys.readouterr().err
++
++
++def test_the_product_gets_a_link(trip, monkeypatch):
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    g = dot2_shape()
++    plan = emit.compute_fusion(g, forks=True)
++    ch = {v: (32, False) for n in g.nodes for v in list(n.operands) + list(n.results)}
++    assert "p" in emit.measurability_sites_fused(g, ch, plan)
++
++
++def test_memsum_shape_moves_the_whole_off_ring_chain(trip, monkeypatch):
++    """s + a * (i + 1): the increment, its casts and the multiply move; only the add stays on s's ring."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    g = acc([B("extui", ["i"], ["i6"]),                          # 1
++             B("addi", ["i6", "one"], ["j"]),                    # 2
++             B("extui", ["j"], ["j32"]),                         # 3
++             B("muli", ["a", "j32"], ["p"]),                     # 4
++             B("addi", ["s", "p"], ["z"])])                      # 5
++    assert regions(emit.compute_fusion(g, forks=True)) == [[1, 2, 3, 4], [5]]
++
++
++def test_every_member_on_the_ring_stays(trip, monkeypatch):
++    """(s + a) * b: the multiply reads the add, which reads s -- nothing is off the ring."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    g = acc([B("addi", ["s", "a"], ["q"]), B("muli", ["q", "b"], ["z"])])
++    assert regions(emit.compute_fusion(g, forks=True)) == [[1, 2]]
++
++
++def test_a_part_that_does_not_pay_stays(trip, monkeypatch):
++    """s + (a ^ b): the xor's line (the 16-element floor) is less than one add's 24: no split, no extra link."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    g = acc([B("xori", ["a", "b"], ["p"]), B("addi", ["s", "p"], ["z"])])
++    assert regions(emit.compute_fusion(g, forks=True)) == [[1, 2]]
++
++
++def loop_test(carried=True):
++    """i < a * k as the loop test: its result is the steer's CONDITION and the muxes' select.  `carried`: a reaches the
++    test through its own mux and steer, as Dynamatic carries every value a loop reads (n in dot2); else a is a plain
++    argument."""
++    a_src = [B("mux", ["c0b", "a0", "ta"], ["a"]),                 # 2
++             B("fork", ["a"], ["a1", "a2"]),                       # 3
++             B("cond_br", ["c2", "a2"], ["ta", "fa"]),             # 4
++             N("sink", ["fa"])] if carried else []                 # 5
++    a1 = "a1" if carried else "a"
++    return _bbs(F([
++        B("mux", ["c0", "i0", "ti"], ["i"]),                      # 0
++        B("fork", ["i"], ["i1", "i2"]),                           # 1
++        *a_src,
++        B("muli", [a1, "k"], ["p"]),
++        B("cmpi", ["i1", "p"], ["c"], predicate=2),
++        B("fork", ["c"], ["c0", "c1"] + (["c0b", "c2"] if carried else [])),
++        B("cond_br", ["c1", "i2"], ["ti", "fi"]),
++        N("sink", ["fi"]),
++    ]))
++
++
++def test_the_loop_test_reads_only_its_ring(trip, monkeypatch):
++    """Its result reaches every value the loop carries through a steer it selects, so a carried a is a ring input and
++    the test stays whole; with a a plain argument the multiply is off the ring and moves (the control that the walk
++    decides it)."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    assert [6, 7] in regions(emit.compute_fusion(loop_test(True), forks=True))
++    assert regions(emit.compute_fusion(loop_test(False), forks=True)) == [[2], [3]]
++
++
++def test_a_moved_part_needs_a_live_input(trip, monkeypatch):
++    """s + 5 * 7 (both literals from bare sources): the multiply has no channel of its own; moving it would leave a region
++    with nothing to fire it, so it stays."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    g = acc([N("source", results=["q0"]), N("constant", ["q0"], ["k5"], attrs={"value": 5}),
++             N("source", results=["q1"]), N("constant", ["q1"], ["k7"], attrs={"value": 7}),
++             B("muli", ["k5", "k7"], ["p"]), B("addi", ["s", "p"], ["z"])])
++    assert regions(emit.compute_fusion(g, forks=True)) == [[5, 6]]
++
++
++def mem_ring(lm="lm"):
++    """h = load(x); store(x, h * k + s), s a mux-carried accumulator: the store's data reaches the load's data through
++    the controller (`lm`), so h is a ring input as s is.  lm="lm_cut": the controller's edge to the load is cut."""
++    return _bbs(F([
++        B("mux", ["c0", "s0", "t"], ["s"]),                       # 0
++        B("load", ["x0", lm], ["lad", "h"]),                      # 1
++        B("muli", ["h", "k"], ["p"]),                             # 2
++        B("addi", ["s", "p"], ["v"]),                             # 3
++        B("fork", ["v"], ["v0", "v1"]),                           # 4
++        B("store", ["x1", "v0"], ["sa", "sd"]),                   # 5
++        B("mem_controller", ["mem", "go", "lad", "sa", "sd", "end"], ["lm", "done"]),   # 6
++        B("cond_br", ["c", "v1"], ["t", "f"]),                    # 7
++        N("sink", ["f"]), N("sink", ["done"]),
++    ]))
++
++
++def test_a_ring_through_memory_is_a_ring(trip, monkeypatch):
++    """The loaded word is on the ring through memory: the multiply reads it and stays.  With the controller's edge to
++    the load cut, the same multiply moves -- the walk through memory is what keeps it (the control can fail)."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    assert [2, 3] in regions(emit.compute_fusion(mem_ring(), forks=True))
++    cut = regions(emit.compute_fusion(mem_ring("lm_cut"), forks=True))
++    assert [2] in cut and [3] in cut
++
++
++def test_a_split_graph_that_waits_on_itself_keeps_the_regions(trip, monkeypatch, capsys):
++    """The second pass's deadlock check refuses: the function keeps the unsplit regions (not the base fusion), and
++    says so."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    real = emit._fusion_deadlocks
++    calls = []
++
++    def second_pass_bad(*a):
++        calls.append(1)
++        return [(2, (2, 1))] if len(calls) == 2 else real(*a)
++    monkeypatch.setattr(emit, "_fusion_deadlocks", second_pass_bad)
++    plan = emit.compute_fusion(dot2_shape(), forks=True)
++    assert regions(plan) == [[1, 2]] and plan.trip is True
++    assert "would wait on itself; the regions stay unsplit" in capsys.readouterr().err
++
++
++def test_the_moved_members_never_read_a_ring_input(trip, monkeypatch):
++    """The property the split rests on, checked on the plan: no moved member reads s or a member that does."""
++    monkeypatch.setattr(emit, "RING_SPLIT", True)
++    g = acc([B("muli", ["a", "b"], ["p"]), B("muli", ["p", "a2"], ["p2"]),
++             B("addi", ["s", "p2"], ["q"]), B("addi", ["q", "e"], ["z"])])
++    plan = emit.compute_fusion(g, forks=True)
++    assert regions(plan) == [[1, 2], [3, 4]]
++    moved = plan.region_of[1]
++    assert "s" not in moved.ext_inputs and "q" not in moved.ext_inputs
+diff --git a/bdc/test_trip_fusion.py b/bdc/test_trip_fusion.py
+index 3b975fe93c5..e70d9a04796 100644
+--- a/bdc/test_trip_fusion.py
++++ b/bdc/test_trip_fusion.py
+@@ -20,6 +20,7 @@ def trip(monkeypatch):
+     monkeypatch.setattr(emit, "RING_FUSE", True)
+     monkeypatch.setattr(emit, "RING_FUSE_MAX", 64)
+     monkeypatch.setattr(emit, "SIBLING_FUSE", True)
++    monkeypatch.setattr(emit, "RING_SPLIT", False)    # the merges as shipped; BDC_RING_SPLIT has its own tests (test_ring_split.py)
+ 
+ 
+ def two_forks():

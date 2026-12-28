@@ -1,0 +1,52 @@
+corner_audit /tmp/bot/tmp/l34/ix/route/seed1
+  corner: 
+  nextpnr: UNSTAMPED
+  guards: rule E/J 1.000*req vs 1.000*sel; rule A/F/H/I/K/L guard max(0.000*t_data, 0 ps); slack 0
+  rule A data launches from constant drivers: DROPPED (a constant never transitions)
+  audits exit: tighten 1, skew 1, arb_fork 0
+  verdict: NOT CLEAN -- 5 sized row(s) below slack, 3 other gating row(s) (Ix 3); 15 superseded / 24 covered (verdict.tsv)
+  per-link cost at this corner: c_lo 114 ps (cheapest link-to-link step on the route), lut_lo 56 ps; chain mean steps 117-394 ps
+  sizing rule: CA_SIZERULE=1 (sizerule1): chains and LUT/wire at one band 1, CARRY4/F7F8/FF at --cell; shortened lines priced at own mean step; selects sized by E/M; floor file none
+  rule E: BD_SKEW_STEER_SELF=1: a latch launch at a select gate whose request C-element carries the select's own channel request is bounded by that request (research/data/sizerule/steerE.md)
+  rule E: BD_SKEW_MUXN=1: every bdc_muxnN's select decode sel[k] = ctl_req & (s == k) is a select gate too (its ctl_req pin against each index pin; tighten.py muxn_decode_sites(); research/data/muxsel/)
+  join-aware: CA_JOINAWARE=1: 5 operator(s) sized at their data's captures (A'j: latch data vs its enable, select vs its gate's request; C-elements wait for their last input; join credit), their A' rows reported as 'a'; 0 kept on A' (rows 'j' say why)
+  bench capture: CA_BENCHCAP=1: in A'j, a D / CE pin of a flip-flop on a BUFG clock is captured by that clock >= 19000 ps after the operator's request first reaches a flop on it (gen_bench.py's 2-flop synchronisers at <= 100 MHz, less 1 ns); an input of the operator's own join is not data
+  WARNING chain(s) ['bridge_i.upsnk'] map to BD_SZ_BRIDGE_I_UPSNK, which sizes.vh does not set (kept, measured)
+negative at this corner: 20
+  a   -3771  bridge_i.udut.uaddi0   27 links   5570 ps   req  6068  peak  9839  guard    0  margin  -3771   PAD to 42 -- VIOLATION
+  a   -2677  bridge_i.udut.uaddi0 27 links  from bridge_i.udut.ulink_n19__1.many.stage[1].u.ctl.u.u/O6: req 6934 (1x)  data 9611 (1x, bridge_i.udut.uaddi0.$auto$ma
+  a   -1885  bridge_i.udut.umux3     1 links     45 ps   req   464  peak  2349  guard    0  margin  -1885   PAD to 18 -- VIOLATION
+  D   -1840  bridge_i.udut.ucond_br9 (bd_steer) req   154  sel  1994  guard    0  margin  -1840   PAD by 8 bd_delay element(s) (256 ps ea) -- VIOLATION
+  A   -1807  bridge_i.udut.udivui0  318 links  66048 ps   req 67696  peak 69503  guard    0  margin  -1807   PAD to 326 -- VIOLATION
+  D   -1760  bridge_i.udut.ucond_br8 (bd_steer) req   146  sel  1906  guard    0  margin  -1760   PAD by 7 bd_delay element(s) (256 ps ea) -- VIOLATION
+  D   -1757  bridge_i.udut.ucond_br7 (bd_steer) req   232  sel  1989  guard    0  margin  -1757   PAD by 7 bd_delay element(s) (256 ps ea) -- VIOLATION
+  A   -1677  bridge_i.udut.uaddi0 27 links joined: 64 capture(s); worst latch ulink_n_falseResult_7.many.stage[0].u.lat.pair[28].u$LUT5  launch ulink_n19__1.many.s
+  D   -1537  bridge_i.udut.ucond_br5 (bd_steer) req   210  sel  1747  guard    0  margin  -1537   PAD by 7 bd_delay element(s) (256 ps ea) -- VIOLATION
+  D   -1489  bridge_i.udut.ucond_br3 (bd_steer) req   162  sel  1651  guard    0  margin  -1489   PAD by 6 bd_delay element(s) (256 ps ea) -- VIOLATION
+  D   -1442  bridge_i.udut.ucond_br4 (bd_steer) req   241  sel  1683  guard    0  margin  -1442   PAD by 6 bd_delay element(s) (256 ps ea) -- VIOLATION
+  a   -1438  bridge_i.udut.uselect0 13 links   2489 ps   req  3160  peak  4598  guard    0  margin  -1438   PAD to 19 -- VIOLATION
+  D   -1387  bridge_i.udut.ucond_br2 (bd_steer) req   302  sel  1689  guard    0  margin  -1387   PAD by 6 bd_delay element(s) (256 ps ea) -- VIOLATION
+  a   -1325  bridge_i.udut.uselect0 13 links  from bridge_i.udut.ulink_n_arg1.ctl.u.u/O6: req 3160 (0x)  data 4485 (1x, bridge_i.udut.uselect0.$abc$24446$auto$blif
+  a    -735  bridge_i.udut.umux3 1 links  from bridge_i.udut.ulink_n14.many.stage[1].u.ctl.u.u/O6: req 708 (1x)  data 1443 (1x, bridge_i.udut.umux3.udat.pair[24].u
+  A    -194  bridge_i.udut.uselect0 13 links joined: 32 capture(s); worst latch ulink_n_falseResult_5.many.stage[0].u.lat.pair[0].u$LUT5  launch ulink_n_arg1.ctl.u
+  D    -180  bridge_i.udut.ucond_br6 (bd_steer) req    93  sel   273  guard    0  margin   -180   PAD by 1 bd_delay element(s) (256 ps ea) -- VIOLATION
+  a    -124  bridge_i.udut.ucmpi1    8 links   1408 ps   req  1817  peak  1941  guard    0  margin   -124   PAD to 9 -- VIOLATION
+  I     -97  bridge_i.udut.ulink_n_trueResult_6.many.stage[1].u.ctl.u.u  3 links   close  2854  data  2951  guard    0  margin    -97   PAD to 4 -- VIOLATION  [fro
+  A     -39  bridge_i.udut.ucontrol_merge1  2 links    142 ps   req   577  peak   616  guard    0  margin    -39   PAD to 3 -- VIOLATION
+wrote /tmp/bot/tmp/l34/ixt/digitdiv_fast_s9neg/rule/{report.txt, lines.tsv, sizes.vh, verify.txt, soak.sdf}
+  COVERED      1021  G I-noup bridge_i.udut.ulink_n15.ctl.u.u                     FELL BACK: not rebuilt
+  COVERED      1930  G I-noup bridge_i.udut.ulink_n17__0.many.stage[0].u.ctl.u.u  FELL BACK: not rebuilt
+  COVERED      1940  G I-noup bridge_i.udut.ulink_n17__1.ctl.u.u                  FELL BACK: not rebuilt
+  COVERED      1870  G I-noup bridge_i.udut.ulink_n19__0_folink.ctl.u.u           FELL BACK: not rebuilt
+  COVERED      1850  G I-noup bridge_i.udut.ulink_n19__1.many.stage[0].u.ctl.u.u  FELL BACK: not rebuilt
+  COVERED      2265  G I-noup bridge_i.udut.ulink_n19__2.ctl.u.u                  FELL BACK: not rebuilt
+  COVERED      1769  G I-notime bridge_i.udut.ulink_n20__0.many.stage[0].u.ctl.u. FELL BACK: not rebuilt
+  COVERED      2433  G I-notime bridge_i.udut.ulink_n20__1.ctl.u.u                FELL BACK: not rebuilt
+  COVERED      2266  G I-notime bridge_i.udut.ulink_n20__2.ctl.u.u                FELL BACK: not rebuilt
+  GATE       -54255  Ix bridge_i.udut.ulink_n24__0_folink.ctl.u.u                 FELL BACK: not rebuilt
+  GATE       -54098  Ix bridge_i.udut.ulink_n24__1.ctl.u.u                        FELL BACK: not rebuilt
+  GATE       -53967  Ix bridge_i.udut.ulink_n24__2.many.stage[0].u.ctl.u.u        FELL BACK: not rebuilt
+  COVERED      2671  G I-noup bridge_i.udut.ulink_n_falseResult_11.many.stage[0]. FELL BACK: not rebuilt
+  COVERED      3508  G I-noup bridge_i.udut.ulink_n_falseResult_13.many.stage[0]. FELL BACK: not rebuilt
+  COVERED      3261  G I-noup bridge_i.udut.ulink_n_index_15.many.stage[0].u.ctl. FELL BACK: not rebuilt
+test_ixtwin NEG fast (/tmp/bot/tmp/wt_l34g): FAIL -- Ix rows 15, accepted 0, fell back 15 (not rebuilt pin by pin: 15); chains perturbed 60; # verdict NOT CLEAN: 5 sized row(s) below slack, 3 other gating row(s) (Ix 3); 15 superseded, 24 covered

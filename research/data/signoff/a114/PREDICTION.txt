@@ -1,0 +1,34 @@
+a114 PREDICTION (written before any sign-off run of the a113v2 code; inputs read so far: A114, a113's README and its
+committed results/*.tsv, which are a113's numbers, not mine). Routes: a113's six (brl_s4, lfsr_s1, lfsr_s2, horner_s2,
+gather_s4, mul_s1), npnr_a18 8eb763d9512916cd, rebuilt byte for byte (sdf md5 = spec).
+
+Decision rule for "reproduces a113": re-running a113.patch's code on my rebuilt routes gives a113's committed slow/fast
+TSVs (key, a, b) identically on every route I can rebuild; if not, my route or setup differs and nothing below is compared.
+
+1. Rule C under (b) (A114 F1, per-start X-relative where X dominates, else bridge):
+   - gather_s4 umem_controller3_uport.umem0 / umem1: FAIL -> pass at both corners (4 verdicts). Expected values close to
+     a113's report-only dominator column: FAST about +646..+736, SLOW about +1864..+2054.
+   - every other C row (gather umem_controller2 x2, mul_s1 umem0..3): already pass under a113's (b); stay pass, larger
+     margins (FAST +648..+761, SLOW +1793..+2309 per a113's column). No C verdict change vs a113 except the 4 above.
+   - vs HEAD (stage B (b), which passed every C row): no C verdict change.
+   - If my dominance check (all-arc graph, NO storage node expanded, legs storage-free) refuses X on some start, that
+     start falls back to bridge credit; I expect X found on all starts of all 8 C rows (formal checked gather's 12 pairs).
+2. Rule Ch (1x best on a fast-fall uco line, 2x otherwise):
+   - gather's 4 uco lines are fast-fall (A114). Under (a) at FAST: umem_controller3 umem0 / umem1 pass -> FAIL
+     (a113 (a) 541 / 441 at 2x -> best 604 / 554 -> 1x: about -63 / -113). umem_controller2 stays pass (+413 / +535).
+   - Under (b): no Ch verdict changes (X-relative best about 1.8 ns at FAST -> about +1100 at 1x).
+   - At SLOW: no Ch verdict changes. mul_s1: no Ch verdict changes whatever its lines are (1x still >= +400 at FAST).
+3. A'j join dip (A114 recursion over the whole request walk, replacing a113's |q1-q2|/4 per capture-path join):
+   - the 5 rows a113's dip failed (lfsr_s1 uaddi0, uxori1; lfsr_s2 uxori3; horner_s2 ucmpi1, ucmpi3; 10 verdicts with
+     (a) and (b)): most return to pass. Range: 0 to 2 of the 5 rows still FAIL (an off-path crossing join whose dip exceeds
+     its slack), most likely 0.
+   - rows that pass under a113 without a dip and have a small margin (< 100 ps): 0 to 2 new failures over the 6 routes.
+   - rows already failing get deeper by the recursion's dip, mostly by 0.
+4. Delay-element cost (pad-only, a113's so_cost.py method; C / Ch / B rows have no knob, not priced):
+   - v2 (b) minus the A114 dip per route about a113's (b): brl +10, lfsr_s1 +6, lfsr_s2 +11, mul +32, gather +12,
+     horner +59 (each within +0..+10 of that); against a113's bj (+17 / +34 / +51 / +32 / +46 / +124) a saving on
+     lfsr_s1, lfsr_s2, gather, horner, brl.
+   - v2 (a) with the dip about a113's (a): +16 / +7 / +14 / +33 / +14 / +65.
+5. Verdict changes vs HEAD (stage B, no dip, no Q-S1): the A113 fix-1/fix-2 changes a113 listed (I rows on lfsr_s1 /
+   horner, A'j horner ushli0, B on mul / gather) remain; C (b) on gather returns to pass (as HEAD).
+written 2026-12-23T07:04:37Z

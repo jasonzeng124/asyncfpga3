@@ -1,0 +1,14 @@
+benchclk3 PREDICTION (written 2026-12-23T18:08:28Z, before the 13 other routes' bench_sta runs and before any plant GLS result)
+Already measured before this file: tl1 (x8_twoloops_s1, sdf 74c3cb5c, npnr_a18 8eb763d9512916cd) smax env, HEAD vs patched
+bench_sta: BENCHSTA lines identical (15000 / 13095); patched times 39 FF + 5 PS7 async-tainted pins and 910 async-reset
+releases (worst need 10881 / 8920 ps); the audit's RDATA9 plant gives HEAD 15000, patched 34000 (req 30407).
+Predictions:
+ P1 (no real period changes) on every rebuilt route at smax: patched period_ps = HEAD period_ps. Risk: qr4 (HEAD 12000,
+    req 11762) and tl2 (12000, 11610): the newly timed tainted PS7 pins with bench_sta's NAME-based 2-cycle class can need
+    up to the audit's req1cycle(all) (qr4 12538, tl2 11835), so qr4 may move to 14000. Decision rule: if any period moves,
+    find which endpoint class moved it; if it is the name class on tainted pins (B3-2b), use the class found by function
+    for those pins only and report it; never accept a period change on a real route without saying so.
+ P2 setup_fail / worst_setup_ps / hold_fail / worst_hold_ps identical on every route where P1 holds, except req_ps may rise
+    on tl2 / qr4 (<= 12000 if P1 holds).
+ P3 plant GLS (tl1 + RDATA9 20 ns): at 15000 FAIL (audit: 4/11); at bench_sta's new period 34000 PASS 11/11.
+ P4 tl1 at the `worst` column (fullstack_dump's corner): bench_sta period 12000 (fullstack_dump's new refusal does not fire).

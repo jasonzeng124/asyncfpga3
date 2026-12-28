@@ -1,0 +1,118 @@
+diff --git a/research/tools/static/kernel_table.py b/research/tools/static/kernel_table.py
+index e390928e514..1027c2f3eac 100755
+--- a/research/tools/static/kernel_table.py
++++ b/research/tools/static/kernel_table.py
+@@ -104,6 +104,9 @@ ap.add_argument("--dyn-best", default=None, help="pick.py table TSV (research/da
+                 "sign-off); when given, ours SLOW_MAX / this figure is the HEADLINE and the a21 on-merges ratio stays beside it")
+ ap.add_argument("--dyn-best-cols", action="append", default=[], help="collect_cols.py tables of the 4.2 picks' held-out "
+                 "routes (research/data/dynbuf/cols_p2.tsv, cols_p2_pb.tsv): their fast-corner hold verdicts, counted per pick")
++ap.add_argument("--dyn-best-repaired", action="append", default=[], help="collect_hold.py table (research/data/dynhold/"
++                "cols_hold3.tsv): the 4.2 picks' held-out routes re-routed with npnr's hold repair (same kernel / seed / form "
++                "/ front / wrapper): the 4.2 figure under ours' hold rule (weekly review 1c)")
+ ap.add_argument("--rolled", action="append", default=[], help="6e5d rolled-C rows (headline38/dyn.tsv): sensitivity only")
+ ap.add_argument("--v32-changed", default="research/data/v32/changed.tsv")
+ ap.add_argument("--calls", action="append", default=["research/data/dynsil/k38_calls.tsv",
+@@ -434,7 +437,8 @@ if a.dyn_best:
+         dynbest[r["kernel"]] = dict(ns=num(r.get("pick_ns_heldout")), n=int(num(r.get("n_pick")) or 0), pick=r.get("pick", "-"),
+                                     form=r.get("form", "-"), status=r.get("status", "-"), edge=r.get("edge", "-"),
+                                     refused=r.get("refused", "-"), seeds=r.get("seeds", "-"), reason=r.get("reason", "-"),
+-                                    om_ns=num(r.get("om_ns_heldout")), n_om=int(num(r.get("n_om")) or 0))
++                                    om_ns=num(r.get("om_ns_heldout")), n_om=int(num(r.get("n_om")) or 0),
++                                    cyc=num(r.get("pick_cycles")))
+ # the 4.2 picks' held-out hold verdicts (weekly review 1c: ours counts only with fast-corner hold clean, so the label
+ # says how many of Dynamatic's held-out routes FAIL it); a '+portb' pick's rows are in cols_p2_pb
+ for cp_ in a.dyn_best_cols:
+@@ -445,6 +449,28 @@ for cp_ in a.dyn_best_cols:
+         pkf = d["pick"].replace("+portb", "")
+         if r.get("front") == pkf and ("+portb" in d["pick"]) == ("cols_p2_pb" in cp_):
+             d.setdefault("hold", []).append(r.get("hold", "?"))
++# the 4.2 picks' hold-repaired held-out routes (--dyn-best-repaired; helper dynpack's dynbuf_hold3: npnr hold3
++# 079adeacdd19dff4, NEXTPNR_HOLD_FIX=1, every other input as the a21 row): one row per (kernel, seed) of the pick's front and
++# wrapper (a second one stops the table); figure = pick_cycles x mean(repaired sta_so_crpr_u) / 1000 (pick.py's --col);
++# it counts under ours' hold rule only with >= --min-seeds repaired routes, every one status OK and hold PASS
++for rp_ in a.dyn_best_repaired:
++    for r in rows(rp_):
++        d = dynbest.get(r.get("kernel"))
++        if not d or r.get("seed") not in ("2", "3", "4", "5") or r.get("front") != d["pick"].replace("+portb", "") \
++                or (r.get("portb") == "1") != ("+portb" in d["pick"]):
++            continue
++        x = d.setdefault("rep_rows", {})
++        if r["seed"] in x:
++            print("kernel_table.py: --dyn-best-repaired: two rows for %s seed %s: refused" % (r["kernel"], r["seed"]), file=sys.stderr)
++            sys.exit(1)
++        x[r["seed"]] = r
++for d in dynbest.values():
++    x = d.get("rep_rows")
++    if not x:
++        continue
++    ok_ = [r for r in x.values() if r.get("status") == "OK" and num(r.get("sta_so_crpr_u")) is not None]
++    d.update(rep_n=len(ok_), rep_fail=sum(1 for r in ok_ if r.get("hold") != "PASS"), rep_refused=len(x) - len(ok_),
++             rep_ns=(d["cyc"] * stt.mean(num(r["sta_so_crpr_u"]) for r in ok_) / 1000) if ok_ and d.get("cyc") else None)
+ 
+ # rolled (6e5d, sensitivity): cycles x sta_ps (measured band), scaled to SLOW_MAX by the kernel's a21 median smax / meas
+ rolled = collections.defaultdict(list)
+@@ -782,8 +808,12 @@ for K in H37 + [k for k in VAL if k not in H37]:
+             row["ratio_best"] = row["ours_smax"] / db4["ns"]
+             if row.get("ours_smax_bf"):
+                 row["ratio_best_bf"] = row["ours_smax_bf"] / db4["ns"]
++        if db4.get("rep_ns") and row.get("ours_smax"):
++            row["ratio_best_rep"] = row["ours_smax"] / db4["rep_ns"]
+     row["in_best"] = bool(row.get("status") in ("CLEAN", "PROVISIONAL") and row.get("ratio_best")
+                           and row.get("ours_n", 0) >= a.min_seeds and (db4 or {}).get("n", 0) >= a.min_seeds)
++    row["in_best_rep"] = bool(row["in_best"] and row.get("ratio_best_rep") and (db4 or {}).get("rep_n", 0) >= a.min_seeds
++                              and (db4 or {}).get("rep_fail", 1) == 0)
+     if a.dyn_best and row.get("status") in ("CLEAN", "PROVISIONAL") and not row["in_best"]:
+         row["notes"].insert(0, "not in the 4.2 geomean: Dynamatic 4.2 %s" % (
+             "no pick row" if not db4 else "status %s, %d held-out seeds (%s)" % (db4["status"], db4["n"], db4["seeds"])))
+@@ -941,6 +971,15 @@ if a.dyn_best:
+              "setup figure is kept here. Before publishing: the same rule on both sides, or Dynamatic's hold-repaired period."
+              % (hd.count("FAIL"), len(hd), len(hk), len(c4)) if a.dyn_best_cols else
+              "- Hold of the 4.2 picks: not read (no --dyn-best-cols).")
++    if a.dyn_best_repaired:
++        cr = [r for r in c4 if r.get("in_best_rep")]
++        lo = ["%s (%s)" % (r["kernel"], "not re-routed" if not r["dyn_best"].get("rep_rows") else "%d OK of %d, %d FAIL hold" % (
++            r["dyn_best"].get("rep_n", 0), len(r["dyn_best"]["rep_rows"]), r["dyn_best"].get("rep_fail", 0))) for r in c4 if not r.get("in_best_rep")]
++        L.append("- **Hold-repaired 4.2 (one hold rule for both sides, weekly review 1c; npnr hold3 079adeacdd19dff4, "
++                 "NEXTPNR_HOLD_FIX=1, --dyn-best-repaired):** ours SLOW_MAX / Dynamatic's hold-repaired held-out figure (the same "
++                 "picks and seeds, pick cycles x the repaired routes' sta_so_crpr_u) over the 4.2 geomean kernels whose >= %d "
++                 "repaired held-out routes are all status OK and hold PASS: %s; the same kernels at their a21 setup figure: %s. "
++                 "Left out: %s." % (a.min_seeds, gs(geo(cr, "ratio_best_rep")), gs(geo(cr, "ratio_best")), "; ".join(lo) or "none"))
+     bfk = [r for r in c4 if r.get("ratio_best_bf")]
+     L.append("- **Bench time inside our window (weekly review 1b; helper benchfall):** the bench (cells/hw/gen_bench.py) "
+              "drops its request ASYNCHRONOUSLY on the bridge's acknowledge (req_clr): what is bench time in the request's "
+@@ -1134,6 +1173,9 @@ H = ["kernel", "set", "status", "memory", "rejudge", "ours_form", "ours_n", "our
+      "dynbest_signoff_ns", "dynbest_n", "dynbest_pick", "dynbest_form", "dynbest_status", "dynbest_edge", "ratio_best", "in_best",
+      "ours_flow_code", "ours_smax_bf_ns", "ours_bf_n", "ratio_signoff_bf", "ratio_best_bf"]
+ 
++if a.dyn_best_repaired:   # only with the option: the TSV without it stays as it was
++    H = list(H) + ["dynbest_rep_signoff_ns", "dynbest_rep_n", "dynbest_rep_fail", "ratio_best_rep", "in_best_rep"]
++
+ 
+ def g(r, k):
+     m = {"ours_smax_ns": "ours_smax", "ours_meas_ns": "ours_meas", "ours_rtz_smax_ns": "ours_rtz_smax",
+@@ -1146,7 +1188,7 @@ def g(r, k):
+     if k.startswith("dyn_") and k[4:] in ("lut", "ff", "carry4", "dsp", "ramb18", "slices", "k_lut", "k_ff", "k_slices"):
+         v = (r.get("dyn_area") or {}).get(k[4:])
+     elif k.startswith("dynbest_"):
+-        f_ = {"dynbest_signoff_ns": "ns"}.get(k, k[8:])
++        f_ = {"dynbest_signoff_ns": "ns", "dynbest_rep_signoff_ns": "rep_ns"}.get(k, k[8:])
+         v = (r.get("dyn_best") or {}).get(f_)
+     elif k == "dynbuf_smax_ns":
+         v = r["dynbuf"]["smax"] if r.get("dynbuf") else None
+diff --git a/research/tools/static/mk_kernel_table.sh b/research/tools/static/mk_kernel_table.sh
+index b1ed6055e4b..54cf2ed5709 100755
+--- a/research/tools/static/mk_kernel_table.sh
++++ b/research/tools/static/mk_kernel_table.sh
+@@ -137,7 +137,11 @@ DB=(); for d in "$R"/research/data/dynbuf*/; do [ -s "$d/routes.tsv" ] && [ -s "
+ # Dynamatic per PROGRAM 4.2 (pick.py table mode: seed-1 pick, held-out seeds 2-5): the headline figure once the table exists
+ D42=$R/research/data/dynbuf/table_all.tsv
+ [ -s "$D42" ] && { DB+=(--dyn-best "$D42"); echo "dyn-best	research/data/dynbuf/table_all.tsv md5 $(md5sum < "$D42" | cut -c1-12)" >> "$O/inputs.txt"
+-  for c in cols_p2 cols_p2_pb; do [ -s "$R/research/data/dynbuf/$c.tsv" ] && DB+=(--dyn-best-cols "$R/research/data/dynbuf/$c.tsv"); done; }
++  for c in cols_p2 cols_p2_pb; do [ -s "$R/research/data/dynbuf/$c.tsv" ] && DB+=(--dyn-best-cols "$R/research/data/dynbuf/$c.tsv"); done
++  # the 4.2 picks' held-out routes re-routed with npnr's hold repair (dynbuf_hold3*, collect_hold.py): one summary line
++  # and the dynbest_rep_* columns (kernel_table.py --dyn-best-repaired); the headline stays the a21 setup figure
++  H3=$R/research/data/dynhold/cols_hold3.tsv
++  [ -s "$H3" ] && DB+=(--dyn-best-repaired "$H3") && echo "dyn-best-repaired	research/data/dynhold/cols_hold3.tsv md5 $(md5sum < "$H3" | cut -c1-12)" >> "$O/inputs.txt"; }
+ # BENCHFALL_TSV (optional): a benchfall.py table of routes measured outside the flow (helper benchfall's local sample)
+ [ -n "${BENCHFALL_TSV:-}" ] && [ -s "$BENCHFALL_TSV" ] && OURS+=(--benchfall "$BENCHFALL_TSV") && echo "benchfall	$BENCHFALL_TSV md5 $(md5sum < "$BENCHFALL_TSV" | cut -c1-12)" >> "$O/inputs.txt"
+ python3 "$TS/kernel_table.py" "${OURS[@]}" "${PLAN[@]}" "${DC[@]}" "${RJ[@]}" \

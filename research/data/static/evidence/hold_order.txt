@@ -1,0 +1,42 @@
+# Bad prjxray-db entries: ONE rule (ORDER), applied to both sides; hold_fast re-run on the 5 routes (audit T270 ST12/ST15).
+# Measured 2026-12-23 ~01:10-01:40Z.  prjxray-db = $XRAY_DB = ~/dev2/lib/xray/prjxray-db/zynq7 (xc7z010clg400-1).
+#
+# RULE (XRAY_DB_ORDER=1 in cells/gls/fid/xray_delay.py d4() and read_timing_sdf; patch xray_delay_order.patch).
+#   A speed-model 4-tuple (FAST_MIN, FAST_MAX, SLOW_MIN, SLOW_MAX) must satisfy the physical ordering
+#   FAST_MIN <= FAST_MAX, SLOW_MIN <= SLOW_MAX, FAST_MIN <= SLOW_MIN, FAST_MAX <= SLOW_MAX
+#   (a min never exceeds its max; the fast corner is never slower than the slow corner).  Repair, in order:
+#   (1) within a corner, sort the pair (the labels were swapped);
+#   (2) a FAST figure above its SLOW counterpart is replaced by the SLOW figure (the SLOW columns are what timing was
+#       signed off with; prjxray's slow numbers are the ones its fuzzers cross-check against Vivado's sign-off corner).
+#   SLOW columns never change under the rule, so every slow-corner setup number is unaffected; it moves only the
+#   FAST columns (meas band uses FAST_MIN, hold uses FAST_MIN/FAST_MAX).
+#   Why not "drop" or "zero" the entry: the BRKH values are plausible delays with swapped labels; zeroing them would
+#   make the fast corner faster than any measured silicon, which is the unsafe direction for hold.
+#
+# ENTRIES IT TOUCHES (research/tools/static/db_order.py over every tile_type pip (both directions), site pin and
+# timings/*.sdf IOPATH in the db; full list db_order.tsv): 208 entries of 40422 pips + 12335 site pins + 3967 IOPATHs
+#   48 CLK_HROW_TOP_R pips, 48 CLK_HROW_BOT_R pips  (0, 0.190, 0, 0) -> (0, 0, 0, 0)          FAST_MAX > SLOW_MAX
+#   28 BRKH_INT pips                                 (0.202, 0.105, 0.231, 0.312) -> (0.105, 0.202, 0.231, 0.312)  FAST_MIN > FAST_MAX
+#   84 CMT (MMCM/PLL) IOPATHs                        FAST_MIN > FAST_MAX and SLOW_MIN > SLOW_MAX (no design here uses an MMCM/PLL)
+#   No site pin and no other IOPATH breaks it.  In a routed design only two distinct tuples occur (HROW, BRKH).
+#
+# DYNAMATIC SIDE: hold_fast (exact common-path removal from clock_crpr.py; U = 0) with the rule on.
+#   route              nextpnr   rule repairs (element reads)   same-clk bound  crpr bound      exact     verdict
+#   share_test_2_s3    6e5d     699 (BRKH x0)                  26.0            -33.0 (26 < 0)  2.0 (0 < 0)  PASS  fails at: none
+#   share_test_2_s4    6e5d     700 (BRKH x1)                  26.0            -33.0 (39 < 0)  2.0 (0 < 0)  PASS  fails at: none
+#   share_test_2_s3_a18 a18      703 (BRKH x4)                  26.0            -29.0 (24 < 0)  15.0 (0 < 0) PASS  fails at: none
+#   mul_example_s1     6e5d     702 (BRKH x1)                  -114.0          -162.0 (62 < 0) -129.0 (17 < 0) FAIL  fails at: DIADI 17
+#   mul_example_s2     6e5d     702 (BRKH x1)                  -244.0          -292.0 (49 < 0) -259.0 (10 < 0) FAIL  fails at: D 1, DIADI 9
+#   nextpnr 6e5d = 6e5d224472232d5d (the recorded Dynamatic flow); a18 = npnr_a18 8eb763d9512916cd (local rebuild, KEEP_BUILD).
+#   Without the rule share_test_2 s3/s4 FAIL (hold_fast_exact.txt): the only cause is the HROW FAST_MAX 0.190 on the
+#   capture leg.  mul_example's FAIL is unchanged by the rule: RAMB18 DIADI hold 667 ps (DS187 -1, WRITE_FIRST) vs a
+#   short FF->DI path, a real violation of the route as built at the fast corner.  ST24: the GLS cannot check this.
+#
+# OURS: the same rule, xray_delay --arcs with and without XRAY_DB_ORDER=1 on two of ours' routes
+#   (/tmp/bot/runs/gen_vcd/routes/<r>, read-only; ours' nextpnr 8eb763d9512916cd):
+#   ours_horner_s2: 459962 arcs, 1964 change (1955 HROW reads: FAST_MAX only, not in the SDF triple; 9 BRKH reads change FAST_MIN, i.e. the SDF).  Kernel (bridge_i.udut.) arcs changed: 2, both one BRKH crossing on t.ulink_n124 stage[0]->stage[1] (FAST_MIN 747 -> 650 ps, FAST_MAX 756 -> 853; SLOW 1414/1742 unchanged)
+#   ours_lfsr_s1:   48553 arcs, 2018 change (1955 HROW, 63 BRKH reads); kernel arcs changed: 0
+#   So on ours the rule moves no SLOW number and nothing in the HROW case reaches the SDF (FAST_MAX is not in the
+#   FAST_MIN:SLOW_MIN:SLOW_MAX triple).  It only lowers FAST_MIN on the few kernel wires that cross a BRKH row (2 arcs on
+#   horner_s2), which can only make a check that takes FAST_MIN as its must-be-later bound stricter, never looser.
+#   Not done: wiring the rule into ours' memo-keyed flows (corner_audit, cells/gls); the patch is delivered, opt-in.

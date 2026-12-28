@@ -1,0 +1,28 @@
+--- a/research/data/speed/gen/rt.c
++++ b/research/data/speed/gen/rt.c
+@@ -673,10 +673,16 @@
+ // K_NETRUN: the ICBUF threads of net s, each `o <= #D I`; collapsed (default): an ICBUF whose reader is a LUT / MUX /
+ // CARRY4 / LAT pin schedules that pin's copy NBA(s) at D + d directly (the w-net NBA and the pin thread skipped: the
+ // copy lands in round 1 of now+D+d either way, and those consumers are pure functions read through a sampler)
++static uint8_t *ic_fwd;        // per net: its ICBUF threads' next wake order (vvp: LIFO wait list, re-waited in run order)
+ static void net_run(uint32_t s) {
+     ic_wait[s] = 1;
+     v4 v = val[s];
+-    for (uint32_t j = net_ic_start[s]; j < net_ic_start[s + 1]; j++) {
++    // vvp keeps the threads blocked on @(I) in a LIFO list and wakes them in list order; each re-waits as it runs, so
++    // the order reverses on every change of I: the first change wakes them in netlist order, the next in reverse, ...
++    uint32_t j0 = net_ic_start[s], j1 = net_ic_start[s + 1], fwd = ic_fwd[s];
++    ic_fwd[s] ^= 1;
++    for (uint32_t jj = 0; jj < j1 - j0; jj++) {
++        uint32_t j = fwd ? j0 + jj : j1 - 1 - jj;
+         uint32_t k = net_ic[j];
+         int32_t D = DLY[k];
+         // at time 0 the `#0` pin samplings (INACTIVE) schedule copy NBAs too, and a collapsed NBA scheduled from the
+@@ -843,6 +849,7 @@
+     lut_masks();
+     val = malloc(N_SIG); for (uint32_t s = 0; s < N_SIG; s++) val[s] = VX;
+     ic_wait = malloc(N_SIG); memset(ic_wait, 1, N_SIG);
++    ic_fwd = malloc(N_SIG); memset(ic_fwd, 1, N_SIG);
+     pin_wait = malloc(N_PIN); memset(pin_wait, 1, N_PIN);
+     pa_int("FID_LEVEL_PS", &fid_level);
+     pa_int("META_OFF", &meta_off); pa_int("META_TAU", &meta_tau); pa_int("META_WIN", &meta_win);

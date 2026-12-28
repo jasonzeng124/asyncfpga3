@@ -1,0 +1,99 @@
+diff --git a/bdc/fe_unroll.py b/bdc/fe_unroll.py
+old mode 100755
+new mode 100644
+index 0413b73f18..3da01f81bc
+--- a/bdc/fe_unroll.py
++++ b/bdc/fe_unroll.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""fe_unroll.py IN.ll OUT.ll N OPT KERNEL -- bdc/frontend.sh step 4d (opt-in BDC_FE_UNROLL=N): LLVM's runtime loop
++"""fe_unroll.py IN.ll OUT.ll N OPT KERNEL -- bdc/frontend.sh step 4d (always on, N = 2, counted loops only): LLVM's runtime loop
+ unrolling by N of the KERNEL function's INNERMOST loops, so one trip of a loop's ring carries N source iterations and
+ pays the ring's handshake / control (the exit test, the condition's fork to every steer, the loop-back muxes) once.
+ 
+@@ -92,6 +92,25 @@ def run(tmp):
+     for i, (d, h, lat) in enumerate(loops):
+         if i + 1 < len(loops) and loops[i + 1][0] > d:
+             outer.append((d, h, lat))
++    # Counted loops only (PROGRAM, owner 2026-12-04 16:00 UTC): an innermost loop whose backedge-taken count SCEV cannot
++    # compute (a data-dependent exit: collatz, gcd, ...) is kept rolled like an outer loop. The unroller would keep an
++    # exit test and a steer in every copy of it, in series (collatz +23.5 % in the v15u2 A/B); such loops wait for the
++    # predicated form (one exit test per trip). A counted loop gets one exit test per N iterations plus a remainder.
++    r = subprocess.run([opt, "-passes=internalize,globaldce,function(print<scalar-evolution>)",
++                        "-internalize-public-api-list=" + kern, "-disable-output", ana], capture_output=True, text=True)
++    if r.returncode:
++        raise SystemExit("fe_unroll: trip-count analysis failed: " + r.stderr[-300:])
++    fn, unpred = None, set()
++    for l in r.stdout.splitlines() + r.stderr.splitlines():
++        m = re.match(r"^Determining loop execution counts for: @(\S+)", l)
++        if m:
++            fn = m.group(1).strip('"')
++            continue
++        m = re.match(r"^Loop %(\S+): Unpredictable backedge-taken count", l)
++        if m and fn == kern:
++            unpred.add(m.group(1).rstrip(":").strip('"'))
++    keep = [(d, h, lat) for (d, h, lat) in loops if (d, h, lat) not in outer and h in unpred]
++    outer = outer + keep
+     lines = text.split("\n")
+     a, b = func_range(lines, kern)
+     bmap = blocks(lines, a, b)
+@@ -132,7 +151,8 @@ def run(tmp):
+               and re.search(r"^Function:\s+'?%s'?\s*$" % re.escape(kern), x, re.M))
+     if nun == 0:   # nothing unrolled anywhere: the kernel as it came in (indvars / simplifycfg alone would still move it)
+         open(dst, "w").write(text)
+-        print("fe_unroll: %s no loop unrolled (none, or none the unroller can take); unchanged" % kern)
++        print("fe_unroll: %s no loop unrolled (none, none the unroller can take, or only data-dependent ones: %d kept "
++              "rolled); unchanged" % (kern, len(keep)))
+         return
+     out = re.sub(r"^target datalayout = .*$", "", r.stdout, flags=re.M)
+     # undef operands of integer type -> 0 (phi lists carry the type once, at the front)
+@@ -184,8 +204,8 @@ def run(tmp):
+         print("fe_unroll: %s NOT unrolled (%s); %d instructions as before" % (kern, "; ".join(why), n0))
+     else:
+         open(dst, "w").write(out)
+-        print("fe_unroll: %s %d loop(s) unrolled x%d (%d outer loop(s) kept rolled); %d -> %d instructions" % (
+-            kern, nun, n, len(outer), n0, n1))
++        print("fe_unroll: %s %d loop(s) unrolled x%d (%d outer and %d data-dependent loop(s) kept rolled); %d -> %d "
++              "instructions" % (kern, nun, n, len(outer) - len(keep), len(keep), n0, n1))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/bdc/frontend.sh b/bdc/frontend.sh
+index 71b6d738aa..15d6cb37ac 100755
+--- a/bdc/frontend.sh
++++ b/bdc/frontend.sh
+@@ -208,24 +208,23 @@ if [ "${BDC_FE_EXITCOND:-0}" = 1 ]; then
+ fi
+ 
+ # ---------------------------------------------------------------------------
+-# Step 4d (opt-in, BDC_FE_UNROLL=N, N >= 2; research 2026-11-30): LLVM's runtime unrolling by N of the kernel's
+-# innermost loops, so a ring trip carries N source iterations and pays its handshake / control once (one exit test,
+-# one loop-back mux per value). bdc/fe_unroll.py: outer loops are kept rolled (llvm.loop.unroll.disable on their
++# Step 4d (ON, no knob, since flow v19; research 2026-11-30, adopted by the owner 2026-12-04 16:00 UTC after the v15u2
++# A/B: -14.0 % geomean call latency over 69 pairs): LLVM's runtime unrolling by 2 of the kernel's innermost COUNTED
++# loops (a trip count SCEV can compute), so a ring trip carries 2 source iterations and pays its handshake / control
++# once (one exit test, one loop-back mux per value). A loop with a data-dependent exit (collatz, gcd, ipow, ...) stays
++# rolled: the unroller would put an exit test and a steer in every copy, in series (collatz +23.5 % in that A/B); it
++# waits for the predicated form (research/data/unroll_collatz/). bdc/fe_unroll.py: outer loops are kept rolled (llvm.loop.unroll.disable on their
+ # latches), then loop-unroll -unroll-runtime -unroll-count=N, indvars (with a 32-bit-only data layout, as step 4b)
+ # to fold the unroller's second counter into the loop's own, simplifycfg, dce; no instcombine (it makes llvm.smin /
+ # llvm.abs out of the unrolled selects, which translate-llvm-to-std cannot import); an integer undef the unroller
+ # leaves becomes 0, and llvm.smin / smax / umin / umax / abs (a trip count with two exit bounds is a min) become icmp +
+ # select. The kernel is left as it was, with the reason printed, where unrolling would add a divider (a runtime trip
+ # count with a step other than 1) or another intrinsic call; and where nothing was unrolled, it comes out unchanged.
+-# Unset: this step does not run and every file is what it was.
+ # ---------------------------------------------------------------------------
+-if [ "${BDC_FE_UNROLL:-0}" -ge 2 ] 2>/dev/null; then
+-  echo "== $KERNEL: 4d/8 loop-unroll innermost x${BDC_FE_UNROLL} (BDC_FE_UNROLL) =="
+-  python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" "$BDC_FE_UNROLL" "$OPT" "$KERNEL" \
+-    || fail "loop-unroll"
+-  require_nonempty "$COMP/clang.opt.un.ll" "loop-unroll"
+-  mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
+-fi
++echo "== $KERNEL: 4d/8 loop-unroll innermost counted loops x2 =="
++python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" 2 "$OPT" "$KERNEL" || fail "loop-unroll"
++require_nonempty "$COMP/clang.opt.un.ll" "loop-unroll"
++mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
+ 
+ # ---------------------------------------------------------------------------
+ # Step 4c (ON by default since 2026-11-18 21:50 UTC; BDC_FE_UREM=0 turns it off; PROGRAM lead 4, subagent divmod):

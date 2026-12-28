@@ -1,0 +1,103 @@
+diff --git a/bdc/mem.py b/bdc/mem.py
+index 03d8165bdc..38b0dddda9 100644
+--- a/bdc/mem.py
++++ b/bdc/mem.py
+@@ -247,6 +247,41 @@ MEM_FASTFALL = os.environ.get("BDC_MEM_FASTFALL", "0") in ("1", "2")
+ # =1 is left as it was: the mff A/B's resume parts still run under it.
+ MEM_FASTFALL_ARB = os.environ.get("BDC_MEM_FASTFALL", "0") == "2"
+ 
++# BDC_MEM_PORTDONE=1 (DRAFT, opt-in; unset, the emitted text is unchanged byte for byte): on every ARBITRATED port the
++# RAM's request returns to zero at the RAM's own answer -- the station's THE PORT CLAIM pattern applied once more, at
++# the RAM -- and the root arbiter's A0 is the C-element C(R0, m_ack) (helpers/portlap/REPORT.md).  Why: the RAM's
++# return to zero (m_req fall -> lines -> ack ctree -> A0 fall, 2.5-3.4 ns MEASURED on test_memory_12 / 18) waited for
++# the acknowledge's round trip to the station and the claim's way back down the tree; the arbiter needs A0 to be a
++# four-phase acknowledge of R0, not the RAM's.  =neg is THE NEGATIVE CONTROL: A0 falls on R0 alone (a stale m_ack can
++# acknowledge the next access); never build it.
++MEM_PORTDONE = os.environ.get("BDC_MEM_PORTDONE", "")
++if MEM_PORTDONE not in ("", "1", "neg"):
++    raise SystemExit(f"BDC_MEM_PORTDONE={MEM_PORTDONE!r}: 1, neg or unset")
++
++
++def _port_done(r, h_req, ack, k_ack, m_req):
++    """uportdone: ONE fractured LUT6_2 at the root of an arbitrated port.
++        O6 k_ack = ~rst & C(r, ack)          rises when the RAM answered; falls when R0 AND the RAM's ack are low
++        O5 m_req = h_req | (r & ~k_ack)      the RAM's request drops at the RAM's own answer
++    I0 r, I1 ack, I2 k_ack, I3 rst, I4 h_req (1'b0 without a host slot), I5 1.  O6 is bd_c2's 0x00E8.  k_ack rises only
++    on r & ack, and ack rises only after m_req rose (r & ~k_ack): a fresh access.  k_ack falls only with ack low, so the
++    next m_req can rise only after the RAM has returned to zero.  r reaches O5 and O6 through one pin (udone's argument:
++    no isochronic fork).  =neg: O6 = ~rst & r & (ack | k_ack), which falls on r alone."""
++    init = "64'h00A8_00A8_FFFF_0A0A" if MEM_PORTDONE == "neg" else "64'h00E8_00E8_FFFF_0A0A"
++    return "\n".join([
++        f"    (* keep *) LUT6_2 #(.INIT({init})) uportdone (",
++        f"        .I0({r}), .I1({ack}), .I2({k_ack}), .I3(rst), .I4({h_req}), .I5(1'b1),",
++        f"        .O5({m_req}), .O6({k_ack}));"])
++
++
++def _host_phase(h_req, ack, h_ack):
++    """uhphase under BDC_MEM_PORTDONE: hphase (O6, unchanged) and the HOST's acknowledge h_ack = ack & hphase (O5);
++    the kernel's acknowledge is uportdone's."""
++    return "\n".join([
++        "    (* keep *) LUT6_2 #(.INIT(64'h00EA_00EA_C0C0_C0C0)) uhphase (",
++        f"        .I0({h_req}), .I1({ack}), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b1),",
++        f"        .O5({h_ack}), .O6(hphase));"])
++
+ # One RAMB18E1 in x18 mode: 1024 words of 16 data bits (plus 2 parity, unused).
+ RAM_WORDS = 1024
+ RAM_DW = 16
+@@ -612,6 +647,15 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
+             "        .r1(s_req[0]), .A1(s_ack[0]),",
+             "        .r2(s_req[1]), .A2(s_ack[1]),",
+             "        .R0(m_req), .A0(m_ack), .g1(g1), .g2(g2));"])
++        if MEM_PORTDONE:
++            reqblock = "\n".join([
++                "    wire m_req, m_ack, g1, g2, k_req, k_ack;",
++                "    bd_arbiter uarb (",
++                "        .rst(rst),",
++                "        .r1(s_req[0]), .A1(s_ack[0]),",
++                "        .r2(s_req[1]), .A2(s_ack[1]),",
++                "        .R0(k_req), .A0(k_ack), .g1(g1), .g2(g2));",
++                _port_done("k_req", "1'b0", "m_ack", "k_ack", "m_req")])
+     else:
+         excl_note = (
+             "// AT MOST ONE SLOT REQUEST MAY BE HIGH AT A TIME.  The mux below is\n"
+@@ -772,7 +816,17 @@ def _emit_port_arb_tree(aw, dw, nk, host=False):
+     for k in range(nk):
+         body.append(f"    assign tsel[{k}] = {' & '.join(reversed(paths[k]))};")
+     sel = [f"tsel[{k}]" for k in range(nk)] + ([f"s_req[{nk}]"] if host else [])
+-    if host:
++    if host and MEM_PORTDONE:
++        body += ["    wire m_req, m_ack, hphase;",
++                 f"    wire k_ack;",
++                 f"    assign {root_ack} = k_ack;",
++                 _port_done(root_req, f"s_req[{nk}]", "m_ack", "k_ack", "m_req"),
++                 _host_phase(f"s_req[{nk}]", "m_ack", f"s_ack[{nk}]")]
++    elif MEM_PORTDONE:
++        body += ["    wire m_req, m_ack, k_ack;",
++                 f"    assign {root_ack} = k_ack;",
++                 _port_done(root_req, "1'b0", "m_ack", "k_ack", "m_req")]
++    elif host:
+         body += ["    wire m_req, m_ack, hphase;",
+                  f"    wire k_ack;",
+                  f"    assign {root_ack} = k_ack;",
+@@ -874,6 +928,11 @@ def _emit_port_arb_host(aw, dw):
+     joinacks = ("    assign m_ack = ram_ack[0];" if n == 1 else
+                 f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
+     hsplit = "    wire hphase;\n" + _host_split("s_req[2]", "k_ack", "m_ack")
++    hreq = "    wire m_req = k_req | s_req[2];\n    assign s_ack[2] = m_ack & hphase;"
++    if MEM_PORTDONE:    # helpers/portlap: the RAM request drops at the RAM's answer; A0 = C(k_req, m_ack)
++        hsplit = ("    wire hphase, m_req;\n" + _port_done("k_req", "s_req[2]", "m_ack", "k_ack", "m_req") + "\n"
++                  + _host_phase("s_req[2]", "m_ack", "s_ack[2]"))
++        hreq = ""
+     return f"""
+ // memory port, {aw}-bit address, {dw}-bit word, 2 arbitrated kernel slots + 1 host slot outside the arbiter.
+ // Generated by bdc/mem.py (HOST ARB) -- do not edit.  DSETUP / DCO: as every bdc_memport.
+@@ -899,8 +958,7 @@ module {name} #({parlist})
+         .r2(s_req[1]), .A2(s_ack[1]),
+         .R0(k_req), .A0(k_ack), .g1(g1), .g2(g2));
+ {hsplit}
+-    wire m_req = k_req | s_req[2];
+-    assign s_ack[2] = m_ack & hphase;
++{hreq}
+ {chr(10).join(mux)}
+ 
+     wire [{n - 1}:0] ram_ack;

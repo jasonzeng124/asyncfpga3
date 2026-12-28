@@ -1,0 +1,55 @@
+# minimal netlists: verdict lines and net-trace summaries per generator (gen_prim, 2026-12-22)
+# clean = committed generator e4b2ad8af0; ram = + fix_ram_xor_defer.patch; plut2 = + fix_vvp_functor_order.patch (all functor fixes)
+# (-faithful = what fix_collapse_default_off.patch makes the default).  Rerun: GP_GEN=<gen dir> python3 mkmin.py OUT / mkmin2.py OUT
+
+## min_plut2.log
+mux_zz_xsel              DIFF | n: nets 8 changes vvp 7 gensim 8 differing 1 [(1398, 'n8', (1398, 'z'), (1455, 'z'), 1, 2)] | all: nets 12 changes vvp 11 gensim 12 differing 1
+    vvp:    -
+    gensim: -
+ram_clk_addr_tie         SAME | n: nets 24 changes vvp 42 gensim 42 differing 0 [] | all: nets 27 changes vvp 46 gensim 46 differing 0
+    vvp:    ['RAMB18 SETUP VIOLATION tb_ps.dut.c_000003.viol ADDR at 3500 (input moved 0 ps before the edge, needs 566 ps)']
+    gensim: ['RAMB18 SETUP VIOLATION tb_ps.dut.c_000003.viol ADDR at 3500 (input moved 0 ps before the edge, needs 566 ps)']
+ram_clk_we_tie_en0       SAME | n: nets 25 changes vvp 25 gensim 25 differing 0 [] | all: nets 29 changes vvp 30 gensim 30 differing 0
+    vvp:    ['RAMB18 SETUP VIOLATION tb_ps.dut.c_000004.viol WE at 3500 (input moved 0 ps before the edge, needs 500 ps)']
+    gensim: ['RAMB18 SETUP VIOLATION tb_ps.dut.c_000004.viol WE at 3500 (input moved 0 ps before the edge, needs 500 ps)']
+src_order_lat_mux_rst    SAME | n: nets 29 changes vvp 51 gensim 51 differing 0 [] | all: nets 40 changes vvp 68 gensim 68 differing 0
+    vvp:    ['RAMB18 SETUP VIOLATION tb_ps.dut.c_000013.viol EN at 1674 (input moved 174 ps before the edge, needs 450 ps)', 'RAMB18 CLOCK tb_ps.dut.c_000013 went 0 -> x at 1674: treated as a possible edge']
+    gensim: ['RAMB18 SETUP VIOLATION tb_ps.dut.c_000013.viol EN at 1674 (input moved 174 ps before the edge, needs 450 ps)', 'RAMB18 CLOCK tb_ps.dut.c_000013 went 0 -> x at 1674: treated as a possible edge']
+
+## min2_clean.log
+c4_depth_vs_lat        DIFF | default: nets 29 changes vvp 51 gensim 51 differing 0 out_same False | faithful: nets 49 changes vvp 76 gensim 76 differing 0 out_same False
+    vvp:              ['SETUP EN @8500']
+    gensim default:   ['HOLD EN @8500']
+    gensim -faithful: ['HOLD EN @8500']
+collapse_lut_lutB      DIFF | default: nets 29 changes vvp 49 gensim 49 differing 0 out_same False | faithful: nets 37 changes vvp 60 gensim 60 differing 0 out_same True
+    vvp:              ['SETUP EN @8500']
+    gensim default:   ['HOLD EN @8500']
+    gensim -faithful: ['SETUP EN @8500']
+collapse_lat0_mux      DIFF | default: nets 29 changes vvp 51 gensim 51 differing 0 out_same False | faithful: nets 42 changes vvp 70 gensim 70 differing 0 out_same True
+    vvp:              ['SETUP EN @8500']
+    gensim default:   ['HOLD EN @8500']
+    gensim -faithful: ['SETUP EN @8500']
+
+## min2_plut2.log
+c4_depth_vs_lat        SAME | default: nets 29 changes vvp 51 gensim 51 differing 0 out_same True | faithful: nets 49 changes vvp 76 gensim 76 differing 0 out_same True
+    vvp:              ['SETUP EN @8500']
+    gensim default:   ['SETUP EN @8500']
+    gensim -faithful: ['SETUP EN @8500']
+collapse_lut_lutB      DIFF | default: nets 29 changes vvp 49 gensim 49 differing 0 out_same False | faithful: nets 37 changes vvp 60 gensim 60 differing 0 out_same True
+    vvp:              ['SETUP EN @8500']
+    gensim default:   ['HOLD EN @8500']
+    gensim -faithful: ['SETUP EN @8500']
+collapse_lat0_mux      DIFF | default: nets 29 changes vvp 51 gensim 51 differing 0 out_same False | faithful: nets 42 changes vvp 70 gensim 70 differing 0 out_same True
+    vvp:              ['SETUP EN @8500']
+    gensim default:   ['HOLD EN @8500']
+    gensim -faithful: ['SETUP EN @8500']
+## mkmin.py on clean and ram (first helper, 02:06 UTC; transcript)
+clean: mux_zz_xsel DIFF (n8: vvp z, gensim x at 1398) | ram_clk_addr_tie DIFF (vvp SETUP ADDR @3500, gensim HOLD ADDR @3500)
+       ram_clk_we_tie_en0 DIFF (vvp SETUP WE @3500, gensim no line) | src_order_lat_mux_rst DIFF (gensim adds SETUP RST @7500)
+ram:   mux_zz_xsel DIFF | ram_clk_addr_tie SAME | ram_clk_we_tie_en0 SAME | src_order_lat_mux_rst DIFF (as clean)
+
+== icbuf_wake_parity (= run_wake_parity.py's stim_clk; vvp vs gensim -faithful SETUP/HOLD lines on the RAM's EN; 2026-12-22)
+committed generator:
+stim_clk vvp ['S 7500', 'H 25500'] gensim-all ['H 7500', 'H 25500'] clean DIFF 
+plut3b (fix_vvp_functor_order + fix_icbuf_wake_order):
+stim_clk vvp ['S 7500', 'H 25500'] gensim-all ['S 7500', 'H 25500'] clean SAME 

@@ -1,0 +1,64 @@
+land34 PREDICTION -- written 2026-12-23T15:56:42Z, before any test or re-judge run (only rule_code.sh and git apply / sed greps ran before it)
+Base: origin/claude/research 422700278f (= 990f17e0a7 + data/journal only; no code file differs). Stack = racemc_sd0, a115_raw,
+rulefast combined_at_a3cb, ixrow_v2, benchclk, sosize_B_v34_combined (all six apply in order; landing.patch md5 f995f023).
+Already computed before this file (not a prediction): rule_code HEAD 6ad3ba5224b9 (dirty 0), stack 5594e86ee8f2 (dirty 1).
+
+FOUND BEFORE ANY RUN (by reading; to be confirmed by the re-judge run):
+F1. sosize v3 replaces corner_audit's bands 0.20/0.31 in rule() by signoff_size.py at RULE_CORNERS="slow fast" (a global
+    outside rule()). rejudge_rule.sh (a) seds --no-size onto ' $GE --out "$CA/rule_$c"' (gone: count 0 on the stack, 1 at HEAD)
+    -> every stack re-judge is RULE-FAILED "auto_size.sh's rule() has no corner_audit line", (b) evals only rule()/race_check(),
+    so RULE_CORNERS is unset in it, (c) copies verdict_0.20/0.31. The wave cannot run on the stack as-is: a 7th part
+    (rejudge_rule.sh follows rule()'s corners) is needed. P 0.95 that the unmodified stack gives RULE-FAILED.
+F2. rule_code.sh's RULE_PATHS lack research/tools/signoff_size.py, signoff_audit.py, signoff_netsplit.py, signoff_joindip.py,
+    which after sosize ARE the rule (rck_key in sosize's auto_size.sh adds them). Two checkouts differing there get the same
+    rule_code. The 7th part should add them.
+
+TESTS (stack PASS / HEAD or NEG FAIL unless said):
+- R1 run_constructed.sh on the stack: same 30 exit codes as constructed_RESULTS.txt (racemc PASS; a115 q2/q1/q3 PASS with
+  NEGs FAIL except floorleads NEG which passes as recorded; a114 PASS/NEG FAIL; cells/verify 14/14). Text differences only:
+  times and the _walkc .so hash (rulefast edits _walkc.c). Item 1 (divack) out changes none of these (none of them tests the
+  ack cut). At HEAD: racemc_sd0 FAIL, a115 q3 delta FAIL (a115_raw not landed), the rest as on the stack. P 0.8.
+- ix_onedge_test.py: stack PASS, HEAD FAIL (v1 cases udone / s / c_next). P 0.9.
+- cells/verify test_*.py: 14/14 rc 0 at HEAD and stack. P 0.9.
+- sosize: test_signoff_verdict.sh PASS 17/17 with NEG FAIL; test_b_env / test_b_gate PASS, NEG FAIL; at HEAD they cannot run
+  (no research/tools/verdict) = FAIL. test_b_equal lfsr_s1 + mul_s1 at SLOW and FAST PASS (0 differ), NEG (VARIANT=a sizer)
+  FAIL; test_equal PASS. Same row counts and B gate rows as sosize v3 (lfsr 119 rows, SLOW 4 / FAST 5; mul 114, SLOW 2 / FAST 9)
+  P 0.7 (a115_raw / ixrow / rulefast sit under the twin now; ixrow moves Ix rows only, which these two routes lack).
+  test_pairmin / test_dipgate PASS (HEAD FAIL); test_fork_eq PASS, --neg FAIL; test_corner_tri PASS; test_suite_ctl PASS. P 0.75.
+- benchclk test_benchclk.sh: BEFORE (HEAD) FAIL check_lat, AFTER PASS 11/11 with period > 12000, NEG FAIL, hold NEG caught
+  -> TEST PASS. twoloops s1 x8 is a cache hit (o_twoloops_s1_74c3cb5c_1cde5295_8eb763d9): no x8 rebuild. P 0.8.
+- test_collect_rejudge.sh: PASS at HEAD and stack (the stack does not touch collect_rejudge.py); its M1/M2 mutants FAIL. P 0.85.
+
+EXACTNESS (static re-judge, rj_task.sh -> rejudge_static.sh, npnr_a18; routes: mul_example s1 (RAM), digitdiv s1 and prime s1
+(dividers), while_loop_3 s1 p8 (RAM, p8), sqrtsub s1 p8, xorshift s1 x4, lfsrfind s1; arms HEAD, S5 = parts 1-5 (band rule,
+same rejudge tool), S6 = all six + the 7th part):
+- HEAD -> S5: verdict rows change only on Ix rows (ixrow_v2): digitdiv s1 NOT-CLEAN -> CLEAN (if its only rows are Ix), prime s1
+  stays NOT-CLEAN (n_index_31/29). rulefast moves no row (exact); racemc_sd0 none (no sd=0 race on these routes); a115_raw may
+  move Ch / hold numbers but no verdict. P 0.7 that every HEAD->S5 change is an Ix row.
+- S5 -> S6: the rule itself changes (bands -> corners, variant (b)): nearly every row's margin and the row set change; band-sized
+  shipped routes go NOT-CLEAN on A / I (and B on RAM) rows at SLOW and/or FAST: lfsrfind s1 NOT-CLEAN (sosize v3: SLOW 4, FAST 5
+  rows), mul_example s1 NOT-CLEAN (SLOW 2, FAST 9). Point: 5 of 7 routes NOT-CLEAN under S6 (range 3-7).
+- S6 rule code: differs from both HEAD and 5594e86ee8f2 (the 7th part edits rejudge_rule.sh / rule_code.sh, both in RULE_PATHS);
+  code_dirty=1 until committed; equal in every task of one wave started from the landing commit.
+
+ADDENDUM 2026-12-23T16:03:46Z (coordinator: sosize v4 derive_ro.patch joins as part 7, after sosize v3; base now 573a103eee, data-only
+commits since 422700278f). My re-judge adaptation becomes part 8 (rejudge_corners: rejudge_rule.sh follows rule()'s
+RULE_CORNERS, rule_code.sh RULE_PATHS += signoff_{size,audit,netsplit,joindip}.py, collect_rejudge.py columns vslow/vfast).
+Written after the unit runs (stack/HEAD) and before any derive_ro test.
+- derive_ro applies after parts 1-6 at 573a103eee (P 0.95; coordinator checked at 01d84d31d0).
+- test_derive_ro.py: stack (1-7) PASS 5/5, stack 1-6 FAIL (part 2's source check), --neg FAIL. P 0.85.
+- test_derive_ro_route.sh on lfsr_s1_r2: stack 1-6 FAIL (1 failed closed: A'j ucmpi2 7074 vs 7007), stack 1-7 PASS,
+  --neg FAIL (5 of 6 A'j rows fail closed). P 0.8 (rulefast's compiled walk sits under walk_floor now; v4 ran on HEAD 9e9ff1bd6a
+  without rulefast / a115_raw / ixrow).
+- joindip before/after on the table's shipped lfsr_s1 (sdf 8043dca9) and mul_s1 (c0c21080): dips 0, joindip.tsv and both
+  corner TSVs byte-identical 1-6 vs 1-7. P 0.85.
+- The rule code moves again with part 7 (corner_audit.py) and part 8 (rejudge_rule.sh, rule_code.sh in RULE_PATHS + new paths).
+
+ADDENDUM 2 2026-12-23T16:54:50Z (coordinator: parts 5b benchclk_v2 and 10 station_row_report join; rebase onto 26ab27ce75).
+NOT a prediction for test_halfread (PASS 11/11 / NEG 7/11), the v3 unit run (45/45 = 1-8), p10 (PASS after masking output
+paths; my first comparison FAILED on unmasked paths -- a harness fault, recorded) and the v3 re-judges of 49 / 81 / 136 /
+210 (SAME as 1-9): those ran before this addendum. Written before their results arrive:
+- s11 (v3) on sqrtsub s1 p8: NOT-CLEAN A:4,I:3 (1-8's rows less the Ix n139 row that part 9 removes); xorshift s1 x4:
+  NOT-CLEAN A:21,H:1,I:6 (= 1-8: no Ix row gated there); lfsrfind s1: NOT-CLEAN A:7,I:2 (= 1-8). P 0.8 each.
+- test_bc2.sh (PATCHED v3, BASE 1-9 tree: benchclk without v2): TEST PASS, steps 1-5 as the helper's log. P 0.85.
+- start-test of rj_v34_a task 1 on v3: same verdict as on 1-9 with rule_code=c52cb4fbabec. P 0.9.

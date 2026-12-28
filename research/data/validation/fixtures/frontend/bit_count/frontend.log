@@ -1,0 +1,19 @@
+== bit_count: source /tmp/bot/tmp/vfx/bit_count_x2/kernels/bit_count/bit_count.c ==
+== bit_count: 0/8 copy source ==
+== bit_count: 1/8 source-rewriter (disable short-circuit) ==
+== bit_count: 2/8 clang -> LLVM IR ==
+== bit_count: 3/8 sed cleanups on .ll ==
+== bit_count: 4/8 opt canonicalization passes ==
+== bit_count: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: bit_count no loop unrolled (none, none the unroller can take, or only data-dependent ones: 1 kept rolled); unchanged
+== bit_count: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: bit_count 1 loop(s) predicated x4 (.preheader); 11 -> 32 instructions
+== bit_count: 5/8 mem-dep-analysis ==
+== bit_count: 6/8 translate-llvm-to-std -> cf.mlir ==
+== bit_count: 7/8 cf transformations + lower-cf-to-handshake ==
+== bit_count: 8/8 handshake transformations -> handshake_transformed.mlir ==
+== bit_count: 9/9 const_split (a loop was predicated) ==
+const_split: constant8 (true) -> 2 source-fired copies
+const_split: constant9 (-1 : i64) -> 4 source-fired copies
+const_split: constant11 (0 : i64) -> 5 source-fired copies
+== bit_count: done -> build/frontend/bit_count/comp/handshake_transformed.mlir ==

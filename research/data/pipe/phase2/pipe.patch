@@ -1,0 +1,731 @@
+diff --git a/research/data/pipe/cmpchain48.hex b/research/data/pipe/cmpchain48.hex
+new file mode 100644
+index 0000000..96d5c90
+--- /dev/null
++++ b/research/data/pipe/cmpchain48.hex
+@@ -0,0 +1,48 @@
++00000000 00000000
++fffffffb fffffffd
++fffffffb 00000003
++00000005 00000003
++001e8480 ffffffff
++00000007 fffffffe
++000003e8 fffffff7
++80000000 80000000
++80000000 ffffffff
++00000003 00000005
++7fffffff 00000000
++7fffffff 80000000
++00000000 ffffffff
++000f423f 80000000
++00000001 00000001
++7ffffffe 7fffffff
++00000001 00000000
++1d50750f f5d10f87
++6486a929 db3bdf60
++fc34e72c c22ae652
++7e635bf8 9a16b781
++842ac221 469435e2
++07de3d91 501a3472
++dbb032dd ae4e8234
++bdd89f1e 849ffc54
++2b72e3bb 00f63d53
++8fe14ee0 dde56f0f
++0000f66a 3480e6f7
++1521ab2a dea9feaf
++f99a4911 3b1383b3
++b8c41c42 fa709fdc
++b2f6f30e 4e4cd245
++e76a23d6 4dbd9c2d
++80caca22 3421ab87
++f7e883bf ccb7827b
++a382e8c3 998d20b5
++f2b4db88 8ca1351f
++3b730a20 bd492b03
++227d6b14 6ff0d92e
++5248d139 20265209
++a8c709d5 214fa82d
++75ba2eef 9ffa0ffc
++8559e459 9b8989fe
++095beea2 229e389c
++512a8f3a ddc2a288
++897e6df1 0b608d10
++feb787eb 3f25c1f8
++29967842 ad06e65b
+diff --git a/research/data/pipe/straight48.hex b/research/data/pipe/straight48.hex
+new file mode 100644
+index 0000000..3aed4e0
+--- /dev/null
++++ b/research/data/pipe/straight48.hex
+@@ -0,0 +1,48 @@
++00000000 00000000
++00000001 00000000
++00000000 00000001
++7fffffff 00000000
++80000000 7fffffff
++ffffffff ffffffff
++7fffffff 80000000
++12345678 9abcdef0
++deadbeef 00c0ffee
++00000064 ffffff9c
++55555555 aaaaaaaa
++00000001 00000001
++aaecf795 8ca01e94
++81f9b715 aa17f04c
++1182c27f 8e6b710a
++bb469619 c9cfd599
++1a6f133c 19f7e620
++1e1c9471 2ad0b9a7
++f941e969 8d923378
++a696317b 461ea118
++8361be0b 070da4af
++b5379f4b f8b40753
++573c9d58 0ba48bf0
++a56969f9 4cbe4280
++8205a539 0a13b2a2
++13786214 d87d0bb0
++7dfde3b3 f252bc7a
++ed91bde7 84e809d9
++dd14690d 83fd2ea6
++88a452de 081e694a
++a215c0fe 4a542d27
++57be8410 c0617451
++1309bff7 b6ddff45
++bba3e345 2d82b3eb
++409cf15f aee00e0f
++6c425d6c 4ed87306
++fc4503c1 f591130f
++83f5ef6e 059a126a
++18cd8204 fc8dfe9d
++a512b7e4 bee2ee8d
++df29b22d 7e053827
++137c92cd a03ab08e
++77efa526 00b3edbd
++07f30b69 757f9d4b
++f861a72e 3665f28a
++9369ae53 5be95f39
++a5585647 6b89000f
++cca11964 4b94da8a
+diff --git a/research/tools/pipe/gls_stream.py b/research/tools/pipe/gls_stream.py
+new file mode 100644
+index 0000000..96ed030
+--- /dev/null
++++ b/research/tools/pipe/gls_stream.py
+@@ -0,0 +1,262 @@
++#!/usr/bin/env python3
++"""gls_stream.py ROUTEDIR MLIR VECFILE CORNER [--neg-expect J] -- calls fed back to back to a ROUTED kernel, in GLS
++(helper pipe, 2026-12-23; PROGRAM 5 item 11).
++
++The routed design is bdc's soak top (emit.generate(top=True)) routed by cells/flow.sh's recipe (ROUTEDIR/pnr).  As in
++bdc/fusion_bench.py's simulate_route (imported: routed_signals, source_lead), the testbench FORCES the kernel's boundary
++nets in the routed netlist (the wire from each boundary net to its sinks keeps its routed delay) and observes its outputs.
++Delays: cells/gls/fid/xray_delay.py's prjxray calculation of THIS route, column CORNER (max = SLOW_MAX, min = FAST_MIN),
++through cells/gls/gen.py (INTERCONNECT rewritten to ICBUF cells); the gate check (tb_gate: ANNOTATE_DONE, no SDF
++WARNING / ERROR) must pass or nothing is reported.
++Two call orders over the same netlist (the A/B is the define BD_PIPE_CALLS in the testbench):
++  SEQ   (default)        today's bench order: call j+1's arguments are offered only after every result of call j has been
++                         taken AND returned to zero (RTZ charged: the next call waits for it);
++  PIPE  (-DBD_PIPE_CALLS) every argument channel offers call j+1 as soon as its own four-phase handshake of call j has
++                         returned to zero (the input stage is free); results are taken as they come.
++Environment: a source puts the data on its bus, waits SETUP (fusion_bench.source_lead's measured lead on this route,
++x1.5 + 300 ps), raises the request; a sink samples the data CAP ps after the request rises (500 ps), then acknowledges,
++and drops the acknowledge as soon as the request falls.  Every result is checked IN ORDER against the C
++(simcheck.c_oracle_vectors: research/tools/suite/oracle.sh), every output channel's count is checked, and for every result
++the time the data last changed is compared with its request (lag > 0: the request came first).
++Prints one line per order:
++  STREAM mode=M corner=C n=N status=PASS|WRONGk|WEDGE.. t_total_ps=.. per_call_ps=.. interval_ps=.. lat_ps=.. lag_max_ps=..
++per_call = (last result's acknowledge fall - first argument request rise) / N; interval = steady spacing of result
++requests after the first 4 (PIPE); lat = mean result request - that call's last argument request.
++--neg-expect J: the checker's negative control, call J's expected value XOR 1 (the run must say WRONG1).
++"""
++import argparse, json, os, re, shutil, subprocess, sys
++from pathlib import Path
++
++R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
++sys.path.insert(0, os.path.join(R, "bdc"))
++sys.path.insert(0, os.path.join(R, "cells", "verify"))
++import emit  # noqa: E402
++import simcheck  # noqa: E402
++from hs import parse  # noqa: E402
++import fusion_bench as fb  # noqa: E402
++
++ap = argparse.ArgumentParser()
++ap.add_argument("routedir")
++ap.add_argument("mlir")
++ap.add_argument("vecfile")
++ap.add_argument("corner", choices=["max", "min"])
++ap.add_argument("--neg-expect", type=int, default=-1)
++ap.add_argument("--cap", type=int, default=500)
++ap.add_argument("--modes", default="SEQ,PIPE")
++ap.add_argument("--tag", default="")
++args = ap.parse_args()
++O = Path(args.routedir).resolve()
++CELLS = Path(R) / "cells"
++TC = os.environ["TC"]
++
++
++def run(cmd, log, env=None, cwd=None, timeout=7200):
++    cp = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=cwd, timeout=timeout)
++    Path(log).write_text(cp.stdout + cp.stderr)
++    if cp.returncode:
++        raise SystemExit("gls_stream: %s failed (rc %d), see %s" % (cmd[0], cp.returncode, log))
++    return cp.stdout + cp.stderr
++
++
++func = [f for f in parse.parse_module(open(args.mlir).read(), filename=args.mlir) if not f.is_declaration][0]
++vectors, expected = simcheck.c_oracle_vectors(func, args.vecfile)
++N = len(vectors)
++
++# 1. prjxray delays of this route (once per route)
++xs = O / "xray.sdf"
++if not xs.exists():
++    env = dict(os.environ, PYTHONPATH=os.path.join(TC, "openxc7-src", "prjxray"))
++    run(["python3", str(CELLS / "gls/fid/xray_delay.py"), "--routed", str(O / "pnr/soak_routed.json"),
++         "--sdf", str(O / "pnr/soak.sdf"), "--out", str(xs) + ".tmp"], O / "xray.log", env=env)
++    os.rename(str(xs) + ".tmp", xs)
++# 2. netlist at the corner, and the annotation gate
++G = O / ("gls_" + args.corner)
++if not (G / "gate.ok").exists():
++    G.mkdir(exist_ok=True)
++    shutil.copy2(xs, G / "routed.sdf")
++    shutil.copy2(O / "pnr/soak_routed.json", G / "routed.json")
++    run(["python3", str(CELLS / "gls/gen.py")], G / "generate.log",
++        env=dict(os.environ, GLS_WORK=str(G), GLS_SDF_FIELD=args.corner))
++    run(["iverilog", "-g2012", "-gspecify", "-s", "tb_gate", "-o", str(G / "gate.vvp"), str(CELLS / "gls/prims.v"),
++         str(G / "netlist.v"), str(CELLS / "gls/tb_gate.v")], G / "compile_gate.log")
++    gate = run(["vvp", "gate.vvp"], G / "gate.log", cwd=str(G))
++    if "ANNOTATE_DONE" not in gate or re.search(r"WARNING|ERROR", gate):
++        raise SystemExit("gls_stream: SDF annotation gate FAILED in %s" % G)
++    (G / "gate.ok").write_text("ANNOTATE_DONE, no SDF WARNING/ERROR\n")
++    for f in ("gate.vvp", "netlist.v"):
++        try:
++            os.remove(G / f)
++        except OSError:
++            pass
++
++# 3. the boundary
++signals = fb.routed_signals(O, func)
++ins = [a for a in func.args if not a.raw.startswith("memref")]
++outs = list(func.results)
++bn = emit.portname
++leads = fb.source_lead(O, signals, [bn(a.name) for a in ins if not a.is_control])
++lead = max([v for v in leads.values() if v is not None] + [0])
++SETUP = int(lead * 1.5) + 300
++drive, observe = ["rst"], []
++for r in outs:
++    drive.append(f"{bn(r.name)}_ack")
++    observe += [f"{bn(r.name)}_req"] + ([] if r.is_control else [f"{bn(r.name)}_data"])
++for a in ins:
++    drive += [f"{bn(a.name)}_req"] + ([] if a.is_control else [f"{bn(a.name)}_data"])
++    observe.append(f"{bn(a.name)}_ack")
++conn = ["    top dut();"]
++driven = set()
++for port in drive:
++    for i, bit in enumerate(signals[port]):
++        if bit in driven:
++            raise SystemExit("gls_stream: harness aliases independently driven ports")
++        driven.add(bit)
++        val = f"{port}[{i}]" if port.endswith("_data") else port
++        conn.append(f"    wire drive_{bit} = {val};")
++        conn.append(f"    initial force dut.n{bit} = drive_{bit};")
++for port in observe:
++    bits = signals[port]
++    conn.append(f"    assign {port} = " + "{" + ", ".join(f"dut.n{b}" for b in reversed(bits)) + "};")
++
++L = ["`timescale 1ps / 1ps", f"""
++module st_src #(parameter W = 32, parameter SETUP = 300) (output reg req, output reg [W-1:0] data, input wire ack);
++    integer nsent; time t_req [0:{N - 1}];
++    initial begin req = 1'b0; data = 0; nsent = 0; end
++    task send(input [W-1:0] v);
++    begin
++        data = v; #SETUP; t_req[nsent] = $time;
++        req = 1'b1; wait (ack === 1'b1); req = 1'b0; wait (ack === 1'b0); nsent = nsent + 1;
++    end
++    endtask
++endmodule
++module st_csrc #(parameter SETUP = 300) (output reg req, input wire ack);
++    integer nsent; time t_req [0:{N - 1}];
++    initial begin req = 1'b0; nsent = 0; end
++    task send;
++    begin
++        #SETUP; t_req[nsent] = $time;
++        req = 1'b1; wait (ack === 1'b1); req = 1'b0; wait (ack === 1'b0); nsent = nsent + 1;
++    end
++    endtask
++endmodule
++module st_snk #(parameter W = 32, parameter CAP = 500) (input wire req, input wire [W-1:0] data, output reg ack);
++    // port_lag: for each result, the last change of the data while its request is high, minus the request's rise
++    // (> 0: the request came before its data -- the port is not bundled); when the data never moves under a high request,
++    // minus the smallest lead of the data before the request (< 0).
++    integer n; reg [W-1:0] seen [0:{N - 1}]; time trise [0:{N - 1}]; time tdone [0:{N - 1}]; time tchg, tcur; real lag_max, lead_min;
++    initial begin ack = 1'b0; n = 0; tchg = 0; tcur = 0; lag_max = -1.0e9; lead_min = 1.0e12; end
++    always @(data) begin tchg = $time; if (req === 1'b1 && $realtime - $itor(tcur) > lag_max) lag_max = $realtime - $itor(tcur); end
++    always begin
++        wait (req === 1'b1); tcur = $time; if (n < {N}) trise[n] = $time;
++        if ($realtime - $itor(tchg) < lead_min) lead_min = $realtime - $itor(tchg);
++        #CAP;
++        if (n < {N}) seen[n] = data;
++        ack = 1'b1; wait (req === 1'b0); ack = 1'b0; if (n < {N}) tdone[n] = $time; n = n + 1;
++    end
++    function real port_lag; input dummy; port_lag = (lag_max > -1.0e8) ? lag_max : -lead_min; endfunction
++endmodule
++""", "module tb;", "    integer errors = 0, j;", "    reg rst = 1'b1;"]
++for a in ins:
++    b = bn(a.name)
++    L.append(f"    wire {b}_req, {b}_ack;")
++    if a.is_control:
++        L.append(f"    st_csrc #(.SETUP({SETUP})) {b}_src (.req({b}_req), .ack({b}_ack));")
++    else:
++        L.append(f"    wire [{a.width - 1}:0] {b}_data; reg [{a.width - 1}:0] {b}_vec [0:{N - 1}];")
++        L.append(f"    st_src #(.W({a.width}), .SETUP({SETUP})) {b}_src (.req({b}_req), .data({b}_data), .ack({b}_ack));")
++for r in outs:
++    b = bn(r.name)
++    w = max(r.width, 1)
++    L.append(f"    wire {b}_req, {b}_ack;")
++    if r.is_control:
++        L.append(f"    wire [0:0] {b}_data = 1'b0;")
++    else:
++        L.append(f"    wire [{w - 1}:0] {b}_data; reg [{w - 1}:0] {b}_exp [0:{N - 1}];")
++    L.append(f"    st_snk #(.W({w}), .CAP({args.cap})) {b}_snk (.req({b}_req), .data({b}_data), .ack({b}_ack));")
++L += conn
++L.append("    initial begin")
++for i, (v, e) in enumerate(zip(vectors, expected)):
++    for a in ins:
++        if not a.is_control:
++            L.append(f"        {bn(a.name)}_vec[{i}] = {simcheck._lit(a.width, v[a.name])};")
++    for r in outs:
++        if not r.is_control:
++            ev = e[r.name] ^ (1 if i == args.neg_expect else 0)
++            L.append(f"        {bn(r.name)}_exp[{i}] = {simcheck._lit(r.width, ev)};")
++L.append("        #2000000; rst = 1'b0; #200000;")
++L.append("`ifndef BD_PIPE_CALLS")
++L.append(f"        for (j = 0; j < {N}; j = j + 1) begin")
++L.append("            fork")
++for a in ins:
++    b = bn(a.name)
++    L.append(f"                {b}_src.send;" if a.is_control else f"                {b}_src.send({b}_vec[j]);")
++for r in outs:
++    L.append(f"                wait ({bn(r.name)}_snk.n == j + 1);")
++L.append("            join")
++L.append("        end")
++L.append("`else")
++L.append("        fork")
++for a in ins:
++    b = bn(a.name)
++    L.append(f"            begin : L_{b} integer q; for (q = 0; q < {N}; q = q + 1) "
++             + (f"{b}_src.send; " if a.is_control else f"{b}_src.send({b}_vec[q]); ") + "end")
++L.append("        join_none")
++for r in outs:
++    L.append(f"        wait ({bn(r.name)}_snk.n == {N});")
++L.append("`endif")
++L.append("        #20000;")
++srcs = [bn(a.name) + "_src" for a in ins]
++L.append("        begin : REPORT time t0, t1, tl, s; real lag; integer p, k; real lat;")
++L.append(f"            t0 = {srcs[0]}.t_req[0];")
++for s_ in srcs[1:]:
++    L.append(f"            if ({s_}.t_req[0] < t0) t0 = {s_}.t_req[0];")
++L.append("            t1 = 0; lag = -1.0e9;")
++for r in outs:
++    b = bn(r.name)
++    L.append(f"            if ({b}_snk.tdone[{N - 1}] > t1) t1 = {b}_snk.tdone[{N - 1}];")
++    L.append(f"            if ({b}_snk.port_lag(0) > lag) lag = {b}_snk.port_lag(0);") if not r.is_control else None
++    if not r.is_control:
++        L.append(f"            for (p = 0; p < {N}; p = p + 1) if ({b}_snk.seen[p] !== {b}_exp[p]) begin errors = errors + 1;"
++                 f" $display(\"STBAD call=%0d {b} got %h exp %h\", p, {b}_snk.seen[p], {b}_exp[p]); end")
++    L.append(f"            if ({b}_snk.n != {N}) begin errors = errors + 1; $display(\"STBAD {b} n=%0d\", {b}_snk.n); end")
++o0 = [bn(r.name) for r in outs if not r.is_control][0]
++L.append("            lat = 0;")
++L.append(f"            for (p = 0; p < {N}; p = p + 1) begin tl = {srcs[0]}.t_req[p];")
++for s_ in srcs[1:]:
++    L.append(f"                if ({s_}.t_req[p] > tl) tl = {s_}.t_req[p];")
++L.append(f"                lat = lat + ({o0}_snk.trise[p] - tl); end")
++L.append(f"            k = 4; s = ({o0}_snk.trise[{N - 1}] - {o0}_snk.trise[k]) / ({N - 1} - k);")
++L.append(f"            for (p = 0; p < {N}; p = p + 1) $display(\"STT call=%0d out_rise=%0t\", p, {o0}_snk.trise[p]);")
++L.append(f"            $display(\"STRES errors=%0d t_total_ps=%0t per_call_ps=%0t interval_ps=%0t lat_ps=%0.0f lag_max_ps=%0.0f\","
++         f" errors, t1 - t0, (t1 - t0) / {N}, s, lat / {N}, lag);")
++L.append("        end")
++L.append("        $finish;")
++L.append("    end")
++L.append(f"    initial begin #({N} * 2000000 + 10000000);")
++L.append("        $display(\"STWEDGE" + "".join(f" {bn(a.name)}=%0d" for a in ins) + "".join(f" {bn(r.name)}=%0d" for r in outs)
++         + "\"" + "".join(f", {bn(a.name)}_src.nsent" for a in ins) + "".join(f", {bn(r.name)}_snk.n" for r in outs) + ");")
++L.append("        $finish; end")
++L.append("endmodule")
++tag = args.tag or ("neg%d" % args.neg_expect if args.neg_expect >= 0 else "")
++tb = G / f"tb_stream{tag}.v"
++tb.write_text("\n".join(L) + "\n")
++for mode in args.modes.split(","):
++    vvp = G / f"st_{mode}{tag}.vvp"
++    run(["iverilog", "-g2012", "-gspecify", "-DGLS_TRANSPORT_IC", "-s", "tb", "-o", str(vvp)]
++        + (["-DBD_PIPE_CALLS"] if mode == "PIPE" else []) +
++        [str(CELLS / "gls/prims.v"), str(G / "netlist_baked.v"), str(tb)], G / f"compile_{mode}{tag}.log")
++    out = run(["vvp", "-n", str(vvp)], G / f"sim_{mode}{tag}.log", cwd=str(G))
++    os.remove(vvp)
++    m = re.search(r"STRES errors=(\d+) t_total_ps=(\d+) per_call_ps=(\d+) interval_ps=(\d+) lat_ps=(\d+) lag_max_ps=(-?\d+)", out)
++    if "STWEDGE" in out:
++        st = "WEDGE(" + re.search(r"STWEDGE([^\n]*)", out).group(1).strip().replace(" ", ",") + ")"
++        print(f"STREAM mode={mode} corner={args.corner} n={N} status={st} setup_ps={SETUP}{' tag=' + tag if tag else ''}")
++        continue
++    if not m:
++        print(f"STREAM mode={mode} corner={args.corner} n={N} status=NORESULT")
++        continue
++    e = int(m.group(1))
++    viol = len(re.findall(r"VIOLATION|violation", out))
++    print(f"STREAM mode={mode} corner={args.corner} n={N} status={'PASS' if e == 0 else 'WRONG%d' % e} "
++          f"t_total_ps={m.group(2)} per_call_ps={m.group(3)} interval_ps={m.group(4)} lat_ps={m.group(5)} "
++          f"lag_max_ps={m.group(6)} setup_ps={SETUP} timing_viol={viol}{' tag=' + tag if tag else ''}")
+diff --git a/research/tools/pipe/mk_top.py b/research/tools/pipe/mk_top.py
+new file mode 100644
+index 0000000..f8f0112
+--- /dev/null
++++ b/research/tools/pipe/mk_top.py
+@@ -0,0 +1,32 @@
++#!/usr/bin/env python3
++"""mk_top.py MLIR FORM OUT.v -- bdc's soak top (emit.generate(top=True)) of a kernel in one of two forms (helper pipe):
++  today      bdc/emit.py as the flow emits it;
++  pipeK      pipe_emit.py: loop-free only -- fusion cap K, slack matching, an output link on every data result;
++  pipeKxM    the same with every inter-region channel M links deep (bd_link is a half buffer).
++Prints the output links' request-delay keys (BD_SZ_UUT_ULINK_<v>) of a pipe form, one per line, as "OUTLINK <key>".
++"""
++import os, sys
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import pipe_emit  # noqa: E402  (puts bdc/ on the path)
++import emit  # noqa: E402
++
++mlir, form, out = sys.argv[1:4]
++if form == "today":
++    text, func, _ = emit.generate(mlir, top=True)
++elif form.startswith("pipe"):
++    import re
++    m = re.fullmatch(r"pipe(\d+)(?:x(\d+))?", form)
++    text, func, _ = pipe_emit.generate_pipe(mlir, int(m.group(1)), top=True, mult=int(m.group(2) or 1))
++    st = pipe_emit.STATS.get(func.name)
++    if st is None:
++        raise SystemExit("mk_top: %s has a cycle: pipe_emit leaves it untouched" % func.name)
++    ends = [i for i, n in enumerate(func.nodes) if n.op.split(".")[-1] == "end"]
++    ndata = len([r for r in func.results if not r.is_control])
++    for v in sorted(st["added"]):
++        if any(v in func.nodes[e].operands[:ndata] for e in ends):
++            print("OUTLINK BD_SZ_UUT_ULINK_%s" % emit.vname(v).upper())
++    print("STATS %s" % st, file=sys.stderr)
++else:
++    raise SystemExit("mk_top: form is today, pipeK or pipeKxM")
++open(out, "w").write(text)
+diff --git a/research/tools/pipe/pipe_emit.py b/research/tools/pipe/pipe_emit.py
+new file mode 100644
+index 0000000..39448ce
+--- /dev/null
++++ b/research/tools/pipe/pipe_emit.py
+@@ -0,0 +1,142 @@
++#!/usr/bin/env python3
++"""pipe_emit.py -- the pipelined form of a LOOP-FREE kernel, emitted by bdc (helper pipe, 2026-12-23).
++
++Three changes, all general (no kernel named), applied only to a function with no cycle in its graph:
++  1. stage size: fused regions capped at CAP ops (bdc's own fusion, MAX_FUSE_NODES), so the datapath is several stages;
++  2. slack matching: every channel between regions gets the storage that makes all input-to-output paths equal in
++     stage count (longest path from the inputs, in links; a channel short of its consumer's level gets the difference
++     as extra stages), so a short path (an argument used both early and late) cannot hold the inputs while the long
++     path is still working -- the coupling that keeps today's form at exactly one call (overlap_sim: 1.000);
++  3. an output stage: one link on every data result, so the last region is freed when its result is latched;
++  4. (mult > 1) every inter-region channel mult links deep (see slack_match).
++This module wraps bdc/emit.py (imported unchanged): it is the prototype's emitter, not a landed change.
++Use: pipe_emit.generate_pipe(mlir_path, cap) -> (verilog text, func, delays), the module named bdc_<func>.
++"""
++import os, sys
++REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
++sys.path.insert(0, os.path.join(REPO, "bdc"))
++import emit  # noqa: E402
++import slack  # noqa: E402
++
++STATS = {}
++
++
++def _regions(func, fusion):
++    reg = {}
++    for i in range(len(func.nodes)):
++        r = fusion.region_of.get(i) if fusion is not None else None
++        reg[i] = ("r", id(r)) if r is not None else ("n", i)
++    return reg
++
++
++def slack_match(func, linked, depth, fusion, exclude=frozenset(), mult=1):
++    """Returns {value: stages added}.  Mutates linked / depth.  mult > 1: every inter-region channel's depth times mult
++    afterwards (all paths scale alike, so the match holds): bd_link is a half buffer (N stages hold N/2 tokens), so with
++    one link between two regions a token moves only when the stage after next is empty, and the cycle spans two regions'
++    matched delays; two links between them let each region's cycle be its own."""
++    edges, adj = slack.build_node_graph(func)
++    ids = list(range(len(func.nodes)))
++    if any(slack._is_cycle(s, adj) for s in slack.tarjan_scc(ids, adj)):
++        return None                                   # not loop-free: untouched
++    reg = _regions(func, fusion)
++    dead = fusion.dead_values if fusion is not None else set()
++    inter = [e for e in edges if reg[e.producer] != reg[e.consumer] and e.value not in dead and e.value not in exclude]
++    w = lambda v: depth.get(v, 1) if v in linked else 0
++    # longest path in stages, on the region graph (a DAG)
++    rsucc, indeg = {}, {}
++    for e in inter:
++        rsucc.setdefault(reg[e.producer], []).append(e)
++        indeg[reg[e.consumer]] = indeg.get(reg[e.consumer], 0) + 1
++    allr = set(reg.values())
++    L = {r: 0 for r in allr}
++    q = [r for r in allr if indeg.get(r, 0) == 0]
++    order = []
++    while q:
++        r = q.pop()
++        order.append(r)
++        for e in rsucc.get(r, []):
++            c = reg[e.consumer]
++            L[c] = max(L[c], L[r] + w(e.value))
++            indeg[c] -= 1
++            if indeg[c] == 0:
++                q.append(c)
++    added = {}
++    # output stage: a link on every data result's channel (the operand of `end`)
++    ends = [i for i, n in enumerate(func.nodes) if n.op.split(".")[-1] == "end"]
++    for e in inter:
++        if e.consumer in ends and func.nodes[e.consumer].operands.index(e.value) < len([r for r in func.results if not r.is_control]):
++            if e.value not in linked:
++                linked.add(e.value)
++                depth[e.value] = 1
++                added[e.value] = 1
++    # recompute levels with the output links, then pad every short channel
++    L = {r: 0 for r in allr}
++    for r in order:
++        for e in rsucc.get(r, []):
++            c = reg[e.consumer]
++            L[c] = max(L[c], L[r] + w(e.value))
++    for e in inter:
++        need = L[reg[e.consumer]] - L[reg[e.producer]] - w(e.value)
++        if need > 0:
++            if e.value in linked:
++                depth[e.value] = depth.get(e.value, 1) + need
++            else:
++                linked.add(e.value)
++                depth[e.value] = need
++            added[e.value] = added.get(e.value, 0) + need
++    if mult > 1:
++        for v in {e.value for e in inter if e.value in linked}:
++            extra = depth.get(v, 1) * (mult - 1)
++            depth[v] = depth.get(v, 1) * mult
++            added[v] = added.get(v, 0) + extra
++    STATS[func.name] = dict(levels=(max(L.values()) if L else 0) * mult, added=added)
++    return added
++
++
++_orig = emit._apply_link_depths
++
++
++def _hook(func, linked, depth, floor):
++    _orig(func, linked, depth, floor)
++    em = _hook.current
++    if em is not None and em.func is func:
++        slack_match(func, linked, depth, em.fusion, exclude=em.mem_absorbed, mult=_hook.mult)
++
++
++_hook.current = None
++_hook.mult = 1
++_init = emit.Emitter.__init__
++
++
++def _einit(self, func, *a, **k):
++    # the hook needs the emitter's fusion plan while __init__ runs: set it as soon as fusion exists
++    self.func = func
++    _hook.current = self
++    try:
++        _init(self, func, *a, **k)
++    finally:
++        _hook.current = None
++
++
++def generate_pipe(path, cap=4, top=False, mult=1):
++    old_cap = emit.MAX_FUSE_NODES
++    _hook.mult = mult
++    emit.MAX_FUSE_NODES = cap
++    emit._apply_link_depths = _hook
++    emit.Emitter.__init__ = _einit
++    try:
++        return emit.generate(path, top=top)
++    finally:
++        emit.MAX_FUSE_NODES = old_cap
++        emit._apply_link_depths = _orig
++        emit.Emitter.__init__ = _init
++        _hook.mult = 1
++
++
++if __name__ == "__main__":
++    text, func, delays = generate_pipe(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 4)
++    out = sys.argv[3] if len(sys.argv) > 3 else None
++    if out:
++        open(out, "w").write(text)
++    print("pipe_emit: %s cap %s: %s" % (func.name, sys.argv[2] if len(sys.argv) > 2 else 4, STATS.get(func.name)),
++          file=sys.stderr)
+diff --git a/research/tools/pipe/pipe_task.sh b/research/tools/pipe/pipe_task.sh
+new file mode 100755
+index 0000000..9bf3efb
+--- /dev/null
++++ b/research/tools/pipe/pipe_task.sh
+@@ -0,0 +1,66 @@
++#!/usr/bin/env bash
++# pipe_task.sh MLIR FORM SEED VECFILE OUTDIR -- one routed sample of a loop-free kernel's call throughput (helper pipe,
++# 2026-12-23; PROGRAM 5 item 11).  FORM: today (bdc as the flow emits it) or pipeK (pipe_emit.py: fusion cap K, slack
++# matching, an output link on every data result).
++#   1. mk_top.py: bdc's soak top of FORM; a pipe form's output links get a request delay of 6 elements (K3: the link's
++#      latch output trails its request by 1.25 ns at SLOW_MAX / 0.48 ns at FAST on straight cap 4 seed 1 with 0; the GLS
++#      below reports the port's lag and the verdict needs it <= 0).
++#   2. tight.sh: sizes from the route (placeholder route, tighten.py proposal, pad-only rounds) until no audit VIOLATION.
++#   3. gls_stream.py on the settled route at SLOW_MAX and FAST_MIN (prjxray delays), SEQ and PIPE order (testbench
++#      define BD_PIPE_CALLS), every call checked against the C.
++#   4. controls: the checker (call 7's expected value flipped: must be WRONG1) and the design (every kernel delay cut --
++#      regions to 1 element, every link's DELAY / SDELAY / UACK to 0 -- but the output links' request delay, routed once:
++#      must be WRONG or WEDGE at SLOW_MAX in both orders).  Weaker cuts cannot fail on a pipe form (straight cap 4 / cap 2
++#      seed 1: the largest region delay at 1 PASSES, every region delay at 1 PASSES): the slack FIFOs' request latency on
++#      the short paths (9 stages of C-element + SDELAY) already exceeds the long path's datapath settling, so the regions'
++#      matched delays are not what keeps the data in time on these routes (rule A still audits them: it cannot know).
++# Needs TC = npnr_a21 (checked: sha256 e5015ac1c00ecc25 and cells/verify/toolchain.sh with BD_NPNR_REQUIRE=a21).
++# Writes OUTDIR/summary.txt: STREAM lines, the sizes, area, and one VERDICT line.
++set -u
++M=$(readlink -f "$1"); F=$2; S=$3; VEC=$(readlink -f "$4"); O=$5
++H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../../.." && pwd)
++mkdir -p "$O"; O=$(readlink -f "$O"); rm -rf "$O/size" "$O/neg"; SUM=$O/summary.txt; : > "$SUM"   # rerun-safe: nothing stale
++say() { echo "$*" | tee -a "$SUM"; }
++NP=$TC/openxc7/bin/nextpnr-xilinx
++[ "$(sha256sum "$NP" | cut -c1-16)" = e5015ac1c00ecc25 ] || { say "VERDICT NO-CHECK reason=nextpnr-not-a21"; exit 1; }
++(cd "$R" && BD_NPNR_REQUIRE=a21 cells/verify/toolchain.sh > "$O/toolchain.txt" 2>&1) || { say "VERDICT NO-CHECK reason=toolchain.sh"; exit 1; }
++export BD_NPNR_REQUIRE=a21
++say "pipe_task $(date -u +%FT%TZ) form=$F seed=$S mlir_md5=$(md5sum < "$M" | cut -c1-8) vec_md5=$(md5sum < "$VEC" | cut -c1-8) npnr=e5015ac1c00ecc25 head=$(git -C "$R" rev-parse --short HEAD 2>/dev/null)"
++python3 "$H/mk_top.py" "$M" "$F" "$O/top.v" > "$O/mk_top.txt" 2> "$O/mk_top.err" || { say "VERDICT NO-CHECK reason=mk_top"; exit 1; }
++sed -n 's/^OUTLINK \(.*\)/`define \1 6/p' "$O/mk_top.txt" > "$O/start.vh"
++"$H/tight.sh" "$O/size" "$O/top.v" "$S" "$O/start.vh" || { say "VERDICT NO-CHECK reason=not-settled"; tail -3 "$O/size/tight.log" >> "$SUM"; exit 1; }
++say "sizes $(grep '^`define BD_SZ_UUT' "$O/size/sizes_final.vh" | awk '{printf "%s=%s ", substr($2,11), $3}')"
++say "area $(grep -o 'FASM: *[0-9]* occupied LUT sites' "$O/size/final/route.log") (soak harness included); rounds $(grep -c '^r[0-9]* viol' "$O/size/tight.log")"
++G=$O/size/final
++bad=0
++for c in max min; do
++  python3 "$H/gls_stream.py" "$G" "$M" "$VEC" $c > "$O/stream_$c.txt" 2>&1; cat "$O/stream_$c.txt" | grep STREAM | tee -a "$SUM"
++  [ "$(grep -c 'status=PASS' "$O/stream_$c.txt")" = 2 ] || bad=1
++  for l in $(sed -n 's/.*lag_max_ps=\(-\?[0-9]*\).*/\1/p' "$O/stream_$c.txt"); do [ "$l" -le 0 ] || bad=2; done
++done
++# controls
++python3 "$H/gls_stream.py" "$G" "$M" "$VEC" max --neg-expect 7 --modes PIPE > "$O/ctl_checker.txt" 2>&1
++grep STREAM "$O/ctl_checker.txt" | sed 's/^/ctl_checker /' | tee -a "$SUM"
++grep -q "status=WRONG1 " "$O/ctl_checker.txt" && cc=ok || cc=BAD
++N=$O/neg; mkdir -p "$N"
++python3 - "$O/size/sizes_final.vh" "$N/sizes_neg.vh" "$O/start.vh" > "$N/neg.txt" <<'PY'
++import sys
++a = {l.split()[1]: int(l.split()[2]) for l in open(sys.argv[1]) if l.startswith('`define')}
++keep = {l.split()[1] for l in open(sys.argv[3]) if l.startswith('`define')}   # the output links' request delays
++cut = sorted(k for k in a if k.startswith('BD_SZ_UUT_') and k not in keep)
++for k in cut:
++    a[k] = 0 if 'ULINK' in k else 1
++print("cut %d kernel delays (regions to 1, link DELAY, SDELAY, UACK to 0; kept: %s)" % (len(cut), " ".join(sorted(keep)) or "-"))
++open(sys.argv[2], 'w').write(''.join('`define %s %d\n' % (n, a[n]) for n in sorted(a)))
++PY
++cd=BAD
++if (cd "$R/cells" && BD_TOP_V=$O/top.v BD_TOP_M=$(sed -n 's/^module \(bdc_[A-Za-z0-9_]*_top\) .*/\1/p' "$O/top.v" | head -1) \
++    BD_OUT=$N/pnr BD_SIZES=$N/sizes_neg.vh NEXTPNR_SEED=$S COLUMNS=1000 ./flow_pipe.sh > "$N/route.log" 2>&1); then
++  python3 "$H/gls_stream.py" "$N" "$M" "$VEC" max > "$N/stream.txt" 2>&1
++  grep STREAM "$N/stream.txt" | sed "s/^/ctl_design($(cat "$N/neg.txt")) /" | tee -a "$SUM"
++  [ "$(grep -c 'status=PASS' "$N/stream.txt")" = 0 ] && [ "$(grep -c 'STREAM' "$N/stream.txt")" = 2 ] && cd=ok
++fi
++rm -rf "$N/gls_max/netlist_baked.v" "$G"/gls_*/netlist_baked.v
++v=OK; [ $bad = 0 ] || v=FAIL; [ $bad = 2 ] && v=FAIL-port-lag
++[ $cc = ok ] && [ $cd = ok ] || v="CONTROL-FAILED($v)"
++say "VERDICT $v ctl_checker=$cc ctl_design=$cd"
+diff --git a/research/tools/pipe/tight.sh b/research/tools/pipe/tight.sh
+new file mode 100755
+index 0000000..d06c337
+--- /dev/null
++++ b/research/tools/pipe/tight.sh
+@@ -0,0 +1,91 @@
++#!/usr/bin/env bash
++# tight.sh OUTDIR TOPV SEED [START.vh] -- size a generated soak top's matched delays from its own route (helper pipe,
++# 2026-12-23; PROGRAM 5 item 11).  Why not cells/verify/resize.sh: it refuses a loop-free kernel, whose fused region's
++# fast-fall line closes its cycle through the environment, outside the routed graph (tighten.py rule F: "no path from the
++# tail back to its input -- not audited", counted as a problem, so "the placeholder build does not meet its own
++# constraints").  Rule F's hazard (the line flushed before the next request) is exactly what back-to-back calls stress:
++# the routed GLS at both corners in PIPE order is the evidence for it here.
++#   round 0: the placeholder route (BD_NO_TIGHTEN=1); tighten.py --emit's proposal (measured need + its guardbands);
++#   round r >= 1: route with BD_SIZES = sizes_r<r>.vh, audit (tighten.py, skew.py, arb_fork.py); done when no VIOLATION
++#   line; else the next sizes = the current ones with every key the new proposal RAISES set to the ask + 1 element (a
++#   re-route moves margins by about one element), nothing ever lowered (so it cannot oscillate), and from round 4 on
++#   every kernel link's UACK / SDELAY at least 1 element (longer delays only cost time); a rule F violation (no
++#   proposal from tighten.py) raises the DACK of the link the region feeds by the deficit + 1 element.  At most 12 rounds.
++#   START.vh (optional): `defines merged into round 1's sizes (pipe_task.sh: the output links' request delay, K3).
++# NOT sized here: a select's link request pad (bdc emit.py SELECT_PAD x link depth: tighten.py --emit makes no
++# proposal for it, it reads "not an outgoing request -- see rule B or C" on a bd_pipe's last stage; the shipped flow
++# sizes it by resize.sh's descent).  A pipe form whose slack matching deepens a select's link keeps 4 x depth
++# elements there, which only costs time: cmpchain cap 2 seed 1 keeps 32 (x2: 64) on its compare -> select link, and
++# that line's rise and fall set the whole circuit's cycle (59 / 112 ns at SLOW_MAX; helper pipe phase 2 report).
++# Same NEXTPNR_SEED every round.  cells/flow_pipe.sh = cells/flow.sh + "--freq 100" (made here if missing; the soak top
++# has no clock, so nextpnr says "No clocks found": the flag is passed because CLAUDE.md asks for it, it changes nothing).
++# Needs TC (checked by the caller) and TMPDIR short (yosys-abc).  Writes OUTDIR/r*/, OUTDIR/sizes_final.vh, OUTDIR/final.
++set -u
++B=$1; V=$2; S=$3; START=${4:-}
++R=$(cd "$(dirname "$0")/../../.." && pwd); C=$R/cells
++mkdir -p "$B"
++[ -x "$C/flow_pipe.sh" ] || { sed 's|--ignore-loops \$SEEDARG \\|--ignore-loops $SEEDARG --freq 100 \\|' "$C/flow.sh" > "$C/flow_pipe.sh"
++  chmod +x "$C/flow_pipe.sh"; }
++grep -q -- "--freq 100" "$C/flow_pipe.sh" || { echo "tight.sh: could not add --freq to a copy of cells/flow.sh"; exit 2; }
++export BD_TOP_V=$V BD_TOP_M=$(sed -n 's/^module \(bdc_[A-Za-z0-9_]*_top\) .*/\1/p' "$V" | head -1) NEXTPNR_SEED=$S COLUMNS=1000
++unset BD_SIZES BD_RESIZE_SEEDS BD_NO_TIGHTEN
++log=$B/tight.log; echo "start $(date -u +%FT%TZ) $V seed $S top $BD_TOP_M" >> "$log"
++audit() {
++  local d=$1 v=0 a
++  for a in tighten skew arb_fork; do
++    (cd "$C" && timeout 900 python3 verify/$a.py "$d/pnr/soak.sdf" > "$d/$a.log" 2>&1)
++    v=$((v + $(grep -c VIOLAT "$d/$a.log")))
++  done
++  echo $v
++}
++merge() {  # merge CUR PROP OUT ROUND TIGHTEN_LOG
++  python3 - "$@" "$V" <<'PY'
++import math, re, sys
++def rd(f):
++    return {l.split()[1]: int(l.split()[2]) for l in open(f) if l.startswith('`define')}
++a, b, r = rd(sys.argv[1]), rd(sys.argv[2]), int(sys.argv[4])
++log, topv = open(sys.argv[5]).read(), open(sys.argv[6]).read()
++out = dict(a)
++for k, v in b.items():
++    if k not in a:
++        out[k] = v
++    elif v > a[k]:
++        out[k] = v + 1
++# rule F (a fast-fall line flushed before its input can rise again) has no proposal in tighten.py --emit: the input
++# rises again through the acknowledge of the link the region feeds, so that link's DACK is raised by the deficit
++# (400 ps per element, the cheap end of this part's 419-501 ps) + 1 element.
++for m in re.finditer(r"^\s+uut\.(\w+)\.udly\s+\d+ links\s+flushed\s+\d+\s+reusable\s+\d+\s+guard\s+\d+\s+margin\s+(-?\d+)\s+VIOLATION", log, re.M):
++    reg, margin = m.group(1), int(m.group(2))
++    z = re.search(r"bdc_fused_\w+ #\([^;]*?\) %s \((.*?)\);" % reg, topv, re.S)
++    zn = re.search(r"\.z_req\((\w+)\)", z.group(1)).group(1) if z else None
++    keys = [k for k in re.findall(r"\.DACK\((\w+)\)\) \w+ \(\s*\.rst\(rst\),\s*\.req_in\(%s\)" % zn, topv)] if zn else []
++    for k in keys:
++        kk = "BD_SZ_UUT_" + k[len("DELAY_"):]
++        out[kk] = out.get(kk, 0) + 1 + math.ceil(-margin / 400)
++        print("rule F %s margin %d: %s -> %d" % (reg, margin, kk, out[kk]))
++    if not keys:
++        print("rule F %s margin %d: no link found on its output (net %s): not repaired" % (reg, margin, zn))
++if r >= 4:
++    for k in out:
++        if k.startswith('BD_SZ_UUT_ULINK') and (k.endswith('_UACK') or k.endswith('_SDELAY')):
++            out[k] = max(out[k], 1)
++open(sys.argv[3], 'w').write(''.join('`define %s %d\n' % (k, out[k]) for k in sorted(out)))
++PY
++}
++d=$B/r0; mkdir -p "$d"
++(cd "$C" && BD_OUT=$d/pnr BD_NO_TIGHTEN=1 ./flow_pipe.sh > "$d/route.log" 2>&1) || { echo "r0 ROUTE FAILED" >> "$log"; exit 1; }
++(cd "$C" && python3 verify/tighten.py --emit "$d/prop.vh" "$d/pnr/soak.sdf" > "$d/tighten_emit.log" 2>&1)
++echo "r0 placeholders: viol $(audit "$d") $(date -u +%TZ)" >> "$log"
++if [ -n "$START" ]; then   # START's keys replace the proposal's
++  { grep '^`define' "$d/prop.vh" | grep -v -F -f <(sed -n 's/^`define \([A-Za-z0-9_]*\) .*/`define \1 /p' "$START"); grep '^`define' "$START"; } > "$B/sizes_r1.vh"
++else cp "$d/prop.vh" "$B/sizes_r1.vh"; fi
++for r in $(seq 1 12); do
++  d=$B/r$r; mkdir -p "$d"
++  (cd "$C" && BD_OUT=$d/pnr BD_SIZES=$B/sizes_r$r.vh ./flow_pipe.sh > "$d/route.log" 2>&1) || { echo "r$r ROUTE FAILED" >> "$log"; exit 1; }
++  v=$(audit "$d")
++  echo "r$r viol $v $(date -u +%TZ)" >> "$log"
++  if [ "$v" = 0 ]; then echo "SETTLED r$r" >> "$log"; ln -sfn "r$r" "$B/final"; cp "$B/sizes_r$r.vh" "$B/sizes_final.vh"; exit 0; fi
++  (cd "$C" && python3 verify/tighten.py --emit "$d/prop.vh" "$d/pnr/soak.sdf" > "$d/tighten_emit.log" 2>&1)
++  merge "$B/sizes_r$r.vh" "$d/prop.vh" "$B/sizes_r$((r + 1)).vh" $((r + 1)) "$d/tighten.log" >> "$log"
++done
++echo "NOT SETTLED after 12 rounds" >> "$log"; exit 1

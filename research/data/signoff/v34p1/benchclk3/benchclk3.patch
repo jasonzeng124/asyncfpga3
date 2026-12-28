@@ -1,0 +1,742 @@
+diff --git a/cells/gls/ps/bench_sta.py b/cells/gls/ps/bench_sta.py
+index f68484e1caa..1b7fbba5fb1 100644
+--- a/cells/gls/ps/bench_sta.py
++++ b/cells/gls/ps/bench_sta.py
+@@ -18,15 +18,26 @@ Arrival model (cells/gls/ps/gsplit.py's interior check, extended to every bench
+              TCO = 100 ps after its MAXIGP0ACLK pin's edge.
+   through    ICBUF D and the baked SLICE_LUTX / SELMUX2_1 / CARRY4 arcs T<in><out> (else prims.v's nominal), min / max.
+   async      kernel cells (bridge_i.udut.), latches, RAMB18 / DSP48 outputs, harness comb loops, flops on another
+-             clock or reset from an async source: no arrival; a pin whose cone reaches one is counted, not timed
+-             (synchronised or bundled-data paths, not bench-clock paths).
+-  endpoints  every bench flop on the clock, D / CE / synchronous SR: needs  P >= latest - ick + TSU  (setup) and
++             clock or reset from an async source: no arrival (synchronised or bundled-data sources, not bench-clock
++             launches).  A pin whose cone reaches one AND a bench-clock launch is timed on its synchronous part (the
++             async inputs of each cell left out: the latest / earliest bench-clock path; benchclk3, audit T273 B3-10:
++             a planted 20 ns on PS7 RDATA9, whose cone also holds a latch, passed unseen and the GLS at the printed
++             period failed 4 / 11); only a pin with no bench-clock path in its cone is counted, not timed.
++  endpoints  every bench flop on the clock (also one reset from an async source: its D / CE are still sampled on the
++             clock), D / CE / synchronous SR: needs  P >= latest - ick + TSU  (setup) and
+              earliest >= ick + THD (hold; TSU / THD the baked SETUPHOLD, 25 ps when absent, as gsplit);
++             the asynchronous SR of such a flop, on its synchronous part (recovery / removal; the SDF bakes no
++             RECREM, so TSU / THD stand in: the release must land a setup time before the edge, as a D change);
+              the PS7 model's inputs, read at its MAXIGP0ACLK pin edge: RVALID / BVALID / *READY / BID one cycle
+              (P >= latest - pck); RDATA / RID two cycles from axi_araddr / axi_rid (ps7_bench.v reads RDATA on the edge
+              it sees RVALID, two edges after the address register) and one cycle from every other source (a register
+-             that moves while it is read: BSTATUS during the poll).
+-Not modelled: recovery / removal of async resets, RAMB18 / DSP48 pin checks, any setup / hold of the real PS7 pins.
++             that moves while it is read: BSTATUS during the poll); the address registers found by name (MC2) on the
++             pins of a cone without async sources, by function (D cone reaches the PS7's ARADDR / ARID) on the others.
++  refused    a RAMB18 / DSP48 with a clock pin on the bench clock and a bench-clock path into it: its pin checks are
++             not modelled here, so bench_sta exits non-zero with no BENCHSTA line (bench_gate.sh: GENSIM-FAILED, exit 3)
++             rather than leave them out.  (None on the 14 routes of audit T273 B3: the memory host port is a 2-flop
++             synchronised handshake, gen_bench.py.)
++Not modelled: any setup / hold of the real PS7 pins.
+ Prints SUMMARY, one line per failing endpoint (and the --top worst of each kind) with the register (the flop's Q net in
+ the routed json) and the latest path, the VERDICT line (the registers bench_gate.sh's verdict reads, their worst slack,
+ whether a failing flop reaches them through the bench's registers, and the failing bench flops that drive the
+@@ -142,8 +153,10 @@ for v0 in hdep:
+         if w is None: st.pop(); ORDER.append(u)
+         elif w not in seen: seen.add(w); st.append((w, iter(sorted(hdep[w]))))
+ 
+-def arrivals(qasync, keep=lambda i: True):
+-    """keep(flop or PS7 cell): launches; the others are treated as constants (no arrival)"""
++def arrivals(qasync, keep=lambda i: True, sync=False):
++    """keep(flop or PS7 cell): launches; the others are treated as constants (no arrival).  sync: a combinational
++    cell's asynchronous inputs are left out (its output is the bench-clock part of its cone; ASY only when no input has
++    a bench-clock arrival), for the pins whose cone mixes both"""
+     arr, pred = {}, {}
+     for i in cells:
+         if i.typ in SEQ:
+@@ -179,8 +192,8 @@ def arrivals(qasync, keep=lambda i: True):
+                 if a == ASY: asy = True; continue
+                 if mn is None or a[0] + dl < mn: mn = a[0] + dl
+                 if mx is None or a[1] + dl > mx: mx, pm = a[1] + dl, inet
+-            if asy: arr[on] = ASY
+-            elif mn is not None: arr[on] = (mn, mx); pred[on] = pm
++            if mn is not None and (sync or not asy): arr[on] = (mn, mx); pred[on] = pm
++            elif asy: arr[on] = ASY
+     return at, arr, pred
+ 
+ qasync = set()
+@@ -192,61 +205,107 @@ while True:      # a flop reset asynchronously from an asynchronous source moves
+     qasync |= more
+ at_a, _, _ = arrivals(qasync, lambda i: i.typ in SEQ and bool(MC2.search(qname(i))))
+ at_o, _, _ = arrivals(qasync, lambda i: not (i.typ in SEQ and MC2.search(qname(i))))
++# the synchronous part of the pins whose cone also reaches an asynchronous source (benchclk3, audit T273 B3-10)
++at_s, arr_s, pred_s = arrivals(qasync, sync=True)
++# RDATA / RID's address-side sources for those pins, found by function: every bench flop whose D cone reaches the PS7's
++# ARADDR / ARID outputs (loaded with the address on the AR handshake, ps7_bench.v's e1), which includes the copies yosys
++# makes of axi_araddr under auto names that MC2's name match misses (audit T273 B3-2b: on the 14 routes no PS7 pin fails
++# with this class).  The pins timed before benchclk3 keep the name class (an over-report, on the safe side: their periods
++# stay as they were); the newly timed pins use this one, as the name class would put a false 12.5 ns on quadrec s4 x8.
++def _ar_loaded(f):
++    seen, todo = set(), [f.ports["D"]]
++    while todo:
++        n = src(todo.pop())
++        if n in seen or n not in drv: continue
++        seen.add(n); c, p = drv[n]
++        if c.typ == "PS7_PS7" and re.match(r"MAXIGP0AR(ADDR|ID)\d", p): return True
++        if kind[c.name] == "HC": todo.extend(x for x in c.ins().values() if not x.startswith("1'b"))
++    return False
++C2F = {i.name for i in cells if i.typ in SEQ and kind[i.name] == "HS" and (MC2.search(qname(i)) or _ar_loaded(i))}
++at_sa, _, _ = arrivals(qasync, lambda i: i.name in C2F, sync=True)
++at_so, _, _ = arrivals(qasync, lambda i: i.name not in C2F, sync=True)
+ 
+-def path(n, lim=30):
++def path(n, lim=30, sync=False):
++    A, PR = (arr_s, pred_s) if sync else (arr, pred)
+     out = []
+     while lim > 0:
+         lim -= 1
+-        s_ = src(n); a = arr.get(s_)
++        s_ = src(n); a = A.get(s_)
+         if not isinstance(a, tuple): break
+         c, _ = drv[s_]
+         out.append("%s(%s %s)@%d" % (netname.get(s_, s_), c.typ, c.name, a[1]))
+-        n = pred.get(s_)
++        n = PR.get(s_)
+         if not n: break
+     return " <- ".join(out)
+ 
+-# endpoint: (kind, cell, pin, name, req_period, setup_slack_at_PERIOD, hold_slack, net)
+-ends, nasync, nconst = [], 0, 0
++# endpoint: (kind, cell, pin, name, req_period, setup_slack_at_PERIOD, hold_slack, net); kind FF / PS7, or FFa / PS7a
++# (a pin whose cone also reaches an asynchronous source, timed on its synchronous part), REC (an asynchronous SR's
++# release, on its synchronous part: recovery / removal)
++ends, nasync, nconst, nrecx = [], 0, 0, 0
+ for i in cells:
+-    if i.typ in SEQ and kind[i.name] == "HS" and src(i.ports["CK"]) == CLK and i.name not in qasync:
++    if i.typ in ("RAMB18E1_RAMB18E1", "DSP48E1_DSP48E1"):
++        ck = [p for p in i.ins() if re.match(r"(CLK|CLKARDCLK|CLKBWRCLK)$", p) and src(i.ports[p]) == CLK]
++        if ck and any(isinstance(at_s(n), tuple) for p, n in i.ins().items() if not n.startswith("1'b")):
++            sys.exit("bench_sta: REFUSED: %s %s has %s on the bench clock and a bench-clock path into it; its pin checks "
++                     "are not modelled (no period)" % (i.typ, i.name, "/".join(ck)))
++    if i.typ in SEQ and kind[i.name] == "HS" and src(i.ports["CK"]) == CLK:
+         tsu = int(i.param("TSU", "0")) or 25; thd = int(i.param("THD", "0")) or 25
+         for p in ("D", "CE", "SR"):
+-            if p not in i.ports or (p == "SR" and i.param("ASYNC") == "1'b1"): continue
+-            a = None if i.ports[p].startswith("1'b") else at(i.ports[p])
+-            if a is None: nconst += 1; continue
+-            if a == ASY: nasync += 1; continue
++            if p not in i.ports: continue
++            if p == "SR" and i.param("ASYNC") == "1'b1":     # the release of an asynchronous reset: recovery / removal
++                a = None if i.ports[p].startswith("1'b") else at_s(i.ports[p])
++                if not isinstance(a, tuple):
++                    if a == ASY: nrecx += 1
++                    continue
++                k = "REC"
++            else:
++                a = None if i.ports[p].startswith("1'b") else at(i.ports[p])
++                if a is None: nconst += 1; continue
++                k = "FFa" if i.name in qasync else "FF"
++                if a == ASY:
++                    a = at_s(i.ports[p])
++                    if not isinstance(a, tuple): nasync += 1; continue
++                    k = "FFa"
+             req = a[1] - ICK[i.name] + tsu
+-            ends.append(("FF", i.name, p, qname(i), req, PERIOD - req, a[0] - NEGH - (ICK[i.name] + thd), i.ports[p]))
++            ends.append((k, i.name, p, qname(i), req, PERIOD - req, a[0] - NEGH - (ICK[i.name] + thd), i.ports[p]))
+     elif i.typ == "PS7_PS7":
+         for p, n in i.ins().items():
+             m = re.match(r"MAXIGP0(RDATA|RVALID|BVALID|ARREADY|AWREADY|WREADY|BID|RID)", p)
+             if not m: continue
+-            a = at(n)
++            a = at(n); k = "PS7"; fa, fo = at_a, at_o
+             if a is None: nconst += 1; continue
+-            if a == ASY: nasync += 1; continue
++            if a == ASY:
++                a = at_s(n)
++                if not isinstance(a, tuple): nasync += 1; continue
++                k = "PS7a"; fa, fo = at_sa, at_so
+             if m.group(1) in ("RDATA", "RID"):
+-                aa, ao = at_a(n), at_o(n)
++                aa, ao = fa(n), fo(n)
+                 req = max((aa[1] - PCK) / 2.0 if isinstance(aa, tuple) else 0, ao[1] - PCK if isinstance(ao, tuple) else 0)
+             else:
+                 req = a[1] - PCK
+-            ends.append(("PS7", i.name, p, "PS7." + p, req, PERIOD - req, a[0] - NEGH - PCK, n))
++            ends.append((k, i.name, p, "PS7." + p, req, PERIOD - req, a[0] - NEGH - PCK, n))
+ fs = [e for e in ends if e[5] < 0]; fh = [e for e in ends if e[6] < 0]
+ R = max(e[4] for e in ends) if ends else 0
+ P = PERIOD if R <= PERIOD else int(1000 * math.ceil(1.10 * R / 1000.0))
+ if NEGP: P = NEGP
+ w = lambda es, k: min((e[k] for e in es), default=0)
+-print("SUMMARY %s period %d ps: endpoints %d (FF %d, PS7 %d), async pins %d, constant pins %d; setup FAIL %d (FF %d, PS7 %d), "
+-      "worst setup slack %d ps; hold FAIL %d, worst hold slack %d ps%s; clock arrival PS7 %d ps, flops %d..%d ps" % (
+-          env, PERIOD, len(ends), sum(1 for e in ends if e[0] == "FF"), sum(1 for e in ends if e[0] == "PS7"), nasync,
+-          nconst, len(fs), sum(1 for e in fs if e[0] == "FF"), sum(1 for e in fs if e[0] == "PS7"), w(ends, 5), len(fh),
+-          w(ends, 6), " (NEGATIVE CONTROL: %s)" % NEG.strip() if NEG else "", PCK, min(ICK.values()), max(ICK.values())))
++n_ = lambda es, *ks: sum(1 for e in es if e[0] in ks)
++wq = lambda ks: max((e[4] for e in ends if e[0] in ks), default=0)
++print("SUMMARY %s period %d ps: endpoints %d (FF %d, PS7 %d; on the synchronous part of an async-tainted cone: FF %d, PS7 %d, "
++      "async-reset release %d), async pins %d (no bench-clock path; async-reset releases %d), constant pins %d; setup FAIL %d "
++      "(FF %d, PS7 %d, async-tainted FF %d / PS7 %d / release %d), worst setup slack %d ps; hold FAIL %d, worst hold slack %d ps%s; "
++      "clock arrival PS7 %d ps, flops %d..%d ps; worst need of the async-tainted part %d ps (FF %d, PS7 %d, release %d)" % (
++          env, PERIOD, len(ends), n_(ends, "FF"), n_(ends, "PS7"), n_(ends, "FFa"), n_(ends, "PS7a"), n_(ends, "REC"), nasync,
++          nrecx, nconst, len(fs), n_(fs, "FF"), n_(fs, "PS7"), n_(fs, "FFa"), n_(fs, "PS7a"), n_(fs, "REC"), w(ends, 5), len(fh),
++          w(ends, 6), " (NEGATIVE CONTROL: %s)" % NEG.strip() if NEG else "", PCK, min(ICK.values()), max(ICK.values()),
++          round(wq(("FFa", "PS7a", "REC"))), round(wq(("FFa",))), round(wq(("PS7a",))), round(wq(("REC",)))))
+ for tag, k in (("SETUP", 5), ("HOLD", 6)):
+     lst = sorted(ends, key=lambda e: e[k])
+     for e in [x for x in lst if x[k] < 0] + [x for x in lst[:TOP] if x[k] >= 0]:
+         print("%s %s slack %d ps: %s %s pin %s (%s) needs period %d ps" % (tag, "FAIL" if e[k] < 0 else "ok", e[k], e[0], e[1],
+                                                                        e[2], e[3], e[4]))
+         if tag == "SETUP" and e[k] < 0:
+-            print("   path: %s" % path(e[7]))
++            print("   path: %s" % path(e[7], sync=e[0] in ("FFa", "PS7a", "REC") and at(e[7]) == ASY))
+ # the registers bench_gate.sh's verdict reads (BSTATUS done / completed, ODATA, MISM_ST, SIG, CYCLES; MEMSTAT and the host
+ # port's read data on memory kernels), their worst slack, and the failing flops that reach them through bench registers
+ VRX = re.compile(r"^bridge_i\.(result_hold|hold_valid|o_data_capture|runs_done|bench_done|mismatch_sticky|hold_fallback|sig|"
+@@ -267,11 +326,11 @@ clos, todo = set(vff), list(vff)
+ while todo:
+     for g in srcflops(todo.pop()):
+         if g not in clos: clos.add(g); todo.append(g)
+-failff = {e[1] for e in fs + fh if e[0] == "FF"}
++failff = {e[1] for e in fs + fh if e[0] in ("FF", "FFa", "REC")}
+ # the bench flops that drive the kernel (operands, the request): a wrong one changes what the kernel computes, which the
+ # verdict compares with the expected value; the closure above stops at the kernel (asynchronous), so they are listed apart
+ kin = srcflops(None, [n for i in cells if orig.get(i.name, "?").startswith(KPFX) for n in i.ins().values()])
+-ve = [e for e in ends if e[0] == "FF" and e[1] in vff]
++ve = [e for e in ends if e[0] in ("FF", "FFa", "REC") and e[1] in vff]
+ groups = collections.Counter(re.sub(r"\[\d+\]$", "", qname(byname[f])).replace("bridge_i.", "") for f in vff)
+ print("VERDICT registers %d (%s); worst setup slack %d ps, worst hold slack %d ps; bench flops that can reach them %d; failing "
+       "flops among those %d%s" % (len(vff), " ".join("%s:%d" % kv for kv in sorted(groups.items())), w(ve, 5), w(ve, 6),
+diff --git a/cells/gls/ps/build_ps.sh b/cells/gls/ps/build_ps.sh
+index 9075b3ae4df..09ecd9d3dd4 100755
+--- a/cells/gls/ps/build_ps.sh
++++ b/cells/gls/ps/build_ps.sh
+@@ -69,6 +69,12 @@ if [ "${PS_RUNTS:-0}" = 1 ]; then python3 "$PS/gen_runt_mon.py" "$J" nets.map ru
+ if [ "${PS_NO_RUN:-0}" = 1 ]; then echo "built in $WORK (PS_NO_RUN=1: no run_baked.vvp)"; exit 0; fi
+ NB=netlist_baked.v
+ if [ "$(basename "$HOST")" = ps7_bench.v ]; then
++    # The bench's own clock (benchclk3, audit T273 B3-4): this path splits at gsplit's default 12000 and leaves the run,
++    # and its +FCLK_PS, to the caller (signoff/ixrow vertex_gls.sh: 12000). Where the bench misses 12 ns at this corner
++    # (bench_sta.py; bench_gate.sh runs it slower, with PS_NO_RUN=1) that run would mis-time the bench: refused, exit 3.
++    python3 "$PS/bench_sta.py" "$WORK" "$J" --period 12000 > bench_sta.txt 2>&1 || { echo "BENCHCLK-REFUSED bench_sta.py failed: $(tail -1 bench_sta.txt | cut -c1-160)"; exit 3; }
++    BP=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' bench_sta.txt | tail -1)
++    [ "$BP" = 12000 ] || { echo "BENCHCLK-REFUSED the bench needs ${BP:-no period} ps at this corner; this path's split and its callers' runs take 12000 (bench_sta.txt; use PS_NO_RUN=1 and bench_gate.sh)"; exit 3; }
+     # shellcheck disable=SC2086
+     python3 "$PS/gsplit.py" "$WORK" "$J" netlist_split.v $MON > gsplit.log; NB=netlist_split.v
+ fi
+diff --git a/research/tools/corner/corner_table.py b/research/tools/corner/corner_table.py
+index e84db8ab48c..77564d77c81 100644
+--- a/research/tools/corner/corner_table.py
++++ b/research/tools/corner/corner_table.py
+@@ -25,6 +25,20 @@ R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".
+ CORNERS = ("worst", "slowmax", "meas")
+ 
+ 
++def host_ps(rows_tsv, k, s):
++    """the bench clock of the `worst` P's run: the fclk_ps of the BENCHRES lines in corner_routes.sh's pc/K_S_worst.out
++    beside the rows file (research/tools/corner/fullstack_bands.sh runs the bench at bench_sta.py's period, benchclk3);
++    without one, 12000 -- the period of every worst P made before that, and of the flow's own (lane2's fullstack_dump.sh
++    refuses any other).  Two periods in one run: exit."""
++    out = os.path.join(os.path.dirname(os.path.abspath(rows_tsv)), "pc", "%s_%s_worst.out" % (k, s))
++    if not os.path.exists(out):
++        return 12000
++    ps = {m.group(1) for m in (re.search(r"\bfclk_ps=(\d+)", l) for l in open(out) if l.startswith("BENCHRES")) if m}
++    if len(ps) > 1:
++        sys.exit("corner_table: %s has BENCHRES at %s ps" % (out, ", ".join(sorted(ps))))
++    return int(ps.pop()) if ps else 12000
++
++
+ def gmean(v):
+     return math.exp(sum(math.log(x) for x in v) / len(v)) if v else float("nan")
+ 
+@@ -93,7 +107,7 @@ def main():
+             if t[2].isdigit() and "worst" in d and d["worst"].isdigit() and abs(int(d["worst"]) - int(t[2])) > 1:
+                 dropped.append((t[0], t[1], "P at the flow column %s ps, the flow recorded %s" % (d["worst"], t[2])))
+                 continue
+-            if "worst" in d and d["worst"].isdigit() and int(d["worst"]) % 12000 == 0:
++            if "worst" in d and d["worst"].isdigit() and int(d["worst"]) % host_ps(f, t[0], t[1]) == 0:
+                 # suite_table.py's rule: a P that is a multiple of the host clock is a marker clocked by the host (the
+                 # memory's host port during the array fill), not the kernel's loop; the headline refused it
+                 dropped.append((t[0], t[1], "P at the flow column %s ps = a multiple of the host clock" % d["worst"]))
+diff --git a/research/tools/corner/fullstack_bands.sh b/research/tools/corner/fullstack_bands.sh
+index eebae1efeb2..f6676cd01ce 100755
+--- a/research/tools/corner/fullstack_bands.sh
++++ b/research/tools/corner/fullstack_bands.sh
+@@ -3,6 +3,11 @@
+ # (DUMP_BAND / DUMP_BAND_CELL / DUMP_BAND_CHAIN below), for research/tools/corner/p_corner.sh.  A copy, not an edit of
+ # fullstack_dump.sh: the farm's resume memos (auto_size.sh AUTO_CKPT) are keyed on research/tools/eventgraph's git tree,
+ # so any change there makes every in-flight flow's resumes recompute (2026-11-29).  Unset, it runs what that file runs.
++# THE BENCH'S OWN CLOCK (benchclk3, audit T273 B3-4): the bench runs at cells/gls/ps/bench_sta.py's period for THIS
++# corner, as bench_gate.sh does (12 ns when every bench path meets it, which leaves the run as before), and gsplit's
++# interior check, the split run, the whole-netlist redump and dump_split.flag all use that one period. At slowmax the bench
++# misses 12 ns on 12 of 14 shipped routes (research/data/benchclk/REPORT.md); p_corner slowmax on twoloops s1 x8 at
++# 12 ns showed LATMIN 54/118 (a bench-made drop) where 15 ns gives the kernel's. No bench_sta period: no run (exit 3).
+ # Original header follows.
+ # fullstack_dump.sh HWDIR DESIGN WORK VECFILE -- the itercost full-stack run (research/data/itercost/README.md), with
+ # every top-level net of the decoded netlist dumped to WORK/dump.vcd for trace.py / eventgraph.py.
+@@ -40,12 +45,19 @@ cd "$W"
+ # section 7): kernel nets time for time the whole netlist's; keep.v drives bridge_i.mem_busy for eventgraph.py.
+ mb=$(awk '$2=="bridge_i.mem_busy"{print $1}' nets.map | head -1)
+ { echo "module dump_keep;"; [ -n "$mb" ] && echo "  wire k_mem_busy = tb_ps.dut.$mb;"; echo "endmodule"; } > keep.v
++python3 "$G/ps/bench_sta.py" "$W" "$HW/${D}_routed.json" --period 12000 > bench_sta.txt 2>&1 \
++  || { echo "fullstack_bands: bench_sta.py failed: $(tail -1 bench_sta.txt | cut -c1-160)"; exit 3; }
++BENCH_P=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' bench_sta.txt | tail -1)
++[ -n "$BENCH_P" ] && [ "$BENCH_P" -ge 12000 ] || { echo "fullstack_bands: no BENCHSTA period in bench_sta.txt"; exit 3; }
++export GSPLIT_PERIOD=$BENCH_P
+ python3 "$G/ps/gsplit.py" "$W" "$HW/${D}_routed.json" netlist_split.v keep.v > gsplit.log
++grep -q "^interior timing (GSPLIT_PERIOD $BENCH_P)" netlist_split.v.split.txt \
++  || { echo "fullstack_bands: the split was not checked at the bench period $BENCH_P ps"; exit 3; }
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
+ # The compiled simulator, as fullstack_dump.sh runs it (research/tools/eventgraph/gensim_dump.sh; GENSIM-REFUSED: exit 3).
+ gr=0; "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" netlist_split.v keep.v run.log \
+-    +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} || gr=$?
++    +FCLK_PS=$BENCH_P +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} || gr=$?
+ rm -f netlist_split.v
+ # The way back to the whole netlist (research/data/gsplit/README.md section 8): eventgraph.py, when its graph would read
+ # a net the split runs at the cycle level (or its period is a whole number of bench clocks, so harness nets could be
+@@ -57,11 +69,15 @@ rm -f netlist_split.v
+   printf 'cd %q\n' "$W"
+   echo 'echo "whole-netlist redump: ${1:-}" > whole.log'
+   # the generator on the whole netlist, no keep.v (vvp's whole run had none); refused: the reason in whole.log, flag kept
+-  printf '%q %q %q netlist_baked.v - run_whole.log +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s >> whole.log 2>&1\n' \
+-    "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" "$VEC" "${GATE_PLUSARGS:-}"
++  printf '%q %q %q netlist_baked.v - run_whole.log +FCLK_PS=%s +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s >> whole.log 2>&1\n' \
++    "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" "$BENCH_P" "$VEC" "${GATE_PLUSARGS:-}"
+   echo 'grep -q BENCHRES run_whole.log && [ -s dump.vcd ] && rm -f dump_split.flag && echo "whole dump done" >> whole.log'
+ } > whole_dump.sh
+-echo 12000 > dump_split.flag
++echo "$BENCH_P" > dump_split.flag
++# a run at another period (a +FCLK_PS in GATE_PLUSARGS loses: the first match wins) is a tool failure, as in bench_gate.sh
++BADP=$(grep '^BENCHRES ' run.log | grep -vc " fclk_ps=$BENCH_P " || true)
++[ "${BADP:-0}" = 0 ] || { mv run.log run.badperiod.log; echo "fullstack_bands: $BADP BENCHRES line(s) not at the bench period $BENCH_P ps (run.badperiod.log)"; exit 3; }
++[ "$BENCH_P" = 12000 ] || echo "bench period $BENCH_P ps (bench_sta.txt: $(grep '^BENCHSTA ' bench_sta.txt | cut -c1-120))"
+ grep -o "VERDICT.*" fid/equiv.txt || true
+ grep BENCHRES run.log | sed 's/sig=[0-9a-f]* //' | cut -c1-200 || echo "NO BENCHRES"
+ exit $gr
+diff --git a/research/tools/corner/p_corner.sh b/research/tools/corner/p_corner.sh
+index 0395310a420..e911382062f 100755
+--- a/research/tools/corner/p_corner.sh
++++ b/research/tools/corner/p_corner.sh
+@@ -8,8 +8,9 @@
+ #            LUT / routing / delay chains x 0.2305 (the LUT-only rings, 0.233 / 0.228), CARRY4 0.365 (0.37 / 0.36),
+ #            MUXF7 / F8 0.32, slice FF and RAMB (never measured) at the LUT band;
+ #   B:x,c:y,f:z,ff:w,r:v,ch:u   any other (x = LUT / routing, c = CARRY4, f = F7F8, ff, r = RAMB18, ch = chains).
+-# Writes WORK/{run.log, eventgraph/check.txt, p.txt}; prints "P=<ps>[ stride=2] corner=<CORNER> <the bands>" and the
+-# BENCHRES lines (latency per call, for kernels whose P is a fit of latency on trip count).
++# Writes WORK/{run.log, eventgraph/check.txt, p.txt}; prints "P=<ps>[ stride=2] corner=<CORNER> <the bands> bench_p=<ps>"
++# and the BENCHRES lines (latency per call, for kernels whose P is a fit of latency on trip count). bench_p: the bench
++# clock the run used (fullstack_bands.sh: cells/gls/ps/bench_sta.py's period at this corner; NA when it refused).
+ set -uo pipefail
+ HW=$(cd "$1" && pwd); K=$2; W=$3; VEC=$(readlink -f "$4"); C=$5
+ R=$(cd "$(dirname "$0")/../../.." && pwd)
+@@ -41,5 +42,6 @@ rm -f "$W/dump.vcd" "$W/netlist_baked.v"
+ P=$(grep -o 'period P = [0-9]*' "$W/eventgraph/check.txt" 2>/dev/null | grep -o '[0-9]*$' || echo NA)
+ SW=""; if [ "$ST" = 2 ] && [ "$P" != NA ]; then P=$((P / 2)); SW=" stride=2"; fi
+ v=$(grep -o 'VERDICT: [A-Z ]*' "$W/fid/equiv.txt" 2>/dev/null | head -1 || echo "VERDICT ?")
+-echo "P=$P$SW corner=$C band=$B cells=$CELL chains=$CH $v" | tee "$W/p.txt"
++BP=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' "$W/bench_sta.txt" 2>/dev/null | tail -1)
++echo "P=$P$SW corner=$C band=$B cells=$CELL chains=$CH bench_p=${BP:-NA} $v" | tee "$W/p.txt"
+ grep BENCHRES "$W/run.log" | sed 's/sig=[0-9a-f]* //' | tee -a "$W/p.txt"
+diff --git a/research/tools/corner/splitcorner.sh b/research/tools/corner/splitcorner.sh
+index d156c1eb80a..f5043d347ac 100755
+--- a/research/tools/corner/splitcorner.sh
++++ b/research/tools/corner/splitcorner.sh
+@@ -70,6 +70,8 @@ while read -r SPEC; do
+   # setup, and three slow-point FAILs (ipow s1, image_resize s1, share_test_1 s1) were the harness's -- share_test_1's
+   # traced to bench_o_ack set in a state its RTL never reaches -- so gsplit's slow PASSes were unverified too.  The whole
+   # netlist does catch an o_req edge without a level (the audit's negative control).  About 4x gsplit's wall.
++  # (Since benchclk, v34, bench_gate.sh runs the bench and gsplit at bench_sta.py's period, so the gsplit verdict is no
++  # longer at 12 ns; whole_rejudge.sh refuses 24 ns if the point's bench needs more: benchclk3, audit T273 B3-4.)
+   for p in "${PTS[@]}"; do
+     IFS=: read -r NM X XC <<< "$p"
+     awk -v x="$X" 'BEGIN { exit !(x >= 0.5) }' || continue
+@@ -83,7 +85,8 @@ while read -r SPEC; do
+     v=$(tail -1 "$W/$NM/gate.out" | cut -c1-200)
+     if [ -f "$W/$NM/whole.out" ]; then
+       wv=$(tail -1 "$W/$NM/whole.out" | cut -c1-200)
+-      case $wv in PASS*|FAIL*) v="$wv | whole netlist, 24 ns; gsplit 12 ns: $(echo "$v" | cut -c1-60)";;
++      bp=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' "$W/$NM/env/bench_sta.txt" 2>/dev/null | tail -1)
++      case $wv in PASS*|FAIL*) v="$wv | whole netlist, 24 ns; gsplit at the bench period ${bp:-NA} ps: $(echo "$v" | cut -c1-60)";;
+                   *) v="$v | whole netlist: NO VERDICT ($(echo "$wv" | cut -c1-60))";; esac
+     fi
+     row="$row	$NM(x $X, lines $XC, ${nc:-0} line cells)=$v"
+diff --git a/research/tools/corner/whole_rejudge.sh b/research/tools/corner/whole_rejudge.sh
+index ff0a336cecd..9a7030f7633 100755
+--- a/research/tools/corner/whole_rejudge.sh
++++ b/research/tools/corner/whole_rejudge.sh
+@@ -12,12 +12,21 @@
+ # VECFILE: the vectors splitcorner.sh gave bench_gate.sh (suite_one.sh's case block for K). Not env/ps_vec.hex: bench_gate.sh
+ # builds with no vector file, so that is gen_vectors.py's default set, not the kernel's.
+ # Compiles env/netlist_baked.v (not netlist_split.v) with env's monitors, runs it with bench_gate.sh's plusargs at
+-# FCLK_PS (default 12000), and judges run.log with bench_gate.sh's own verdict code. Writes POINT_DIR/whole_FCLK/;
+-# prints the verdict line. Hours on a large kernel (the whole netlist is ~4x gsplit's wall).
++# FCLK_PS, and judges run.log with bench_gate.sh's own verdict code. Writes POINT_DIR/whole_FCLK/; prints the verdict
++# line. Hours on a large kernel (the whole netlist is ~4x gsplit's wall).
++# FCLK_PS (benchclk3, audit T273 B3-4): default the period bench_gate.sh ran this point's bench at (env/bench_sta.txt's
++# BENCHSTA period_ps: cells/gls/ps/bench_sta.py at the point's corner; 12 ns only where every bench path meets it); a
++# given FCLK_PS must be at least that (a longer bench clock only costs time; a shorter one mis-times the bench, which can
++# flip a verdict: audit T273 B3-9). No bench_sta.txt in env/ (a point from before benchclk): refused, exit 2.
+ set -uo pipefail
+-P=$(cd "$1" && pwd); VEC=$(readlink -f "$2"); F=${3:-12000}; R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
+-E=$P/env; W=$P/whole_$F; mkdir -p "$W"; cd "$W"
++P=$(cd "$1" && pwd); VEC=$(readlink -f "$2"); R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
++E=$P/env
+ [ -f "$E/netlist_baked.v" ] || { echo "whole_rejudge: no $E/netlist_baked.v"; exit 2; }
++BP=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' "$E/bench_sta.txt" 2>/dev/null | tail -1)
++[ -n "$BP" ] || { echo "whole_rejudge: no BENCHSTA period in $E/bench_sta.txt (the bench period of this point is not known)"; exit 2; }
++F=${3:-$BP}
++[ "$F" -ge "$BP" ] 2>/dev/null || { echo "whole_rejudge: FCLK_PS $F is shorter than the bench period $BP ps this point needs ($E/bench_sta.txt)"; exit 2; }
++W=$P/whole_$F; mkdir -p "$W"; cd "$W"
+ [ -f "$VEC" ] || { echo "whole_rejudge: no vector file $2"; exit 2; }
+ MON=""; for f in mon_gen.v runt_mon.v; do [ -f "$E/$f" ] && MON="$MON $E/$f"; done
+ RT=""; [ -f "$E/runt_mon.v" ] && RT="+RUNT_T1=150 +RUNT_T2=500 +RUNT_T3=1000"
+@@ -29,6 +38,9 @@ ME=""; [ -f "$P/../memexp.txt" ] && ME=$P/../memexp.txt
+ vvp run_whole.vvp +FCLK_PS=$F +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${ME:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} \
+     +TEND=2000000000 ${GATE_PLUSARGS:-} $RT > run.log 2>&1
+ rm -f run_whole.vvp
++# a run at another period (a +FCLK_PS in GATE_PLUSARGS loses: the first match wins) is a tool failure, as in bench_gate.sh
++BADP=$(grep '^BENCHRES ' run.log | grep -vc " fclk_ps=$F " || true)
++[ "${BADP:-0}" = 0 ] || { echo "whole_rejudge: $BADP BENCHRES line(s) not at FCLK_PS $F" | tee verdict.txt; exit 2; }
+ # bench_gate.sh's verdict, taken from its source (the heredoc after `python3 - "$EXP" run.log`)
+ sed -n '/^python3 - "\$EXP" run.log/,/^PY$/p' "$R/research/tools/eventgraph/bench_gate.sh" | sed '1,2d;$d' > verdict.py
+ python3 verdict.py "$P/../exp.txt" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' "$E/fid/equiv.txt" 2>/dev/null | head -1)" "$ME" "" \
+diff --git a/research/tools/eventgraph/fullstack_dump.sh b/research/tools/eventgraph/fullstack_dump.sh
+index d3481d8d39c..ffb19251010 100755
+--- a/research/tools/eventgraph/fullstack_dump.sh
++++ b/research/tools/eventgraph/fullstack_dump.sh
+@@ -38,6 +38,17 @@ cd "$W"
+ # split drives it; it reads x until the split's 2 ns settle instead of 0.  netlist_baked.v stays (the graph tools read it).
+ mb=$(awk '$2=="bridge_i.mem_busy"{print $1}' nets.map | head -1)
+ { echo "module dump_keep;"; [ -n "$mb" ] && echo "  wire k_mem_busy = tb_ps.dut.$mb;"; echo "endmodule"; } > keep.v
++# THE BENCH'S OWN CLOCK (benchclk3, audit T273 B3-4): this run, its split (gsplit's interior check), dump_split.flag and
++# the readers of its run.log (suite_one.sh -> suite_table.py's lat x 12 and host-clock marker test, eval_task.sh ->
++# farm_pair.py, results_to_rows.py -> corner_table.py's `worst` host-clock test) all take the bench clock as 12 ns. That
++# holds only where every bench path meets 12 ns at this file's corner (the flow's worst column; DUMP_FIELD=min), which
++# cells/gls/ps/bench_sta.py checks here; where it does not (DUMP_FIELD=max, or a route whose bench misses 12 ns at worst)
++# the run would mis-time the bench (bench_gate.sh runs it slower; research/tools/corner/fullstack_bands.sh takes the
++# period), so it refuses: BENCHCLK-REFUSED, exit 3, no dump.
++python3 "$G/ps/bench_sta.py" "$W" "$HW/${D}_routed.json" --period 12000 > bench_sta.txt 2>&1 \
++  || { echo "BENCHCLK-REFUSED bench_sta.py failed: $(tail -1 bench_sta.txt | cut -c1-160)"; exit 3; }
++BENCH_P=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' bench_sta.txt | tail -1)
++[ "$BENCH_P" = 12000 ] || { echo "BENCHCLK-REFUSED the bench needs ${BENCH_P:-no period} ps at this corner, and this run and its readers take 12000 (bench_sta.txt: $(grep '^BENCHSTA ' bench_sta.txt | cut -c1-120))"; exit 3; }
+ python3 "$G/ps/gsplit.py" "$W" "$HW/${D}_routed.json" netlist_split.v keep.v > gsplit.log
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
+diff --git a/research/tools/gsplit/run_env.sh b/research/tools/gsplit/run_env.sh
+index c0b1b1eb4f8..b18c0819f15 100755
+--- a/research/tools/gsplit/run_env.sh
++++ b/research/tools/gsplit/run_env.sh
+@@ -9,10 +9,14 @@ D=$1; N=$2; shift 2
+ G=$R/cells/gls; PS=$G/ps
+ VEC=$R/${VEC:-research/data/eventgraph/gate/col18.hex}
+ cd "$D"
++# bench_gate.sh's vvp line runs the bench at bench_sta.py's period (bench_sta.txt in its env), not a fixed 12 ns
++# (benchclk3, audit T273 B3-4): a DIR without one is refused, as its bench period is not known
++BP=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' bench_sta.txt 2>/dev/null | tail -1)
++[ -n "$BP" ] || { echo "run_env: no BENCHSTA period in $D/bench_sta.txt (the bench period of this env is not known)"; exit 2; }
+ t0=$(date +%s.%N)
+ iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run_baked.vvp "$PS/tb_ps.v" "$N" "$G/prims.v" "$PS/ps7_bench.v" "$@" 2>&1 | grep -v 'procedural continuous' > compile.log
+ t1=$(date +%s.%N)
+-/usr/bin/time -v vvp -v run_baked.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$VEC" ${MEMEXP:+"+MEMDUMP=1"} ${PLUS:-} +TBATCH=1200000 +TEND=2000000000 +RUNT_T1=150 +RUNT_T2=500 +RUNT_T3=1000 > run.log 2> time.log
++/usr/bin/time -v vvp -v run_baked.vvp +FCLK_PS=$BP +MODE=1 +NRUNS=2 +VECFILE="$VEC" ${MEMEXP:+"+MEMDUMP=1"} ${PLUS:-} +TBATCH=1200000 +TEND=2000000000 +RUNT_T1=150 +RUNT_T2=500 +RUNT_T3=1000 > run.log 2> time.log
+ t2=$(date +%s.%N)
+ echo "compile_s $(echo "$t1 - $t0" | bc) vvp_s $(echo "$t2 - $t1" | bc)" > wall.txt
+ rm -f run_baked.vvp
+diff --git a/research/tools/itercost/lengthen.sh b/research/tools/itercost/lengthen.sh
+index 348b556586a..2a75a9840a3 100755
+--- a/research/tools/itercost/lengthen.sh
++++ b/research/tools/itercost/lengthen.sh
+@@ -2,7 +2,7 @@
+ # lengthen.sh WORK ROUTED_JSON CELL DELTA_PS OUT VECFILE -- the self-check's second half (PROGRAM.md FIRST item, step 3):
+ # copy WORK's netlist_baked.v with every pin->output arc of the ONE cell whose routed-JSON name is CELL raised by
+ # DELTA_PS, rebuild the bench sim (the same flags build_ps.sh uses), run one 256-round vector twice and print
+-# latmin (12 ns cycles).  A delay element on the critical cycle must raise the iteration time; one off it must not.
++# latmin (cycles of WORK's bench period, bench_sta.txt).  A delay element on the critical cycle must raise the iteration time; one off it must not.
+ set -euo pipefail
+ W=$1; RJ=$2; CELL=$3; D=$4; O=$5; G=$(cd "$(dirname "$0")/../../../cells/gls" && pwd)
+ mkdir -p "$O"
+@@ -24,10 +24,14 @@ for line in open(W + "/netlist_baked.v"):
+ assert n > 0
+ open(O + "/netlist_baked.v", "w").writelines(out)
+ PY
++# the bench period of WORK's own run (bench_sta.txt, written by fullstack_dump.sh, which runs only at 12000): not a fixed
++# 12 ns (benchclk3, audit T273 B3-4); a WORK without it is refused, as its bench period is not known
++BP=$(sed -n 's/^BENCHSTA period_ps=\([0-9]*\) .*/\1/p' "$W/bench_sta.txt" 2>/dev/null | tail -1)
++[ -n "$BP" ] || { echo "lengthen: no BENCHSTA period in $W/bench_sta.txt (the bench period of this WORK is not known)"; exit 2; }
+ cd "$O"
+ iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" "$G/ps/ps7_bench.v" 2>&1 | grep -v 'procedural continuous' || true
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
+-vvp run.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$6" +TBATCH=1200000 +TEND=2000000000 > run.log 2>&1 || true
++vvp run.vvp +FCLK_PS=$BP +MODE=1 +NRUNS=2 +VECFILE="$6" +TBATCH=1200000 +TEND=2000000000 > run.log 2>&1 || true
+ rm -f run.vvp
+ grep -o "latmin=[0-9]* latmax=[0-9]* .*odata=[0-9a-f]*" run.log | sed 's/sig=[0-9a-f]* //' || echo "NO BENCHRES"
+diff --git a/research/tools/ouredge/edge_task.sh b/research/tools/ouredge/edge_task.sh
+index ae3e301f553..ba9f6ee7220 100755
+--- a/research/tools/ouredge/edge_task.sh
++++ b/research/tools/ouredge/edge_task.sh
+@@ -28,7 +28,8 @@
+ # README.md), and the compiled simulators of the rungs are kept in that entry (restored before step 5, added at the end).
+ # result.txt: status=EDGE|EDGE-AT-FLOOR|SHIP-FAILED|SHIP-META-FAILED|REBUILD-FAILED|NO-ORACLE|FLOW-FAILED|GENSIM-REFUSED, then
+ #   kernel seed edge first_fail removed (kernel elements edge removes against ship) lat_ship lat_edge (suite_one.sh's
+-#   lat_call_sum_ns: per call latmin x 12 ns, summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
++#   lat_call_sum_ns: per call latmin x the bench period of its BENCHRES line, fclk_ps -- 12 ns at meas, bench_sta.py's at
++#   smax -- summed over the calls) cyc_ship cyc_edge (bench cycles, both runs of each
+ #   call) ratio (lat_edge / lat_ship) ship_repro ke nextpnr runs, then (since 2026-12-22, owner 22:12 UTC) the simulator
+ #   stamp "sim=... shadow=..." (research/tools/eventgraph/simagg.sh over rows.tsv's column 6: sim=gensim@<gen_md5>/<mode>/
+ #   <commit> when every run was the generator's; a vvp fallback or a shadow that differed shows there; shadow=DIFFERS:...
+@@ -180,14 +181,18 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
+     "$(awk '{print $4}' "$O/h/$r/md5.txt")" "$st" >> "$O/rows.tsv"
+   log "run $r META $m: $(head -1 "$W/verdict.txt" | cut -c1-120)"
+ }
+-latsum() {   # suite_one.sh's lat_call_sum_ns for one run (per call latmin x 12 ns, the last line of a batch)
+-  python3 - "$1" <<'PY'
++latsum() {   # suite_one.sh's lat_call_sum_ns for one run (per call latmin x the bench period of that line, fclk_ps: bench_gate.sh
++  # runs the bench at bench_sta.py's period, 12 ns or longer at smax -- benchclk3, audit T273 B3-4; the last line of a batch).
++  # A line without fclk_ps: 12 ns at meas (bench_gate.sh's period there), else NA (the period is not known)
++  python3 - "$1" "$OCOR" <<'PY'
+ import re, sys
+ per = {}
+ for l in open(sys.argv[1]):
+     d = dict(re.findall(r"(\w+)=(\S+)", l))
+     if l.startswith("BENCHRES") and "batch" in d and "latmin" in d:
+-        per[int(d["batch"])] = int(d["latmin"]) * 12
++        if "fclk_ps" not in d and sys.argv[2] != "meas":
++            print("NA"); sys.exit(0)
++        per[int(d["batch"])] = int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000
+ print(sum(per.values()) if per else "NA")
+ PY
+ }
+diff --git a/research/tools/single_loop/gls.sh b/research/tools/single_loop/gls.sh
+index bf021c6a9de..4a1fc6fb4e5 100755
+--- a/research/tools/single_loop/gls.sh
++++ b/research/tools/single_loop/gls.sh
+@@ -4,7 +4,7 @@
+ # chains 0.2305, CARRY4 0.365, F7 0.32, FF 0.40, RAMB18 0.30, no scatter), the bits-decoded netlist (EQUIVALENT),
+ # GATE_ANNOTATE=1 (iverilog's annotator: ANNOTATE_DONE, SDF warnings / errors counted), col18.hex (17 calls), expected
+ # values from the C (kernel_oracle.sh), 2 runs per call, GATE_TBATCH 60 us. Then ns per iteration
+-# (research/tools/suite/vec_slope.py on run.log) and per call (suite_one.sh's lat_call_sum_ns: latmin x 12 ns, summed
++# (research/tools/suite/vec_slope.py on run.log) and per call (suite_one.sh's lat_call_sum_ns: latmin x the bench period, fclk_ps, summed
+ # over the calls; one GLS run, so no median over draws). Prints one line, also into $RUNS/gls/NAME/result.txt.
+ # GLS_EXP=FILE: judge against FILE instead of the C's values (the wrong-expected negative control). GLS_HW=NAME2: the
+ # route $RUNS/hw/NAME2 (results still under $RUNS/gls/NAME). GLS_CORNER=max|min: margin_gate.sh's prjxray corner
+@@ -21,14 +21,18 @@ t0=$(date +%s)
+ v=$(GATE_ANNOTATE=1 GATE_TBATCH=${GATE_TBATCH:-60000} "$R/research/tools/margin/margin_gate.sh" "$HW" collatz "$R/$V" "$E" "$W/meas" ${GLS_CORNER:-meas} < /dev/null 2>&1 | tail -1)
+ L=$(find "$W/meas" -name run.log | head -1); A=$(dirname "$L")/annotate.log
+ sl=$(python3 "$R/research/tools/suite/vec_slope.py" "$L" 2>&1 | head -1)
+-lat=$(python3 - "$L" <<'PY'
++# latmin x the bench period of its BENCHRES line (fclk_ps: bench_gate.sh runs the bench at bench_sta.py's period, 12 ns
++# or longer at max -- benchclk3, audit T273 B3-4); a line without fclk_ps: 12 ns at meas, else NA (period not known)
++lat=$(python3 - "$L" "${GLS_CORNER:-meas}" <<'PY'
+ import re, sys
+ per = {}
+ for l in open(sys.argv[1]):
+     if l.startswith("BENCHRES"):
+         d = dict(re.findall(r"(\w+)=(\S+)", l))
+         if "batch" in d and "latmin" in d:
+-            per[int(d["batch"])] = int(d["latmin"]) * 12
++            if "fclk_ps" not in d and sys.argv[2] != "meas":
++                print("lat_call_sum_ns=NA(no fclk_ps at %s)" % sys.argv[2]); sys.exit(0)
++            per[int(d["batch"])] = int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000
+ print("lat_call_sum_ns=%d nvec=%d" % (sum(per.values()), len(per)) if per else "lat_call_sum_ns=NA")
+ PY
+ )
+diff --git a/research/tools/static/static_table.py b/research/tools/static/static_table.py
+index 4ea7b1632a6..593dda949de 100644
+--- a/research/tools/static/static_table.py
++++ b/research/tools/static/static_table.py
+@@ -4,7 +4,8 @@ headline is STATIC timing on both sides; edges from test inputs are not a speed"
+ (research/data/static/MARGIN.md).
+ 
+   ours        per route: our time per call set of the route AS SHIPPED (--ours-col; default lat_ship = the bench's
+-              latmin x 12 ns summed over the call set, i.e. WITH the bench's handshake; kwin's kernel window column once
++              latmin x its bench period summed over the call set, i.e. WITH the bench's handshake (12 ns at meas; at
++              --corner smax the period bench_gate.sh ran the bench at, edge_task.sh's latsum since benchclk3); kwin's kernel window column once
+               it lands, owner 22:34) at the measured band (margin_gate.sh `meas`). Never a trimmed rung.
+   Dynamatic   per route: cycles (the call set's, dyn TSV) x its STATIC period:
+                 P_meas    dyn_sta.py at the measured band WITH the DSP fill (--cols: dynsta_cols.sh's sta_meas); a route
+diff --git a/research/tools/suite/board_lat_cmp.py b/research/tools/suite/board_lat_cmp.py
+index 9f894385c38..2127dbf29cc 100755
+--- a/research/tools/suite/board_lat_cmp.py
++++ b/research/tools/suite/board_lat_cmp.py
+@@ -1,7 +1,8 @@
+ #!/usr/bin/env python3
+ """board_lat_cmp.py LOG_A LOG_B MAX_RATIO -- compare two runs of the same kernel's vectors (board logs of
+-cells/hw/xsdb_bench_vec.tcl, or the GLS gate's BENCHRES files): the per-call latency is each call's latmin (host cycles
+-of 12 ns, the bench's own count), summed over the calls both logs completed. Prints both sums in ns and B / A, and
++cells/hw/xsdb_bench_vec.tcl, or the GLS gate's BENCHRES files): the per-call latency is each call's latmin (host cycles,
++the bench's own count) x that line's fclk_ps (the GLS bench runs at bench_sta.py's period, 12 ns or longer: benchclk3,
++audit T273 B3-4; a board line without fclk_ps: 12 ns, the board's 83.33 MHz), summed over the calls both logs completed. Prints both sums in ns and B / A, and
+ "PASS" when B / A <= MAX_RATIO (exit 0), "FAIL" otherwise (exit 1); exit 2 when either log has no complete call or the
+ two logs ran different operands (nothing to compare)."""
+ import re
+@@ -16,7 +17,7 @@ def calls(path):
+         d = dict(re.findall(r"(\w+)=(\S+)", ln))
+         if "batch" not in d or "latmin" not in d or d.get("completed", "0") == "0":
+             continue
+-        out[int(d["batch"])] = (d.get("op0"), d.get("op1"), int(d["latmin"]))
++        out[int(d["batch"])] = (d.get("op0"), d.get("op1"), int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000)
+     return out
+ 
+ 
+@@ -28,7 +29,7 @@ def main():
+     diff = [k for k in both if a[k][:2] != b[k][:2]]
+     if diff:
+         print("board_lat_cmp: calls %s ran different operands in the two logs: nothing to compare" % diff); sys.exit(2)
+-    sa, sb = sum(a[k][2] for k in both) * 12, sum(b[k][2] for k in both) * 12
++    sa, sb = sum(a[k][2] for k in both), sum(b[k][2] for k in both)
+     r = sb / float(sa) if sa else float("inf")
+     ok = r <= mx
+     print("board_lat_cmp: %d calls; A %d ns, B %d ns; B / A = %.3f (<= %.2f: %s)" % (len(both), sa, sb, r, mx,
+diff --git a/research/tools/suite/board_vs_gls_suite.py b/research/tools/suite/board_vs_gls_suite.py
+index befe4a4d83e..a5a3ff90a83 100644
+--- a/research/tools/suite/board_vs_gls_suite.py
++++ b/research/tools/suite/board_vs_gls_suite.py
+@@ -127,17 +127,24 @@ def grep_cluster(pats, glob_):
+ 
+ 
+ def calls(txt):
+-    """BENCHRES lines -> {batch: (latmin cycles, op0, op1)} for completed batches"""
++    """BENCHRES lines -> {batch: (latmin cycles, op0, op1, fclk_ps)} for completed batches.  fclk_ps: the bench clock of
++    that line (the GLS bench runs at bench_sta.py's period, longer than 12 ns where the bench misses it, e.g. at smax:
++    benchclk3, audit T273 B3-4); a board line without one: 12000 (the board's 83.33 MHz)"""
+     out = {}
+     for ln in (txt or "").splitlines():
+         if not ln.startswith("BENCHRES"):
+             continue
+         d = dict(re.findall(r"(\w+)=(\S+)", ln))
+         if "batch" in d and "latmin" in d and d.get("completed", "0") != "0":
+-            out[int(d["batch"])] = (int(d["latmin"]), d.get("op0"), d.get("op1"))
++            out[int(d["batch"])] = (int(d["latmin"]), d.get("op0"), d.get("op1"), int(d.get("fclk_ps", 12000)))
+     return out
+ 
+ 
++def ns(v):
++    """one call's bench-inclusive latency, ns: latmin x its own fclk_ps"""
++    return v[0] * v[3] // 1000
++
++
+ def gm(v):
+     return math.exp(sum(map(math.log, v)) / len(v)) if v else float("nan")
+ 
+@@ -213,7 +220,7 @@ def items_main(argv):
+     print(f"# board_vs_gls_suite.py --items: specs at {ref} ({subprocess.run(['git', '-C', R, 'rev-parse', '--short', ref], capture_output=True, text=True).stdout.strip()}), "
+           f"claude/board {subprocess.run(['git', '-C', R, 'rev-parse', '--short', BOARD], capture_output=True, text=True).stdout.strip()}, "
+           f"claude/cluster {subprocess.run(['git', '-C', R, 'rev-parse', '--short', CLUSTER], capture_output=True, text=True).stdout.strip()}; static = {stf}")
+-    print("# per route: n = calls the board completed; sums over those calls of latmin x 12 ns (WITH the bench's handshake on"
++    print("# per route: n = calls the board completed; sums over those calls of latmin x its fclk_ps: 12 ns on the board and at meas (WITH the bench's handshake on"
+           " every side); b/X = board / X; k-only = (board - 36 n) / (X - 36 n) for X = meas (else draws); slower k/n = calls"
+           " with board latmin > the meas GLS's (12 ns resolution); FLAG = SLOWER(X) when board > X on the sum")
+     cols = "item route form n board_ns draws_ns b/draws meas_ns b/meas k-only slower smax_ns b/smax static_ns b/static FLAG src"
+@@ -221,7 +228,7 @@ def items_main(argv):
+     per = {}
+     flagged = []
+     for r in routes:
+-        b = r["board"]; n = len(b); bs = sum(v[0] * 12 for v in b.values())
++        b = r["board"]; n = len(b); bs = sum(ns(v) for v in b.values())
+         key = (r["k"], r["seed"], r["sdf"])
+         out = dict(item=r["item"], route=r["name"], form=r["form"], n=str(n), board_ns=str(bs))
+         notes = []
+@@ -249,24 +256,24 @@ def items_main(argv):
+                 continue
+             e = es[0]
+             same = (sorted(e["calls"]) == sorted(b) and
+-                    all(e["calls"][i][1:] == b[i][1:] for i in b))
++                    all(e["calls"][i][1:3] == b[i][1:3] for i in b))
+             if not same:
+                 out[f"{cor}_ns"] = "NA"
+                 notes.append(f"{cor}: {e['src']} calls differ ({len(e['calls'])} vs {n})")
+                 continue
+-            es_ = sum(v[0] * 12 for v in e["calls"].values())
++            es_ = sum(ns(v) for v in e["calls"].values())
+             out[f"{cor}_ns"] = str(es_) + ("" if len({x['latsum'] for x in es}) == 1 else f"(+{len(es) - 1} differ)")
+             out[f"b/{cor}"] = f"{bs / es_:.3f}"
+             notes.append(f"{cor} {e['src']}" + (f" (+{len(es) - 1})" if len(es) > 1 else ""))
+             if cor == "meas":
+-                sl = [i for i in b if b[i][0] > e["calls"][i][0]]
++                sl = [i for i in b if ns(b[i]) > ns(e["calls"][i])]
+                 out["slower"] = f"{len(sl)}/{n}"
+                 if es_ > BENCH_FIXED_NS * n:
+                     out["k-only"] = f"{(bs - BENCH_FIXED_NS * n) / (es_ - BENCH_FIXED_NS * n):.3f}"
+                 if sl:
+-                    flags.append(f"calls-slower-than-meas:{len(sl)}(max +{max(b[i][0] - e['calls'][i][0] for i in sl) * 12}ns)")
+-            elif cor == "smax":
+-                sl = [i for i in b if b[i][0] > e["calls"][i][0]]
++                    flags.append(f"calls-slower-than-meas:{len(sl)}(max +{max(ns(b[i]) - ns(e['calls'][i]) for i in sl)}ns)")
++            elif cor == "smax":   # in ns: the smax bench may run slower than 12 ns (its own fclk_ps)
++                sl = [i for i in b if ns(b[i]) > ns(e["calls"][i])]
+                 if sl:
+                     flags.append(f"calls-slower-than-smax:{len(sl)}")
+         if "k-only" not in out and out.get("draws_ns", "NA") != "NA":
+diff --git a/research/tools/suite/suite_table.py b/research/tools/suite/suite_table.py
+index 1185499b85b..bf63158f048 100755
+--- a/research/tools/suite/suite_table.py
++++ b/research/tools/suite/suite_table.py
+@@ -238,8 +238,11 @@ for k in sorted(set(rows) | set(listed)):
+     for r in judged:
+         v, fclk = route_lat(r)
+         P = int(r["P"]) if r.get("P", "NA").isdigit() else None
+-        if P is not None and P % (fclk or 12000) == 0:
+-            hostP.append("%s seed %s P=%d = %d x %d ps" % (k, r["seed"], P, P // (fclk or 12000), fclk or 12000))
++        # P is the lane2 dump's (research/tools/eventgraph/fullstack_dump.sh), whose bench runs at 12 ns: it refuses any
++        # other (benchclk3, audit T273 B3-4). The draws' fclk_ps (route_lat) is their own bench clock, which bench_gate.sh
++        # makes longer where the bench misses 12 ns at a draw's delays, so it is not P's host clock
++        if P is not None and P % 12000 == 0:
++            hostP.append("%s seed %s P=%d = %d x %d ps" % (k, r["seed"], P, P // 12000, 12000))
+             P = None
+         b, se = slope_se(dl["execs"], v) if (v and dl and dl["execs"] and len(dl["execs"]) == len(v)) else (None, None)
+         # refused only when the gap is also beyond 3 standard errors of the slope: a trip count that barely varies over
+diff --git a/research/tools/twophase/gls.sh b/research/tools/twophase/gls.sh
+index 7ab7a225000..57bf064bf86 100755
+--- a/research/tools/twophase/gls.sh
++++ b/research/tools/twophase/gls.sh
+@@ -22,14 +22,18 @@ t0=$(date +%s)
+ v=$(GATE_ANNOTATE=1 GATE_TBATCH=${GATE_TBATCH:-60000} "$R/research/tools/margin/margin_gate.sh" "$HW" collatz "$R/$V" "$E" "$W/g" $C < /dev/null 2>&1 | tail -1)
+ L=$(find "$W/g" -name run.log | head -1); A=$(dirname "$L")/annotate.log
+ sl=$(python3 "$R/research/tools/suite/vec_slope.py" "$L" 2>&1 | head -1)
+-lat=$(python3 - "$L" <<'PY'
++# latmin x the bench period of its BENCHRES line (fclk_ps: bench_gate.sh runs the bench at bench_sta.py's period, 12 ns
++# or longer at max -- benchclk3, audit T273 B3-4); a line without fclk_ps: 12 ns at meas, else NA (period not known)
++lat=$(python3 - "$L" "$C" <<'PY'
+ import re, sys
+ per = {}
+ for l in open(sys.argv[1]):
+     if l.startswith("BENCHRES"):
+         d = dict(re.findall(r"(\w+)=(\S+)", l))
+         if "batch" in d and "latmin" in d:
+-            per[int(d["batch"])] = int(d["latmin"]) * 12
++            if "fclk_ps" not in d and sys.argv[2] != "meas":
++                print("lat_call_sum_ns=NA(no fclk_ps at %s)" % sys.argv[2]); sys.exit(0)
++            per[int(d["batch"])] = int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000
+ print("lat_call_sum_ns=%d nvec=%d" % (sum(per.values()), len(per)) if per else "lat_call_sum_ns=NA")
+ PY
+ )
+diff --git a/research/tools/unroll_collatz/gls.sh b/research/tools/unroll_collatz/gls.sh
+index f9f134fd124..3f9c878b19f 100755
+--- a/research/tools/unroll_collatz/gls.sh
++++ b/research/tools/unroll_collatz/gls.sh
+@@ -6,7 +6,7 @@
+ # research/tools/margin/margin_gate.sh at `meas` (LUT / routing / chains 0.2305, CARRY4 0.365, F7 0.32, FF 0.40, RAMB18
+ # 0.30, no scatter), the bits-decoded netlist (EQUIVALENT), GATE_ANNOTATE=1 (iverilog's annotator: ANNOTATE_DONE, SDF
+ # warnings / errors counted), expected values from the C (kernel_oracle.sh), 2 runs per call, GATE_TBATCH 60 us. Then
+-# ns per iteration (research/tools/suite/vec_slope.py on run.log) and per call (lat_call_sum_ns: latmin x 12 ns, summed
++# ns per iteration (research/tools/suite/vec_slope.py on run.log) and per call (lat_call_sum_ns: latmin x the bench period, fclk_ps, summed
+ # over the calls; one GLS run, so no median over draws). Prints one line, also into the work dir's result.txt.
+ # GLS_EXP=FILE: judge against FILE instead of the C's values. GLS_HW=NAME2: the route $RUNS/hw/NAME2 (results still
+ # under NAME). GLS_CORNER=max|min: margin_gate.sh's prjxray corner column instead of the measured band.
+@@ -23,14 +23,18 @@ t0=$(date +%s)
+ v=$(GATE_ANNOTATE=1 GATE_TBATCH=${GATE_TBATCH:-60000} "$R/research/tools/margin/margin_gate.sh" "$HW" collatz "$R/$V" "$E" "$W/meas" ${GLS_CORNER:-meas} < /dev/null 2>&1 | tail -1)
+ L=$(find "$W/meas" -name run.log | head -1); A=$(dirname "$L")/annotate.log
+ sl=$(python3 "$R/research/tools/suite/vec_slope.py" "$L" 2>&1 | head -1)
+-lat=$(python3 - "$L" <<'PY'
++# latmin x the bench period of its BENCHRES line (fclk_ps: bench_gate.sh runs the bench at bench_sta.py's period, 12 ns
++# or longer at max -- benchclk3, audit T273 B3-4); a line without fclk_ps: 12 ns at meas, else NA (period not known)
++lat=$(python3 - "$L" "${GLS_CORNER:-meas}" <<'PY'
+ import re, sys
+ per = {}
+ for l in open(sys.argv[1]):
+     if l.startswith("BENCHRES"):
+         d = dict(re.findall(r"(\w+)=(\S+)", l))
+         if "batch" in d and "latmin" in d:
+-            per[int(d["batch"])] = int(d["latmin"]) * 12
++            if "fclk_ps" not in d and sys.argv[2] != "meas":
++                print("lat_call_sum_ns=NA(no fclk_ps at %s)" % sys.argv[2]); sys.exit(0)
++            per[int(d["batch"])] = int(d["latmin"]) * int(d.get("fclk_ps", 12000)) // 1000
+ print("lat_call_sum_ns=%d nvec=%d" % (sum(per.values()), len(per)) if per else "lat_call_sum_ns=NA")
+ PY
+ )

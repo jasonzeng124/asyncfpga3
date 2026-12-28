@@ -1,0 +1,24 @@
+# a114 routes: seed1 of a113's 6 sample routes; nextpnr npnr_a18 8eb763d9512916cd
+# (cells/verify/toolchain.sh with TC=$SHARED/research_tc/npnr_a18 BD_NPNR_REQUIRE=a18: ok, 2026-12-23)
+# prjxray SDF re-made with cells/gls/fid/xray_delay.py + xray_fastmax.patch (tools/setup_routes.sh). md5 prefixes:
+brl_s4: sdf a7054015 fasm 288c7753 routed 60afb576 soak_xray.sdf 846834a0   (rcache hit)
+lfsr_s1: sdf 8043dca9 fasm 077282d6 routed 160e2f57 soak_xray.sdf e03a778a  (helpers/gen_flow route)
+lfsr_s2: sdf 668a27e0 fasm f9ed58b4 routed 43241bc8 soak_xray.sdf cac4d68f  (rebuilt here, board_rebuild.sh, = spec)
+mul_s1: sdf c0c21080 fasm 3dd3e300 routed d8599c92 soak_xray.sdf b2b54b78   (rebuilt here, board_rebuild.sh, = spec)
+gather_s4: sdf ad7b05d2 fasm 474c996f routed c4d33813 soak_xray.sdf 3116f8cb (formal_a/qs6 rebuild)
+horner_s2: sdf 5378bc4f fasm d6e347d7 routed 136c2da1 soak_xray.sdf 798ff8bd (helpers/gen_flow route)
+
+# reproduction: base (stage B) and a113 re-run here vs their committed results, every column of every row
+# (research/data/signoff/results = stage B; research/data/signoff/a113/results), tools/cmp_repro.py:
+base  brl_s4 430 rows 0 differ; lfsr_s1 296/0; lfsr_s2 444/0; mul_s1 250/0; gather_s4 254/0; horner_s2 982/0
+a113  brl_s4 430 rows 0 differ; lfsr_s1 296/0; lfsr_s2 444/0; mul_s1 250/0; gather_s4 254/0; horner_s2 982/0
+a113  joindip.tsv byte-identical to the committed one on all 6 routes
+
+# run times, signoff_audit.py --jobs 3 (s, peak KB): v2 within run-to-run noise of a113
+brl_s4    a113 101.7  v2 96.4
+lfsr_s1   a113 67.7   v2 44.0
+lfsr_s2   a113 87.3   v2 69.1
+mul_s1    a113 78.1   v2 67.3
+gather_s4 a113 73.8   v2 61.5
+horner_s2 a113 1381.0 (3.0 GB)  base 1717.6  v2 1567.3 (3.0 GB)
+# twin result.json grows with the dip records: e.g. gather_s4 fast 56 KB (a113) -> 344 KB (v2), lfsr_s2 124 -> 424 KB

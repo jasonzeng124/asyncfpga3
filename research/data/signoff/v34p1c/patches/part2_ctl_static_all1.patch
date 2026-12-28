@@ -1,0 +1,217 @@
+diff --git a/research/tools/ctl/route_ctl.sh b/research/tools/ctl/route_ctl.sh
+index 90f8874ccaf..504cfd8de9a 100755
+--- a/research/tools/ctl/route_ctl.sh
++++ b/research/tools/ctl/route_ctl.sh
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# route_ctl.sh HWDIR DESIGN WORK VECFILE EXPFILE POINT [XRAY_SDF] -- the two controls that show a judged route's judge can
++# route_ctl.sh HWDIR DESIGN WORK VECFILE EXPFILE POINT [XRAY_SDF [XRAY4_SDF]] -- the two controls that show a judged route's judge can
+ # FAIL on that route (owner 2026-12-22 23:16 item 4: "every judged route gets one must-FAIL point (ours: every line at 1
+ # element ...) and one flipped expected word that must fail exactly that call. Seconds on the generator."; PROGRAM 4.3;
+ # design research/data/speed/held/switch_land/MUSTFAIL.md). Called ONCE per judged route, after its verdict, by the
+@@ -15,13 +15,29 @@
+ #                    m50:K | m36:K | m36s:K            -> research/tools/corner/bench_gate_mNN.sh K (suite_one.sh DRAW_MODEL)
+ #                    meas | smax                       -> research/tools/margin/margin_gate.sh CORNER (kw_task.sh)
+ #   XRAY_SDF         the route's prjxray SDF (copied into each run's work dir; else bench_gate.sh makes it)
++#   XRAY4_SDF        the route's prjxray SDF with all four corner values (cells/gls/fid/xray_delay.py with FAST_MAX: what
++#                    research/tools/verdict/signoff_verdict.sh reads), for ctl_fail's static sign-off at all1; without it
++#                    that sign-off cannot run and ctl_fail is BAD(tool:..)
+ # The controls (both with GATE_STOP_FIRST=1: the generator ends a run after its first failing batch):
+ #   ctl_fail  the MUST-FAIL point: the route with EVERY delay line its bits can shorten at 1 element (research/tools/auto/
+ #             trim_lines.py --list / --partial on the untrimmed route: LUT INIT only, no re-place / re-route; then the
+-#             bitstream, as research/tools/ouredge/mkrung.sh makes a rung's), judged with the route's vectors and expected
+-#             values. It must FAIL (any batch, any reason the verdict names). A PASS means this judge cannot fail on this
+-#             route: BAD(PASS_at_all1...). Symmetric lines (LUT1 elements: no bits can shorten them) stay at their length
+-#             and are counted in ctl.txt; a route with no line to shorten is BAD(no_line_to_shorten).
++#             bitstream, as research/tools/ouredge/mkrung.sh makes a rung's). Symmetric lines (LUT1 elements: no bits can
++#             shorten them) stay at their length and are counted in ctl.txt; a route with no line to shorten is
++#             BAD(no_line_to_shorten). At that point, both judges of the suite verdict run:
++#               (b) THE STATIC SIGN-OFF, research/tools/verdict/signoff_verdict.sh on the all1 routed JSON (its trimmed
++#                   INITs: every walk sees each shortened line at 1 element) with XRAY4_SDF, at SLOW and at FAST: it must
++#                   show gating rows (NOT-CLEAN) at a corner. THIS DECIDES the control (v34.1c; journal 02:10 12-24,
++#                   crcu8): the static check at both corners is the verdict that decides a race (PROGRAM 4.3), so the
++#                   must-FAIL point has to show that judge failing on the error that matters, lines too short.
++#                   Both corners CLEAN at all1 is BAD(static_CLEAN_at_all1:gls_<verdict>): the deciding judge cannot fail
++#                   on this route -- also when the GLS below FAILs (then the static rule missed a failure the simulation
++#                   saw). A NO-CHECK at either corner, or no XRAY4_SDF, is BAD(tool:..).
++#               (a) THE SIMULATION at POINT (suite_one.sh calls it at vertex v1: chains at SLOW_MIN, every other arc at
++#                   SLOW_MAX), with the route's vectors and expected values: recorded in ctl.txt ("verdict at all1"), a
++#                   diagnostic beside (b), as the vertex runs are beside the verdict; a run that did not give a verdict
++#                   is BAD(tool:..). It cannot decide: where the sizer left the lines near 1 element (crcu8 x2 s1: 22
++#                   elements removed from 10 lines, 19 lines already at 1) all1 is almost the shipped route, which passes,
++#                   and a vector set only fails where it exercises a short line.
+ #   ctl_flip  the ship route judged with ONE expected word flipped (research/tools/ctl/flip.py: call J = the route's md5
+ #             mod the calls, skipping calls whose word or flip is 00000000 / ffffffff; a void call flips a word of its
+ #             arrays). It must FAIL EXACTLY call J: the verdict "FAIL J/N ... | stopped at batch J," (batches 0 .. J-1 pass,
+@@ -39,6 +55,7 @@
+ set -uo pipefail
+ HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; C=$(cd "$3" && pwd); VEC=$(readlink -f "$4"); EXP=$(readlink -f "$5"); PT=$6
+ XS=${7:-}; [ -n "$XS" ] && XS=$(readlink -f "$XS")
++X4=${8:-}; [ -n "$X4" ] && X4=$(readlink -f "$X4")
+ R=$(cd "$(dirname "$0")/../../.." && pwd)
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
+ ME=${GATE_MEMEXP:-}; [ -n "$ME" ] && ME=$(readlink -f "$ME")
+@@ -86,18 +103,34 @@ ctl_fail() {
+   "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$A/$D.frames" \
+     --output_file "$A/$D.bit" > "$C/all1_bit.log" 2>&1 || { echo "BAD(tool:all1_bitstream_failed)"; return; }
+   rm -f "$A/$D.frames"; cp "$HW/$D.sdf" "$A/"; cp "$HW/toolchain.txt" "$A/" 2>/dev/null
++  # (b) the static sign-off on the all1 JSON, beside the simulation (a)
++  local SOP="" SV
++  if [ -n "$X4" ] && [ -s "$X4" ]; then
++    "$R/research/tools/verdict/signoff_verdict.sh" "$A/${D}_routed.json" "$X4" "$C/so_all1" > "$C/so_all1.txt" 2> "$C/so_all1.err" < /dev/null &
++    SOP=$!
++  fi
+   # the kernel's Verilog beside the routed JSON: the judge's runt and memory-port monitors read it (gen_runt_mon.py,
+   # gen_memport_mon.py: "want exactly one *_kernel_bench.v beside" the JSON)
+   cp "$HW"/*_kernel_bench.v "$A/" 2>/dev/null
+   note "ctl_fail: all1 fasm $(md5sum < "$A/$D.fasm" | cut -c1-8) (ship $(md5sum < "$HW/$D.fasm" | cut -c1-8)), built in $((SECONDS - t0)) s"
+   v=$(gate "$A" "$C/g_all1" "$EXP"); stamp ctl_fail "$C/g_all1"
+   note "ctl_fail: verdict at all1: $v ($((SECONDS - t0)) s)"
++  if [ -n "$SOP" ]; then wait "$SOP"; SV=$(tail -1 "$C/so_all1.txt" 2>/dev/null)
++  else SV="no_XRAY4_SDF"; fi
++  case "$SV" in "so_slow="*" so_fast="*) ;; *) SV="so_slow=NO-CHECK(${SV:-signoff_verdict.sh_printed_no_line}) so_fast=NO-CHECK(-)";; esac
++  note "ctl_fail: static sign-off at all1: $SV ($((SECONDS - t0)) s)"
+   case "$v" in
+-    FAIL\ *) echo ok;;
+-    PASS\ *) echo "BAD(PASS_at_all1:$(blank "${v%% cycles*}"))";;
+-    "") echo "BAD(tool:empty_verdict)";;
+-    *) echo "BAD(tool:$(blank "$v"))";;
++    FAIL\ *|PASS\ *) ;;
++    "") echo "BAD(tool:empty_verdict)"; v=;;
++    *) echo "BAD(tool:$(blank "$v"))"; v=;;
+   esac
++  if [ -n "$v" ]; then
++    case "$SV" in
++      *NO-CHECK*) echo "BAD(tool:all1_signoff_$(blank "$SV"))";;
++      *NOT-CLEAN*) echo ok;;
++      *) echo "BAD(static_CLEAN_at_all1:gls_$(blank "${v%% cycles*}"))";;
++    esac
++  fi
+   rm -f "$A/$D.bit" "$A/${D}_routed.json"; find "$C/g_all1" -type f \( -name 'netlist*.v' -o -name '*.sdf' -o -name 'delays.bin' -o -name '*.vvp' \) -delete 2>/dev/null
+ }
+ # ---- ctl_flip: one expected word flipped ----
+diff --git a/research/tools/ctl/test_route_ctl.sh b/research/tools/ctl/test_route_ctl.sh
+index e7c270010de..0f8b00e9f89 100755
+--- a/research/tools/ctl/test_route_ctl.sh
++++ b/research/tools/ctl/test_route_ctl.sh
+@@ -1,16 +1,21 @@
+ #!/usr/bin/env bash
+-# test_route_ctl.sh HWDIR DESIGN VECFILE EXPFILE POINT XRAY_SDF OUT -- research/tools/ctl/route_ctl.sh on one REAL judged
+-# route (rebuilt byte for byte; its verdict at POINT a PASS, with EXPFILE from the C and GATE_MEMEXP as its judge had them),
+-# and the controls' own negative control (research/data/speed/held/switch_land/MUSTFAIL.md: "a judge that ignores the
+-# expected values (verdict code patched to always PASS, in a copy) must make both report BAD"):
+-#   case 1  route_ctl.sh in this tree: "ctl_fail=ok ctl_flip=ok"; ctl.txt names the flipped call J and the all-1 verdict
+-#           is a FAIL, the flip verdict "FAIL J/N ... stopped at batch J," (or, unstopped, the re-judge PASS)
+-#   case 2  NEG: the same route_ctl.sh in a copy of the tree (symlinks; OUT/negtree) whose research/tools/eventgraph/
+-#           bench_gate.sh prints PASS whatever its verdict code decided: BOTH fields must be BAD, for that reason
+-#           (ctl_fail=BAD(PASS_at_all1:..), ctl_flip=BAD(flip_at_call_J_passed)), not BAD(tool:..)
++# test_route_ctl.sh HWDIR DESIGN VECFILE EXPFILE POINT XRAY_SDF OUT XRAY4_SDF -- research/tools/ctl/route_ctl.sh on one
++# REAL judged route (rebuilt byte for byte; its verdict at POINT a PASS, with EXPFILE from the C and GATE_MEMEXP as its judge
++# had them; XRAY4_SDF the route's four-corner prjxray SDF, as suite_one.sh passes it), and the controls' own negative
++# controls (research/data/speed/held/switch_land/MUSTFAIL.md: "a judge that ignores the expected values (verdict code
++# patched to always PASS, in a copy) must make both report BAD"; v34.1c: ctl_fail is decided by the static sign-off at all1):
++#   case 1  route_ctl.sh in this tree: "ctl_fail=ok ctl_flip=ok"; ctl.txt names the flipped call J, the static sign-off at
++#           all1 is NOT-CLEAN (gating rows at a corner), the all-1 simulation gave a verdict (recorded), the flip verdict
++#           "FAIL J/N ... stopped at batch J," (or, unstopped, the re-judge PASS)
++#   case 2  NEG (the simulation's judge blind): the same route_ctl.sh in a copy of the tree (symlinks; OUT/negtree) whose
++#           research/tools/eventgraph/bench_gate.sh prints PASS whatever its verdict code decided: ctl_flip must be
++#           BAD(flip_at_call_J_passed), not BAD(tool:..); ctl_fail stays what case 1 found (the static judge decides it)
++#   case 3  NEG (the static judge blind): a copy whose research/tools/verdict/signoff_verdict.sh prints CLEAN at both
++#           corners whatever it measured: ctl_fail must be BAD(static_CLEAN_at_all1:..), never ok -- also when the all-1
++#           simulation FAILs (a must-FAIL point only the simulation can fail does not show the deciding judge can fail)
+ # Prints PASS / FAIL per case; exit 1 on any FAIL. At a tree without route_ctl.sh case 1 FAILs.
+ set -uo pipefail
+-HW=$1; D=$2; V=$3; E=$4; PT=$5; XS=$6; OUT=$7
++HW=$1; D=$2; V=$3; E=$4; PT=$5; XS=$6; OUT=$7; X4=${8:-}
+ R=$(cd "$(dirname "$0")/../../.." && pwd)
+ mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
+ bad=0
+@@ -18,12 +23,15 @@ chk() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1: $3"; bad=1; fi; }
+ # case 1
+ t0=$SECONDS
+ L1=$( [ -x "$R/research/tools/ctl/route_ctl.sh" ] && /usr/bin/time -o "$OUT/c1.time" -f "%e s wall, %U s user + %S s sys" \
+-  "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c1" "$V" "$E" "$PT" "$XS" 2> "$OUT/c1.err" | tail -1)
++  "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c1" "$V" "$E" "$PT" "$XS" "$X4" 2> "$OUT/c1.err" | tail -1)
+ w1=$(tail -1 "$OUT/c1.time" 2>/dev/null || echo "$((SECONDS - t0)) s")
+ chk "case 1 ($PT): both controls ok ($w1)" '[ "$L1" = "ctl_fail=ok ctl_flip=ok" ]' "got '${L1:-nothing (no route_ctl.sh?)}'"
+ if [ -s "$OUT/c1/ctl.txt" ]; then
+   J=$(sed -n 's/^ctl_flip: J \([0-9]*\) .*/\1/p' "$OUT/c1/ctl.txt" | head -1)
+-  chk "case 1: all-1 verdict is a FAIL" 'grep -q "^ctl_fail: verdict at all1: FAIL " "$OUT/c1/ctl.txt"' "$(grep 'verdict at all1' "$OUT/c1/ctl.txt")"
++  chk "case 1: the static sign-off at all1 gates (NOT-CLEAN at a corner)" \
++    'grep -q "^ctl_fail: static sign-off at all1: .*NOT-CLEAN" "$OUT/c1/ctl.txt"' "$(grep 'static sign-off at all1' "$OUT/c1/ctl.txt")"
++  chk "case 1: the all-1 simulation gave a verdict (recorded)" 'grep -qE "^ctl_fail: verdict at all1: (PASS|FAIL) " "$OUT/c1/ctl.txt"' \
++    "$(grep 'verdict at all1' "$OUT/c1/ctl.txt")"
+   chk "case 1: flip fails exactly call J=$J" 'grep -qE "^ctl_flip: verdict .*: FAIL $J/[0-9]+ .*\| stopped at batch $J," "$OUT/c1/ctl.txt" || grep -q "against the unflipped values: PASS" "$OUT/c1/ctl.txt"' \
+     "$(grep 'ctl_flip: verdict' "$OUT/c1/ctl.txt")"
+ fi
+@@ -41,10 +49,26 @@ chmod +x "$NT/research/tools/eventgraph/bench_gate.sh"
+ [ "$(diff "$R/research/tools/eventgraph/bench_gate.sh" "$NT/research/tools/eventgraph/bench_gate.sh" | grep -c '^>')" = 2 ] \
+   && grep -q '^# NEG: always PASS' "$NT/research/tools/eventgraph/bench_gate.sh" || { echo "FAIL case 2: the NEG patch did not apply"; exit 1; }
+ t0=$SECONDS
+-L2=$( [ -x "$NT/research/tools/ctl/route_ctl.sh" ] && "$NT/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c2" "$V" "$E" "$PT" "$XS" 2> "$OUT/c2.err" | tail -1)
++L2=$( [ -x "$NT/research/tools/ctl/route_ctl.sh" ] && "$NT/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c2" "$V" "$E" "$PT" "$XS" "$X4" 2> "$OUT/c2.err" | tail -1)
+ w2=$((SECONDS - t0))
+-# BAD for the reason the NEG plants (a pass at all-1; the flipped call passing), not a tool failure
+-chk "case 2 NEG (judge always PASS): both controls BAD for that reason ($w2 s)" \
+-  '[[ $L2 == "ctl_fail=BAD(PASS_at_all1:"*") ctl_flip=BAD(flip_at_call_"*"_passed)" ]]' "got '${L2:-nothing}'"
++# ctl_flip BAD for the reason the NEG plants (the flipped call passing), not a tool failure; ctl_fail as in case 1
++CF1=${L1%% *}
++chk "case 2 NEG (simulation judge always PASS): ctl_flip BAD for that reason, ctl_fail as case 1 ($CF1) ($w2 s)" \
++  '[[ $L2 == "$CF1 ctl_flip=BAD(flip_at_call_"*"_passed)" ]]' "got '${L2:-nothing}'"
++rm -rf "$NT"
++# case 3: NEG tree whose signoff_verdict.sh says CLEAN at both corners (the static judge that cannot fail)
++NT=$OUT/negtree3; rm -rf "$NT"; mkdir -p "$NT/research/tools/verdict"
++for f in "$R"/* "$R"/.git; do b=$(basename "$f"); [ "$b" = research ] || ln -s "$f" "$NT/$b"; done
++for f in "$R"/research/*; do b=$(basename "$f"); [ "$b" = tools ] || ln -s "$f" "$NT/research/$b"; done
++for f in "$R"/research/tools/*; do b=$(basename "$f"); [ "$b" = verdict ] || ln -s "$f" "$NT/research/tools/$b"; done
++for f in "$R"/research/tools/verdict/*; do b=$(basename "$f"); [ "$b" = signoff_verdict.sh ] || ln -s "$f" "$NT/research/tools/verdict/$b"; done
++printf '#!/bin/bash\n# NEG: the static judge always CLEAN (test_route_ctl.sh case 3)\nmkdir -p "$3"; echo "so_slow=CLEAN(a0/0,b0,c0,g0,dip0) so_fast=CLEAN(a0/0,b0,c0,g0,dip0)"\n' \
++  > "$NT/research/tools/verdict/signoff_verdict.sh"
++chmod +x "$NT/research/tools/verdict/signoff_verdict.sh"
++t0=$SECONDS
++L3=$( [ -x "$NT/research/tools/ctl/route_ctl.sh" ] && "$NT/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$OUT/c3" "$V" "$E" "$PT" "$XS" "$X4" 2> "$OUT/c3.err" | tail -1)
++w3=$((SECONDS - t0))
++chk "case 3 NEG (static judge always CLEAN): ctl_fail BAD(static_CLEAN_at_all1:..) ($w3 s)" \
++  '[[ $L3 == "ctl_fail=BAD(static_CLEAN_at_all1:gls_"*") ctl_flip="* ]]' "got '${L3:-nothing}'"
+ rm -rf "$NT"
+ exit $bad
+diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+index 4a5e0bdc236..5b78ab425c8 100755
+--- a/research/tools/suite/suite_one.sh
++++ b/research/tools/suite/suite_one.sh
+@@ -293,16 +293,17 @@ case $SO in "so_slow=CLEAN("*") so_fast=CLEAN("*")") ;; *) st=NOT-CLEAN;; esac
+ [ "$RULE" = clean ] || st=NOT-CLEAN
+ # PROGRAM 2026-12-22 23:16 item 4 (PROGRAM 4.3, "every judged route proves its judge can fail"; research/data/speed/held/
+ # switch_land/MUSTFAIL.md): a PASS stands only when research/tools/ctl/route_ctl.sh's two controls, run once here after the
+-# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL, and
+-# the route judged with one expected word (from the C) flipped must fail exactly that call -- both at vertex v1's point
+-# (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
++# verdict on the judged route, say ok -- the route with every delay line its bits can shorten at 1 element must FAIL the
++# static sign-off (signoff_verdict.sh on that JSON with the route's xray.sdf, $XS: gating rows at a corner; v34.1c), its
++# simulation at vertex v1's point recorded beside it, and the route judged with one expected word (from the C) flipped must
++# fail exactly that call at vertex v1's point (the same gate, corner SDF, chain list and settings as v1's run). Either BAD (a pass at all-1, a failure at another call, a control that
+ # did not run) makes the status CONTROL-FAILED: the route is not judged. A route whose status is not PASS gets no control
+ # (ctl_fail=- ctl_flip=-): its verdict is no pass. Fields ctl_fail= ctl_flip= go beside kwin= / sim= (fin); the controls'
+ # runs join the simulator stamp (simsum), their evidence is ctl.txt. route_ctl.sh is a new file, outside draw() (memo keys).
+ CTL="ctl_fail=- ctl_flip=-"
+ if [ "$st" = PASS ]; then
+   CTL=$(GATE_RUNTS=${GATE_RUNTS-1} GLS_SDF_FIELD=band GLS_SDF_BAND=1 GLS_SDF_BAND_INST=@$RUNS/g/$RT/v1/chains.band \
+-        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" \
++        "$R/research/tools/ctl/route_ctl.sh" "$HW" "$D" "$RUNS/g/$RT/ctl" "$R/$V" "$O/exp.txt" env "$RUNS/g/$RT/slow.sdf" "$XS" \
+         2> "$O/ctl.err" < /dev/null | tail -1)
+   case $CTL in "ctl_fail="*" ctl_flip="*) ;; *) CTL="ctl_fail=BAD(tool:route_ctl.sh_printed_no_line) ctl_flip=BAD(tool:route_ctl.sh_printed_no_line)";; esac
+   cp "$RUNS/g/$RT/ctl/ctl.txt" "$RUNS/g/$RT/ctl/ctl_stamps.tsv" "$O/" 2>/dev/null
+diff --git a/research/tools/suite/test_suite_ctl.sh b/research/tools/suite/test_suite_ctl.sh
+index 31deba523d2..eed1588def5 100755
+--- a/research/tools/suite/test_suite_ctl.sh
++++ b/research/tools/suite/test_suite_ctl.sh
+@@ -85,7 +85,8 @@ chk "h: the gate ran twice, at the two SLOW vertices, never at a draw" \
+   '[ "$G" = "$(printf "env v1 field=band band=1 chains=0 lut=(100:100:124)\nenv v2 field=band band=0 chains=1 lut=(100:100:124)")" ] || [ "$G" = "$(printf "env v2 field=band band=0 chains=1 lut=(100:100:124)\nenv v1 field=band band=1 chains=0 lut=(100:100:124)")" ]' "gates: $G"
+ chk "h: the sign-off ran once, on the route's JSON and SDF" '[ "$(grep -c . "$T/socalls.txt")" = 1 ] && grep -q "collatz_bench_gen_routed.json .*/xray.sdf " "$T/socalls.txt"' "$(cat "$T/socalls.txt")"
+ chk "a: controls ok -> PASS with ctl_fail=ok ctl_flip=ok" '[[ $L == *" status=PASS "* && $L == *" ctl_fail=ok ctl_flip=ok "* ]]' "$L"
+-chk "a: route_ctl.sh called once, at v1's point" '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" env "*"/slow.sdf band=1 inst=@"*"/v1/chains.band" ]]' "calls: $C"
++chk "a: route_ctl.sh called once, at v1's point, with the route's four-corner xray.sdf for the static check at all1" \
++  '[ "$(grep -c . <<< "$C")" = 1 ] && [[ $C == *" env "*"/slow.sdf "*"/xray.sdf band=1 inst=@"*"/v1/chains.band" ]]' "calls: $C"
+ chk "a: the controls' runs in the stamp" '[[ $L == *"sim=stub@ctl:2;stub@gate:2 "* || $L == *"sim=stub@gate:2;stub@ctl:2 "* ]]' "$L"
+ L=$(run STUB_SO="so_slow=NOT-CLEAN(a5/-337,b4,c0) so_fast=CLEAN(a0/7,b0,c0)"); C=$(cat "$T/calls.txt")
+ chk "i: so_slow NOT-CLEAN -> NOT-CLEAN, no control" '[[ $L == *" status=NOT-CLEAN "* && $L == *"so_slow=NOT-CLEAN(a5/-337,b4,c0)"* ]] && [ -z "$C" ]' "$L / calls: $C"

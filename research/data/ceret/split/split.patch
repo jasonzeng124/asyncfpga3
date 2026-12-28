@@ -1,0 +1,106 @@
+diff --git a/cells/rtl/bd_ce.v b/cells/rtl/bd_ce.v
+index 0fb6cb50b8..dbb4e5debe 100644
+--- a/cells/rtl/bd_ce.v
++++ b/cells/rtl/bd_ce.v
+@@ -55,6 +55,15 @@ module bd_c2n_set (input wire a, input wire b, input wire rst, output wire q);
+     (* keep *) LUT6 #(.INIT(64'hFFB2_FFB2_FFB2_FFB2)) u (
+         .I0(a), .I1(b), .I2(q), .I3(rst), .I4(1'b0), .I5(1'b0), .O(q));
+ endmodule
++// bd_c2n_split: bd_c2n's function on BOTH outputs of one fractured LUT6_2 site.  O5 = h holds the state and is
++// read only by the site's own I2 pin; O6 = q (the same function of the same pins) drives every reader.  The hold loop
++// is then a one-reader net, not a branch of q's routing tree (a link stage's q also enables its latch array: fold64 s2's
++// q loop was 2069 ps, research/data/ceret/fold64_bp/README.md).  EXPERIMENT (2026-12-11, not adopted).
++module bd_c2n_split (input wire a, input wire b, input wire rst, output wire q);
++    wire h;
++    (* keep *) LUT6_2 #(.INIT(64'h00B2_00B2_00B2_00B2)) u (
++        .I0(a), .I1(b), .I2(h), .I3(rst), .I4(1'b0), .I5(1'b1), .O5(h), .O6(q));
++endmodule
+ 
+ // -- C(a,b,c), comes up at 0 ------------------------------------- 1 LUT6 ---
+ module bd_c3 (input wire a, input wire b, input wire c,
+diff --git a/cells/rtl/bd_link.v b/cells/rtl/bd_link.v
+index 760d516aac..06fa8c9112 100644
+--- a/cells/rtl/bd_link.v
++++ b/cells/rtl/bd_link.v
+@@ -100,7 +100,7 @@
+ // -- one stage's controller ------------------------------------- 1 LUT6 ----
+ module bd_link_ctl (input wire req_in, input wire c_next, input wire rst,
+                     output wire c);
+-    bd_c2n u (.a(req_in), .b(c_next), .rst(rst), .q(c));
++    bd_c2n_split u (.a(req_in), .b(c_next), .rst(rst), .q(c));
+ endmodule
+ 
+ // -- the decoupled controller ------------------------------------ 4 LUT6 ---
+diff --git a/research/tools/ce_return.py b/research/tools/ce_return.py
+index 8a6b131361..bda03467c6 100644
+--- a/research/tools/ce_return.py
++++ b/research/tools/ce_return.py
+@@ -115,9 +115,10 @@ def lut_fn(init_bits):
+ def classify(cell, const_net):
+     """-> dict(fb=phys pin, rst=phys pin or None, data=[phys pins], ce=bool) or None if no self-feedback"""
+     con, at = cell["connections"], cell["attributes"]
+-    if "O6" not in con or not con["O6"]:
++    out = "O6" if con.get("O6") else ("O5" if con.get("O5") else None)   # O5: the hold half of bd_c2n_split
++    if out is None:
+         return None
+-    qn = con["O6"][0]
++    qn = con[out][0]
+     fbs = [p for p, b in con.items() if p.startswith("A") and b and b[0] == qn]
+     if not fbs:
+         return None
+@@ -132,7 +133,7 @@ def classify(cell, const_net):
+                 logical[p] = ix
+     consts = {p: const_net[con[p][0]] for p in logical if con[p][0] in const_net}
+     live = [p for p in logical if p not in consts and p not in fbs]
+-    res = dict(fb=fb, rst=None, data=list(live), ce=False, q=qn)
++    res = dict(fb=fb, rst=None, data=list(live), ce=False, q=qn, out=out)
+     if f is None or fb not in logical:
+         return res
+ 
+@@ -331,6 +332,11 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
+                     disagree.append((cn, "fb %s vs bd_ce.v %s" % (r["fb"], want_fb[0])))
+                 if want_rst and r["rst"] and want_rst[0] != r["rst"]:
+                     disagree.append((cn, "rst %s vs bd_ce.v %s" % (r["rst"], want_rst[0])))
++        # a fractured pair's O6 twin (bd_c2n_split: X$LUT5 holds, X$LUT6 = the same function drives the readers): it
++        # switches with the hold half, so a return may start at its O6 as well (time 0 for both: conservative)
++        tw = cn[:-1] + "6" if cn.endswith("$LUT5") else None
++        r["twin"] = tw if tw and tw in cells and \
++            cells[tw]["attributes"].get("NEXTPNR_BEL", "?").replace("6LUT", "5LUT") == c["attributes"].get("NEXTPNR_BEL") else None
+         r["name"], r["bel"], r["mod"] = cn, c["attributes"].get("NEXTPNR_BEL", "?"), \
+             (roles.get(int(m.group(1)), ("?",))[0] if m else "?")
+         ces.append(r)
+@@ -342,17 +348,18 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
+ 
+ 
+ def analyse(adj, io, ic, ci, r, dut_prefix, cap, times=False):
+-    cn = r["name"]
+-    o = cn + "/O6"
++    cn, out = r["name"], r.get("out", "O6")
++    o = cn + "/" + out
+     fbp = cn + "/" + r["fb"]
+-    arc = lambda p: io[cn][(p, "O6")][ci]
+-    if fbp not in ic or (r["fb"], "O6") not in io.get(cn, {}):
++    arc = lambda p: io[cn][(p, out)][ci]
++    if fbp not in ic or (r["fb"], out) not in io.get(cn, {}):
+         return None
+     loop = arc(r["fb"]) + ic[fbp][1][ci]
+-    targets = {cn + "/" + p: p for p in r["data"] if (p, "O6") in io.get(cn, {})}
++    targets = {cn + "/" + p: p for p in r["data"] if (p, out) in io.get(cn, {})}
+     limit = loop + cap
+-    dist, pred, port = {o: 0}, {}, {}
+-    pq, left = [(0, o)], set(targets)
++    srcs = [o] + ([r["twin"] + "/O6"] if r.get("twin") else [])
++    dist, pred, port = {x: 0 for x in srcs}, {}, {}
++    pq, left = [(0, x) for x in srcs], set(targets)
+     while pq and left:
+         d, u = heapq.heappop(pq)
+         if d > dist.get(u, INF) or d > limit:
+@@ -373,7 +380,7 @@ def analyse(adj, io, ic, ci, r, dut_prefix, cap, times=False):
+             rows.append(dict(pin=p, ret=None))
+             continue
+         path, labs, x = [], [], t
+-        while x != o:
++        while x not in srcs:
+             path.append(x)
+             if port[x]:
+                 labs.append(port[x])

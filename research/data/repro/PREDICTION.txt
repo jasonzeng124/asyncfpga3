@@ -1,0 +1,37 @@
+PREDICTION (helper repro), written before any stage-by-stage comparison or rebuild of mine.
+What I had looked at before writing: the campaigns' result lines only (which routes failed at which checkout).
+  - kwin_ship (checkout 0d5d53cb3f): 32 REBUILD-FAILED, all whole kernels (all 4 seeds): if_convert, loop_path,
+    nested_loop, single_loop, countnegative, test_memory_10, test_memory_18, xbingcd.  The x2/x4 routes that fail
+    later (digitdiv s3, gather s4, horner s3, fold64 s3, video_filter s3/s4, ...) rebuilt OK there (sdf = spec's).
+  - ship_v32s234 (9108505565), ship_v32s234x8 (f4539ec726), bp_u8s1 (ec1908c88c), kwin_ship_r30 (cfe0429d82): the
+    failures are single seeds of a kernel, all INPLACE=1 specs; the same route gives the SAME wrong sdf at two
+    checkouts on different farm nodes (collatz64 s2 31b2886f, iterative_division s2 c2e37407, fold64 s4 14667727,
+    share_test_2 s4 fc606222, while_loop_3 s2 01605d88).
+  - the 28 pred8v29 p8 specs all rebuilt to their sdf at 5cc41bade0 / 3c852252c2 on 12-16/17 (local edges).
+  - between 0d5d53cb3f and 9108505565 the only sizer-code commit is 078d2d23c0 (divack3 rule fixes, no knob:
+    corner_audit.py scale_line_exact, ca_fast.changed_pins, ce_return INIT-dead arcs; "Not shown: any routed result").
+
+HYPOTHESES (ranked):
+ H1 (most likely; the single-seed INPLACE class: ~36 routes of ship_v32s234 18 / x8 4 / bp 2 / r30 12, with overlap):
+    an INPLACE=1 rebuild runs TODAY's sizing rule (board_rebuild.sh passes SZ_R=$R and NEXTPNR_SIZER=$R/...size_step.sh)
+    inside nextpnr; 078d2d23c0 changed that rule, so on routes where the changed pad pricing / C-element arcs move a
+    proposal, the sizer converges to other line lengths -> another route.  Nothing in a spec names the rule's code.
+    Predictions: (a) bdc Verilog of a failing INPLACE route is byte-identical at its build commit, at 0d5d53cb3f and at
+    HEAD; (b) a full rebuild of one failing route (while_loop_3 s2 p8) at 45dc3ba2c1 (= 078d2d23c0^) gives the spec's sdf
+    b478c912, and at 078d2d23c0 gives the farm's 01605d88 (decision: H1 confirmed iff both hold); (c) the first sizer round
+    whose chains.tsv differs between the two is round >= 1 (round 0 routes the same start sizes).
+ H2 (likely; the whole-kernel class of kwin_ship, 32 routes): bdc emission changed under those kernels after their
+    routes were made (storeonly de379f3545, tree-port latch fcb428e871, v32 ifconv), no knob, so the spec's ENV cannot
+    select the old emission.  Prediction: bdc Verilog md5 at the spec's build commit != at 0d5d53cb3f for each of the 8
+    kernels; = for the single-seed-class kernels.
+ H3 (possible, minor): the unpinned build/frontend (untracked; MLIR=- specs) differs from the one the route was built
+    from (local parts with a stale build/frontend; fixtures regenerated: brhash, cmpchain, nested_conditionals_*,
+    test_loop_free changed since 12-16).  Prediction: no failing route in this set needs H3 (none of these kernels).
+ H4 (unlikely): nondeterminism / environment (yosys-abc threads, OOM in the sizer, timeouts).  Contradicted already by
+    the identical wrong sdfs at two checkouts; would be shown by two rebuilds at one commit differing.
+
+FIX I expect to propose: specs pin the code commit that made the route (BUILD=) and the frontend input md5;
+board_rebuild.sh builds with the BUILD commit's code (sparse worktree, build/frontend from its cloud/fixtures) and
+refuses a spec whose pinned input md5 does not match before building.  Expected recovery: all H1 + H2 routes whose
+build commit is known (~64), except any route whose original build was itself not reproducible.
+Wed Dec 23 08:31:38 UTC 2026

@@ -1,0 +1,32 @@
+(B) hold_fast.py (exact CRPR, U = 0) on 6 of OUR shipped routes. Helper sta, 2026-12-23, local, nothing committed.
+Routes: the gen_vcd byte-for-byte rebuilds of the shipped routes (/tmp/bot/runs/gen_vcd/routes/<r>/: nextpnr's SDF +
+routed JSON; nextpnr npnr_a18 = 8eb763d9512916cd per the route dirs' logs and research/data/signoff/README.md; input
+md5s in B_hold_txt/*.inputs.md5). The calculator is the dynsta flow's own: xray_delay.py, clock_crpr.py and
+hold_fast.py from ec1908c88c + the 9 dynsta patches, XRAY_DB_ORDER=1 and npnr_a21's prjxray source, the same as the
+Dynamatic census. tools/run_ours.sh, tools/ourpairs.py.
+
+route      verdict exact  nfail same  crpr  | checks timed / capture clock not from the BUFG / no clocked launch
+horner_s2  FAIL    -21    1     +3    -56   | 3585 / 4   / 1084
+gather_s4  FAIL    -21    1     +3    -56   | 3758 / 156 / 1252
+lfsr_s1    PASS    +5     0     +29   -30   | 3562 / 4   / 1107
+mul_s1     FAIL    -6     1     +18   -41   | 3529 / 304 / 1120
+brl_s4     PASS    +27    0     +49   -6    | 3585 / 4   / 1084
+lfsr_s2    FAIL    -19    1     +5    -54   | 3562 / 4   / 1107
+
+All 4 failing pairs are bench-internal (B_ours_pairs.tsv). In each, a bench flop in a CLBLM's SLICEL AFF goes
+through one LUT into the next bit in the SAME tile's SLICEM AFF/BFF: hold 262, CRPR credit 35, launch clock 528 /
+capture FAST_MAX 604, path 183-198 ps. horner/gather bridge_i.sig[0->1] / sig[1->2] (the signature shift
+register), lfsr_s2 sig[12->13], mul_s1 mst[0->1] (the bench FSM). This is the same shape as Dynamatic's dominant
+-30..-41 pattern, a bit shallower because the path is 10-30 ps longer. 0 kernel->bench and 0 bench->kernel pairs,
+BY CONSTRUCTION, not by measurement. Every flop of our routes is a bench flop (Q nets bridge_i.* outside
+bridge_i.udut). Our kernel launches from LUT latches, which have no clock->Q arc: the bench pins fed by the kernel
+are among the ~1100 "not reached by any launch" and are not checked. Our kernel RAMs are clocked by logic, not the
+BUFG: gather 156 / mul 304 "capture clock not from the BUFG", not checked here (rule Ch / caphold.py cover them).
+
+ANSWER: "hold FAIL" under this check is a property of nextpnr routes on both sides, not of Dynamatic's netlist: 4 of
+6 of our routes fail, on the bench's own shortest flop->LUT->flop hop. Flop count does not explain the difference
+(Dynamatic binary_search 840 flops, 714 in the kernel; our benches ~1950, all bench). Our failures are 1 pin per failing route at -6..-21. Dynamatic: 86/124 rows
+FAIL; census rows have 1-15 failing pins; flop pairs reach -41 and the wrapper's BRAM data-in (hold 667) -150. Why
+Dynamatic has more short hops was not measured. The common cause is a worst-case hold figure set against FAST_MIN
+data, with no hold fixing in nextpnr-xilinx. NOT SHOWN: 6 routes, one seed each; the kernel->bench boundary and the
+logic-clocked RAMs are outside this check (above); no GLS or board evidence that any of these pairs fails.

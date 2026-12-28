@@ -1,0 +1,78 @@
+# a114 keep/: a113.patch revised to formal's A114 (F1 rule C X-relative, F2 join-dip recursion, Ch on fast-fall lines)
+# Patch base: origin/claude/research f44179b926 + research/data/signoff/xray_fastmax.patch. Checked with
+# `git apply --cached --check` on a temporary index: a113v2.patch applies at f44179b926 + xray_fastmax.patch, and
+# a113v2_delta.patch applies at f44179b926 + xray_fastmax.patch + research/data/signoff/a113/a113.patch.
+# The patched files are unchanged between 5636d4ccfe (the worktree base) and f44179b926. Re-checked at the newer head
+# 325ce085fe (only research/tools/static/ changed): both patches apply the same way there.
+# Suggested repo home: research/data/signoff/a114/ (same layout as a113/). Nothing here is committed or landed.
+# md5 (full)                        file                         what it is
+7cce2f4744b512202301c18ef15aff03  a113v2.patch                 THE PATCH: a113.patch + A114 (9 files: tighten.py, skew.py, corner_audit.py,
+                                                               signoff_audit.py, signoff_joindip.py (new), ca_fast.py, ce_return.py,
+                                                               ceret_gate.py, research/data/signoff/tests/inject_ca.py)
+7c7740b14a7fa5717e905cfe20ecae0c  a113v2_delta.patch           review delta vs a113.patch (5 files: tighten.py rule C/Ch, corner_audit.py
+                                                               rule_a_joined + walk_derive + Ch parse, signoff_audit.py c_pair/main,
+                                                               signoff_joindip.py rewritten, inject_ca.py Ch regex)
+e080efb5ac8e5ea22f93c97c5ad57a52  PREDICTION.txt               prediction, written 2026-12-23T07:04:37Z before any v2 sign-off run
+06c62b2fd7f179b97680024a30baba41  tests/RESULTS.txt            every test's output on the frozen trees base / a113 / v2 (and the NEGs)
+dada6610f82a32ba5103b3f88d3c457e  tests/a114_offpath_test.py   F2: Lean offpath_join_breaks (+10/+10, true -80) and onpath (true -90)
+                                                               through TREE's walk_floor; brute force over t; --neg cuts each term
+cd88b6ac4f0b34ca39c28a0ad7711ac9  tests/a114_credit_test.py    F2: the sibling-credit term (chord_add) on a constructed walk; true -90
+c03d03313eb9da21669b37f73515de45  tests/a114_failclosed_test.py  F2: signoff_joindip fails closed on 3 corrupted records; --neg
+949405f08699d10feb53c049ea7b7713  tests/a114_c_test.py         F1: gather_s4 sign-off, every C row X-relative from <umem>.gplain.ubuf/O6;
+                                                               --neg adds 100 ns start->ack bypass arcs (X no longer dominates)
+023170b4204400d25815e722f502f085  tests/a114_ch_test.py        Ch: 1x on fast-fall uco lines (tighten's fastfall_side_arcs), 2x else; --neg
+234656b3850192670cd5d26e9e92e087  tools/cmp3.py                verdict changes v2 vs a113 vs base per row / corner / column
+0b69ea202bfaa82ad9989bb8d79c2e79  tools/cmp_repro.py           re-run vs committed results, every column
+40400e96eb96db28ec9700f5fbf40a93  tools/dipdiag.py             per A'j row: derivation nodes, joins, crossing joins, max D
+142eaf8d7c1e71707faeef29839cbf07  tools/so_cost2.py            a113's so_cost.py (pad-only element cost), dip from either tool's joindip.tsv
+2f67cda0a46931dd34a8725f2205ab05  tools/so_rowcost.py          so_cost2's pricing for single rows (the Q-S6 DSP rows)
+ad869ee82e51fb655baf3c0927aec41d  tools/run_so.sh              signoff_audit.py of a tree on a route, the shipped flow's environment
+52b0b99b7f3e86720b29ddd6d5d60552  tools/run_all.sh             run_so.sh + the tree's signoff_joindip.py over trees x routes
+e78806059042d9e352078911e04a62f2  tools/run_tests.sh           all tests on the frozen trees -> RESULTS
+f352fc5f8ecae67bb4b6aa88f16c1e06  tools/setup_routes.sh        route dir from a rebuild: routed json, prjxray SDF with FAST_MAX, sizes.vh
+2ef61c5197b25c010295a50bc5603dfb  tools/rb.sh                  board_rebuild.sh of one spec (npnr_a18, BQ_FASM_REPORT=1)
+dc3eafdd9ef857d8112a7f61b0affdb9  results/verdict_changes.txt  cmp3.py over the 6 routes: counts + every verdict change v2 vs a113 / vs base
+e0e09f80833a6b80cdec6345f4fb6270  results/cost_all.txt         so_cost2.py for base, a113, v2 on the 6 routes (a, b, aj, bj, c)
+b6a4e08221d6d58344c2682b367204f0  results/dsp_rows.txt         gather_s4 uaddi1 / horner_s2 uaddi20 (formal Q-S6) at both corners, v2 and a113
+df81bd44ceb7d337ee9dae79adf34384  results/idents.txt           route md5s, nextpnr, reproduction of base and a113 (0 rows differ), run times
+# results/<route>/ for brl_s4 lfsr_s1 lfsr_s2 mul_s1 gather_s4 horner_s2: the v2 sign-off (slow.tsv, fast.tsv,
+# summary.txt), signoff_joindip.py's joindip.tsv (+ its stdout joindip.txt), so_cost2.py's cost.txt.
+3f0df573febc223bf582b0286b45738c  results/brl_s4/cost.txt
+15b3bda58972b61e30c1e49defd45a41  results/brl_s4/fast.tsv
+cedd85fa65c89209b28d87ee6941b77a  results/brl_s4/joindip.tsv
+6ca99f7ca04acfd92d1ae8f02827adf3  results/brl_s4/joindip.txt
+195cb33a36d6a72199ffeabc3f11bc43  results/brl_s4/slow.tsv
+c4eb52533e74ec180478c307c152248a  results/brl_s4/summary.txt
+7d834abe6ca56a2013a1b64bdf815604  results/gather_s4/cost.txt
+5a5ba42fe6e8dd09934dd8f70bfac220  results/gather_s4/fast.tsv
+0a033ef4d3c55a5aa045083f9c688dc9  results/gather_s4/joindip.tsv
+5c937163904929b8776d8d78a5f14332  results/gather_s4/joindip.txt
+3c69f28988f5f519a397dc1da38dbaa6  results/gather_s4/slow.tsv
+a5aaad971ba88aa3ca6dfc1b0568d7b4  results/gather_s4/summary.txt
+f8dc0c2d6dc02646a158cda2e198458e  results/horner_s2/cost.txt
+f1e40a7e44a4c0b147ac60d84ad203e2  results/horner_s2/fast.tsv
+f55c999f3ea898ad0163fed72f4c1162  results/horner_s2/joindip.tsv
+79306739c7586e26dbe467ee4137d52e  results/horner_s2/joindip.txt
+0f70daa3a01a7243d060e7e9fe19cc8e  results/horner_s2/slow.tsv
+bfa12582928bc087e8da7b0d50bc9bf1  results/horner_s2/summary.txt
+c20bb900f8bd9c828f8c67f9ea3b1b49  results/lfsr_s1/cost.txt
+9439b426b17321b579db5313458e217f  results/lfsr_s1/fast.tsv
+7124536bacb1e99cc5e1bc35819aecae  results/lfsr_s1/joindip.tsv
+473b120e2bb9e4741478e280a7e8af97  results/lfsr_s1/joindip.txt
+75d499df33d973d4402e4ddc9b939af6  results/lfsr_s1/slow.tsv
+1e208f59ec28a69a9ba3465bec5292d7  results/lfsr_s1/summary.txt
+2adc7733b917ca008667608bd58f26bf  results/lfsr_s2/cost.txt
+8316e11bceb6ca603fb04e640414eab1  results/lfsr_s2/fast.tsv
+a50e96304284bc1d9d48a5a0d8847a71  results/lfsr_s2/joindip.tsv
+2b5db7ef7ecb9d44fadc9f18c667265f  results/lfsr_s2/joindip.txt
+727d0b4e69d1d656e3f14f65c56c3d4b  results/lfsr_s2/slow.tsv
+6a15245fbdc43d0a493add0d02689ad6  results/lfsr_s2/summary.txt
+f5262bc342e961a2564c16943766a91c  results/mul_s1/cost.txt
+5ae128c0d2a285b17dd131150738051d  results/mul_s1/fast.tsv
+65bcd4c64ad79b167f8339f9b8f823f0  results/mul_s1/joindip.tsv
+7ada4a3bc8d0165a3769db31d8bf51d9  results/mul_s1/joindip.txt
+01df800b23b5c7bbfe436e2a6efba580  results/mul_s1/slow.tsv
+15db16dcd68dda58badb11fcd6314571  results/mul_s1/summary.txt
+# Landing notes: tighten.py, skew.py and corner_audit.py are memo keys (land between AUTO_CKPT flows). a113's
+# research/data/signoff/a113/tests/qs5_test.py reads A113's aj_joins format and fails against v2 (tool exit 1: no aj_dip);
+# its case is a114_offpath_test.py --case onpath (PASS). inject_ca.py's Ch regex follows tighten's new "[12]x" text.

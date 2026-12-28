@@ -1,0 +1,13 @@
+# table.py over 36 kernels; geomean om / pick cycles = 1.8819 (sum of ln = 22.7622)
+# split of ln(om / pick) over the kernels (log shares of the sum of ln); per loop IIx = D x s / Fu exactly:
+(i)   fewer registers per iteration  ln(D_om/D_pick)                         5.544  share   24.4 %  factor 1.166
+        of which on the loop-carried ring ln(RR_om/RR_pick) (info)           2.647  share   11.6 %  factor 1.076
+(ii)  more iterations in flight      ln(Fu_pick/Fu_om), Fu = max(1, D/II)   13.182  share   57.9 %  factor 1.442
+(iii) fewer stalls                   ln(s_om/s_pick), s = max(1, II/D)       0.352  share    1.5 %  factor 1.010
+(iv)  outer loops' own cycles (inner entries / exits)                        0.049  share    0.2 %  factor 1.001
+(iv)  out-of-loop cycles (call entry / exit, code between loops)             3.635  share   16.0 %  factor 1.106
+# variant L (PREDICTION's method): (i) = ring, (ii) = ln(F_pick/F_om), F = Little's law from the header control_merge's firing: (i) 11.6 %, (ii) 33.9 %, (iii) 38.3 %
+# variant A (against the pick run one iteration at a time): (ii) = ln Fu_pick: (ii) 64.5 %, (iii) -5.0 %
+#   census YES (work off the recurrences): 19 kernels, sum ln 17.201 (75.6 % of all): i 10.2%, ii 57.9%, iii 1.7%, iv_outer 0.2%, iv_out 5.5%
+#   census no / partly: 17 kernels, sum ln 5.562 (24.4 % of all): i 14.1%, ii -0.0%, iii -0.1%, iv_outer 0.0%, iv_out 10.5%
+# checks: C1-C7 PASS

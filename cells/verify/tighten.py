@@ -53,8 +53,15 @@ F.  A FAST FALL IS A FLUSH.  A FASTFALL line's tail falls on its own side
     tap, before the fall has rippled through; its next rise is matched only
     if every stage has fallen by the time the handshake can bring the input
     back up.  Every stage's latest fall against the tail's earliest fall
-    plus the shortest routed path from the tail back to the input.  No other
-    rule sees this: A, D and E all time the rise from a drained line.
+    plus the shortest routed path from the tail's FALL back to the input's
+    next RISE, each hop carrying the transition it really carries (a
+    one-sided delay-line tap carries one: shortest_to_pol).  No other rule
+    sees this: A, D and E all time the rise from a drained line.
+
+F'. A FAST RISE IS A FILL.  Rule F's way back crosses a FASTRISE (Muller
+    ack-hold) line on its fall through every element; that is true only if
+    the line was full before its input fell.  The same check as F with the
+    polarities swapped, on every FASTRISE line (formal A124).
 
 -- how a setup check is actually done ---------------------------------------
 
@@ -173,6 +180,9 @@ AUDITED = []
 # prjxray BRAM_L.sdf, max corner -- the same constants sim/bd_prims_sim.v
 # enforces, so the simulation gate and this gate cannot drift apart.
 T_SU = {"ADDRARDADDR": 566, "DIADI": 737, "WEA": 532}
+# Port B as a WRITE port (2026-11-30, rtl/optin/bd_mem2p.v): prjxray BRAM_L.sdf gives port B the same windows
+# (SETUP ADDRBU / DIBDIU / WEBU (posedge CLKBWRCLKU) 0.566 / 0.737 / 0.532 ns), and its setup line is usetup_b.
+T_SU_B = {"ADDRBWRADDR": 566, "DIBDI": 737, "WEBWE": 532}
 T_CO = 2454
 # The HOLD arcs from the same file, e.g.
 #   (HOLD ADDRAU (posedge CLKARDCLKU) (-0.566::0.360))
@@ -190,6 +200,23 @@ T_HOLD = {"ADDRARDADDR": 360, "DIADI": 667, "WEA": 197}
 # 1's route 7 (race_mc.py), where rule B said +79 / +101 ps and draws 10101 /
 # 10104 wrote X into every word the host filled (WEA 17 / 61 ps short).
 RAM_GUARD = int(__import__("os").environ.get("BD_RAM_GUARD_PS", "0") or 0)
+
+
+def arc_later(s, d, w):
+    """An arc read DIRECTLY (not through a walk) onto a must-be-LATER term: the close terms of rules I / K / L (the
+    enable arcs latch_enables folds, the latch's own LUT arc), skew.py's --steer-self floor, corner_audit.py's A'j join
+    credit and capture arc, rule F's side tap.  The identity here (one SDF: every output as before); the corner
+    sign-off (research/tools/signoff_audit.py install_twin) replaces it with the arc at the corner's MIN, as its walks
+    take every must-be-later leg (formal A113 Q-S1)."""
+    return w
+
+
+def c_pair(base, s, tail, clk, d, timing):
+    """Rule C saw start s with the ack at `tail` trailing the RAM clock `clk` by d ps (ack from the shortest table,
+    clock from the longest).  A no-op here; the corner sign-off (signoff_audit.py install_twin) records it for (b): the
+    X-relative margin where a node X dominates both pins (formal A114 F1), else a credit for the path the two legs
+    share where it is a bridge of both cones (formal A113 Q-S2 (b))."""
+    return None
 
 # What one bd_delay link costs, in ps.  MEASURED OFF THIS ROUTE, not assumed.
 #
@@ -284,6 +311,23 @@ def measure_delay_element(text):
         return None
     return int(statistics.median(lut) + statistics.median(wire))
 
+
+_T_ELEM = {}
+
+
+def sdf_delay_element(sdf):
+    """measure_delay_element of the SDF file sdf, read and scanned once per process for each version of the file.
+
+    corner_audit's processes run the walk and tighten many times on one SDF, and its forks inherit what the parent
+    has measured; the scan of a 14 MB SDF costs about 0.3 s.  The key holds the file's size and mtime, so a file
+    that is rewritten is measured again."""
+    p = pathlib.Path(sdf)
+    st = p.stat()
+    k = (str(p), st.st_size, st.st_mtime_ns)
+    if k not in _T_ELEM:
+        _T_ELEM[k] = measure_delay_element(p.read_text())
+    return _T_ELEM[k]
+
 RE_INSTANCE = re.compile(r"\(INSTANCE\s+(\S*)\s*\)")
 RE_CELLTYPE = re.compile(r'\(CELLTYPE\s+"([^"]*)"\)')
 RE_IOPATH   = re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+\((\d+):")
@@ -296,7 +340,7 @@ RE_LINK     = re.compile(r"^(?P<base>.+)\.chain\.g\[(?P<i>\d+)\]\.u$")
 
 
 def unescape(s):
-    return s.replace("\\", "")
+    return re.sub(r"\\(.)", r"\1", s)
 
 
 def pin_split(pin):
@@ -380,6 +424,12 @@ def fastrise_side_arcs(edges):
 # to contain.
 SDF_OUT_PINS = set()
 SDF_IN_PINS = set()
+# What the graph does NOT hold (npnr review2 #1; PROGRAM 4.3: a check that cannot evaluate gates): the IOPATH /
+# INTERCONNECT lines parse_sdf could not read, per SDF path (their arcs are absent from every walk), and the pins whose
+# starts_reaching cone stopped at its pin limit (the start set it returned is partial).  corner_audit.gap_triage makes
+# each a gating row.
+UNREAD = {}
+CUT = set()
 
 
 def is_output(pin):
@@ -407,11 +457,67 @@ def is_output(pin):
 
 # --------------------------------------------------------------------- parse
 
+# A link C-element built as bd_c2n_split (cells/rtl/bd_ce.v): one fractured LUT6_2, which nextpnr splits into
+# <C>$LUT6 (O6 = q, read by every reader) and <C>$LUT5 (O5 = h, the hold loop, read only by the site's own pin, which
+# is the same physical pin for both halves).  Every reader of a route below reads the pair as the bd_c2n it replaces:
+# ONE instance <C> whose O6 feeds its own input, the loop's delay being h's net.  The O5 half's own arcs (its IOPATHs,
+# and the copies of every input net into its pins: the O6 half's pins, at the same delays) are left out.  So the rule
+# graph keeps bd_c2n's shape, names and storage census; only the loop's delay is the split's.  h leaves its half up
+# to ~30 ps after q leaves the O6 half (the O5 output's IOPATHs are the slower: 150 / 152 against 124 ps on
+# xc7z010), so the folded loop arc is h's net PLUS the largest (O5 - O6) IOPATH difference over the pair's shared
+# pins, when positive: the loop is never read shorter than it is.  A bd_c2n route has no such names and reads exactly
+# as before.
+RE_SPLIT_C = re.compile(r"^(?P<c>.*\.ctl\.u\.u)\$LUT(?P<h>[56])$")
+
+
+def split_c(inst):
+    """-> (the instance the rules call it, '5' / '6' for a bd_c2n_split half, else None)."""
+    m = RE_SPLIT_C.match(inst)
+    return (m.group("c"), m.group("h")) if m else (inst, None)
+
+
+def split_c_pin(pin):
+    """A pin as the rules name it: <C>$LUT6/p -> <C>/p, <C>$LUT5/O5 (h) -> <C>/O6; None for an input pin of the O5
+    half (dropped).  Any other pin is returned as it is."""
+    inst, port = pin_split(pin)
+    base, h = split_c(inst)
+    if h is None:
+        return pin
+    if h == "6":
+        return f"{base}/{port}"
+    return f"{base}/O6" if port == "O5" else None
+
+
+def canon_routed_cells(cells):
+    """A routed JSON's cells with every bd_c2n_split pair read as the bd_c2n it replaces (split_c_pin above): the O6
+    half under the pair's name, its pin that reads h connected to q's net, the O5 half left out.  Any other cell is the
+    same object."""
+    if not any("$LUT" in n and RE_SPLIT_C.match(n) for n in cells):
+        return cells
+    out = {}
+    for n, c in cells.items():
+        base, h = split_c(n)
+        if h == "5":
+            continue
+        if h == "6":
+            twin = cells.get(base + "$LUT5", {})
+            hb = twin.get("connections", {}).get("O5")
+            qb = c.get("connections", {}).get("O6")
+            if hb and qb:
+                c = dict(c, connections={p: (qb if b == hb else b) for p, b in c.get("connections", {}).items()})
+        out[base] = c
+    return out
+
+
 def parse_sdf(path):
     edges = defaultdict(list)
     celltype, inst = {}, None
     ct = None
     n_io = n_ic = 0
+    half = None                     # '5' / '6' inside a bd_c2n_split half's CELL block, else None
+    io = defaultdict(dict)          # bd_c2n_split: (base, half) -> {input pin: IOPATH delay}
+    held = []                       # (base, pin, delay): h's arcs, folded onto <base>/O6 below
+    bad = []
     for line in path.read_text().splitlines():
         m = RE_CELLTYPE.search(line)
         if m:
@@ -419,12 +525,17 @@ def parse_sdf(path):
             continue
         m = RE_INSTANCE.search(line)
         if m:
-            inst = unescape(m.group(1))
-            celltype[inst] = ct
+            inst, half = split_c(unescape(m.group(1)))
+            if half != "5":
+                celltype[inst] = ct
             continue
         m = RE_IOPATH.search(line)
         if m and inst is not None:
             a, z, d = unescape(m.group(1)), unescape(m.group(2)), int(m.group(3))
+            if half:
+                io[(inst, half)][a] = max(d, io[(inst, half)].get(a, 0))
+                if half == "5":
+                    continue
             edges[f"{inst}/{a}"].append((f"{inst}/{z}", d))
             SDF_IN_PINS.add(f"{inst}/{a}")
             SDF_OUT_PINS.add(f"{inst}/{z}")
@@ -433,8 +544,24 @@ def parse_sdf(path):
         m = RE_INTERCON.search(line)
         if m:
             src, dst, d = unescape(m.group(1)), unescape(m.group(2)), int(m.group(3))
+            if "$LUT" in src or "$LUT" in dst:
+                h5 = split_c(pin_split(src)[0])[1] == "5"
+                src, dst = split_c_pin(src), split_c_pin(dst)
+                if src is None or dst is None:
+                    continue
+                if h5:
+                    held.append((pin_split(src)[0], dst, d))
+                    continue
             edges[src].append((dst, d))
             n_ic += 1
+            continue
+        if "(IOPATH" in line or "(INTERCONNECT" in line:     # an arc line no regex above reads: no arc (UNREAD)
+            bad.append(line.strip())
+    UNREAD[str(path)] = bad
+    for base, dst, d in held:
+        lag = max([io[(base, "5")][a] - io[(base, "6")][a] for a in io[(base, "5")] if a in io[(base, "6")]] + [0])
+        edges[f"{base}/O6"].append((dst, d + lag))
+        n_ic += 1
     return edges, celltype, n_io, n_ic
 
 
@@ -538,6 +665,12 @@ def state_nodes(edges):
 
 # -------------------------------------------------------- longest / shortest
 
+_WALK_UNSET = object()
+# walk()'s loop compiled (cells/verify/_walkc.c twalk: the same loop over the same rows in the same order, so the same
+# table in the same order), set by skew.py when it has built and loaded _walkc; None: the loop below runs.
+_WALKC = None
+
+
 def walk(edges, start, stops, longest, confine=None):
     """Extremal path length from `start` to everything reachable without
     passing through a stop pin.  longest=True for the data side of a setup
@@ -551,17 +684,27 @@ def walk(edges, start, stops, longest, confine=None):
     netlist; 0.2*t_data becomes a guardband on somebody else's path; and every
     line in the design reports as a violation.
     """
+    # Speed, not semantics (2026-12-05, npnr's rule6t): `inside` is decided once per pin per walk (ins), and a pin
+    # is expanded again only if its arrival changed since it was last expanded (done): expanding it at the same
+    # value relaxes nothing, so the tables, their order and the pass count are those of the plain loop.
+    if _WALKC is not None:
+        r = _WALKC.twalk(edges, start, stops, longest, confine)
+        if r is not None:
+            return r
+    prefixes = None if confine is None else ((confine,) if isinstance(confine, str) else confine)
+    ins = {}
+
     def inside(pin):
-        if confine is None:
-            return True
-        i = pin_split(pin)[0]
-        prefixes = (confine,) if isinstance(confine, str) else confine
-        return any(i == prefix or i.startswith(prefix + ".")
-                   for prefix in prefixes)
+        r = ins.get(pin)
+        if r is None:
+            i = pin_split(pin)[0]
+            r = ins[pin] = any(i == prefix or i.startswith(prefix + ".")
+                               for prefix in prefixes)
+        return r
 
     best = {start: 0}
+    done = {}
     frontier, guard = [start], 0
-    better = (lambda a, b: a > b) if longest else (lambda a, b: a < b)
     while frontier:
         guard += 1
         if guard > 100000:
@@ -570,11 +713,16 @@ def walk(edges, start, stops, longest, confine=None):
         nxt = []
         for pin in frontier:
             t = best[pin]
+            if done.get(pin, _WALK_UNSET) == t:
+                continue
+            done[pin] = t
             for dst, d in edges.get(pin, ()):
-                if not inside(dst):
+                if prefixes is not None and not inside(dst):
                     continue
-                if dst not in best or better(t + d, best[dst]):
-                    best[dst] = t + d
+                v = t + d
+                od = best.get(dst, _WALK_UNSET)
+                if od is _WALK_UNSET or (v > od if longest else v < od):
+                    best[dst] = v
                     if dst not in stops:
                         nxt.append(dst)
         frontier = nxt
@@ -603,16 +751,170 @@ def shortest_to(edges, start, target, limit=200000):
     return None
 
 
-def audit_fastfall(edges, back, chains, timing):
-    """Rule F (see main): -> [(base, links, t_flush, t_reuse, guard, margin)],
-    margin None (and t_flush a reason) when a line could not be traced."""
-    ffside = fastfall_side_arcs(edges)
-    side_by_base = defaultdict(list)
-    for (src, dst) in ffside:
-        m = RE_LINK.match(pin_split(dst)[0])
-        side_by_base[m.group("base")].append((src, dst))
-    arc_of = lambda a, b: max((d for x, d in edges.get(a, ()) if x == b),
-                              default=None)
+# ------------------------------------------------ rule F's back walk, by polarity
+# shortest_to() does not say which transition it follows.  Rule F's back walk does: it starts at a FALL of the line's
+# tail and ends at the next RISE of the line's input, and on the way every one-sided delay-line tap carries one
+# transition only (Timing's docstring).  Crossing a Muller link's FASTRISE `.uack` line on its FALL by its rise-only
+# side tap credits one hop for a fall that really ripples through every element (helper v341c part 3, if_loop_3 x2 s1:
+# ~1.1 ps bought per padded element of ~505 ps).  The argument and what it rests on: research/data/signoff/polf/
+# ARGUMENT.md (helper polf, 2026-12-24).
+_UNATE = {}
+
+
+def arc_unateness(sdf=None):
+    """{(input pin, output pin): +1 | -1}: the LUT arcs on which the cell's function is UNATE in that input -- +1 when a
+    rise of the input can only raise the output (or leave it), -1 when it can only lower it.  Read off the routed
+    netlist's INIT the way false_arcs() reads dead pins, through the same X_ORIG_PORT_A<k> record (logical index ->
+    physical pin; a physical pin whose record names no single logical port is left out, as there) and the same
+    canon_routed_cells() view of a bd_c2n_split pair.  An arc NOT in the map may carry either polarity to either: a
+    binate input (a latch's enable, a mux select, an XOR), a pin with no permutation record, a cell with no INIT (FF,
+    CARRY4, RAMB18E1, DSP48E1, MUXF7/8), or no routed netlist at all ({}: the walk below is then polarity-blind past the
+    first cell).  Memoized per netlist file (path, size, mtime)."""
+    sdf = SDF if sdf is None else pathlib.Path(sdf)
+    jpath = sdf.with_name(sdf.stem + "_routed.json")
+    if not jpath.exists():
+        return {}
+    st = jpath.stat()
+    key = (str(jpath), st.st_size, st.st_mtime_ns)
+    if key in _UNATE:
+        return _UNATE[key]
+    unate = {}
+    top = list(json.loads(jpath.read_text())["modules"].values())[0]
+    for name, cell in canon_routed_cells(top.get("cells", {})).items():
+        init = cell.get("parameters", {}).get("INIT")
+        conns = cell.get("connections", {})
+        attrs = cell.get("attributes", {})
+        outs = [p for p in conns if p.startswith("O")]
+        if not init or not outs or set(init) - {"0", "1"}:
+            continue
+        n = len(init).bit_length() - 1
+        if 1 << n != len(init):
+            continue
+        phys = {}
+        for k in range(1, 7):
+            orig = attrs.get(f"X_ORIG_PORT_A{k}")
+            if orig and orig.startswith("I") and orig[1:].isdigit():
+                phys[int(orig[1:])] = f"A{k}"
+        bit = lambda a: init[len(init) - 1 - a]
+        for k, pin in phys.items():
+            if k >= n:
+                continue
+            up = down = False
+            for a in range(len(init)):
+                if not a >> k & 1:
+                    lo, hi = bit(a), bit(a | 1 << k)
+                    up, down = up or lo < hi, down or lo > hi
+            if up == down:                    # binate (both), or dead (neither: false_arcs() cut it)
+                continue
+            for o in outs:
+                unate[(f"{name}/{pin}", f"{name}/{o}")] = 1 if up else -1
+    _UNATE.clear()
+    _UNATE[key] = unate
+    return unate
+
+
+class WalkLimit(Exception):
+    """shortest_to_pol() passed its expansion limit: the target may still be reachable, so this is never "no path"."""
+
+
+def shortest_to_pol(edges, back, start, start_rise, target, target_rise, unate, limit=400000, sides=None):
+    """shortest_to() with each pin's transition tracked: the shortest walk from a `start_rise` transition at `start` to a
+    `target_rise` transition at `target`, through state nodes and round cycles.  None if not reached after an
+    EXHAUSTIVE search; WalkLimit past `limit` expansions (two states a pin, so twice shortest_to's).
+      * along a wire the polarity is kept; through a cell arc it follows arc_unateness() (+1 kept, -1 flipped) and any
+        arc not in that map yields BOTH polarities (the walk takes the min over both there);
+      * a FASTFALL side tap carries the fall only, a FASTRISE tap the rise only (fastfall_side_arcs /
+        fastrise_side_arcs, the arcs Timing's early / early_fall tables drop): the other transition comes down the
+        chain;
+      * EVERY hop through a cell (an input pin to an output of the same instance) is charged elem_arc: the smallest of
+        that output's live input arcs, not the arc of the input it entered by.  On a delay element crossed on its
+        chain-forced transition, the element moves on its LAST input, whichever that was.  On any other cell, the
+        GLS's tie rule: when two inputs of one cell change in the same picosecond, iverilog's specify paths take the
+        SMALLER delay, even from the input whose move did not cause the output's (formal A124 condition 2,
+        `iopath_hop_min`; formal/tools-A/polf/tie.v).  It costs nothing where a cell's input arcs are equal (every O6
+        on the if_loop_3 r1 route); LUT O5 halves differ by up to 38 ps there, CARRY4 outputs by more.
+    Every arc is read through arc_later(): the walk is a must-be-LATER term (rule F's t_back), so the corner sign-off
+    (signoff_audit.install_twin) reads it at the corner's MIN, as it does shortest_to.  `sides`: (fastfall_side_arcs,
+    fastrise_side_arcs) of `edges` when the caller has them (speed only)."""
+    fall_only, rise_only = sides or (fastfall_side_arcs(edges), fastrise_side_arcs(edges))
+    emin = {}
+
+    def elem_arc(inst, out):
+        r = emin.get(out)
+        if r is None:
+            r = emin[out] = min(arc_later(p, out, w) for p in back.get(out, ()) if pin_split(p)[0] == inst
+                                for x, w in edges.get(p, ()) if x == out)
+        return r
+
+    best, heap, n = {(start, start_rise): 0}, [(0, start, start_rise)], 0
+    while heap:
+        t, pin, r = heapq.heappop(heap)
+        if pin == target and r == target_rise:
+            return t
+        if t > best.get((pin, r), t):
+            continue
+        n += 1
+        if n > limit:
+            raise WalkLimit(f"{limit} expansions")
+        inst = pin_split(pin)[0]
+        skip = fall_only if r else rise_only
+        cell_in = not is_output(pin)
+        for dst, d in edges.get(pin, ()):
+            if (pin, dst) in skip:
+                continue
+            through = cell_in and is_output(dst) and pin_split(dst)[0] == inst
+            if through:                                                         # through the cell
+                u = unate.get((pin, dst))
+                outs = (r,) if u == 1 else (not r,) if u == -1 else (r, not r)
+            else:                                                               # along a wire
+                outs = (r,)
+            v = t + (elem_arc(inst, dst) if through else arc_later(pin, dst, d))
+            for r2 in outs:
+                k = (dst, r2)
+                if k not in best or v < best[k]:
+                    best[k] = v
+                    heapq.heappush(heap, (v, dst, r2))
+    return None
+
+
+RE_PAYLOAD = re.compile(r"/(ADDRARDADDR|DIADI|WEA)\d*$")      # a RAMB18E1's port-A payload: address, write data, we
+
+
+def hold_delta(edges, ack, ram, limit=200000):
+    """formal A115 Q3 (rule C's hold bound): how soon after the acknowledge RISES can `ram`'s payload change.  The
+    emitted ports (bdc/mem.py emit_port) select the payload with an AND-OR mux on the slot request (plain port) or the
+    arbiter's grant, and the station drops its request at done, right after the ack rises -- so the payload can change
+    one path after the ack's rise.  -> (delta, pin): the shortest path from `ack` over EVERY arc of `edges` (no storage
+    stops: tighten.walk would stop at the station's udone) to any ADDRARDADDR / DIADI / WEA pin of `ram`; a RAM clock
+    pin is not walked through (the next access's edge, not this one's payload).  (None, None) if no pin is reached.
+    The corner sign-off (signoff_audit.py install_twin) runs it on the corner's MIN arcs.  main hands it the RAW arcs
+    (formal A116): parse_sdf's graph before prune_dead.  The pruned graph (every other rule's) assumes a LUT does not
+    glitch when only a pin its function ignores changes; a glitch at the payload mux select is what would corrupt the
+    sampled payload, so delta does not lean on it.  On gather_s4 the raw path enters the station's udone LUT6_2 site on
+    a pin the LUT5 half ignores (udone$LUT5 A3 -> O5): 154-158 ps (FAST_MIN) shorter than the pruned graph's."""
+    best, heap, n = {ack: 0}, [(0, ack)], 0
+    while heap:
+        t, pin = heapq.heappop(heap)
+        if t > best.get(pin, t):
+            continue
+        if pin.startswith(ram + "/") and RE_PAYLOAD.search(pin):
+            return t, pin
+        n += 1
+        if n > limit:
+            return None, None
+        if pin.endswith("/CLKARDCLK"):
+            continue
+        for dst, d in edges.get(pin, ()):
+            if dst not in best or t + d < best[dst]:
+                best[dst] = t + d
+                heapq.heappush(heap, (t + d, dst))
+    return None, None
+
+
+def link_pins(edges, back):
+    """Every delay-line element's (RE_LINK instance's) input pins and output pin, over the pins of `edges` and
+    `back`: (inputs_of {inst: [pin, ...]}, output_of {inst: pin}).  A function of the pins alone, so corner_audit's
+    CA_FAST memoizes it with the graph's topology."""
     inputs_of, output_of = defaultdict(list), {}
     for p in set(edges) | set(back):
         inst = pin_split(p)[0]
@@ -622,6 +924,50 @@ def audit_fastfall(edges, back, chains, timing):
             output_of[inst] = p
         else:
             inputs_of[inst].append(p)
+    return inputs_of, output_of
+
+
+NO_PATH_BACK = "no path back to its input (exhaustive)"
+
+
+def audit_fastfall(edges, back, chains, timing, unate=None):
+    """Rule F (see main): -> [(base, links, t_flush, t_reuse, guard, margin)],
+    margin None (and t_flush a reason) when a line could not be traced.
+    t_back is shortest_to_pol() from the tail's FALL to the input's next RISE; `unate` its arc polarities (None: read
+    from the routed netlist beside SDF, arc_unateness())."""
+    return audit_oneside(edges, back, chains, timing, unate, False)
+
+
+def audit_fastrise(edges, back, chains, timing, unate=None):
+    """Rule F' (see main): rule F with the polarities swapped, on every FASTRISE line (a Muller link's `.uack`
+    ack-hold line, OR elements whose side taps carry the rise only).  Premise P3 of rule F's polarity walk: such a line
+    is FILLED -- every element high -- before its input can fall again; where it is not, an element whose chain input
+    is still low passes the fall in one hop and the walk's charge for crossing the line on its fall overstates t_back
+    (formal A124 condition 1: `or_fall_needs_P3`; F and F' carry each other, `first_violation`).
+    -> [(base, links, t_fill, t_reuse, guard, margin)] as audit_fastfall: t_fill every element's latest rise (an OR
+    rises on its EARLIER input) and the ripple-in-flight term, t_reuse = the tail's earliest rise by its tap
+    (timing.early) + shortest_to_pol() from the tail's RISE to the input's next FALL.  margin None and t_fill a reason
+    where the line could not be timed; t_fill == NO_PATH_BACK only where an exhaustive search finds no path at all,
+    polarity-blind, from the tail to the input (no rule F walk can then cross the line: formal A124
+    `no_path_back_uncrossed`); every other None is a gap."""
+    return audit_oneside(edges, back, chains, timing, unate, True)
+
+
+def audit_oneside(edges, back, chains, timing, unate, rise):
+    """Rules F (rise False: FASTFALL lines, flushed before the input RISES again) and F' (rise True: FASTRISE lines,
+    filled before the input FALLS again): one code, the polarities swapped (research/data/signoff/polf/ARGUMENT.md
+    4(e), formal A124)."""
+    if unate is None:
+        unate = arc_unateness()
+    ffside, frside = fastfall_side_arcs(edges), fastrise_side_arcs(edges)
+    sides = (ffside, frside)
+    side_by_base = defaultdict(list)
+    for (src, dst) in (frside if rise else ffside):
+        m = RE_LINK.match(pin_split(dst)[0])
+        side_by_base[m.group("base")].append((src, dst))
+    arc_of = lambda a, b: max((d for x, d in edges.get(a, ()) if x == b),
+                              default=None)
+    inputs_of, output_of = link_pins(edges, back)
     rows = []
     for base in sorted(side_by_base):
         links = chains.get(base, [])
@@ -651,8 +997,12 @@ def audit_fastfall(edges, back, chains, timing):
                         ripple_in.append(fall + (arc_of(sp, ip) or 0))
                         cand.append(ripple_in[-1] + arc)
                     elif sp == src:                     # the side tap
-                        tap_in.append(arc_of(sp, ip) or 0)
-                        cand.append(tap_in[-1] + arc)
+                        d_tap = arc_of(sp, ip) or 0
+                        # subtracted below as the FASTEST tap: must be LATER, read at the corner's MIN (A113)
+                        tap_in.append(arc_later(sp, ip, d_tap))
+                        # but as a fall candidate it is an upper bound (fall = min(cand), t_flush must not be early):
+                        # the tap at its LATE arc, as the ripple and head candidates are (npnr 12-23 17:15, M5c)
+                        cand.append(d_tap + arc)
                     elif i == 0 and ip in late:         # the head's input
                         cand.append(late[ip] + arc)
             if not cand:
@@ -664,20 +1014,32 @@ def audit_fastfall(edges, back, chains, timing):
             # it.  So the input may rise again only once the ripple input is
             # low by the time the tap sees the rise: input fall + (ripple
             # arrival - tap delay), latest ripple against the fastest tap.
+            # (F': the same with rise and fall swapped.)
             if ripple_in and tap_in:
                 t_flush = max(t_flush, max(ripple_in) - min(tap_in))
-            # an AND falls on its EARLIER input; the head (LUT1) has one
+            # an AND falls on its EARLIER input (F': an OR rises on its earlier input); the head (LUT1) has one
             fall, prev = min(cand), out
             t_flush = max(t_flush, fall)
-        t_exit = timing.early_fall(src).get(tail)
+        t_exit = (timing.early if rise else timing.early_fall)(src).get(tail)
         if fall is None or t_exit is None:
             rows.append((base, len(links), "chain not traceable in the SDF",
                          None, None, None))
             continue
-        t_back = shortest_to(edges, tail, src)
+        try:
+            t_back = shortest_to_pol(edges, back, tail, rise, src, not rise, unate, sides=sides)
+        except WalkLimit as e:
+            if not rise:                                # rule F: a gap, as before
+                t_back = None
+            else:
+                rows.append((base, len(links), f"the walk back from the tail passed its limit ({e})",
+                             None, None, None))
+                continue
         if t_back is None:
-            rows.append((base, len(links), "no path from the tail back to "
-                         "its input", None, None, None))
+            if rise and src not in reaches(edges, tail, ()):
+                rows.append((base, len(links), NO_PATH_BACK, None, None, None))
+            else:
+                rows.append((base, len(links), "no path from the tail back to "
+                             "its input", None, None, None))
             continue
         t_reuse = t_exit + t_back
         guard = req_guard(None, t_flush)
@@ -824,6 +1186,8 @@ def starts_reaching(back, pin, stops, limit=20000):
                 out.add(s)
             elif s not in seen:
                 seen.add(s); work.append(s)
+    if work:                # stopped at `limit` with pins left to visit: the start set is partial (CUT)
+        CUT.add(pin)
     return {p for p in out if not is_const(p)}
 
 
@@ -962,6 +1326,10 @@ def check_bundled(timing, srcs, late_pins, early_pin, guard_of, confine=None):
 # ------------------------------------------------------------------ chains
 
 def find_chains(edges):
+    """{line base: its elements in stage order}, the bases in NAME order (str order = byte order for these names): the
+    pins are a set, so the dict's order would otherwise be the set's hash order (PYTHONHASHSEED), and the order of the
+    lines is read where two of them tie (the greedy shrink's equal-D lines; the first line under a parent).  Name order
+    is the C++ round's (npnr FOR-RESEARCH 12-24 11:15 / 13:22: std::sort on the base names)."""
     links = defaultdict(dict)
     pins = set(edges)
     for lst in edges.values():
@@ -971,7 +1339,7 @@ def find_chains(edges):
         m = RE_LINK.match(inst)
         if m:
             links[m.group("base")][int(m.group("i"))] = inst
-    return {b: [d[i] for i in sorted(d)] for b, d in links.items()}
+    return {b: [links[b][i] for i in sorted(links[b])] for b in sorted(links)}
 
 
 def chain_endpoints(edges, back, links):
@@ -1080,6 +1448,7 @@ def upstream_bd_links(srcs):
 def upstream_data_lag(timing, back, confine, links, srcs):
     """Longest controller-to-final-latch path in folded upstream links."""
     lag = 0
+    by_inst = None              # timing.edges' pins by instance, in its order (made once per call, when needed)
     for link in links:
         latch_pins = []
         for pin in srcs:
@@ -1089,9 +1458,13 @@ def upstream_data_lag(timing, back, confine, links, srcs):
                 latch_pins.append(pin)
         for latch_pin in latch_pins:
             latch_inst, _ = pin_split(latch_pin)
+            if by_inst is None:
+                by_inst = {}
+                for pin in timing.edges:
+                    by_inst.setdefault(pin_split(pin)[0], []).append(pin)
             input_pins = [
-                pin for pin in timing.edges
-                if pin_split(pin)[0] == latch_inst and not is_output(pin)
+                pin for pin in by_inst.get(latch_inst, ())
+                if not is_output(pin)
             ]
             controllers = {
                 source for pin in input_pins
@@ -1185,16 +1558,19 @@ def stage_delay_knob(up, ctl):
     return (m1.group(1) if m1 else link, base)
 
 
-def latch_enables(edges, ctl):
+def latch_enables(edges, ctl, later=False):
     """bd_latch input pins the state node drives directly, with the routed
     arc to each.  A controller is any state node that is not itself a latch
     and has some.  A bd_link_dc's b drives its latches through its own ult
     (one LUT6, no storage), and that path is folded in as b's enable arc;
-    a and ack_out also feed ult but are not controllers of this latch."""
+    a and ack_out also feed ult but are not controllers of this latch.
+    later=True: the arcs are a must-be-LATER term (a close), each read
+    through arc_later (A113 Q-S1)."""
     inst = pin_split(ctl)[0]
     if RE_BD_LATCH.search(inst):
         return []
-    out = [(dst, d) for dst, d in edges.get(ctl, ())
+    al = arc_later if later else (lambda s_, d_, w_: w_)
+    out = [(dst, al(ctl, dst, d)) for dst, d in edges.get(ctl, ())
            if not is_output(dst) and RE_BD_LATCH.search(pin_split(dst)[0])]
     link = dc_link_of(ctl)
     if link is not None:
@@ -1206,7 +1582,7 @@ def latch_enables(edges, ctl):
                 for dst, d3 in edges.get(lt_out, ()):
                     if not is_output(dst) and \
                             RE_BD_LATCH.search(pin_split(dst)[0]):
-                        out.append((dst, d1 + d2 + d3))
+                        out.append((dst, al(ctl, lt_in, d1) + al(lt_in, lt_out, d2) + al(lt_out, dst, d3)))
     return out
 
 
@@ -1449,6 +1825,31 @@ def rule_c_links(n, margin, own_ps, route_ps, best):
     return line_links(n, margin, own_ps, route_ps, best / n, floor=1)
 
 
+def prune_dead(edges, dead):
+    """Cut the false arcs `dead` {(src, dst)} out of `edges` in place; -> the number of arcs cut.  (corner_audit's
+    CA_FAST puts its own in place: in a forked run it re-cuts only the pins the base run cut, fingerprint carried.)"""
+    cut = 0
+    for src in list(edges):
+        keep = [(d, w) for d, w in edges[src] if (src, d) not in dead]
+        cut += len(edges[src]) - len(keep)
+        edges[src] = keep
+    return cut
+
+
+def back_map(edges):
+    """{pin: {the pins with an arc into it}} (CA_FAST: the base run's, in a fresh dict)."""
+    back = defaultdict(set)
+    for src, lst in edges.items():
+        for dst, _ in lst:
+            back[dst].add(src)
+    return back
+
+
+def no_storage(edges, stops):
+    """`edges` without the storage nodes' arcs out: the graph the combinational-cycle check walks."""
+    return {s: lst for s, lst in edges.items() if s not in stops}
+
+
 def routed_graph(sdf):
     """The timing graph of a routed SDF as every rule sees it: false arcs cut,
     the reverse map, and the storage nodes the walks stop at.  Raises on the
@@ -1514,7 +1915,7 @@ def false_arcs(edges, sdf=None):
     top = list(json.loads(jpath.read_text())["modules"].values())[0]
 
     dead = set()
-    for name, cell in top.get("cells", {}).items():
+    for name, cell in canon_routed_cells(top.get("cells", {})).items():
         init = cell.get("parameters", {}).get("INIT")
         conns = cell.get("connections", {})
         attrs = cell.get("attributes", {})
@@ -1598,7 +1999,7 @@ def select_consumers(jpath):
     if not jpath.exists():
         return None
     top = list(json.loads(jpath.read_text())["modules"].values())[0]
-    cells = top.get("cells", {})
+    cells = canon_routed_cells(top.get("cells", {}))
 
     suffix = re.compile(r"^(.*)\.(u(?:\$LUT\d+)?|uack|uj0|uj1)$")
     by_parent = defaultdict(dict)
@@ -1667,7 +2068,7 @@ def muxn_decode_sites(jpath):
     if not jpath.exists():
         return None
     top = list(json.loads(jpath.read_text())["modules"].values())[0]
-    cells = top.get("cells", {})
+    cells = canon_routed_cells(top.get("cells", {}))
     drv = {}
     for cn, c in cells.items():
         for p, d in c.get("port_directions", {}).items():
@@ -1741,6 +2142,166 @@ def muxn_decode_sites(jpath):
     return sites, notes
 
 
+def mux_ack_sites(jpath):
+    """Rule W's sites (formal A121 Q2): every bd_mux and bdc_muxnN in the routed netlist, found by STRUCTURE from the
+    instance names the library / emit_muxn commit to (select_consumers' and muxn_decode_sites' anchors):
+
+        bd_mux:     joins <p>.uj0 / <p>.uj1 (LUT6: I0 x_req / y_req, I1 ctl_req, I2 s, I3 own q, I4 rst),
+                    acknowledges <p>.uxa.u / <p>.uya.u (bd_c2: I0 a = j_k, I1 b = z_ack, I2 own q, I3 rst)
+        bdc_muxnN:  joins <p>.uj<k>.u (bd_c2, b = sel[k]), acknowledges <p>.ua<k>.u (bd_c2), the decode of input k
+                    (muxn_decode_sites: the LUT driving uj<k>'s b) with its ctl_req pin
+
+    -> [(parent, kind, legs, why)], legs = [(k, join output pin, ctl_req pin of leg k, ack output pin, ack z_ack pin,
+    ack feedback pin)] in k order; why a reason the mux cannot be timed (its legs then empty), else None.  None when
+    there is no routed netlist.  A LUT without a recorded pin permutation, or an acknowledge whose feedback pin does
+    not carry its own output, is reported (why), never guessed."""
+    if not jpath.exists():
+        return None
+    top = list(json.loads(jpath.read_text())["modules"].values())[0]
+    cells = canon_routed_cells(top.get("cells", {}))
+
+    def out_pin(cn):
+        c = cells.get(cn) or {}
+        outs = [p for p, d in c.get("port_directions", {}).items() if d == "output" and c.get("connections", {}).get(p)]
+        return "%s/%s" % (cn, outs[0]) if len(outs) == 1 else None
+
+    def lpin(cn, logical):
+        p = orig_ports(cells.get(cn) or {}).get(logical)
+        return "%s/%s" % (cn, p) if p else None
+
+    def net(pin):
+        cn, p = pin.rsplit("/", 1)
+        b = (cells.get(cn) or {}).get("connections", {}).get(p, [])
+        return b[0] if len(b) == 1 else None
+
+    def ack(cn):
+        """(out, z pin, fb pin, why) of a bd_c2 acknowledge cell"""
+        if cn not in cells:
+            return None, None, None, "no cell %s" % cn
+        o, z, fb = out_pin(cn), lpin(cn, "I1"), lpin(cn, "I2")
+        if not (o and z and fb):
+            return None, None, None, "%s has no single output or no recorded permutation for I1 / I2" % cn
+        if net(fb) != net(o):
+            return None, None, None, "%s's I2 is not its own feedback" % cn
+        return o, z, fb, None
+    sites = []
+    for parent in sorted({n[:-len(".uj0")] for n in cells if n.endswith(".uj0")}):   # bd_mux
+        if parent + ".uj1" not in cells:
+            continue
+        legs, why = [], None
+        for k, (jn, an) in enumerate(((parent + ".uj0", parent + ".uxa.u"), (parent + ".uj1", parent + ".uya.u"))):
+            o, z, fb, w = ack(an)
+            jo, ctl = out_pin(jn), lpin(jn, "I1")
+            if w or not (jo and ctl):
+                why = w or "%s has no single output or no recorded permutation for I1 (ctl_req)" % jn
+                break
+            legs.append((k, jo, ctl, o, z, fb))
+        sites.append((parent, "bd_mux", legs if why is None else [], why))
+    dec = muxn_decode_sites(jpath)
+    if dec is not None:
+        per = defaultdict(list)
+        for parent, d, req_pin, _ in dec[0]:
+            per[parent].append(req_pin)
+        for note in dec[1]:                         # a bdc_muxn whose decode muxn_decode_sites could not read
+            sites.append((note.split()[0], "bdc_muxn", [], "its select decode is not read (%s)" % note))
+        for parent, reqs in sorted(per.items()):
+            legs, why = [], None
+            for k, ctl in enumerate(reqs):
+                jn = "%s.uj%d.u" % (parent, k)
+                o, z, fb, w = ack("%s.ua%d.u" % (parent, k))
+                jo = out_pin(jn)
+                if w or not jo:
+                    why = w or "%s has no single output" % jn
+                    break
+                legs.append((k, jo, ctl, o, z, fb))
+            sites.append((parent, "bdc_muxn", legs if why is None else [], why))
+    return sites
+
+
+def cross_shortest(timing, start, targets, avoid=frozenset(), limit=4000):
+    """The earliest arrival of a RISING chain from `start` at each pin of `targets`, crossing state nodes: a Dijkstra
+    over state nodes whose steps are timing.early walks (the request's graph, FASTFALL side taps carry no rise; the
+    corner sign-off's twin reads those walks at the corner's MIN), so a chain of waiting events through any number of
+    C-elements, latches and lines is bounded below by it (formal A121 Q3's chain_bound argument, the same one rule F's
+    shortest_to rests on).  A state node in `avoid` is never crossed (the chain being bounded does not pass it; leaving
+    it out can only raise the bound towards that chain, never above it).  -> ({target: t}, complete): complete False
+    when `limit` state nodes were expanded first (the caller reports the missing targets as not audited)."""
+    dist, heap, found, n = {start: 0}, [(0, start)], {}, 0
+    targets = set(targets)
+    while heap:
+        d, s = heapq.heappop(heap)
+        if d > dist.get(s, d):
+            continue
+        if len(found) == len(targets) and d >= max(found.values()):
+            return found, True
+        n += 1
+        if n > limit:
+            return found, False
+        tab = timing.early(s)
+        for t in targets:
+            v = tab.get(t)
+            if v is not None and d + v < found.get(t, math.inf):
+                found[t] = d + v
+        for p, v in tab.items():
+            if p != s and p in timing.stops and p not in avoid and d + v < dist.get(p, math.inf):
+                dist[p] = d + v
+                heapq.heappush(heap, (d + v, p))
+    return found, True
+
+
+def audit_mux_ack(edges, back, timing, legs):
+    """Rule W (see main) for one mux: -> (rows, why) with rows [(j, k, t_rise, t_fall, loop, guard, margin)], one per
+    ordered pair j != k, or why (a reason it was not measured, rows then empty).
+
+    The race (formal A121 Q2): after a token through input j, ack_j = C(j_j, z_ack) is excited to fall when z_ack
+    falls; the next token through input k brings z_ack back up, and if that rise reaches ack_j's pin before ack_j's
+    fall has gone round its own feedback, ack_j holds 1 (a lost or runt acknowledge on input j's link).  Both events
+    are timed from D, the driver of z_ack's net (its fall at 0):
+      EARLIER (the corner's MAX):  t_fall = D -> ack_j's z_ack pin (longest walk) + loop, loop = ack_j's own feedback
+                                   (its output -> its I2 pin, and that pin's arc back to the output: ce_return.py's
+                                   loop; the z_ack pin's own LUT arc is on both sides and cancels)
+      LATER (the corner's MIN):    t_rise = D -> leg k's ctl_req pin (z_ack is ctl_ack: the select link's C node rises,
+                                   its line, ctl_req) -> join k -> D (the OR, the mux's line(s), the consumer, back to
+                                   z_ack's driver) -> ack_j's z_ack pin (that arc read through arc_later)
+    each walk crossing state nodes (cross_shortest), never through the mux's own acknowledges: no causal chain from
+    z_ack's fall to its next rise passes them (ack_k cannot rise before z_ack does).
+    margin = t_rise - (t_fall + loop) - guard, guard = req_guard(None, t_fall + loop) (0 at the sign-off corners)."""
+    drivers = {s for _, _, _, _, z, _ in legs for s in back.get(z, ())}
+    if len(drivers) != 1:
+        return [], "the acknowledges' z_ack pins have %d drivers in the SDF (one expected)" % len(drivers)
+    D = next(iter(drivers))
+    avoid = {o for _, _, _, o, _, _ in legs}
+    arc = lambda a, b: max((w for x, w in edges.get(a, ()) if x == b), default=None)
+    seg1, ok1 = cross_shortest(timing, D, {ctl for _, _, ctl, _, _, _ in legs}, avoid)
+    rise = {}
+    for k, jo, ctl, _, _, _ in legs:
+        if ctl not in seg1:
+            return [], "no path from z_ack's driver %s to leg %d's ctl_req pin %s%s" % (
+                D, k, ctl, "" if ok1 else " within the walk's limit")
+        t2 = timing.early(ctl).get(jo)
+        if t2 is None:
+            return [], "no path from leg %d's ctl_req pin %s to its join %s" % (k, ctl, jo)
+        seg3, ok3 = cross_shortest(timing, jo, {D}, avoid)
+        if D not in seg3:
+            return [], "no path from join %s back to z_ack's driver %s%s" % (
+                jo, D, "" if ok3 else " within the walk's limit")
+        rise[k] = seg1[ctl] + t2 + seg3[D]
+    rows = []
+    for j, _, _, o, z, fb in legs:
+        t_fall = timing.late(D).get(z)
+        a_dz, a_ofb, a_fbo = arc(D, z), arc(o, fb), arc(fb, o)
+        if t_fall is None or a_dz is None or a_ofb is None or a_fbo is None:
+            return [], "ack %s: no arc D -> z_ack pin or no feedback arc in the SDF" % o
+        loop = a_ofb + a_fbo
+        guard = req_guard(None, t_fall + loop)
+        for k, *_ in legs:
+            if k == j:
+                continue
+            t_rise = rise[k] + arc_later(D, z, a_dz)
+            rows.append((j, k, t_rise, t_fall, loop, guard, t_rise - t_fall - loop - guard))
+    return rows, None
+
+
 def main():
     if not SDF.exists():
         print(f"no routed SDF at {SDF} -- run ./flow.sh first", file=sys.stderr)
@@ -1749,13 +2310,10 @@ def main():
     edges, celltype, n_io, n_ic = parse_sdf(SDF)
 
     dead, jpath = false_arcs(edges)
+    raw = {s: list(lst) for s, lst in edges.items()}  # the RAW arcs, before prune_dead: rule Ch's delta (formal A116)
     if dead:
         before = len(storage_nodes(edges))
-        cut = 0
-        for src in list(edges):
-            keep = [(d, w) for d, w in edges[src] if (src, d) not in dead]
-            cut += len(edges[src]) - len(keep)
-            edges[src] = keep
+        cut = prune_dead(edges, dead)
         after = len(storage_nodes(edges))
         # storage_nodes IS the census of latches and C-elements -- a LUT that
         # feeds its own input, and nothing else.  Cutting an arc must never
@@ -1773,10 +2331,7 @@ def main():
     elif not jpath.exists():
         print(f"false arcs   no routed netlist at {jpath} -- NOT pruned, and a "
               f"shared LUT6_2 site will report paths that cannot happen")
-    back = defaultdict(set)
-    for src, lst in edges.items():
-        for dst, _ in lst:
-            back[dst].add(src)
+    back = back_map(edges)
 
     stops = storage_nodes(edges)
 
@@ -1785,7 +2340,7 @@ def main():
     # a ring of combinational gates with no rendezvous in it -- a real
     # combinational loop, and one no matched delay can be sized against.  Say
     # which pins, and stop.
-    acyclic = {s: lst for s, lst in edges.items() if s not in stops}
+    acyclic = no_storage(edges, stops)
     left = {p for p in state_nodes(acyclic) if is_output(p)}
 
     # --osc removes a DECLARED oscillator's pins from the abort set -- and
@@ -1845,6 +2400,9 @@ def main():
               f"the margins below cannot be attributed to a nextpnr build")
 
     print(f"routed SDF   {n_io} cell arcs, {n_ic} routed nets")
+    if UNREAD.get(str(SDF)):
+        print(f"routed SDF   {len(UNREAD[str(SDF)])} IOPATH / INTERCONNECT line(s) with no readable delay -- their arcs "
+              f"are absent from the graph, NOT audited (e.g. {UNREAD[str(SDF)][0][:100]})")
     print(f"state nodes  {len(stops)} LUT feedback loops -- start and stop points")
     print(f"delay lines  {len(chains)}")
     if SLACK:
@@ -1972,7 +2530,7 @@ def main():
     print()
     print("H. the acknowledge is released after every latch bit has closed")
     print("-" * 78)
-    t_elem = measure_delay_element(SDF.read_text()) or T_DELAY_RISE_FALLBACK
+    t_elem = sdf_delay_element(SDF) or T_DELAY_RISE_FALLBACK
     ack_chains = {}
     for base, links in chains.items():
         if not base.endswith(".uack"):
@@ -2099,8 +2657,25 @@ def main():
     ffside_all = fastfall_side_arcs(edges)
     print("I. the stage closes only after the data it holds has arrived")
     print("-" * 78)
+    # Speed, not semantics (2026-12-05, npnr's rule6t): a controller's early table and its latches' instances, kept
+    # from the first time the (controller, upstream) scan below asks for them: the same call returns the same table
+    # within a run, and the scan asked for each once per pair.
+    i_early_c, i_lat_c = {}, {}
+
+    def i_early(up):
+        r = i_early_c.get(up)
+        if r is None:
+            r = i_early_c[up] = timing.early(up)
+        return r
+
+    def i_lat(up):
+        r = i_lat_c.get(up)
+        if r is None:
+            r = i_lat_c[up] = {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
+        return r
+
     for ctl in controllers:
-        enables = latch_enables(edges, ctl)
+        enables = latch_enables(edges, ctl, later=True)
         en_pins = {p for p, _ in enables}
         insts = {pin_split(p)[0] for p in en_pins}
         label = pin_split(ctl)[0]
@@ -2108,7 +2683,7 @@ def main():
         if not d_pins:
             continue
         # The bit that closes first: its enable arc plus its own LUT arc.
-        t_close_rel = min(d + min((a for _, a in edges.get(p, ())), default=0)
+        t_close_rel = min(d + min((arc_later(p, q, a) for q, a in edges.get(p, ())), default=0)
                           for p, d in enables)
         # The upstream stages: controllers whose rise requests this one and
         # whose own latches feed its data.  Data crosses one storage node on
@@ -2119,10 +2694,8 @@ def main():
             feeders |= {s for s in starts_reaching(back, dp, stops)
                         if s in stops and RE_BD_LATCH.search(pin_split(s)[0])}
         ups = [up for up in controllers if up != ctl
-               and ctl in timing.early(up)
-               and any(pin_split(f)[0] in
-                       {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
-                       for f in feeders)]
+               and ctl in i_early(up)
+               and any(pin_split(f)[0] in i_lat(up) for f in feeders)]
         if not ups:
             print(f"  {label:<40} data enters from outside the design, or "
                   f"from no link stage that also requests -- not audited")
@@ -2218,7 +2791,11 @@ def main():
     # credited.  So: every stage's LATEST fall must come before the tail's
     # EARLIEST fall plus two LUT arcs.  A stage falls on whichever of its two
     # inputs falls first -- its own side tap or the stage before it -- so the
-    # latest fall is computed with that min, from the longest arcs.
+    # latest fall is computed with that min, from the longest arcs.  The way
+    # back (t_back) follows the tail's FALL to the input's next RISE through
+    # each cell's unateness, and a one-sided tap only on the transition it
+    # carries: an ack-hold (FASTRISE) line crossed on its fall is crossed
+    # through every element (shortest_to_pol).
     f_rows = audit_fastfall(edges, back, chains, timing)
     if f_rows:
         print()
@@ -2246,6 +2823,92 @@ def main():
         print(f"  {len(f_rows)} fast-fall lines audited; worst margin "
               f"{f_worst[0] if f_worst else 'n/a'} ps"
               f"{(' (' + f_worst[1] + ')') if f_worst else ''}")
+
+    # ---------------------------------- F': a fast rise is a fill (formal A124)
+    # Rule F's way back credits a FASTRISE (Muller ack-hold) line crossed on
+    # its FALL with the ripple through every element.  That holds only if the
+    # line was FILLED -- every element high -- before its input fell (premise
+    # P3; an element whose chain input is still low passes the fall in one
+    # hop).  So the same check as F with the polarities swapped: every
+    # element's latest rise against the tail's earliest rise plus the
+    # shortest routed path from the tail's RISE back to the input's next
+    # FALL.  F and F' carry each other (formal A124, first_violation): both
+    # gate.  Only an exhaustive "no path back at all" excuses a line: no rule
+    # F walk can then cross it (formal A124, no_path_back_uncrossed).
+    fr_rows = audit_fastrise(edges, back, chains, timing)
+    if fr_rows:
+        print()
+        print("F'. a fast-rise line is filled before its input can fall again")
+        print("-" * 78)
+    fr_worst = None
+    for base, n, t_fill, t_reuse, guard, margin in fr_rows:
+        if margin is None:
+            if t_fill == NO_PATH_BACK:
+                print(f"  {base:<40} {t_fill}: no rule F walk crosses this line")
+                continue
+            print(f"  {base:<40} {t_fill} -- not audited")
+            problems += 1
+            continue
+        if fr_worst is None or margin < fr_worst[0]:
+            fr_worst = (margin, base)
+        if margin < 0:
+            problems += 1
+            print(f"  {base:<40} {n:>2} links   filled {t_fill:>5}  "
+                  f"reusable {t_reuse:>5}  guard {guard:>4}  margin {margin:>6}   "
+                  f"VIOLATION")
+    for base, n, t_fill, t_reuse, guard, margin in sorted(
+            (r for r in fr_rows if r[-1] is not None and r[-1] >= 0),
+            key=lambda r: r[-1])[:3]:
+        print(f"  {base:<40} {n:>2} links   filled {t_fill:>5}  "
+              f"reusable {t_reuse:>5}  guard {guard:>4}  margin {margin:>6}   ok")
+    if fr_rows:
+        print(f"  {len(fr_rows)} fast-rise lines audited; worst margin "
+              f"{fr_worst[0] if fr_worst else 'n/a'} ps"
+              f"{(' (' + fr_worst[1] + ')') if fr_worst else ''}")
+
+    # ------------------------------- W: the mux acknowledge race (formal A121)
+    # bd_mux / bdc_muxnN acknowledge input k with ack_k = C(j_k, z_ack), and
+    # ctl_ack IS z_ack.  After a token through input j, z_ack's fall excites
+    # ack_j to fall; the next token, through input k != j, can bring z_ack back
+    # up through the select link (ctl_ack falls, its C node rises, its line,
+    # ctl_req), join k, the mux's line(s) and the consumer.  If that rise
+    # reaches ack_j's pin before ack_j's fall has gone round its own feedback,
+    # ack_j holds 1: input j's link sees a lost or runt acknowledge.  No other
+    # rule times it (formal A121 Q2: the only violation of its speed-independent
+    # search with this assumption off; pre-existing in the one-line cell).  One
+    # row per mux and ordered pair j != k: the earliest next rise of z_ack at
+    # ack_j's pin against the latest fall there plus ack_j's loop (audit_mux_ack).
+    w_sites = mux_ack_sites(jpath)
+    if w_sites or w_sites is None:
+        print()
+        print("W. a mux input's acknowledge has fallen before z_ack can rise again")
+        print("-" * 78)
+    if w_sites is None:
+        print(f"  {jpath.name}: no routed netlist, so no mux can be found -- not audited (a gap, not a pass)")
+        problems += 1
+    w_worst, w_n = None, 0
+    for parent, kind, legs, why in w_sites or ():
+        rows = []
+        if why is None:
+            rows, why = audit_mux_ack(edges, back, timing, legs)
+        if why is not None:
+            print(f"  {parent:<40} ({kind}) {why} -- not audited")
+            problems += 1
+            continue
+        for j, k, t_rise, t_fall, loop, guard, margin in rows:
+            w_n += 1
+            if w_worst is None or margin < w_worst[0]:
+                w_worst = (margin, parent)
+            if margin < 0:
+                problems += 1
+            print(f"  {parent}.ack{j}.vs{k:<10} ({kind})  z_ack falls at ack{j} {t_fall:>6} "
+                  f"+ loop {loop:>4}  rises again {t_rise:>7}  guard {guard:>4}  margin {margin:>7}   "
+                  f"{'VIOLATION' if margin < 0 else 'ok'}")
+    if w_sites:
+        # no "margin N" in this line: corner_audit's parse_logs would read it as one more row (rule F's summary
+        # is skipped there because F's rows come from f_rows; W's come from this log)
+        print(f"  {len(w_sites)} mux(es), {w_n} ordered pair(s) audited; the worst row at "
+              f"{w_worst[0] if w_worst else 'n/a'} ps{(' (' + w_worst[1] + ')') if w_worst else ''}")
 
     # ------------------------------------------------- L: the load rule (dc)
     # bd_link_dc only.  Its latch is transparent between tokens and the next
@@ -2281,9 +2944,9 @@ def main():
             continue
         lat_pins = [p for p, _ in enables]
         # closing: b -> ult -> the nearest bit, plus that bit's own arc
-        t_close = t_ld + t_b + min(d + min((a for _, a in edges.get(p, ())),
-                                           default=0)
-                                   for p, d in enables)
+        t_close = t_ld + t_b + min(d_l + min((arc_later(p, q, a) for q, a in edges.get(p, ())),
+                                             default=0)
+                                   for p, d_l in latch_enables(edges, ctl, later=True))
         # following: lt -> the farthest bit, plus its arc and its feedback
         # wire, so Q holds D
         l_lt = timing.late(lt, link)
@@ -2364,9 +3027,9 @@ def main():
             problems += 1
             continue
         worst = None
-        for p, d in enables:
+        for p, d in latch_enables(edges, ctl, later=True):
             inst = pin_split(p)[0]
-            t_close = t_req + d + min((a for _, a in edges.get(p, ())),
+            t_close = t_req + d + min((arc_later(p, q, a) for q, a in edges.get(p, ())),
                                       default=0)
             for dp in d_pins:
                 if pin_split(dp)[0] != inst:
@@ -2406,26 +3069,37 @@ def main():
     print("-" * 78)
     if not rams:
         print("  no RAM in this design")
-    for ram in rams:
-        clk = f"{ram}/CLKARDCLK"
-        payload = sorted({p for p in back
-                          if pin_split(p)[0] == ram
-                          and any(pin_split(p)[1].startswith(k) for k in T_SU)})
+    ram_ports = [(ram, "CLKARDCLK", T_SU, "usetup", "") for ram in rams]
+    # port B (bd_mem2p): only where its clock is driven -- a bd_mem's port B is tied off and prints nothing here
+    ram_ports += [(ram, "CLKBWRCLK", T_SU_B, "usetup_b", " port B") for ram in rams
+                  if any(not is_const(src) for src in back.get(f"{ram}/CLKBWRCLK", ()))]
+    # Each RAM's pins in `back`, found in one pass (nothing below adds to `back`), in place of one pass per port.
+    ram_pins = {}
+    if ram_ports:
+        ramset = set(rams)
+        for p in back:
+            i = pin_split(p)[0]
+            if i in ramset:
+                ram_pins.setdefault(i, []).append(p)
+    for ram, clkpin, tsu, setup_sfx, tag in ram_ports:
+        clk = f"{ram}/{clkpin}"
+        payload = sorted({p for p in ram_pins.get(ram, ())
+                          if any(pin_split(p)[1].startswith(k) for k in tsu)})
         if clk not in back:
             print(f"  {ram}: clock pin not driven?")
             continue
         srcs = starts_reaching(back, clk, stops)
 
-        def guard_of(p, t):
+        def guard_of(p, t, tsu=tsu):
             port = pin_split(p)[1]
-            for k, v in T_SU.items():
+            for k, v in tsu.items():
                 if port.startswith(k):
                     return v + SLACK + RAM_GUARD
             return 200 + SLACK + RAM_GUARD
 
         res = check(timing, srcs, payload, clk, guard_of)
         if res is None:
-            print(f"  {ram}: no common source between the clock and the payload")
+            print(f"  {ram}{tag}: no common source between the clock and the payload")
             print("        -- in this soak design the payload comes from outside")
             print("           the cell, so the setup window is the caller's to")
             print("           meet; tb_mem enforces it in simulation instead.")
@@ -2434,7 +3108,7 @@ def main():
             state = "ok" if margin >= 0 else "VIOLATION"
             if margin < 0:
                 problems += 1
-            print(f"  {ram}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
+            print(f"  {ram}{tag}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
                   f"{t_l} ps, t_su {guard} -> margin {margin} ps  {state}")
             # Both arrivals are measured from this pin.  Print it: a setup
             # check is meaningless without saying what it is relative to, and
@@ -2442,7 +3116,7 @@ def main():
             print(f"  {'':<{len(ram)}}  both measured from {s}")
             # size the setup line that drives this clock
             setup = next((b for b in chains
-                          if b.endswith("usetup")
+                          if b.endswith(setup_sfx)
                           and ram.startswith(b.rpartition(".")[0] + ".")), None)
             if setup:
                 nn = len(chains[setup])
@@ -2505,8 +3179,12 @@ def main():
         best = None
         for s in srcs:
             e = timing.early(s)
-            if tail in e and f"{ram}/CLKARDCLK" in e:
-                d = e[tail] - e[f"{ram}/CLKARDCLK"]
+            # the clock is the must-be-EARLIER leg (DO = clock + T_CO): its LATEST arrival (formal A113 Q-S1; it was
+            # read from the same shortest table as the ack, which the corner sign-off's MIN twin made optimistic)
+            l_ = timing.late(s)
+            if tail in e and f"{ram}/CLKARDCLK" in l_:
+                d = e[tail] - l_[f"{ram}/CLKARDCLK"]
+                c_pair(base, s, tail, f"{ram}/CLKARDCLK", d, timing)
                 if best is None or d < best:
                     best = d
         if best is None:
@@ -2524,30 +3202,41 @@ def main():
         print(f"  {'':<{len(base)}}  sized for this route: {want} links "
               f"(one link is {per:.0f} ps here, {how})")
 
-        # The same number bounds HOLD, which nothing else here audits.
+        # The same number bounds HOLD, which nothing else here audits
+        # (formal A115 Q3; this replaces the "2x" bound, which assumed the
+        # payload is released after the ack FALLS, and A114's 1x on fast-fall
+        # lines).  The emitted ports (bdc/mem.py emit_port) select the RAM's
+        # address / write data / we with an AND-OR mux on the slot request
+        # (plain port) or the arbiter's grant, and the station drops its
+        # request p_req = joined & ~done as soon as done rises -- which needs
+        # this RAM's ack to RISE.  So the payload can change one path after
+        # the ack rises, before it falls:
         #
-        # The address is released one arc after `ack` falls, and `ack` is
-        # ram_clk delayed by this chain -- so
+        #   hold = t(payload changes) - t(ram_clk rises)
+        #       >= (t(ack rises) - t(ram_clk rises)) + delta >= best + delta
         #
-        #   hold = t(addr changes) - t(ram_clk rises)
-        #        = pulse_high + chain + arcs
-        #
-        # and pulse_high is itself at least `chain`, because the request
-        # cannot fall until the consumer has answered and the consumer cannot
-        # be asked until `ack` has risen.  So 2 x `best` is a lower bound that
-        # needs no new SDF walking and no assumption about the consumer.
-        #
-        # Stated rather than gated: the bound is 10-20x the requirement on
-        # every route measured so far, and tb/tb_bdc_mem.v checks the real
-        # value (2632 ps against 360) rather than the bound.  It is here so
-        # that anyone who shortens DCO sees what else they are shortening.
-        hold_lb = 2 * best
+        # with delta the shortest path, over every arc and through storage,
+        # from the ack to any payload pin of the same RAM (hold_delta).  Valid
+        # on every line, fast-fall or not (1x is the case delta >= 0).  The
+        # requirement is max(T_HOLD), as before (per pin it would be smaller).
+        # delta is taken on the RAW arcs (formal A116), false arcs included:
+        # the pruned graph assumes a LUT does not glitch on a pin its function
+        # ignores, and a glitch at the payload mux select is exactly what
+        # would corrupt the sampled payload.
+        delta, dpin = hold_delta(raw, tail, ram)
         worst_hold = max(T_HOLD.values())
+        if delta is None:
+            problems += 1
+            print(f"  {base}: hold not checked: no path from the acknowledge "
+                  f"to a payload pin of {ram}")
+            continue
+        hold_lb = best + delta
         hstate = "ok" if hold_lb >= worst_hold else "TOO SHORT"
         if hold_lb < worst_hold:
             problems += 1
-        print(f"  {'':<{len(base)}}  hold is bounded below by 2x that: "
-              f"{hold_lb} ps vs {worst_hold} ps needed  {hstate}")
+        print(f"  {'':<{len(base)}}  hold is bounded below by best + delta: "
+              f"{hold_lb} ps vs {worst_hold} ps needed  {hstate}  (delta "
+              f"{delta} ps on raw arcs: ack -> {pin_split(dpin)[1]}, formal A115 / A116)")
 
     # -------------------------------------------------- D: the select boundary
     print()
@@ -2557,7 +3246,7 @@ def main():
     # recommendation is only ever acted on by adding links, so the unit has to
     # be what a link costs here -- see measure_delay_element and the note above
     # T_DELAY_RISE_FALLBACK for why the 56 ps this used to assume was not it.
-    t_elem = measure_delay_element(SDF.read_text())
+    t_elem = sdf_delay_element(SDF)
     if t_elem is None:
         t_elem = T_DELAY_RISE_FALLBACK
         print(f"  element cost: no bd_delay chain in this design to measure, "

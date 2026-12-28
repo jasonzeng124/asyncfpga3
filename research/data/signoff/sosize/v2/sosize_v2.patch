@@ -1,0 +1,521 @@
+diff --git a/research/data/signoff/sosize/tests/test_dipgate.py b/research/data/signoff/sosize/tests/test_dipgate.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..910180e4ad42bad8cc1510d86c74e12a498b0915
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/test_dipgate.py
+@@ -0,0 +1,72 @@
++#!/usr/bin/env python3
++"""test_dipgate.py TREE [--neg] -- the join dip in the sizer's stop rule (formal A117 Q-SOS1b; A114 F2): TREE's
++research/tools/signoff_size.py --dip-gate on a round whose signoff_joindip.py result is given (signoff_joindip itself is
++replaced by a stub that writes the TSV below; its own tests are research/data/signoff/a114 + a115's), then the next
++round's carry (--dip: the row's (b) minus its dip in b_apply).
++  row 1  (b) SLOW +50, FAST +80, dip 120 -> gate -70: B rejects the route, so the round must be SHORT by this row
++         ("line": the next round pads it), and the next round's sizer must read the row at +50 - 120 = -70;
++  row 2  (b) +200 / +210, dip 30 -> gate +170: passes; its dip is still carried (the pad target stays (b) - dip);
++  row 3  failed closed (no derivation at FAST) with (b) +40 / +60: short, "unfixable";
++  row 4  (b) -5 / +90, dip 0: already short as a sized row of its corner (in negative_sized.tsv): not added twice;
++  row 5  (b) +50 / +60, dip 100 -> gate -50, already in negative_sized.tsv (the sizer's row, carried with the previous
++         round's dip): not added twice.
++PASS iff the round's negative_sized.tsv gains exactly rows 1 and 3 (fix line / unfixable), dip.tsv lists rows 1, 2 and
++5, and the carried margin of row 1 is -70. Head has no --dip-gate: FAIL. --neg: the stub reports row 1 without its dip
++(what a stop rule on (b) alone sees): must FAIL."""
++import pathlib, sys, tempfile, types
++
++HDR = ("key\tdip\ta_slow\ta_fast\tb_slow\tb_fast\ta_dip\tb_dip\tverdict_a\tverdict_b\tpair\tmode\td_capture\td_credit\t"
++       "pairs\tmax_pair_dip\tnote\n")
++ROWS = ["A'j bridge_i.udut.r1\t120\t50\t80\t50\t80\t-70\t-70\tFAIL\tFAIL\tx > y\tcross\t120.0\t0.0\t1\t120.0\t\n",
++        "A'j bridge_i.udut.r2\t30\t200\t210\t200\t210\t170\t170\tpass\tpass\tx > y\tcross\t30.0\t0.0\t1\t30.0\t\n",
++        "A'j bridge_i.udut.r3\t\t40\t60\t40\t60\t\t\tFAIL\tFAIL\t\t\t\t\t\t\tno derivation at FAST\n",
++        "A'j bridge_i.udut.r4\t0\t-5\t90\t-5\t90\t-5\t-5\tFAIL\tFAIL\tx > y\tlead\t0.0\t0.0\t1\t0.0\t\n",
++        "A'j bridge_i.udut.r5\t100\t50\t60\t50\t60\t-50\t-50\tFAIL\tFAIL\tx > y\tcross\t100.0\t0.0\t1\t100.0\t\n"]
++NEG_ROW1 = "A'j bridge_i.udut.r1\t0\t50\t80\t50\t80\t50\t50\tpass\tpass\tx > y\tlead\t0.0\t0.0\t1\t0.0\t\n"
++
++
++def main():
++    tree, neg = pathlib.Path(sys.argv[1]).resolve(), "--neg" in sys.argv
++    sys.argv = ["tighten"]
++    sys.path.insert(0, str(tree / "cells" / "verify"))
++    sys.path.insert(0, str(tree / "research" / "tools"))
++    import signoff_size as SS
++    tag = "test_dipgate%s (%s)" % (" NEG" if neg else "", tree)
++    if not hasattr(SS, "dip_gate"):
++        print("%s: FAIL -- signoff_size.py has no join dip gate (the stop rule reads (b) only)" % tag)
++        return 1
++    d = pathlib.Path(tempfile.mkdtemp())
++    for c in ("slow", "fast"):
++        (d / ("rule_" + c) / "jd" / c).mkdir(parents=True)
++        (d / ("rule_" + c) / "jd" / (c + ".tsv")).write_text("key\trule\tstatus\ta_nocrpr\tb_crpr\n")
++    neg_tsv = d / "negative_sized.tsv"
++    neg_tsv.write_text("rule\tmargin\tkey\tfix\tcorner\nA\t-5\tA'j bridge_i.udut.r4\tline\trule_slow\n"
++                       "A\t-50\tA'j bridge_i.udut.r5\tline\trule_slow\n")
++
++    def stub(cmd, **k):         # signoff_joindip.py's output, given
++        out = pathlib.Path(cmd[cmd.index("--out") + 1])
++        out.write_text(HDR + "".join([NEG_ROW1 if neg else ROWS[0]] + ROWS[1:]))
++        return types.SimpleNamespace(returncode=0, stdout="stub joindip", stderr="")
++    SS.subprocess = types.SimpleNamespace(run=stub, PIPE=None)
++    rc = SS.dip_gate(str(d), str(neg_tsv), str(d / "dip.tsv"))
++    added = neg_tsv.read_text().splitlines()[3:]
++    dips = dict(ln.split("\t") for ln in (d / "dip.tsv").read_text().splitlines() if ln)
++    # the next round: the carried dip in b_apply (a stub b_value returning (b) = the row's margin)
++    SS.ST["dip"] = {k: int(v) for k, v in dips.items()}
++    SS.SO.b_value = lambda k, c, tc, va, *a: (va, va, 0, "stub")
++    SS.SO.CR.update({"check": [], "E": {}, "C": {}})
++    out = {"constraints": {"A'j bridge_i.udut.r1": {"rule": "A'j", "margin": 50, "text": ""}}}
++    SS.b_apply(out, "bridge_i.udut.")
++    carried = out["constraints"]["A'j bridge_i.udut.r1"]["margin"]
++    want = ["A'j\t-70\tA'j bridge_i.udut.r1 (join dip 120)\tline\tjoindip",
++            "A'j\t-1\tA'j bridge_i.udut.r3 (join dip FAIL closed: no derivation at FAST)\tunfixable\tjoindip"]
++    ok = rc == 0 and added == want and dips == {"A'j bridge_i.udut.r1": "120", "A'j bridge_i.udut.r2": "30",
++                                                "A'j bridge_i.udut.r5": "100"} \
++        and carried == -70
++    print("%s: %s -- rows added %s; dips %s; row 1 carried %+d (want -70)" % (tag, "PASS" if ok else "FAIL",
++                                                                           added, dips, carried))
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/data/signoff/sosize/tests/test_pairmin.py b/research/data/signoff/sosize/tests/test_pairmin.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d339286edec2491e1c9d03d36b20eb20a7f95a8
+--- /dev/null
++++ b/research/data/signoff/sosize/tests/test_pairmin.py
+@@ -0,0 +1,105 @@
++#!/usr/bin/env python3
++"""test_pairmin.py TREE CASE [--neg] -- formal A117 (Q-SOS1a) on a constructed graph: does the sign-off's (b) of a
++tighten.check() row take the minimum over EVERY (start, late pin) pair, or the least-(a) pair's credit after the fact?
++TREE: a checkout (its research/tools/signoff_audit.py and cells/verify/tighten.py are run; nothing else).
++
++The graph (two SDFs, the corner's MIN and MAX; every arc equal at both but the credited one, so each pair's credit is
++EXACT: its true slack is (a) + credit, whatever value the shared arc takes on the die):
++  start s0: s0/O -> x/A (MIN 100, MAX 400: shared by both legs, a bridge), then x/A -> ... -> e/I (the request, the
++            early pin) and x/A -> p/I (the data, the late pin). Credit 300.
++  start s1: s1/O -> ... -> e/I and s1/O -> p/I, the legs leave s1/O itself: credit 0.
++install_twin replays tighten.check() on the twin (request at MIN, data at MAX) and b_value gives the row's (b).
++CASE overstates  (Lean posthoc_overstates): pair 0 (a) -100, credit 300; pair 1 (a) -50, credit 0. The sound value is
++                 -50. PASS iff (b) == -50. Head (post-hoc) reads +200.
++CASE ships       (Lean sizer_ships_negative): one request line of length L on both pairs' request legs (l/I -> e/I);
++                 pair 0 (a) L - 400, credit 300; pair 1 (a) L - 390, credit 0. A sizer stops at the shortest L whose
++                 (b) >= 0 (bisection over L = 0..1000, step 10); the row's TRUE slack there is min(L - 100, L - 390),
++                 computed here from the construction, not from the code under test. PASS iff it is >= 0. Head ships
++                 L = 100, true slack -290.
++--neg: the record keeps only its post-hoc pair (the replayed pairs dropped, what head computes): must FAIL."""
++import pathlib, subprocess, sys, tempfile, types
++
++ARCS = {   # (src, dst): (MIN, MAX); L stands for the line's length
++    "overstates": [("s0/O", "x/A", 100, 400), ("x/A", "e/I", 250, 250), ("x/A", "p/I", 50, 50),
++                   ("s1/O", "e/I", 100, 100), ("s1/O", "p/I", 150, 150)],
++    "ships": [("s0/O", "x/A", 100, 400), ("x/A", "l/I", 50, 50), ("l/I", "e/I", "L", "L"), ("x/A", "p/I", 150, 150),
++              ("s1/O", "l/I", 10, 10), ("s1/O", "p/I", 400, 400)],
++}
++
++
++def sdf(arcs, side, L):
++    rows = []
++    for s, d, mn, mx in arcs:
++        v = {"L": L}.get(mn if side == 0 else mx, mn if side == 0 else mx)
++        rows.append("        (INTERCONNECT %s %s (%d:%d:%d) (%d:%d:%d))" % (s, d, v, v, v, v, v, v))
++    return "(DELAYFILE\n  (CELL (CELLTYPE \"top\") (INSTANCE )\n    (DELAY (ABSOLUTE\n%s\n    ))\n  )\n)\n" % \
++        "\n".join(rows)
++
++
++def one(tree, case, L, neg):
++    """(b) of the row on the graph with line length L (a fresh process per graph: install_twin wraps tighten once)"""
++    sys.argv = ["tighten"]
++    sys.path.insert(0, str(tree / "cells" / "verify"))
++    sys.path.insert(0, str(tree / "research" / "tools"))
++    import tighten as T
++    import signoff_audit as SO
++    d = pathlib.Path(tempfile.mkdtemp())
++    for side, n in ((0, "min.sdf"), (1, "max.sdf")):
++        (d / n).write_text(sdf(ARCS[case], side, L))
++    skew = types.SimpleNamespace(walk=lambda *a, **k: None)
++    CA = types.SimpleNamespace(walk_floor=lambda *a, **k: None, walk_derive=lambda *a, **k: None)
++    SO.install_twin(T, skew, CA, str(d / "min.sdf"), str(d / "max.sdf"), False, None, e_hooks=False)
++    edges, _, _, _ = T.parse_sdf(d / "max.sdf")
++    timing = T.Timing(edges, set())
++    res = T.check(timing, ["s0/O", "s1/O"], ["p/I"], "e/I", lambda p, t: 0)
++    va = int(res[0])
++    recs = list(SO.CR["check"])
++    if neg:
++        recs = [tuple(r[:14]) + ((),) + tuple(r[15:]) if len(r) > 15 else r for r in recs]
++    k = "A e #constructed"
++    c0 = {"rule": "A", "text": "", "margin": va}
++    _, vb, _, how = SO.b_value(k, c0, c0, va, {}, {va: recs}, {}, {}, {}, {}, "")
++    return va, vb, how
++
++
++def main():
++    if sys.argv[1] == "--one":
++        va, vb, how = one(pathlib.Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]), sys.argv[5] == "1")
++        print("%d %d %s" % (va, vb, how))
++        return 0
++    tree, case, neg = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2], "--neg" in sys.argv
++
++    def run(L):
++        r = subprocess.run([sys.executable, __file__, "--one", str(tree), case, str(L), "1" if neg else "0"],
++                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
++        if r.returncode:
++            sys.exit("test_pairmin: the run failed:\n" + r.stderr[-1500:])
++        va, vb, how = r.stdout.split(" ", 2)
++        return int(va), int(vb), how.strip()
++    tag = "test_pairmin %s%s (%s)" % (case, " NEG" if neg else "", tree)
++    if case == "overstates":
++        va, vb, how = run(0)
++        ok = vb == -50
++        print("%s: %s -- (a) %+d, (b) %+d, sound -50 (head's post-hoc: +200); %s" % (tag, "PASS" if ok else "FAIL",
++                                                                                  va, vb, how[:160]))
++    else:
++        lo, hi = 0, 100             # L = 10 * i; the sizer's stop: the least L with (b) >= 0 ((b) rises with L)
++        if run(10 * hi)[1] < 0:
++            sys.exit("test_pairmin: (b) < 0 even at L = 1000")
++        while lo < hi:
++            mid = (lo + hi) // 2
++            if run(10 * mid)[1] >= 0:
++                hi = mid
++            else:
++                lo = mid + 1
++        L = 10 * lo
++        va, vb, how = run(L)
++        true = min(L - 100, L - 390)    # each pair's exact slack: (a) + its credit (the construction's, not the code's)
++        ok = true >= 0
++        print("%s: %s -- the sizer stops at L = %d ((a) %+d, (b) %+d); true slack there %+d (head ships L = 100, "
++              "-290; sound stop L = 390); %s" % (tag, "PASS" if ok else "FAIL", L, va, vb, true, how[:120]))
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/research/tools/auto/auto_size.sh b/research/tools/auto/auto_size.sh
+index 3e95283e9823205fdb2e553169890845427db7d0..9d60181c27fc75432513f3830ba946d78933d370 100755
+--- a/research/tools/auto/auto_size.sh
++++ b/research/tools/auto/auto_size.sh
+@@ -192,6 +192,10 @@ rule() {   # rule I SIZES: the sizing rule (signoff_size.py at SLOW and FAST) on
+   local dirs=(); for c in $RULE_CORNERS; do
+     [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || return 1; dirs+=("$CA/rule_$c"); done
+   python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" && grep -h '^proposal' "$O/ca_${i}_"*.txt > "$O/ca_$i.txt"
++  # the join dip gates here as in size_step.sh (B gates on (b) - dip); the pad target is carried only by the in-place loop
++  [ -f "$CA/rule/negative_sized.tsv" ] && { python3 "$R/research/tools/signoff_size.py" --dip-gate "$CA" \
++      "$CA/rule/negative_sized.tsv" "$CA/rule/dip.tsv" > "$O/joindip_$i.txt" 2>&1 \
++    || printf 'J!\t-1\tJ! the join dip gate did not run\tunfixable\n' >> "$CA/rule/negative_sized.tsv"; }
+   [ -f "$CA/rule/sizes.vh" ] && [ -f "$CA/rule/negative_sized.tsv" ] || return 1
+   # a route the C-element return gate KEPT with a return below 0 guarded (build()) is NOT CLEAN: one gating row Q
+   # (PROGRAM 2026-12-22 23:16 item 4; the route a trim step re-times, I tK, is route I)
+@@ -443,7 +447,8 @@ rck_key() {  # rck_key I SIZES: content key of a trim step's rule run on route N
+   { cat "$H/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" "$2" 2>/dev/null
+     env | grep -E '^(CA_|BD_|PYTHONHASHSEED=)' | sort
+     ck_tools research/tools/corner_audit.py research/tools/station_row.py research/tools/ca_fast.py research/tools/auto/merge_rules.py cells/verify \
+-      research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py
++      research/tools/signoff_size.py research/tools/signoff_audit.py research/tools/signoff_netsplit.py cells/gls/fid/xray_delay.py \
++      research/tools/signoff_joindip.py
+     declare -f rule; } \
+     | md5sum | cut -c1-16
+ }
+diff --git a/research/tools/inplace/size_step.sh b/research/tools/inplace/size_step.sh
+index 6a0a39a3abbf79515d759cefca4b07dc30bcd01a..bda853a6209a2e4e0028b37655caa190acdef81d 100755
+--- a/research/tools/inplace/size_step.sh
++++ b/research/tools/inplace/size_step.sh
+@@ -27,12 +27,17 @@ for c in $RULE_CORNERS; do
+   PYTHONHASHSEED=${PYTHONHASHSEED:-1} CA_FAST=1 \
+   BD_SKEW_STEER_SELF=${BD_SKEW_STEER_SELF:-1} CA_JOINAWARE=${CA_JOINAWARE:-1} BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
+     python3 "$R/research/tools/signoff_size.py" "$CA/seed1" --corner "$c" --prefix bridge_i.udut. \
+-      --out "$CA/rule_$c" > "$DIR/ca_$c.txt" 2>&1 &
++      --out "$CA/rule_$c" $([ -s "$ST/dip.tsv" ] && echo --dip "$ST/dip.tsv") > "$DIR/ca_$c.txt" 2>&1 &
+ done; wait
+ dirs=(); for c in $RULE_CORNERS; do
+   [ -f "$CA/rule_$c/sizes.vh" ] && [ -f "$CA/rule_$c/negative_sized.tsv" ] || { echo "size_step: rule at $c FAILED"; exit 1; }
+   dirs+=("$CA/rule_$c"); done
+ python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" || exit 1
++# the join dip (formal A114 F2, A117 Q-SOS1b): B gates on (b) - dip, so the stop rule does too -- signoff_joindip on the two
++# corners' base runs; an A'j row short by its dip (or failing closed) is a short row; the dips are the next round's pad
++# targets ($ST/dip.tsv, signoff_size.py --dip)
++python3 "$R/research/tools/signoff_size.py" --dip-gate "$CA" "$CA/rule/negative_sized.tsv" "$ST/dip.tsv" > "$DIR/joindip.txt" 2>&1 \
++  || printf 'J!\t-1\tJ! the join dip gate did not run (see joindip.txt)\tunfixable\n' >> "$CA/rule/negative_sized.tsv"
+ neg() { tail -n +2 "$CA/rule/negative_sized.tsv" | grep -c . ; }
+ n=$(neg)
+ if { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route; from round 3 (raise only) in every round, so its pads join the rule's raises
+diff --git a/research/tools/signoff_audit.py b/research/tools/signoff_audit.py
+index 2c690e74996cb5e2dd03fae9775d86338772333f..733fc2b901ded50ec1b07311824b135fa59b4ef2 100644
+--- a/research/tools/signoff_audit.py
++++ b/research/tools/signoff_audit.py
+@@ -323,14 +323,14 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
+             pin = pred.get(pin)
+         return out[::-1]
+ 
+-    def check(timing, srcs, late_pins, early_pin, guard_of, confine=None):
+-        res = o_check(timing, srcs, late_pins, early_pin, guard_of, confine)
+-        if res is None:
+-            return res
+-        margin, g, t_e, t_l, p, s = res
++    def replay(timing, s, early_pin, p, confine, walks):
++        """one (start, late pin) pair's two walks, replayed with predecessors -> (all-shared credit, shared nodes, X,
++        X's next on the early leg, on the late leg, bridge_credit's tuple, in-net allowed); walks: per-start cache"""
+         try:
+-            _, pe = pwalk(twin(timing.early_edges, False), s, timing.stops, False, confine)
+-            _, pl = pwalk(timing.edges, s, timing.stops, True, confine)
++            if s not in walks:
++                walks[s] = (pwalk(twin(timing.early_edges, False), s, timing.stops, False, confine)[1],
++                            pwalk(timing.edges, s, timing.stops, True, confine)[1])
++            pe, pl = walks[s]
+             a, b = chain(pe, early_pin), chain(pl, p)
+             n = 0
+             for x, y in zip(a, b):
+@@ -342,12 +342,41 @@ def install_twin(T, skew, CA, min_sdf, max_sdf, apply_check_crpr, net_credit=Non
+                           b[n][1] if len(b) > n else None)
+             bc = bridge_credit(a[:n], (early_pin, p), (a, b)) if n >= 1 else (0, 0, 0, False)
+             nok = bc[3] and net_ok(a[:n], x_, nr, ns, early_pin, p, (a, b))
+-        except Exception as e:      # noqa: BLE001 -- a replay that fails gives no credit (pessimistic)
+-            c, n, x_, nr, ns, bc, nok = 0, -1, None, None, None, (0, 0, 0, False), False
++            return c, n, x_, nr, ns, bc, nok
++        except Exception:           # noqa: BLE001 -- a replay that fails gives no credit (pessimistic)
++            return 0, -1, None, None, None, (0, 0, 0, False), False
++
++    def check(timing, srcs, late_pins, early_pin, guard_of, confine=None):
++        res = o_check(timing, srcs, late_pins, early_pin, guard_of, confine)
++        if res is None:
++            return res
++        margin, g, t_e, t_l, p, s = res
++        walks = {}
++        c, n, x_, nr, ns, bc, nok = replay(timing, s, early_pin, p, confine, walks)
+         cn = (net_credit or {}).get("%s|%s|%s" % (x_, nr, ns), 0)
+-        CR["check"].append((s, early_pin, p, int(margin), c, n, x_, nr, ns, cn, bc[0], bc[1], bc[2], nok))
++        # formal A117 (Q-SOS1a): the row's (b) is the minimum over EVERY (start, late pin) pair check() ranges over of
++        # (a) + credit, not the least-(a) pair's credit added after the fact. Every pair's (a) margin comes from the
++        # tables check() itself read (cached); by A117's prune_exact only a pair with m < m* + bridge* + CAP can bind
++        # (credits >= 0; pair_min caps the post-hoc pair's in-net credit at CAP, so the bound holds whatever it is), and
++        # only those are replayed and kept with the record
++        thr, cont, npairs = int(margin) + bc[0] + CAP, [], 0
++        for s2 in srcs:
++            e_tab, l_tab = timing.early(s2, confine), timing.late(s2, confine)
++            if early_pin not in e_tab:
++                continue
++            for p2 in late_pins:
++                if p2 not in l_tab:
++                    continue
++                npairs += 1
++                m2 = e_tab[early_pin] - l_tab[p2] - guard_of(p2, l_tab[p2])
++                if (s2, p2) == (s, p) or m2 >= thr:
++                    continue
++                c2, n2, x2, nr2, ns2, bc2, nok2 = replay(timing, s2, early_pin, p2, confine, walks)
++                cont.append((s2, p2, int(m2), c2, n2, x2, nr2, ns2, bc2[0], bc2[1], bc2[2], nok2))
++        rec = (s, early_pin, p, int(margin), c, n, x_, nr, ns, cn, bc[0], bc[1], bc[2], nok, tuple(cont), npairs)
++        CR["check"].append(rec)
+         if apply_check_crpr:
+-            cr = (bc[0] + (cn if nok else 0)) if BRIDGE else (c + cn)
++            cr = (pair_min(rec, net_credit or {})[0] - int(margin)) if BRIDGE else (c + cn)
+             if cr:
+                 return (margin + cr,) + tuple(res[1:])
+         return res
+@@ -490,6 +519,50 @@ def _code_id():
+ CODE = _code_id()
+ BRIDGE = True       # A113 Q-S2: (b) credits bridge arcs only (--no-bridge: the stage-B credit, for the comparison)
+ REUSE = False       # --reuse-runs: a cached run is taken whatever code made it (the caller vouches for the audits)
++CAP = 500           # formal A117: a check() pair is replayed when its (a) margin is below the post-hoc pair's (a) + bridge
++                    # credit + CAP; the post-hoc pair's in-net credit counts up to CAP (beyond it: capped and flagged)
++
++
++def hashable(x):
++    """a record read back from a run's JSON (lists) as the tuple it was written as"""
++    return tuple(hashable(y) for y in x) if isinstance(x, (list, tuple)) else x
++
++
++def check_triples(c):
++    """the in-net split candidates (X, X's next on the early leg, on the late leg) of one check() record: its post-hoc
++    pair's and every replayed pair's that may take the in-net credit"""
++    out = []
++    if c[6] and c[7] and c[8] and c[7] != c[8]:
++        out.append((c[6], c[7], c[8]))
++    for k in (c[14] if len(c) > 15 else ()):
++        if k[11] and k[5] and k[6] and k[7] and k[6] != k[7]:
++            out.append((k[5], k[6], k[7]))
++    return out
++
++
++def pair_min(c, ncr):
++    """formal A117 Q-SOS1a (Lean formal/lean/Formal/Signoff/Starts.lean: sound_bound, prune_exact): (b) of one check()
++    record = the minimum over its pairs of (a) + bridge credit + the in-net split past a bridge; the pairs are the
++    post-hoc one (the least (a), check()'s answer) and every pair replayed beside it (m < m* + bridge* + CAP). The
++    post-hoc pair's in-net credit is capped at CAP: every pair not replayed has m >= m* + bridge* + CAP, so the value
++    is still a lower bound when that credit is larger (and exact when it is not). -> (vb, credit, how)"""
++    def net(x, nr, ns, ok):
++        return ncr.get("%s|%s|%s" % (x, nr, ns), 0) if ok else 0
++    cn = net(c[6], c[7], c[8], c[13])
++    v0 = int(c[3]) + int(c[10]) + min(cn, CAP)
++    best = (v0, None)
++    for k in c[14]:
++        v = int(k[2]) + int(k[8]) + net(k[5], k[6], k[7], k[11])
++        if v < best[0]:
++            best = (v, k)
++    how = "check(): min over %d pair(s), %d replayed; post-hoc pair %d of %d shared arc(s) bridges (%d of %d ps) + net " \
++          "split %d ps%s" % (c[15], len(c[14]) + 1, c[11], c[12], c[10], c[4], cn,
++                             " (> CAP %d: counted as %d, FLAG)" % (CAP, CAP) if cn > CAP else "")
++    if best[1] is not None:
++        k = best[1]
++        how += "; binds: start %s pin %s, (a) %+d + bridge %d + net %d (post-hoc would read %+d)" % (
++            k[0], k[1], k[2], k[8], net(k[5], k[6], k[7], k[11]), v0)
++    return best[0], best[0] - int(c[3]), how
+ 
+ 
+ RE_ARB = re.compile(r"^  (?:ok      |VIOLATED) (\S+) client (\d+): A0 late (-?\d+) ps, grant early (-?\d+) ps, "
+@@ -542,15 +615,13 @@ def b_value(k, c0, tc_k, va, ecr, chk, crpr_C, ncr, arb_min, arb_max, prefix):
+         lab = k.split(" ", 1)[1].split(" #")[0]
+         # one capture recorded twice (tighten measures some cells twice; a forked sizer run reuses the base run's
+         # records) is one capture: identical records count once
+-        m_ = list(dict.fromkeys(tuple(c) for c in chk.get(va, []) if c[1].startswith(lab + ".")
++        m_ = list(dict.fromkeys(hashable(c) for c in chk.get(va, []) if c[1].startswith(lab + ".")
+                                 or c[2].startswith(lab + ".") or c[1].startswith(lab + "/") or c[2].startswith(lab + "/")))
+-        if len(m_) == 1 and BRIDGE and len(m_[0]) > 10:
+-            c = m_[0]
+-            cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0) if c[13] else 0
+-            cred = c[10] + cn
+-            vb, how = va + cred, "check(): %d of %d shared arc(s) bridges (%d of %d ps) + net split %d ps" % (
+-                c[11], c[12], c[10], c[4], cn)
+-        elif len(m_) == 1:
++        if len(m_) == 1 and BRIDGE and len(m_[0]) > 15:     # formal A117: the minimum over the row's pairs
++            vb, cred, how = pair_min(m_[0], ncr)
++        elif len(m_) == 1 and BRIDGE:       # a record without the pair census (a run of older code): no credit
++            how = "check(): record without the pair census (older code's run; A117): credit 0"
++        elif len(m_) == 1:              # --no-bridge (stage-B comparison only, not sound): the post-hoc pair's credit
+             c = m_[0]
+             cn = ncr.get("%s|%s|%s" % (c[6], c[7], c[8]), 0)
+             cred = c[4] + cn
+@@ -673,9 +744,8 @@ def main():
+         for e in tw["crpr_E"]:              # [launch, req pin, sel pin, credit, n, t_min, X, X's next on req, on sel]
+             if e[6] and e[7] and e[8] and e[7] != e[8]:
+                 allc.add((e[6], e[7], e[8]))
+-        for c in tw["crpr_check"]:          # [s, early pin, late pin, margin, credit, n, X, next early, next late, net]
+-            if c[6] and c[7] and c[8] and c[7] != c[8]:
+-                allc.add((c[6], c[7], c[8]))
++        for c in tw["crpr_check"]:          # [s, early pin, late pin, margin, credit, n, X, next early, next late, net,
++            allc.update(check_triples(c))   #  bridge credit, bridges, arcs, net ok, replayed pairs, pairs] (A117)
+     net = {}
+     (a.out / "netsplit_cands.json").write_text(json.dumps(sorted(allc)))
+     if allc:
+diff --git a/research/tools/signoff_size.py b/research/tools/signoff_size.py
+index 0572168f941fefe2ff0c378e79a01de1d9b3870d..f77e33b6ef1217f6f7d0a2ea7b3b100bb65f068e 100644
+--- a/research/tools/signoff_size.py
++++ b/research/tools/signoff_size.py
+@@ -33,7 +33,7 @@ rule E's keyed by launch, request pin and select pin (checked against the row's
+ once when identical (research/data/signoff/sosize/tests/test_fork_eq.py: a forked scaled run equals a fresh unmemoized
+ one, row for row). Writes corner_audit's files into DIR plus signoff_rows.tsv (the base run: per row (a), (b), the
+ credit and how) and signoff.txt (the corner, T_CO, MIN-map misses, in-net pairs)."""
+-import argparse, collections, contextlib, io, json, os, pathlib, shutil, subprocess, sys
++import argparse, collections, contextlib, csv, io, json, os, pathlib, shutil, subprocess, sys
+ 
+ HERE = pathlib.Path(__file__).resolve().parent
+ REPO = HERE.parent.parent
+@@ -41,7 +41,7 @@ sys.path.insert(0, str(HERE))
+ sys.path.insert(0, str(REPO / "cells" / "verify"))
+ import signoff_audit as SO  # noqa: E402
+ 
+-ST = {"installed": False, "base": False, "arb_min": {}, "arb_max": {}, "ncr": {}, "net_note": "not run"}
++ST = {"installed": False, "base": False, "arb_min": {}, "arb_max": {}, "ncr": {}, "net_note": "not run", "dip": {}}
+ 
+ 
+ def b_apply(out, prefix):
+@@ -58,8 +58,10 @@ def b_apply(out, prefix):
+             c["so_a"], c["so_how"] = va, "J: not resolved at the corner's MIN and MAX (not measured: -1)"
+             c["margin"] = -1
+             continue
+-        c["so_a"], c["so_how"] = va, how
+-        c["margin"] = int(vb)
++        c["so_a"], c["so_b"], c["so_how"] = va, int(vb), how
++        c["margin"] = int(vb) - ST["dip"].get(k, 0)
++        if k in ST["dip"]:          # the join dip (--dip, the previous round's): B gates on (b) - dip, so the sizer pads
++            c["so_how"] = how + "; minus the join dip %d ps (previous round)" % ST["dip"][k]     # for it
+ 
+ 
+ def net_credits(rj, out_dir, prjxray):
+@@ -68,9 +70,8 @@ def net_credits(rj, out_dir, prjxray):
+     for k, e in SO.CR["E"].items():
+         if e[3] and e[4] and e[5] and e[4] != e[5]:
+             allc.add((e[3], e[4], e[5]))
+-    for c in SO.CR["check"]:
+-        if c[6] and c[7] and c[8] and c[7] != c[8]:
+-            allc.add((c[6], c[7], c[8]))
++    for c in SO.CR["check"]:                # every replayed pair's too (A117: b_value takes the pair minimum)
++        allc.update(SO.check_triples(c))
+     if not allc:
+         return {}, "no candidate pair"
+     cp, op = out_dir / "netsplit_cands.json", out_dir / "netsplit.json"
+@@ -145,6 +146,17 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
+             ST["ncr"] = {k: v[corner] for k, v in net.items() if v.get(corner)}
+             ST["base"] = True
+             bset(out)
++            jd = out_dir / "jd"
++            (jd / corner / "twin").mkdir(parents=True, exist_ok=True)
++            (jd / corner / "twin" / "result.json").write_text(json.dumps({"r": {"aj_dip": out.get("aj_dip", {})}}))
++            sup = set(getattr(CA, "SUPERSEDED", {"D": 0, "a": 0, "j": 0}))
++            gr = set(CA.SIZED_RULES) | set(getattr(CA, "GATE_ONLY", {"J", "Ch"}))
++            with open(jd / (corner + ".tsv"), "w") as f:      # as signoff_audit main writes it (the columns joindip reads)
++                f.write("key\trule\tstatus\ta_nocrpr\tb_crpr\n")
++                for k, c in sorted(out["constraints"].items()):
++                    st = "superseded" if c["rule"] in sup else "gate" if c["rule"] in gr else "other"
++                    f.write("%s\t%s\t%s\t%s\t%s\n" % (k, c["rule"], st, c.get("so_a", c["margin"]),
++                                                         c.get("so_b", c["margin"])))
+             with open(out_dir / "signoff_rows.tsv", "w") as f:
+                 f.write("key\trule\ta_nocrpr\tb_crpr\tknob\thow\n")
+                 for k, c in sorted(out["constraints"].items(), key=lambda kv: kv[1]["margin"]):
+@@ -162,7 +174,49 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
+     return CA
+ 
+ 
++def dip_gate(ca, neg_tsv, dip_out):
++    """THE JOIN DIP IN THE STOP RULE (formal A114 F2; A117 Q-SOS1b: B gates on (b) - dip, so a sizer that stops at (b) = 0
++    ships routes B rejects). CA: a round's dir with rule_slow/ and rule_fast/ (each corner's base run wrote jd/<corner>/
++    twin/result.json and jd/<corner>.tsv). Runs research/tools/signoff_joindip.py on the pair; every A'j row whose gate
++    value ((b) at the worse corner minus the dip) is below 0, or that fails closed, is appended to NEG_TSV (the merged
++    negative_sized.tsv: the round is then short) unless NEG_TSV has the row already (a corner's sized row below slack,
++    or the row carried with the previous round's dip); every row's dip > 0 goes to DIP_OUT (key, ps),
++    which the next round's sizer subtracts from the row (--dip) so that it pads for it. -> exit 0, or 1 if joindip
++    did not run (the caller gates)."""
++    ca = pathlib.Path(ca).resolve()
++    jd = ca / "jd"
++    jd.mkdir(exist_ok=True)
++    for c in ("slow", "fast"):
++        for name in (c, c + ".tsv"):
++            if (jd / name).is_symlink() or (jd / name).exists():
++                (jd / name).unlink()
++            (jd / name).symlink_to(ca / ("rule_" + c) / "jd" / name)
++    r = subprocess.run([sys.executable, str(HERE / "signoff_joindip.py"), str(jd), "--out", str(jd / "joindip.tsv")],
++                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
++    print(r.stdout.strip() or r.stderr.strip()[-500:])
++    if r.returncode != 0 or not (jd / "joindip.tsv").exists():
++        return 1
++    iv = lambda x: None if x in (None, "", "None") else int(x)
++    have = {ln.split("\t")[2] for ln in open(neg_tsv) if ln.count("\t") >= 2 and not ln.startswith("rule\t")}
++    dips, rows = {}, []
++    for row in csv.DictReader(open(jd / "joindip.tsv"), delimiter="\t"):
++        if iv(row["dip"]):
++            dips[row["key"]] = iv(row["dip"])
++        if row["verdict_b"] == "FAIL" and row["key"] not in have:     # (one row per key: counted once)
++            g = iv(row["b_dip"])
++            rows.append("A'j\t%d\t%s (join dip %s)\t%s\tjoindip\n" % (
++                g if g is not None else -1, row["key"], row["dip"] or "FAIL closed: " + row["note"][:80],
++                "line" if g is not None else "unfixable"))
++    with open(neg_tsv, "a") as f:
++        f.writelines(rows)
++    pathlib.Path(dip_out).write_text("".join("%s\t%d\n" % kv for kv in sorted(dips.items())))
++    print("join dip gate: %d row(s) with a dip > 0, %d short by it" % (len(dips), len(rows)))
++    return 0
++
++
+ def main():
++    if len(sys.argv) > 1 and sys.argv[1] == "--dip-gate":
++        return dip_gate(*sys.argv[2:5])
+     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+     ap.add_argument("route_dir", type=pathlib.Path)
+     ap.add_argument("--corner", choices=sorted(SO.CORNERS), required=True)
+@@ -170,7 +224,11 @@ def main():
+     ap.add_argument("--xray", type=pathlib.Path, help="the four-value prjxray SDF (default ROUTE_DIR/pnr/soak_xray.sdf)")
+     ap.add_argument("--prjxray", default=os.path.join(os.environ.get("TC", os.path.expanduser(
+         "~/dev2/lib/fpgatoolchain")), "openxc7-src", "prjxray"), help="prjxray's python package dir (in-net split)")
++    ap.add_argument("--dip", type=pathlib.Path, help="the previous round's join dips (key TAB ps; size_step.sh's "
++                    "dip.tsv): subtracted from those rows' (b) so that the sizer pads for them")
+     a, rest = ap.parse_known_args()
++    if a.dip and a.dip.exists():
++        ST["dip"] = {k: int(v) for k, v in (ln.split("\t") for ln in a.dip.read_text().splitlines() if ln.strip())}
+     if any(x.split("=")[0] in ("--cut", "--drop-inst", "--osc") for x in rest):
+         sys.exit("signoff_size: --cut / --drop-inst / --osc run audits in subprocesses, outside the sign-off's twin")
+     pre = next((rest[i + 1] for i, x in enumerate(rest[:-1]) if x == "--prefix"), "uut.")

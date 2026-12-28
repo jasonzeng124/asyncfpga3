@@ -1,0 +1,45 @@
+PREDICTION (helper cov34), written 2026-12-25T00:17:16Z, BEFORE the first rebuild's rejudge result (crcu8 u4 s5 rebuilt = farm sdf/fasm at 00:12Z; no rejudge run yet).
+Read so far: farm rj/ files (origin/claude/cluster), bdc emission of the 7 sample routes (md5 = the tasks' "emits"), corner_audit.py,
+race_find.py, station_row.py, tighten.muxn_decode_sites / starts_reaching, formal A116 / A118 / A119 / A121 / A123 / A124.
+
+Step 1 (reproduce): the flow's rejudge (rejudge_rule.sh, rule f21ecea3e632) on each byte-for-byte rebuild gives the farm's rj rows
+exactly (same gating keys, same margins to the ps).  Decision rule: any difference -> stop and find why before any patch.
+
+Per class (cause expected / sound check? / rows of the 17 expected CLEAN under it, range):
+(A) prime x2 s1-s4, R!:6.  Cause: race_find.py finds a steer's request pin only on a join that reads link L's request line
+    DIRECTLY.  In prime, ucond_br10's true output carries L=ulink_n43__0_folink's latch output UNLATCHED through two merges and
+    fork ufork14 to steers ucond_br13/14/15 (s = n54__k_data = n43__0_data); their requests are L.rdly -> ucond_br10_j ->
+    ucond_br10 (steer half) -> ufork14 -> ucond_br1x_j -> steer.  Not a router effect: the emission.  Sound check: the same
+    race (condition from L's ctl rise through L's latch vs. request), F walked along that chain, each hop accepted only if
+    it WAITS (A116's Needs on the routed INIT: C-element on any input, steer half on req, fork element on its input);
+    premise = B21's + A116's waiting step (both proved).  Expect each of the 6 races >= +800 ps at the corners (F only
+    grows).  CLEAN: 4 (range 3-4).
+(B) iir x2 s1-s4 and ns_search x2 s1-s4, G I-capture (rule S did not pair).  Two causes:
+    - iir (ulink_n5 <- uload0): the load's address is a constant fed from the START token (n1 <- n0__0), so L's close
+      (a Muller link closes on its node's fall, a handshake later) runs L.ctl -> ack -> uhold -> a_ack -> start fork -> the
+      clocked BENCH -> start_req fall -> joined -> done -> L.ctl: no timed path (it crosses the bench's flops).  Sound
+      check: the bench crossing credited only as far as the netlist proves it (>= 2 clocked flops in series between the
+      kernel's ack-out and req-in nets, each async input synchronised: >= one bench period less a window); premise the
+      same kind as CA_BENCHCAP (bench clock <= 100 MHz).  Expect a large positive margin.  CLEAN 4 (range 0-4; 0 if the
+      bench premise needs a formal answer first).
+    - ns_search (ulink_n_trueResult_10 <- uload1 via cond_br6): done reaches L's controller only through cond_br6's join
+      (a C-element) and steer, and rule S takes only a combinational done -> L.ctl path.  Sound check: that leg as a
+      one-edge walk whose chain waits at every step (A116, as rule_i_cross's legs).  CLEAN 4 (range 2-4).
+(C) Ix fell back:
+    - crcu8 u4 s5 (-740 SLOW): a C-tree g4 LUT whose X_ORIG_PORT record names TWO logical ports on one physical pin (two join
+      inputs on one net); tighten.orig_ports drops such a pin, so _waiting_pins says "logical I2 has no single physical pin".
+      Not a rule question: the pin drives both logical inputs; evaluate Needs with them tied.  CLEAN 1 (range 0-1).
+    - fold64 x2 s1 (-1470 / -820), varshift u8 s1 (-562 / -310): bd_mux uor (INIT 1110) rise.  Premise = formal A118 Q-IX2
+      (mux_or_selected; mode C certification of every reached OR input, A119) under rule E + select hold, PLUS A123's
+      RULE_SH (the select's next value reaches each join only after ctl_req's fall), which no rule times today.  Sound
+      check = A118's mode C at bd_mux uor (structure checked) + rule E row present for that mux + a new RULE_SH row.
+      fold64 CLEAN 1 (range 0-1); varshift's Ix row passes (its route stays NOT CLEAN unless D's fix also lands).
+(D) iterative_sqrt u8 s1: bdc_muxn umux3 (17 inputs): sel[0]'s decode is not one LUT minterm with one positive literal
+    (ABC split / shared the index decode), so rule W and rule E's muxn site are not read ("G W-unmeasured", "G ? skew").
+    Sound check: read a decode whose top LUT is ctl_req AND g(index-derived nets), the index-derived nets' cones holding
+    only index bits; rule E then walks the index through the sub-decode (longest = settled).  CLEAN 1 (range 0-1).
+    varshift u8 s1: 180 "G S-cut" rows = tighten.starts_reaching's 20000-pin limit on 3 latch groups (a big shifter cone).
+    Sound check: the exact start set (no limit).  varshift CLEAN with C+D: 1 (range 0-1).
+Total of the 16 distinct rows (17 counting varshift twice): expect 15-16 CLEAN under all patches (range 8-16); each class's
+patch alone moves only its own rows; no row elsewhere goes CLEAN -> NOT-CLEAN except where a new row (RULE_SH) measures < 0
+(expected none: A123 estimates a whole handshake vs one fork branch).

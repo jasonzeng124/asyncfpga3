@@ -1,0 +1,43 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index f844c0415c..72d94231a1 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -272,10 +272,18 @@ def vname(ssa):
+     return ("n" if s[:1].isdigit() else "n_") + s
+ 
+ 
++def _needs_prefix(s):
++    """True if S takes portname()'s "p_": a reserved word, a non-letter start, or "p_" + a name that does (so the
++    prefix stays one-to-one: `end` -> p_end, and bicg's memEnd result for its memref `p`, itself named `p_end`,
++    -> p_p_end rather than a second p_end; any other name, i.e. every name a circuit routed before this had, is
++    unchanged)."""
++    return s in RESERVED or not s[:1].isalpha() or (s.startswith("p_") and _needs_prefix(s[2:]))
++
++
+ def portname(name):
+     """A function argName/resName as a Verilog port base."""
+     s = re.sub(r"[^A-Za-z0-9_]", "_", name)
+-    if s in RESERVED or not s[:1].isalpha():
++    if _needs_prefix(s):
+         s = "p_" + s
+     return s
+ 
+diff --git a/cells/hw/gen_bench.py b/cells/hw/gen_bench.py
+index e710e06e7c..76e055303f 100644
+--- a/cells/hw/gen_bench.py
++++ b/cells/hw/gen_bench.py
+@@ -169,9 +169,13 @@ _RESERVED = {
+ }
+ 
+ 
++def _needs_prefix(s):
++    return s in _RESERVED or not s[:1].isalpha() or (s.startswith("p_") and _needs_prefix(s[2:]))
++
++
+ def portname(name):
+     s = re.sub(r"[^A-Za-z0-9_]", "_", name)
+-    return "p_" + s if s in _RESERVED or not s[:1].isalpha() else s
++    return "p_" + s if _needs_prefix(s) else s
+ 
+ 
+ def host_mem_lines(mems):

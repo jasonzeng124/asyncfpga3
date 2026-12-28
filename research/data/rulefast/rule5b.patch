@@ -1,0 +1,26 @@
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index bf84c4d316..45a698a6ac 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -2444,11 +2444,18 @@ def main():
+     # port B (bd_mem2p): only where its clock is driven -- a bd_mem's port B is tied off and prints nothing here
+     ram_ports += [(ram, "CLKBWRCLK", T_SU_B, "usetup_b", " port B") for ram in rams
+                   if any(not is_const(src) for src in back.get(f"{ram}/CLKBWRCLK", ()))]
++    # Each RAM's pins in `back`, found in one pass (nothing below adds to `back`), in place of one pass per port.
++    ram_pins = {}
++    if ram_ports:
++        ramset = set(rams)
++        for p in back:
++            i = pin_split(p)[0]
++            if i in ramset:
++                ram_pins.setdefault(i, []).append(p)
+     for ram, clkpin, tsu, setup_sfx, tag in ram_ports:
+         clk = f"{ram}/{clkpin}"
+-        payload = sorted({p for p in back
+-                          if pin_split(p)[0] == ram
+-                          and any(pin_split(p)[1].startswith(k) for k in tsu)})
++        payload = sorted({p for p in ram_pins.get(ram, ())
++                          if any(pin_split(p)[1].startswith(k) for k in tsu)})
+         if clk not in back:
+             print(f"  {ram}: clock pin not driven?")
+             continue

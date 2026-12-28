@@ -1,0 +1,8 @@
+# negative controls on image_resize s1 at 6315 ps META 0 (the clean generator is byte-identical to vvp there: vvp_cmp.txt)
+## 1. model defect pb_nowrite (stage6/scripts/ncrun.sh's: rt_ext.c 'm->ma[i] = dinb.a; m->mb[i] = dinb.b;' -> ';', the port B write dropped), the route's net_gen.c + delays.bin, gcc -O1
+vvp vs pb_nowrite: p6315_m0 log=SAME(12l,md5 a3fdd44eab28) judge=DIFF mem=DIFF | JUDGE fclk_ps=6315 calls=2 right=2 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=2 aborted=0 VERDICT PASS
+   (the log holds only DYNRES / DYNSUMMARY lines and is the same 12 lines: the results go to memory, which only the judge and the dumps see)
+## 2. netlist edit: .TSU_DIB(737) -> .TSU_DIB(20000) on both RAMB18 (c_000008, c_000009); vvp recompiled as gls38.sh compiles (run_nc.vvp), the generator built from the edited netlist (same structure hash e9d3248d64eeb034)
+vvp(edited) vs generator(edited): p6315_m0 log=SAME(3612l,md5 9f680d995529) judge=SAME mem=SAME(4f,md5 830c0300) | JUDGE fclk_ps=6315 calls=2 right=0 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=2 ran=2 aborted=0 VERDICT FAIL
+   vvp(edited) log: 3612 lines, 3600 'RAMB18 SETUP VIOLATION ... DIB' lines; vvp wall/user/maxrss 107.62 105.65 591580
+unedited vvp vs generator(edited): p6315_m0 log=DIFF judge=DIFF mem=DIFF | JUDGE fclk_ps=6315 calls=2 right=2 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=2 aborted=0 VERDICT PASS

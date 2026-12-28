@@ -1,0 +1,27 @@
+--- research/tools/suite/rtl_bench.sh	2026-12-22 05:51:13.215234236 -0500
++++ research/tools/suite/rtl_bench_so.sh	2026-12-22 05:55:35.002118000 -0500
+@@ -30,6 +30,8 @@
+ if [ "${BDC_AUTO:-0}" = 1 ]; then python3 "$R/bdc/auto.py" "$MLIR" "$W/${K}_auto.mlir" > emit.log 2>&1 || { echo "$K rtl AUTO FAILED ($W/emit.log)"; exit 1; }; M=$W/${K}_auto.mlir; fi
+ python3 "$R/bdc/emit.py" "$M" --no-top --host-mem -o "build/gen/${K}_kernel_bench.v" >> emit.log 2>&1 \
+   || { echo "$K rtl EMIT FAILED: $(grep -m1 -E 'Error|error' emit.log || tail -1 emit.log)"; exit 1; }
++# storeonly helper: RTL_POST_EMIT (a command run on the emitted kernel Verilog before gen_bench, e.g. a mutant)
++if [ -n "${RTL_POST_EMIT:-}" ]; then $RTL_POST_EMIT "build/gen/${K}_kernel_bench.v" >> emit.log 2>&1 || { echo "$K rtl POST_EMIT FAILED"; exit 1; }; fi
+ python3 "$R/cells/hw/gen_bench.py" "$K" --top "${K}_bench_gen" -o "build/gen/${K}_bench_gen.v" >> emit.log 2>&1 \
+   || { echo "$K rtl GEN_BENCH FAILED: $(tail -1 emit.log)"; exit 1; }
+ # PS7 (the bus ports gen_bench.py's top uses) -> PS7_PS7 (ps7_bench.v's bit pins, cells/gls/ps/ps7_pins.py)
+@@ -79,13 +81,13 @@
+ OPTIN=""; [ "${RTL_OPTIN:-0}" = 1 ] && OPTIN=$(ls "$R"/cells/rtl/optin/*.v)
+ iverilog -g2012 -gspecify -Wno-timescale -DBD_ROUTE_PS=${RTL_ROUTE_PS:-0} $DCO_DEFS ${RTL_DEFS:-} -o rtl.vvp "$R/cells/sim/bd_prims_sim.v" \
+     "$R"/cells/rtl/*.v $OPTIN "build/gen/${K}_kernel_bench.v" "build/gen/${K}_bench_gen.v" ps7_rtl.v \
+-    "$R/cells/gls/ps/ps7_bench.v" "$R/cells/gls/ps/tb_ps.v" > compile.log 2>&1 \
++    "$R/cells/gls/ps/ps7_bench.v" "$R/cells/gls/ps/tb_ps.v" ${RTL_EXTRA_V:-} > compile.log 2>&1 \
+   || { echo "$K rtl COMPILE FAILED: $(grep -m1 -i error compile.log)"; exit 1; }
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
+ vvp -n rtl.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${MEMEXP:+"+MEMDUMP=1"} \
+     +TBATCH=${RTL_TBATCH:-400000} +TEND=2000000000 ${RTL_PLUSARGS:-} > run.log 2>&1 || true
+-rm -f rtl.vvp
++[ -n "${RTL_KEEP_VVP:-}" ] || rm -f rtl.vvp
+ # the gate's verdict, verbatim (bench_gate.sh's inline python, between its `python3 - "$EXP" run.log` line and PY)
+ # (the call spans two lines since the runt monitor's arguments were added: everything up to the line with <<'PY' goes)
+ sed -n '/^python3 - "\$EXP" run.log/,/^PY$/p' "$R/research/tools/eventgraph/bench_gate.sh" | sed "0,/<<'PY'/d;\$d" > verdict.py

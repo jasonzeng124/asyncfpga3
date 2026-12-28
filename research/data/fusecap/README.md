@@ -46,3 +46,12 @@ prediction came from the two fused cells' series delay on the v10 graph (9.5 + 8
 combined path's matched delay, so the saving is the handshake and the line rounding between the two cells, not a
 cell's worth. collatz moved within its predicted +-10 % (a different route; a single seed says nothing about the sign).
 The farm A/B (suite13t_s5a_v14fc8, 15 kernels x 4 seeds) stays filed: it decides.
+
+
+**Caveat (2026-11-30 audit):** the varshift s1 preview's two arms (v14cap8 / v14loc) ran at the same time in one repo
+tree, where the search phase reads research/data/eventgraph/graphs/su_varshift_1_I back; each may have read the
+other's graph. The -7.5 % is a preview with that caveat. The farm A/B suite13t_s5a_v14fc8 decides.
+
+**THE FARM A/B (suite13t_s5a_v14fc8, 2026-11-30, 53 of 60 tasks in): no gain.** 40 same-seed pairs against flow v14
+over 11 kernels: median +0.6 %, geomean -0.1 %, 19 faster / 21 slower. quadrec -4.8 % (4 / 4 seeds) and varshift
+-3.9 % gain; collatz +9.4 % and nested_loop +5.9 % lose. BDC_MAX_FUSE_NODES=8 stays out of flow v15.

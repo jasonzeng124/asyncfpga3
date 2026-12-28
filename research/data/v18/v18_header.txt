@@ -1,0 +1,20 @@
+(FILED 2026-12-03 ~20:55 UTC): flow v18 = flow v17t8 (below) with
+  * in-place sizing as the ONLY sizing path (research/tools/auto/auto_size.sh at 217e8174eb: AUTO_INPLACE's knob is gone, the
+    route is sized inside nextpnr by research/tools/inplace/size_step.sh each round; the owner 12-03 18:30 "a fix is just fixed");
+  * the memory-port fork fix (4051a2b05b, audit T258 (b1)): the host split and every station's claim are one LUT6_2 each;
+  * npnr's READY a18 (FOR-NPNR 2026-12-03 19:38): a16 + the router2 crash fix + the re-place in process (up to 8 attempts at
+    seeds S + 100 k when the bench clock misses --freq = 83 MHz) + the five NEXTPNR_* flow knobs as constants (the export line
+    drops them). Run with TC=$SHARED/research_tc/npnr_a18 (a copy of npnr's tc/a18 from np_np_build_a18: nextpnr sha256
+    8eb763d9512916cd, built from patch f3cce985b48df28a; toolchain.sh 10 ok here; its proofs P1 sdf 27c6fabb, P2 24e668aa, P3
+    8 attempts then the refusal, all as npnr's desktop x34). AUTO_SEED_TRIES=1: the in-process re-place is the retry;
+  * each task's time by phase: research/tools/prof/phase_prof.py samples the task's process tree and writes OUT/phases.txt
+    (wall and CPU per phase; it reads /proc only). The owner 12-03 20:35: "publish the phase times in each task's summary".
+Control: flow v17t8's same (kernel, seed), as in the v17ip A/B. That A/B (191 of 248 tasks at filing; research/data/inplace_ab/
+pair.py): in place P 0.920 geomean over 104 pairs, call latency 0.905 over 161, task wall time 0.58 at the median; its 21
+non-PASS were a16's router2 crash (18 PNR-TIMEOUT, fixed in a18) and the memory-port fork (test_memory_2 s1 / s2 FAIL, and
+test_memory_1 s4 FAIL 3 / 4 draws: a 48 ps runt on a umem_controller1_uport net in draw 10403 -- the T258 class the LUT6_2 fix
+removes).
+PREDICTION, written before filing: P geomean -6 .. -10 % against v17t8 over the pairs both ship; call latency -7 .. -11 %; no
+nextpnr crash; test_memory_1 / test_memory_2 PASS on every seed; PASS count >= v17t8's on each seed minus 1; task wall time
+0.5-0.65 of v17t8 at the median; the phase tables show the GLS (draws, corners, rule-internal) as the largest share of a task.
+Own state dir (state_v18).

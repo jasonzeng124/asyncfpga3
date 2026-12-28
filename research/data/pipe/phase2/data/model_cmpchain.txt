@@ -1,0 +1,42 @@
+# mgsim.py (keep/scripts): a timed gate model of the pipe forms' control -- Muller stages C_i = C(C_i-1, ~C_i+1) with
+# their SDELAY / DACK / DELAY lines, bd_fork C-tree, region = C-tree join + matched delay (fast fall), PIPE-order sources
+# (req = ~ack, rise after SETUP 1.15 ns), sink ack after 0.5 ns.  Element cost E = 0.75 ns (SLOW_MAX; hand-fitted
+# to pipe2 s1), stage hop 1.3 ns, join 0.8 ns, region fall 1.5 ns.  Sizes = each route's sizes_final.vh + top.v defaults.
+# A MODEL, not a measurement: 'pad4' (the compare -> select link's request pad at 4 elements instead of 4 x depth)
+# was NOT routed or simulated (no rule sizes that pad here; shortening it on a model's word would break CLAUDE.md).
+# 2026-12-23T17:44:55Z
+cmpchain pipe2    GLS PIPE interval SLOW_MAX    59.3 ns | model  61.75 ns | compare->select pad 32 elements | model with pad 4:  23.50 ns
+cmpchain pipe2x2  GLS PIPE interval SLOW_MAX   112.3 ns | model 110.50 ns | compare->select pad 64 elements | model with pad 4:  28.00 ns
+cmpchain pipe4    GLS PIPE interval SLOW_MAX    35.8 ns | model  25.75 ns | compare->select pad none (select fused with the compare) elements | model with pad 4:  25.75 ns
+cmpchain pipe4x2  GLS PIPE interval SLOW_MAX    38.3 ns | model  28.00 ns | compare->select pad none (select fused with the compare) elements | model with pad 4:  28.00 ns
+
+## critical chain, pipe2 s1 model (back from the last out0 rise; ns, node, edge, owner)
+    0.00 ulink_n38.c1.r       + ulink_n38
+   -4.55 ulink_n38.c1         + ulink_n38
+   -5.85 n38_u_req            + uxori0
+  -18.60 uxori0.j             + uxori0
+  -19.40 ulink_n36.c2.r       + ulink_n36
+  -19.45 ulink_n36.c2         + ulink_n36
+  -20.75 ulink_n36.c1.r       + ulink_n36
+  -21.55 ulink_n36.c1         + ulink_n36
+  -22.85 n36_u_req            + uextui0
+  -35.60 uextui0.j            + uextui0
+  -36.40 ulink_n33.c2.r       + ulink_n33
+  -36.45 ulink_n33.c2         + ulink_n33
+  -37.75 ulink_n33.c1.r       + ulink_n33
+  -38.55 ulink_n33.c1         + ulink_n33
+  -39.85 n33_u_req            + uselect4
+  -44.35 uselect4.j           + uselect4
+  -45.15 ulink_n17.c8.r       + ulink_n17
+  -69.20 ulink_n17.c8         + ulink_n17
+  -70.50 ulink_n33.c1.a       - ulink_n33
+  -71.30 ulink_n33.c1         - ulink_n33
+  -72.60 n33_u_req            - uselect4
+  -74.10 uselect4.j           - uselect4
+  -74.90 ulink_n17.c8.r       - ulink_n17
+  -98.95 ulink_n17.c8         - ulink_n17
+ -100.25 ulink_n33.c1.a       + ulink_n33
+ -100.30 ulink_n33.c1         + ulink_n33
+ -101.60 n33_u_req            + uselect4
+ -106.10 uselect4.j           + uselect4
+ -106.90 ulink_n17.c8.r       + ulink_n17

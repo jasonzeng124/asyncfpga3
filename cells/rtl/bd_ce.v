@@ -141,4 +141,22 @@ module bd_ctree #(parameter N = 2)
     endgenerate
 endmodule
 
+// -- C(a,~b) with its hold loop off its output net ---------- 1 LUT6_2 ------
+// bd_c2n's function, the same INIT, on BOTH outputs of one fractured LUT6_2 site (I5 = 1).  O5 = h holds the state
+// and is read only by the site's own I2 pin; O6 = q, the same function of the same pins, drives every reader.  It is
+// bd_link_ctl's C-element (rtl/bd_link.v).  Why: a link stage's q also enables its latch array, and with bd_c2n the
+// C-element's own feedback pin is one branch of that wide routing tree -- 1.3-2.1 ns where an ordinary C-element's
+// loop is 0.15-0.45 ns.  A return through the next stage can then beat the loop: fold64 s2 (flow v26) loses a token
+// under back-pressure at exactly that race, 1671 ps return against a 2069 ps loop
+// (research/data/ceret/fold64_bp/README.md).  With h on its own net every link loop on fold64 is <= 398 ps, at no LUT
+// site cost (O5 fills the site's free half; research/data/ceret/split/README.md).  nextpnr splits the pair into
+// <C>$LUT6 (O6) and <C>$LUT5 (O5) in one site; verify/tighten.py parse_sdf / canon_routed_cells read the pair as the
+// bd_c2n it replaces (verify/test_split_c.py).  Placed last in this file so no other cell's source line moves
+// (research/tools/ce_return.py keys cells by their line here).
+module bd_c2n_split (input wire a, input wire b, input wire rst, output wire q);
+    wire h;
+    (* keep *) LUT6_2 #(.INIT(64'h00B2_00B2_00B2_00B2)) u (
+        .I0(a), .I1(b), .I2(h), .I3(rst), .I4(1'b0), .I5(1'b1), .O5(h), .O6(q));
+endmodule
+
 `default_nettype wire

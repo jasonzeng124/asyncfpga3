@@ -1,0 +1,16 @@
+bench_gate draw, CPU s (wall s on a node at load 80-86 / 16 CPUs). before = HEAD (iverilog + vvp), after = patched (generator).
+route draw | before: build_ps+gsplit+iverilog, vvp, TOTAL | after: build_ps, gsplit, gen, gcc, run, TOTAL | sim speed-up (vvp/run)
+bs1   10101 | 76, 393, 470 | 109, 1.7, 0.6, gcc 72.9, 4.10, 189 | 96x
+hor2s 10201 | 186, 80, 267 | 135, 2.5, 1.8, gcc 68.5, 0.70, 209 | 115x
+hor2s 10202 | 206, 87, 294 | 134, 2.5, 1.7, gcc(cached) 0.0, 0.70, 139 | 125x
+lfsr  10101 | 55, 54, 110 | 45, 1.4, 0.5, gcc(cached) 0.0, 0.50, 48 | 108x
+lfsr  10102 | 55, 55, 110 | 45, 1.4, 0.5, gcc(cached) 0.0, 0.50, 48 | 110x
+Notes: bs1 10101 gen's build_ps (109 s) includes fasm2net + fasm_equiv on a gls_cache miss (the copied cache was keyed to
+another TC); its draw 10102 hit the cache: build_ps 61 s, gcc cached, TOTAL 68 s. The vvp arms always hit that cache.
+lfsr's binary was compiled once in an earlier attempt of draw 10101 (wrong vector path, discarded): gcc 72.6 s CPU.
+iverilog's share of "before" build = before build - (after build_ps + gsplit): lfsr ~8 s, bs1 ~13 s, horner ~49-70 s.
+gcc -O2 is ~70 s per route structure on our side whatever the kernel (the gsplit harness model; Dynamatic routes, which
+have none, compile in 1.4-1.5 s); see gcc_opt.txt for -O0 / -O1.
+Edge ladder test_memory_12 s4 x2 (5 runs, 3 rung structures): farm vvp task val_edge_b2/45 gls-sim 31 s + gls-compile
+11 s CPU; patched: gen 1.9 s + gcc 3 x 71 = 213 s + runs 0.7 s (+ build_ps / gsplit as before) -- on a small kernel the
+-O2 compile costs more than vvp did.

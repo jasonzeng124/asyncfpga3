@@ -75,7 +75,7 @@ def main():
         arr = ",".join(str(t) for t in tasks)
         # mem=32G (2026-11-22): four draws of a large kernel at once were OOM-killed at 16G (v10 nest3 s4); every resume part
         # since has been raised to 32G by hand
-        body = re.sub(r"^#CLUSTER .*$", "#CLUSTER array=%s cores=4 mem=32G time=240" % arr, src, count=1, flags=re.M)
+        body = re.sub(r"^#CLUSTER .*$", "#CLUSTER array=%s cores=4 mem=32G time=720" % arr, src, count=1, flags=re.M)
         body = body.replace("DRAW_JOBS=2", "DRAW_JOBS=4")
         hdr = ("# %s: resumes %s's %d task(s) that ended without a result line%s (%s), from their $SHARED state; the same\n"
                "# body otherwise (same kernel / seed per task number), 4 cores with the four draws at once.\n"

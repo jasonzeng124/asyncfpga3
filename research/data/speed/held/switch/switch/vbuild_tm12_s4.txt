@@ -1,0 +1,95 @@
+The VALIDATION build body research/data/validation/vbuild.sh, task 65 = test_memory_12 s4 x2 (flow v30's export line: DRAW_MODEL=m50, SUITE_CORNERS="slowmax meas", AUTO_CKPT=1 with fresh RUNS), run in the switched worktree (task.txt: flow v30 at bb9545e055; nextpnr 8eb763d9512916cd), every vvp / iverilog call logged by PATH shims (scripts/job_vbuild.sh), against the farm's vvp task results/val_build_s4m/65 (origin/claude/cluster; flow v30 at 2282b7de9). Byte compare, no normalization (scripts/cmp_vbuild.sh):
+
+SKIPPED.txt: not compared (times / paths / checkout)
+auto: not compared (times / paths / checkout)
+benchres_10401.txt: same (3 lines)
+benchres_10402.txt: same (3 lines)
+benchres_10403.txt: same (3 lines)
+benchres_10404.txt: same (3 lines)
+draw_10401.txt: same (1 lines)
+draw_10402.txt: same (1 lines)
+draw_10403.txt: same (1 lines)
+draw_10404.txt: same (1 lines)
+draws.txt: same (4 lines)
+equiv.txt: same (33 lines)
+exp.txt: same (3 lines)
+log.txt: not compared (times / paths / checkout)
+memexp.txt: same (3 lines)
+memexp_r0.txt: same (3 lines)
+memexp_r1.txt: same (3 lines)
+memexp_r2.txt: same (3 lines)
+pc_meas.txt: same (4 lines)
+pc_slowmax.txt: same (4 lines)
+phases.txt: not compared (times / paths / checkout)
+result.txt: same (1 lines)
+runstable.txt: same (1 lines)
+summary.txt: not compared (times / paths / checkout)
+task.txt: not compared (times / paths / checkout)
+toolchain.txt: not compared (times / paths / checkout)
+
+result line: test_memory_12 4 status=PASS draws=4/4 P=NA P_untrimmed=NA trims=0 lat_max_cyc=10 luts=295 sdf=1c4534f4 rule=clean it=0 bits=EQUIVALENT ffmux-clean rw=none(memo@5b4c68912) ceret_int_ps=594/1471 lat_call_med_ns=126 lat_call_sum_ns=378 nvec=3 P_slowmax=NA P_meas=NA
+
+vvp / iverilog calls during the whole task (PATH shims): 8, none from bench_gate.sh (the 4 m50 draws ran on the generator):
+    2  iverilog research/tools/corner/fullstack_bands.sh                -o run.vvp
+    2  iverilog research/tools/eventgraph/fullstack_dump.sh             -o run.vvp
+    2  vvp      research/tools/corner/fullstack_bands.sh                run.vvp
+    2  vvp      research/tools/eventgraph/fullstack_dump.sh             run.vvp
+  = fullstack_dump.sh (the sizer's stack, gen_vcd's file) and corner/fullstack_bands.sh (SUITE_CORNERS slowmax + meas: its copy, NOT in gen_vcd's brief), twice each.
+
+/usr/bin/time -v of vbuild.sh (node load 40-50 on 16 CPUs):
+	User time (seconds): 1189.85
+	System time (seconds): 37.47
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 23:56.79
+	Maximum resident set size (kbytes): 958924
+
+phase_prof, switched (local; phase_prof.py at r6: gen_sim.py + cc1 = gls-compile, the gensim binary = gls-sim):
+# phase_prof: root 2297954, interval 2 s, elapsed 1430 s (23.8 min), final
+phase          wall_s  wall_%   cpu_s  peak
+nextpnr           414   29.0%     663     3
+shell-other       376   26.3%       6     0
+gls-gen           116    8.1%     152     6
+gls-delaycalc      98    6.8%      73     1
+rule               75    5.3%      52     7
+gls-compile        73    5.1%      47     4
+idle               70    4.9%       0     0
+python-other       58    4.1%      22     2
+gls-sim            44    3.1%      40     5
+yosys              28    2.0%       9     2
+bitstream          26    1.8%      22     1
+gls-decode         18    1.3%      16     1
+gls-equiv          16    1.1%      11     1
+eventgraph         10    0.7%       1     8
+bdc                 4    0.3%       0     1
+other               1    0.1%       0     1
+total            1430  100.0%    1115
+# python-other top: race_mc.py 14s, bit2fasm.py 5s, race_find.py 3s, race_kappa.py 1s, size_io.py 0s
+# shell-other top: reset 6s, md5sum 0s, auto_size.sh 0s, suite_one.sh 0s, build_bench.sh 0s, test_memory_12_bench_gen.bit 0s
+# gls-sim top: run.vvp 40s
+# gls-compile top: cckDLogS.s 31s, ivl 16s, python3 0s
+unseen_cpu_s 109 (processes shorter than one interval; reaped-children CPU of the root minus everything sampled)
+
+phase_prof, the farm's vvp task val_build_s4m/65:
+# phase_prof: root 29, interval 2 s, elapsed 328 s (5.5 min), final
+phase          wall_s  wall_%   cpu_s  peak
+gls-delaycalc      67   20.4%      61     1
+gls-gen            65   19.8%      65     4
+nextpnr            43   13.0%      54     2
+gls-sim            37   11.3%      41     2
+python-other       26    7.9%       8     2
+rule               24    7.3%      32     7
+gls-compile        20    6.1%      14     2
+bitstream          14    4.3%      13     1
+gls-decode         10    3.1%       9     1
+shell-other         6    1.9%       1     0
+yosys               6    1.8%       4     1
+gls-equiv           6    1.8%       6     1
+idle                2    0.6%       0     0
+eventgraph          0    0.0%       0     2
+total             328  100.0%     308
+# python-other top: race_mc.py 4s, bit2fasm.py 3s, race_find.py 1s, race_kappa.py 0s, size_io.py 0s, trim_lines.py 0s
+# shell-other top: reset 1s, md5sum 0s, auto_size.sh 0s, suite_one.sh 0s
+# gls-sim top: run_baked.vvp 22s, run.vvp 19s
+# gls-compile top: ivl 14s
+unseen_cpu_s 111 (processes shorter than one interval; reaped-children CPU of the root minus everything sampled)
+
+Reading: gls-compile here = cc1 31 s (ONE structure: the 4 draws share the binary) + ivl 16 s (the 4 fullstack compiles); gls-sim = run.vvp 40 s (fullstack only); the 4 generator runs (< 1 s each) fall under unseen_cpu_s. On the farm: run_baked.vvp 22 s (the 4 draws) + run.vvp 19 s. nextpnr 663 vs 54 cpu-s is not the simulator (local node load; the same on vedge 45).

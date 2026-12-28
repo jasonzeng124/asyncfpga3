@@ -190,6 +190,7 @@ becomes a term in the delay model.
 | `bd_c2_set` | `rst + C(a,b)` | `64'hFFE8_FFE8_FFE8_FFE8` | holding |
 | `bd_c2n` | `~rst · C(a,~b)` | `64'h00B2_00B2_00B2_00B2` | empty |
 | `bd_c2n_set` | `rst + C(a,~b)` | `64'hFFB2_FFB2_FFB2_FFB2` | holding |
+| `bd_c2n_split` | `~rst · C(a,~b)` on O6 and O5 (I5 = 1) | `64'h00B2_00B2_00B2_00B2` | empty |
 | `bd_c3` | `~rst · C(a,b,c)` | `64'h0000_FE80_0000_FE80` | empty |
 | `bd_c4` | `~rst · C(a,b,c,d)` | `64'h0000_0000_FFFE_8000` | empty |
 
@@ -323,8 +324,12 @@ carries the attempted derivations and exactly how they fail.
 
 ### `bd_link_ctl`
 
-`bd_link_ctl(req_in, c_next, rst) → c`. One stage's controller, a `bd_c2n`.
-**1 LUT6.**
+`bd_link_ctl(req_in, c_next, rst) → c`. One stage's controller, a `bd_c2n_split`:
+`bd_c2n`'s function on both halves of one fractured `LUT6_2`, O5 holding the state
+(read only by the site's own pin), O6 driving the latch enables and the acknowledge.
+**1 LUT6_2 site** (2026-12-11, flow v27: with `bd_c2n` the hold loop was a branch of
+the enable net, up to 2.1 ns on a 64-bit link, and a return could beat it --
+`research/data/ceret/split/README.md`).
 
 Two adjacent stages *could* share one fractured `LUT6_2` (`{req, C_i, C_i+1,
 C_i+2, rst}` is exactly the fracturing budget) and an earlier `bd_link_pair`

@@ -1,0 +1,1 @@
+# v341d_census.py on the arm's shipped route (hw/su_if_loop_3_3_0 routed.json, fasm 5ab8e1a4; xray.sdf cc6e6d83 = r/su_if_loop_3_3_0/xray.sdf, regenerated from the shipped route and cmp-equal), sign-off twin guard 0; mH = HEAD's blind walk, mV = the patch

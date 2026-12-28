@@ -1,0 +1,42 @@
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 0db73db200d..51ca27752d2 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -261,6 +261,11 @@ def verdict_rows(base, cons, kernel_con, slack, prefix):
+             g("G", -1, key, gp["why"])
+         else:
+             vrows.append(("COVERED", "G", "-", key, gp["why"]))
++    # the sign-off twin (signoff_audit.install_twin) read arcs with no MIN-map entry at their MAX on the must-be-later
++    # side, which is not a lower bound (npnr review2 #4): the rows are not the sign-off's, so the run gates
++    if base.get("twin_miss"):
++        g("X", -1, "X signoff twin: %d arc read(s) with no MIN value" % base["twin_miss"],
++          "the twin read those arcs at their MAX on the must-be-later side: not a lower bound")
+     return gate, vrows
+ 
+ 
+diff --git a/research/tools/signoff_audit.py b/research/tools/signoff_audit.py
+index fdff0431b71..37d71dd42fd 100644
+--- a/research/tools/signoff_audit.py
++++ b/research/tools/signoff_audit.py
+@@ -601,7 +601,8 @@ def b_gate(tw, rows, prefix, logdir):
+     cons = {r[0]: {"rule": r[1], "margin": -1 if r[4] is None else int(r[4])} for r in rows if r[0] in tw["cons"]}
+     rd = lambda n: (pathlib.Path(logdir) / (n + ".txt")).read_text() if (pathlib.Path(logdir) / (n + ".txt")).exists() else ""
+     base = {"tighten_rc": tw["rc"][0], "skew_rc": tw["rc"][1], "arb_rc": tw["rc"][2], "gaps": tw.get("gaps") or [],
+-            "tighten_log": rd("tighten_log"), "skew_log": rd("skew_log"), "arb_log": rd("arb_log")}
++            "tighten_log": rd("tighten_log"), "skew_log": rd("skew_log"), "arb_log": rd("arb_log"),
++            "twin_miss": tw.get("miss", 0)}             # arcs the twin read with no MIN value: an X row (review2 #4)
+ 
+     def kernel_con(k):
+         return len(k.split()) > 1 and k.split()[1].startswith(prefix)
+diff --git a/research/tools/signoff_size.py b/research/tools/signoff_size.py
+index f77e33b6ef1..ec62f6329d3 100644
+--- a/research/tools/signoff_size.py
++++ b/research/tools/signoff_size.py
+@@ -145,6 +145,7 @@ def install(rd, corner, out_dir, xsdf, prjxray, pre):
+             net, ST["net_note"] = net_credits(pnr / "soak_routed.json", out_dir, prjxray)
+             ST["ncr"] = {k: v[corner] for k, v in net.items() if v.get(corner)}
+             ST["base"] = True
++            out["twin_miss"] = SO.CR["miss"]        # > 0 gates (corner_audit.verdict_rows' X row: npnr review2 #4)
+             bset(out)
+             jd = out_dir / "jd"
+             (jd / corner / "twin").mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,47 @@
+# helper dynbuf4 (cluster-research-34200543-1): PREDICTION, written before any staging run, route, rebuild or GLS of
+# this helper. Stamp from date -u at the end of this file. Already read before writing it (not predicted): the 20
+# dynbuf_milp_edn result lines (all status=OK, 1 arm each), the B.1 count over origin/claude/cluster ad9b38a930
+# (26 GLS-FAILED rows, all "0 nocell / N lost", see lost_count.tsv), and edn_fir's farm route times (om 68-115 s,
+# alt x4 with the controls 107-112 s).
+
+TASK A (edn_fir fpl22 -> dynbuf_edn22)
+- stage2.py over milp_out with the 20 new arms: 4-8 distinct fpl22 placements per front (front_val, front_val_u4),
+  so 8-16 new staged dirs; CP 32 / 64 / 100 (no CBC time limit) give one placement per front. 6-14 rep rows (the
+  rest 'alt' or equal to an fpga20 / on-merges placement). No existing staged dir rewritten (stage2 does not refuse).
+- Hard constraint holds: routes_{f20,f22,alt,ompb}.tsv cmp-identical; fronts_manifest.sha256 only gains lines (diff
+  shows '>' lines only, all under ./front_milp/front_val*__fpl22_*/edn_fir/); every pre-existing staged file's sha256
+  unchanged (sha256sum -c of the OLD manifest rc 0 after staging). If any of these fails: no request; report.
+- Start-test (the edn_fir row with the smallest expected time: an x4 front_val_u4 non-GLS row): status=OK,
+  ctl_neg=ok with ctl_neg_div=2, ctl_flip=ok, nextpnr e5015ac1c00ecc25, ANNOTATE_DONE; wall 3-8 min on 2 CPUs.
+  Decision: status OK and both controls ok -> the draft's TIME = 3 x that wall (and >= 3 x the slowest edn_fir farm
+  row with the controls), rounded up to 15 min, at most 720; anything else -> the draft says NOT READY and why.
+- Request PREDICTION (for the header): OK on every row but at most 1 NO-CHECK (the u8 / video_filter-like lost-arc
+  gate hits 26 / 951 routed rows = 2.7 % so far; edn_fir has none in 25 routed rows); GLS sample rows PASS at P and
+  FAIL at P/2 (or P/4); fpl22 sta_meas within 0.8-1.3x of the same front's fpga20 rows.
+
+TASK B (GLS-FAILED, "fasm2net lost arcs 1", f20a task 7 countloop u8 front_u8__fpga20_4 seed 1)
+- The local rebuild (body of dynbuf_f20a at ac3573f94f, npnr_a21 e5015ac1c00ecc25) gives the farm's bitstream (bit md5
+  7ebb5e9a5d196e78f4d0bb74528b54ff) and the same gate refusal (0 nocell, 1 lost).
+- Cause, my odds: H1 0.55: the lost arc is a nextpnr SDF CELL block of a cell the routed JSON keeps DEAD (no live
+  load; fasm_equiv lists it as benign) whose bel the decoder pruned as unconsumed: the GLS netlist has no such cell, so
+  no simulated cell lacks a delay; the gate's count is a decoder/re-key accounting error. H2 0.25: a "DRIVER MISMATCH"
+  (nextpnr's interconnect source is not the bits' driver: a LUT route-through, a sibling-LUT pin, a pseudo pip).
+  H3 0.20: something else (a cell type or name the re-key does not map; a real cell with no delay data).
+- If H1: a patch in fasm2net.py's re-key that counts a cell arc separately ONLY when the JSON cell is dead (no live
+  load, transitively) AND its bel is configured-but-unconsumed in the bits; the old message keeps counting every
+  other case (the gate's grep unchanged). Test: FAILS on HEAD (lost 1), PASSES patched (lost 0) on the rebuilt route;
+  NEG: removing a LIVE cell's bel from the decoded netlist (or re-pointing a live JSON cell's bel) is still counted
+  lost >= 1 and refused.
+- Patched GLS on the rebuilt route (one route, a sample): PASS at P = sta_meas rounded up to 10 ps; FAIL at P/2
+  (odds 0.85: the 10 other countloop u8 f20a rows all had ctl_neg=ok at P/2); FAIL at P/4 (0.97).
+- If the arc is a real cell with no prjxray delay: no patch; the right outcome stays NO-CHECK (fail closed).
+written 2026-12-23T15:07:09Z
+
+ADDENDUM (after the main session's 15:3xZ note; before any rebuild): Task B rows to rebuild, one per form, the fastest
+farm row of each: x2 dynbuf_f22b 180 (crcu8 front_val__fpl22_2, farm 57 s), u8 dynbuf_f20a 7 (countloop, 86 s), p8
+dynbuf_f22b 137 (collatz64 front_p8__fpl22_4, 131 s), x4 dynbuf_omb 162 (horner s2 front_u4, 123 s; om body). Prediction:
+each reproduces its farm bit md5 and lost count, and the cause is the same kind on all four (odds 0.7); whichever kind
+it is, the patched gate passes the rows whose lost arcs are all of that kind and still refuses any other.
+Item 2 (f22b 117 / 265), read from the farm logs before this addendum: no separate main GLS at P exists on sample=0
+rows; the one run at P failed by itself (see REPORT).
+addendum 2026-12-23T15:26:53Z

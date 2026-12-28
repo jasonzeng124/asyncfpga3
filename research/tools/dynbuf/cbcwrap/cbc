@@ -1,0 +1,21 @@
+#!/bin/bash
+# cbcwrap/cbc -- CBC as Dynamatic's CBC interface calls it ("cbc MODEL.lp sec T solve solu SOL"), with the LP file's long
+# lines re-flowed first (helper dynbuf3, 2026-12-23). CBC 2.10.12's LP reader (CoinLpIO) hangs on some LP files whose
+# integer-section lines are long ("### CoinLpIO::scan_next(): End inserted", then no progress, ignoring "sec" and SIGINT):
+# edn_fir's fpl22 out-of-cycle MILP (a 1024-character "General" line; seen at CP 2.5); the same file with that line split in
+# two -- the same tokens and bytes, one space turned into a newline -- solves in 0.00 s. LP format is line-free between
+# tokens, so splitting a line at spaces leaves the model unchanged (checked: CBC's own MPS export of the model read is
+# identical before / after on research/data/dynbuf/cbcwrap_check.txt's files). Lines of at most 255 characters are left
+# as they are; no other change. CBC_REAL = the real binary (default: the next "cbc" on PATH after this directory).
+# Checked with the farm's CBC only: $SHARED/dynbuf_tc/cbc/bin/cbc, CBC 2.10.12 static, sha256 a6ea6ffd55de459875f934673f33c4424add7e5e909d515ea63353b8f9835d8d.
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+REAL=${CBC_REAL:-$(PATH=$(echo "$PATH" | tr ':' '\n' | grep -vxF "$HERE" | paste -sd:) command -v cbc)}
+[ -x "$REAL" ] || { echo "cbcwrap: no real cbc (CBC_REAL)" >&2; exit 2; }
+for a in "$@"; do
+  case "$a" in *.lp) [ -f "$a" ] && awk 'length($0) <= 255 {print; next}
+      {n = split($0, w, " "); l = ""; for (i = 1; i <= n; i++) { if (w[i] == "") continue
+        if (l != "" && length(l) + 1 + length(w[i]) > 200) { print l; l = "" } l = (l == "" ? w[i] : l " " w[i]) } if (l != "") print l}' \
+      "$a" > "$a.wrap$$" && mv "$a.wrap$$" "$a";; esac
+done
+exec "$REAL" "$@"

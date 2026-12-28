@@ -1,0 +1,312 @@
+diff --git a/cells/hw/build_bench.sh b/cells/hw/build_bench.sh
+index 37a4381b05..fca6a5d054 100755
+--- a/cells/hw/build_bench.sh
++++ b/cells/hw/build_bench.sh
+@@ -544,6 +544,16 @@ echo "FASM:  $lut_sites occupied LUT sites, $bufgs global buffer lines"
+ 
+ echo
+ echo "== bitstream =="
++if [ "${LANE_NORUN:-0}" = 1 ]; then
++    # A lane build that runs no stack (research/tools/fifteen/lane2.sh with
++    # LANE_NORUN=1: auto_size.sh's routes, board_rebuild.sh, rebuild_variant.sh)
++    # writes no bitstream, because nothing reads that one: each reader makes the
++    # bits from the route's FASM as it stands where it decodes them (auto_size.sh
++    # l2run before every full stack, board_rebuild.sh / rebuild_variant.sh from
++    # the trimmed FASM).  So the bits judged are always the FASM's, never an
++    # earlier build's (PROGRAM 2026-12-22 23:16 item 5).
++    echo "no bitstream (LANE_NORUN=1): its readers make it from $OUT/$TOP.fasm"
++else
+ PYTHONPATH="$PRJXRAY_SRC:$TC/openxc7/lib/python${PYTHONPATH:+:$PYTHONPATH}" \
+     python3 "$FASM2FRAMES" --db-root "$PRJXRAY_DB" --part "$PART" \
+     "$OUT/$TOP.fasm" > "$OUT/$TOP.frames" 2> "$OUT/frames.log" \
+@@ -556,6 +566,7 @@ PYTHONPATH="$PRJXRAY_SRC:$TC/openxc7/lib/python${PYTHONPATH:+:$PYTHONPATH}" \
+ 
+ [ -s "$OUT/$TOP.bit" ] || { echo "empty bitstream"; exit 1; }
+ echo "$(stat -c%s "$OUT/$TOP.bit") bytes -> $OUT/$TOP.bit"
++fi
+ echo "routed SDF -> $OUT/$TOP.sdf"
+ 
+ # If measured sizes were applied, PROVE they hold on the route this build
+diff --git a/research/data/dctl/farm/ds_ab.sh b/research/data/dctl/farm/ds_ab.sh
+index 1461db3c76..70385b6495 100755
+--- a/research/data/dctl/farm/ds_ab.sh
++++ b/research/data/dctl/farm/ds_ab.sh
+@@ -74,6 +74,8 @@ fi
+ env LANE_NORUN=1 BDC_AUTO_REWRITES=0 MLIR_OVERRIDE="$MO" research/tools/fifteen/lane2.sh "$N" "$N" $K "$SIZES" "$SEED" "$VEC" \
+   BDC_AUTO=1 $XE $SZE $extra > "$OUT/build.txt" 2>&1 || { kill $PP 2>/dev/null; fail "build: $(tail -1 "$OUT/build.txt")"; }
+ [ -s "$H/$DN.sdf" ] || fail "no sdf in $H"
++# lane2.sh LANE_NORUN=1 leaves no bitstream (PROGRAM 2026-12-22 23:16 item 5): the bits read below, made from the FASM
++research/tools/auto/mkbit.sh "$H" "$DN" || fail "bitstream: research/tools/auto/mkbit.sh"
+ cp "$H/${K}_kernel_bench.v" "$OUT/" 2>/dev/null
+ dc=$(grep -c '^ *bd_link_dc ' "$H/${K}_kernel_bench.v" || true)
+ case $ARM in dctl|dctl1) [ "$dc" = 1 ] || fail "the dctl arm's netlist has $dc bd_link_dc instances, not 1";;
+diff --git a/research/data/dctl/route.sh b/research/data/dctl/route.sh
+index 12e82983da..bc39d566c7 100755
+--- a/research/data/dctl/route.sh
++++ b/research/data/dctl/route.sh
+@@ -34,6 +34,8 @@ if [ ! -s "$H/$D.sdf" ]; then
+   rm -rf "$RUNS/wt/$N"; git -C /tmp/bot/repo worktree prune
+   if [ $rc != 0 ]; then log "BUILD FAILED: $(tail -1 "$O/build.txt")"; exit 1; fi
+ fi
++# lane2.sh LANE_NORUN=1 leaves no bitstream (PROGRAM 2026-12-22 23:16 item 5): the bits read below, made from the FASM
++research/tools/auto/mkbit.sh "$H" "$D" || { log "BITSTREAM FAILED"; exit 1; }
+ cp "$H/${K}_kernel_bench.v" "$O/"
+ log "built: $(tail -1 "$O/build.txt") sdf $(md5sum < "$H/$D.sdf" | cut -c1-8) fasm $(md5sum < "$H/$D.fasm" | cut -c1-8) bit $(md5sum < "$H/$D.bit" | cut -c1-8)"
+ grep -c "bd_link_dc" "$O/${K}_kernel_bench.v" > "$O/dc_count.txt" || true
+diff --git a/research/data/dctl/route_ship.sh b/research/data/dctl/route_ship.sh
+index e1e4aae780..1c3b920153 100755
+--- a/research/data/dctl/route_ship.sh
++++ b/research/data/dctl/route_ship.sh
+@@ -43,6 +43,8 @@ if [ ! -s "$H/$D.sdf" ]; then
+   rm -rf "$RUNS/wt/$N"; git -C /tmp/bot/repo worktree prune
+   if [ $rc != 0 ]; then log "BUILD FAILED: $(tail -1 "$O/build.txt")"; exit 1; fi
+ fi
++# lane2.sh LANE_NORUN=1 leaves no bitstream (PROGRAM 2026-12-22 23:16 item 5): the bits read below, made from the FASM
++research/tools/auto/mkbit.sh "$H" "$D" || { log "BITSTREAM FAILED"; exit 1; }
+ cp "$H/${K}_kernel_bench.v" "$O/"
+ sdf=$(md5sum < "$H/$D.sdf" | cut -c1-8)
+ if [ "$ARM" = ctl ]; then m=$([ "$sdf" = "$WS" ] && echo "MATCH (the shipped route)" || echo "MISMATCH: NOT the shipped route"); else m="(dctl: no spec route)"; fi
+diff --git a/research/data/suite/steerrunt/s6_route.sh b/research/data/suite/steerrunt/s6_route.sh
+index 23e8c99df3..2dacc6040c 100755
+--- a/research/data/suite/steerrunt/s6_route.sh
++++ b/research/data/suite/steerrunt/s6_route.sh
+@@ -26,6 +26,8 @@ if [ ! -f "$RD/xray.sdf" ]; then
+   LANE_NORUN=1 "$R/research/tools/fifteen/lane2.sh" L3 "$N" "$K" "$Z/sizes_final.vh" "$S" "$R/$PV" BDC_AUTO=1 BDC_AUTO_REWRITES=1 \
+     > "$O/lane.log" 2>&1
+ fi
++# lane2.sh LANE_NORUN=1 leaves no bitstream (PROGRAM 2026-12-22 23:16 item 5): the bits read below, made from the FASM
++"$R/research/tools/auto/mkbit.sh" "$HW" "$D" || { echo "$N BITSTREAM FAILED"; exit 1; }
+ got=$(md5sum < "$HW/$D.sdf" | cut -c1-8)
+ echo "$N sdf $got farm $want $([ "$got" = "$want" ] && echo SAME || echo DIFFERENT)" | tee "$O/build.txt"
+ CA=$RUNS/ca/$N
+diff --git a/research/tools/auto/auto_size.sh b/research/tools/auto/auto_size.sh
+index 1fb99eca0d..1225295f6f 100755
+--- a/research/tools/auto/auto_size.sh
++++ b/research/tools/auto/auto_size.sh
+@@ -24,9 +24,9 @@
+ # (tighten_loop.sh, measured: shortened, found short, padded, shortened again); a pinned line cannot be shortened again.
+ # Why not pin every line (the first version): the first proposal is made on the estimates route, the most spread-out
+ # route the loop sees, and pinning it everywhere kept its pessimism (ratchet.py's header).
+-# Every iteration is a lane2.sh build with LANE_NORUN=1 (the route and its prjxray SDF, which is all the rule reads);
+-# the full stack (bits-decoded netlist, equivalence, fid run, event-graph period P) runs once, on the route kept
+-# (lane2_run.sh).  CA_JOBS=N (environment) runs corner_audit's per-line sensitivity workers N at a time.
++# Every iteration is a lane2.sh build with LANE_NORUN=1 (the route and its prjxray SDF, which is all the rule reads; no
++# bitstream); the full stack (bits-decoded netlist, equivalence, fid run, event-graph period P) runs once, on the route
++# kept (lane2_run.sh), from bits l2run makes from the route's FASM as it stands just before.  CA_JOBS=N (environment) runs corner_audit's per-line sensitivity workers N at a time.
+ #
+ # AUTO_RESUME=DIR (environment) continues a loop another run left unfinished (a farm task stopped at its time limit):
+ # DIR holds that run's $RUNS/auto/NAME files as the farm returns them (*.txt, *.vh: log.txt, sizes_I.vh, pinned.txt,
+@@ -354,13 +354,11 @@ inplace_done() {  # inplace_done I SIZES: after build I, SIZES := the sizes rout
+   echo "it $i: sized in place, $(grep -c '^round' "$O/sizer_$i.txt") evaluation(s), last: $(tail -1 "$O/sizer_$i.txt"); kernel elements start $(inpl_el "$O/start_$i.vh") -> built $(inpl_el "$2")" >> "$O/log.txt"
+   rm -rf "$SD"/r*/ca "$SD"/r*/routed.json "$SD"/r*/nextpnr.sdf "$SD"/r*/arcs.tsv "$SD"/r*/specs "$SD"/r*/xray.log
+ }
+-mkbit() {  # mkbit HWDIR: the bitstream from HWDIR/D.fasm, as cells/hw/build_bench.sh makes it
+-  local P=xc7z010clg400-1 DB=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7/share/nextpnr/prjxray-db/zynq7
+-  local PX=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7-src/prjxray
+-  PYTHONPATH="$PX:${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7/lib/python${PYTHONPATH:+:$PYTHONPATH}" \
+-    python3 "$PX/utils/fasm2frames.py" --db-root "$DB" --part "$P" "$1/$D.fasm" > "$1/$D.frames" 2> "$1/frames.log" &&
+-  "${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" \
+-    --frm_file "$1/$D.frames" --output_file "$1/$D.bit" > "$1/bit.log" 2>&1
++mkbit() {  # mkbit HWDIR: HWDIR/D.bit from HWDIR/D.fasm as it stands (research/tools/auto/mkbit.sh: as cells/hw/build_bench.sh
++  # makes it, once per FASM content). Run by l2run only, before every full stack: the bits are read only there (and, after
++  # the loop, by the judge's draws on the shipped route, whose last full stack made them), so a build (LANE_NORUN: no
++  # bitstream) or a trim step makes none (PROGRAM 2026-12-22 23:16 item 5).
++  "$R/research/tools/auto/mkbit.sh" "$1" "$D"
+ }
+ # AUTO_CKPT=1 (opt-in, 2026-11-22; unset, l2run / cycd / rule_memo run exactly the commands they stand for): final()'s
+ # work survives a resume. A farm task stopped at its 240-min limit inside final() redid all of it when resumed -- the
+@@ -398,6 +396,7 @@ stk_key() {  # stk_key I: content key of route N_I's full stack
+       research/data/speed/gen/{gen_sim.py,netparse.py,ext.py,rt.c,rt_ext.c,bench.c,bench_dyn.c}; } | md5sum | cut -c1-16
+ }
+ l2run() {  # l2run I: lane2_run.sh's full stack on route N_I (its own output); AUTO_CKPT=1: memoized (see above)
++  mkbit "$RUNS/hw/${N}_$1" || { echo "${N}_$1 BITSTREAM FAILED (auto_size.sh mkbit: $RUNS/hw/${N}_$1/frames.log, bit.log)"; return 1; }
+   [ "${AUTO_CKPT:-0}" = 1 ] || { "$R/research/tools/fifteen/lane2_run.sh" "${N}_$1" "$K" "$VEC" BDC_AUTO=1 ${XENV:-}; return; }
+   local i=$1 key rc RD=$RUNS/r/${N}_$1 tmp=$O/.l2run.$$; key=$(stk_key "$i")
+   local G=$R/research/data/eventgraph/graphs/${N}_$1 f
+@@ -488,7 +487,7 @@ trim_route() {  # trim_route I (AUTO_TRIM=1): the shipped route's lines shortene
+   # research/data/trim/README.md: a line of LUT2 elements can be made any length 1..N after routing (trim_lines.py),
+   # so the rule's proposal on the route itself is applied with no re-place and no re-route, and checked on the same
+   # route (the rule reads trimmed lines). Each step: rule -> proposal -> trim every line it moves (shorter, or longer
+-  # within the line's built length) -> bits -> rule; a step whose short constraints include one the route did not have
++  # within the line's built length) -> rule (no bits: l2run makes them); a step whose short constraints include one the route did not have
+   # before, or whose total miss is larger, is reverted (keeping the lines those rows do not depend on, once per step).
+   # AUTO_TRIM_MAX steps (default 6). The proposal is the rule's trim mode (AUTO_TRIM_PLAN=ca, see below): exact per
+   # entry, so a step normally opens nothing. With AUTO_TRIM_PLAN=0, AUTO_TRIM_DAMP=1 (default) shortens each line by half
+@@ -499,11 +498,11 @@ trim_route() {  # trim_route I (AUTO_TRIM=1): the shipped route's lines shortene
+   local i=$1 H=$RUNS/hw/${N}_$1 k Z cur prev_keys prev_tot keys tot t retried="" CA_LAST=""
+   [ -f "$H/${D}_routed.json" ] || return 0
+   if [ ! -f "$H/${D}_routed.untrimmed.json" ]; then
+-    cp "$H/${D}_routed.json" "$H/${D}_routed.untrimmed.json"; cp "$H/$D.fasm" "$H/$D.untrimmed.fasm"; cp "$H/$D.bit" "$H/$D.untrimmed.bit"
++    cp "$H/${D}_routed.json" "$H/${D}_routed.untrimmed.json"; cp "$H/$D.fasm" "$H/$D.untrimmed.fasm"
+   fi
+   if [ -z "${TRIM_CONTINUE:-}" ] && [ -f "$O/trim_$i.txt" ] && [ -s "$O/trim_$i.txt" ]; then   # a rebuild: re-apply the recorded trims
+     python3 "$T/trim_lines.py" --partial "$H/${D}_routed.untrimmed.json" "$H/$D.untrimmed.fasm" "$H/${D}_routed.json" "$H/$D.fasm" \
+-      $(cat "$O/trim_$i.txt") > "$O/trim_${i}_reapply.log" 2>&1 && mkbit "$H"
++      $(cat "$O/trim_$i.txt") > "$O/trim_${i}_reapply.log" 2>&1
+     echo "trim: it $i re-applied $(wc -l < "$O/trim_$i.txt") recorded trim(s)" >> "$O/log.txt"; return 0
+   fi
+   cur=$O/sizes_${i}_trim.vh
+@@ -519,7 +518,7 @@ trim_route() {  # trim_route I (AUTO_TRIM=1): the shipped route's lines shortene
+     if [ -n "$prev_tot" ]; then   # the step before was applied: did it open anything?
+       local newk; newk=$(comm -13 <(echo "$prev_keys") <(echo "$keys") | grep .)
+       if [ -n "$newk" ] || [ "$tot" -gt "$prev_tot" ]; then
+-        cp "$H/${D}_routed.prev.json" "$H/${D}_routed.json"; cp "$H/$D.prev.fasm" "$H/$D.fasm"; cp "$H/$D.prev.bit" "$H/$D.bit"
++        cp "$H/${D}_routed.prev.json" "$H/${D}_routed.json"; cp "$H/$D.prev.fasm" "$H/$D.fasm"
+         cp "$O/sizes_${i}_trim.prev.vh" "$cur"; cp "$O/trim_${i}.prev.txt" "$O/trim_$i.txt"
+         # once per step: keep the trims of every line the newly short constraints do not depend on (each row's
+         # "depends on" in the rule's report), and try again; else the whole step stays reverted
+@@ -550,7 +549,7 @@ PY
+         if [ -n "$tred" ]; then
+           retried=1; t=$tred
+           python3 "$T/trim_lines.py" --partial "$H/${D}_routed.prev.json" "$H/$D.prev.fasm" "$H/${D}_routed.json" "$H/$D.fasm" $t \
+-            > "$O/trim_${i}_${k}r.log" 2>&1 && mkbit "$H" || { echo "trim: it $i: partial retry FAILED" >> "$O/log.txt"; break; }
++            > "$O/trim_${i}_${k}r.log" 2>&1 || { echo "trim: it $i: partial retry FAILED" >> "$O/log.txt"; break; }
+           trim_record "$cur" "$O/trim_$i.txt" "$O/trim_${i}_${k}r.log"
+           echo "trim: it $i step $((k - 1)) opened $(echo "$newk" | grep -c .) constraint(s): kept $(echo $t | wc -w) of its line(s), the rest reverted" >> "$O/log.txt"
+           continue
+@@ -630,12 +629,10 @@ PY
+           done | tr '\n' ' ' | sed 's/ $//')
+     fi
+     [ -n "$t" ] || { echo "trim: it $i step $k: the rule moves no line$([ -n "${TRIM_ALLOW:-}" ] && echo ' on the critical cycle') ($(echo $keys | wc -w) short, $tot ps)" >> "$O/log.txt"; break; }
+-    cp "$H/${D}_routed.json" "$H/${D}_routed.prev.json"; cp "$H/$D.fasm" "$H/$D.prev.fasm"; cp "$H/$D.bit" "$H/$D.prev.bit"
++    cp "$H/${D}_routed.json" "$H/${D}_routed.prev.json"; cp "$H/$D.fasm" "$H/$D.prev.fasm"
+     cp "$cur" "$O/sizes_${i}_trim.prev.vh"; cp "$O/trim_$i.txt" "$O/trim_${i}.prev.txt"
+     python3 "$T/trim_lines.py" --partial "$H/${D}_routed.prev.json" "$H/$D.prev.fasm" "$H/${D}_routed.json" "$H/$D.fasm" $t \
+       > "$O/trim_${i}_$k.log" 2>&1 || { echo "trim: it $i step $k: trim_lines FAILED" >> "$O/log.txt"; break; }
+-    mkbit "$H" || { echo "trim: it $i step $k: bitstream FAILED" >> "$O/log.txt"
+-      cp "$H/${D}_routed.prev.json" "$H/${D}_routed.json"; cp "$H/$D.prev.fasm" "$H/$D.fasm"; cp "$H/$D.prev.bit" "$H/$D.bit"; break; }
+     trim_record "$cur" "$O/trim_$i.txt" "$O/trim_${i}_$k.log"
+     echo "trim: it $i step $k: $(grep -c '^trim ' "$O/trim_${i}_$k.log") chain(s) moved, $(grep -c '^REFUSED' "$O/trim_${i}_$k.log") refused (before: $(echo $keys | wc -w) short, $tot ps)" >> "$O/log.txt"
+   done
+@@ -643,13 +640,13 @@ PY
+   if [ -n "$prev_tot" ]; then echo "$(echo $keys | wc -w) $tot" > "$O/trim_${i}_final.txt"; else echo "-1 -1" > "$O/trim_${i}_final.txt"; fi
+ }
+ trim_check() {  # trim_check I (AUTO_OVERBUILD, finish phase): 0 if route I is made rule-clean by trims alone (the trim
+-  # step run on it now: the rule's trim mode, every step verified); the route's bits are then put back untrimmed and the
++  # step run on it now: the rule's trim mode, every step verified); the route's FASM is then put back untrimmed and the
+   # trims kept in trim_I.txt, which final() re-applies when the loop ships route I.  1 otherwise (trims kept recorded).
+   local i=$1 H=$RUNS/hw/${N}_$1 n
+   trim_route "$i"
+   n=$(awk '{print $1}' "$O/trim_${i}_final.txt" 2>/dev/null)
+   if [ -f "$H/${D}_routed.untrimmed.json" ]; then
+-    cp "$H/${D}_routed.untrimmed.json" "$H/${D}_routed.json"; cp "$H/$D.untrimmed.fasm" "$H/$D.fasm"; cp "$H/$D.untrimmed.bit" "$H/$D.bit"
++    cp "$H/${D}_routed.untrimmed.json" "$H/${D}_routed.json"; cp "$H/$D.untrimmed.fasm" "$H/$D.fasm"
+   fi
+   echo "it $i trim check: ${n:-?} short after the trim step ($(grep -c . "$O/trim_$i.txt" 2>/dev/null) line(s) trimmed)" >> "$O/log.txt"
+   [ "${n:-1}" = 0 ]
+@@ -805,14 +802,15 @@ PY
+       echo "trim: it $i scope cycle, round 1: $(grep -c . "$O/trim_allow_$i.txt") line(s) on the untrimmed cycle" >> "$O/log.txt"
+       # Each round is kept only if the period it leaves is lower than the one before it (re-timed by the next round's
+       # full stack); a round that buys nothing is reverted, its trims undone (xorshift s1: round 2 moved 3 lines of its
+-      # new cycle and P stayed 17588 ps).  snap / unsnap hold the bits, the routed JSON and the record before a round.
++      # new cycle and P stayed 17588 ps).  snap / unsnap hold the FASM, the routed JSON and the record before a round (the
++      # bits are l2run's, made from the FASM before each full stack).
+       local H=$RUNS/hw/${N}_$i pprev pnow
+       pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_untrimmed.txt" | head -1 | cut -d= -f2)
+       [ -n "$TB" ] && pprev=$(grep -o 'P=[0-9]*' "$O/it_${i}_tb.txt" | head -1 | cut -d= -f2)
+-      snap() { cp "$H/${D}_routed.json" "$O/snap_$i.json"; cp "$H/$D.fasm" "$O/snap_$i.fasm"; cp "$H/$D.bit" "$O/snap_$i.bit"
++      snap() { cp "$H/${D}_routed.json" "$O/snap_$i.json"; cp "$H/$D.fasm" "$O/snap_$i.fasm"
+         cp "$O/trim_$i.txt" "$O/snap_${i}_trim.txt" 2>/dev/null || : > "$O/snap_${i}_trim.txt"
+         cp "$O/sizes_${i}_trim.vh" "$O/snap_${i}_sizes.vh" 2>/dev/null || cp "$O/sizes_$i.vh" "$O/snap_${i}_sizes.vh"; }
+-      unsnap() { cp "$O/snap_$i.json" "$H/${D}_routed.json"; cp "$O/snap_$i.fasm" "$H/$D.fasm"; cp "$O/snap_$i.bit" "$H/$D.bit"
++      unsnap() { cp "$O/snap_$i.json" "$H/${D}_routed.json"; cp "$O/snap_$i.fasm" "$H/$D.fasm"
+         cp "$O/snap_${i}_trim.txt" "$O/trim_$i.txt"; cp "$O/snap_${i}_sizes.vh" "$O/sizes_${i}_trim.vh"; }
+       snap
+       TRIM_ALLOW=$O/trim_allow_$i.txt TRIM_CONTINUE=$TB trim_route "$i"
+diff --git a/research/tools/auto/mkbit.sh b/research/tools/auto/mkbit.sh
+new file mode 100755
+index 0000000000..be44801012
+--- /dev/null
++++ b/research/tools/auto/mkbit.sh
+@@ -0,0 +1,27 @@
++#!/usr/bin/env bash
++# mkbit.sh HWDIR DESIGN -- HWDIR/DESIGN.bit from HWDIR/DESIGN.fasm, as cells/hw/build_bench.sh makes it (prjxray's
++# fasm2frames, xc7frames2bit; $TC's tools and db; frames file HWDIR/DESIGN.frames, logs HWDIR/frames.log and bit.log).
++# The bits of a route built with research/tools/fifteen/lane2.sh LANE_NORUN=1 (no bitstream: nothing reads that one,
++# PROGRAM 2026-12-22 23:16 item 5), made where they are read, from the FASM as it stands: auto_size.sh's l2run before
++# every full stack, a script that decodes or gates a LANE_NORUN route itself (research/data/dctl/route.sh, ...).
++# Made once per FASM content and kept as HWDIR/bits/<FASM md5>.bit: a FASM put back (a reverted trim round) gets back
++# the very file made for it, so cells/gls/ps/build_ps.sh's decode cache (keyed on the .bit's bytes, whose header carries
++# the frames path and xc7frames2bit's date) hits where it hit when the loop copied .bit files beside the FASM.
++# Exit 0 with HWDIR/DESIGN.bit in place; else 1, with no HWDIR/DESIGN.bit (never an older one).
++set -uo pipefail
++H=$1; D=$2; TC=${TC:-$HOME/dev2/lib/fpgatoolchain}
++P=xc7z010clg400-1; DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7; PX=$TC/openxc7-src/prjxray
++no() { rm -f "$H/$D.bit" "$H/bits/.part$$.bit"; echo "mkbit.sh: $*" >&2; exit 1; }
++[ -s "$H/$D.fasm" ] || no "no $H/$D.fasm"
++fm=$(md5sum < "$H/$D.fasm" | cut -c1-16)
++if [ ! -s "$H/bits/$fm.bit" ]; then
++  mkdir -p "$H/bits" || no "cannot make $H/bits"
++  PYTHONPATH="$PX:$TC/openxc7/lib/python${PYTHONPATH:+:$PYTHONPATH}" \
++    python3 "$PX/utils/fasm2frames.py" --db-root "$DB" --part "$P" "$H/$D.fasm" > "$H/$D.frames" 2> "$H/frames.log" \
++    || no "fasm2frames FAILED (see $H/frames.log)"
++  "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$H/$D.frames" \
++    --output_file "$H/bits/.part$$.bit" > "$H/bit.log" 2>&1 || no "xc7frames2bit FAILED (see $H/bit.log)"
++  [ -s "$H/bits/.part$$.bit" ] || no "empty bitstream"
++  mv -f "$H/bits/.part$$.bit" "$H/bits/$fm.bit" || no "cannot keep $H/bits/$fm.bit"
++fi
++cp "$H/bits/$fm.bit" "$H/$D.bit" || no "cannot copy $H/bits/$fm.bit"
+diff --git a/research/tools/auto/test_mkbit.sh b/research/tools/auto/test_mkbit.sh
+new file mode 100755
+index 0000000000..ed3f658758
+--- /dev/null
++++ b/research/tools/auto/test_mkbit.sh
+@@ -0,0 +1,33 @@
++#!/usr/bin/env bash
++# test_mkbit.sh HWDIR DESIGN [WORK] -- research/tools/auto/mkbit.sh on a copy of a built route (HWDIR holds DESIGN.fasm
++# and the DESIGN.bit its build made): the bits it makes are the build's (configuration payload from the sync word on;
++# the header carries the frames path and a date), it makes them once per FASM content and gives the same file back for a
++# FASM put back, it follows a changed FASM, and it refuses -- leaving no DESIGN.bit, not even an older one -- a FASM
++# fasm2frames cannot assemble and a missing FASM.  Prints one line per check and "test_mkbit: N/N PASS"; exit 1 on a FAIL.
++set -uo pipefail
++H0=$1; D=$2; W=${3:-$(mktemp -d)}; R=$(cd "$(dirname "$0")/../../.." && pwd); MK=$R/research/tools/auto/mkbit.sh
++pay() { python3 -c 'import sys,hashlib; b=open(sys.argv[1],"rb").read(); i=b.find(bytes.fromhex("aa995566")); print(hashlib.md5(b[i:]).hexdigest() if i >= 0 else "NOSYNC")' "$1"; }
++n=0; ok=0
++chk() { n=$((n + 1)); if eval "$2"; then ok=$((ok + 1)); echo "  PASS $1"; else echo "  FAIL $1"; fi; }
++rm -rf "$W/h"; mkdir -p "$W/h"; H=$W/h; cp "$H0/$D.fasm" "$H/"
++[ -s "$H0/$D.bit" ] || { echo "test_mkbit: no $H0/$D.bit to compare with"; exit 2; }
++"$MK" "$H" "$D"; rc=$?
++chk "made from the build's FASM (exit 0, a .bit)" '[ $rc = 0 ] && [ -s "$H/$D.bit" ]'
++chk "payload = the build's .bit payload" '[ "$(pay "$H/$D.bit")" = "$(pay "$H0/$D.bit")" ]'
++cp "$H/$D.bit" "$W/first.bit"; t0=$(stat -c %y "$H/frames.log" 2>/dev/null)
++"$MK" "$H" "$D"; rc=$?
++chk "same FASM again: the same file, not made again" '[ $rc = 0 ] && cmp -s "$H/$D.bit" "$W/first.bit" && [ "$(ls "$H/bits" | wc -l)" = 1 ] && [ "$(stat -c %y "$H/frames.log")" = "$t0" ]'
++cp "$H/$D.fasm" "$W/orig.fasm"
++awk 'BEGIN {d = 0} !d && /LUT\.INIT\[63:0\] = 64.b0/ {sub(/64.b0/, "64'"'"'b1"); d = 1} {print}' "$W/orig.fasm" > "$H/$D.fasm"
++chk "the NEG FASM differs from the build's by one LUT INIT bit" '[ "$(diff "$W/orig.fasm" "$H/$D.fasm" | grep -c "^[<>]")" = 2 ]'
++"$MK" "$H" "$D"; rc=$?
++chk "a changed FASM: new bits, another payload" '[ $rc = 0 ] && [ "$(pay "$H/$D.bit")" != "$(pay "$W/first.bit")" ] && [ "$(ls "$H/bits" | wc -l)" = 2 ]'
++cp "$W/orig.fasm" "$H/$D.fasm"; "$MK" "$H" "$D"; rc=$?
++chk "the FASM put back: the very first file back (decode cache key unchanged)" '[ $rc = 0 ] && cmp -s "$H/$D.bit" "$W/first.bit"'
++{ cat "$W/orig.fasm"; echo "CLBLM_R_X99Y999.SLICEM_X0.NO_SUCH_FEATURE"; } > "$H/$D.fasm"
++"$MK" "$H" "$D" 2> "$W/neg.err"; rc=$?
++chk "NEG: a FASM fasm2frames refuses -> exit 1, no .bit left (one was there)" '[ $rc = 1 ] && [ ! -e "$H/$D.bit" ] && grep -q "fasm2frames FAILED" "$W/neg.err"'
++rm -f "$H/$D.fasm"; cp "$W/first.bit" "$H/$D.bit"; "$MK" "$H" "$D" 2> /dev/null; rc=$?
++chk "NEG: no FASM -> exit 1, no .bit left" '[ $rc = 1 ] && [ ! -e "$H/$D.bit" ]'
++echo "test_mkbit: $ok/$n $([ $ok = $n ] && echo PASS || echo FAIL) (TC $TC; $H0/$D.fasm $(md5sum < "$H0/$D.fasm" | cut -c1-8))"
++[ $ok = $n ]
+diff --git a/research/tools/fifteen/lane2.sh b/research/tools/fifteen/lane2.sh
+index 4ddfc98ef6..3d799bd3f0 100755
+--- a/research/tools/fifteen/lane2.sh
++++ b/research/tools/fifteen/lane2.sh
+@@ -5,7 +5,7 @@
+ #   cells/hw/build_bench.sh with the board flags (BD_DSP=1 BD_NO_TIGHTEN=1 BD_SIZES_GATE=0, BD_SIZES=SIZES_VH, ENV),
+ #   fullstack_dump.sh (bits-decoded netlist, prjxray SDF, fid, chains 0.21, CARRY4/F7F8/FF 1, rest 0.288, no scatter),
+ #   eventgraph.py (period, critical cycle, check against trace.py).
+-# Keeps: /home/user/runs/hw/NAME (bit, sdf, routed.json, kernel.v, fasm), /home/user/runs/r/NAME (run + eventgraph),
++# Keeps: /home/user/runs/hw/NAME (bit -- none with LANE_NORUN=1 --, sdf, routed.json, kernel.v, fasm), /home/user/runs/r/NAME (run + eventgraph),
+ # and research/data/eventgraph/graphs/NAME (nodes/arcs/check/kernel/provenance/benchres/build.txt).
+ # SIZES_VH is relative to the repo root (or absolute), or "default" (the flow's own sizing; the sizes it chose go to HW/sizes.vh), or "none" (emit.py's estimates).  Prints one line: NAME sdf-md5 period odata verdict.
+ set -euo pipefail
+@@ -33,7 +33,10 @@ case $Z in /*) ZP=$Z;; *) ZP=$WT/$Z;; esac   # an absolute SIZES_VH is used in p
+     ./hw/build_bench.sh "$K" ) > "$HW/build.log" 2>&1 || { echo "$N BUILD FAILED (see $HW/build.log)"; exit 1; }
+ fi
+ B=$WT/cells/build/hw/${K}_bench_gen
+-cp "$B/${K}_bench_gen".{bit,sdf,fasm} "$B/${K}_bench_gen_routed.json" "$WT/cells/build/gen/${K}_kernel_bench.v" "$HW/"
++cp "$B/${K}_bench_gen".{sdf,fasm} "$B/${K}_bench_gen_routed.json" "$WT/cells/build/gen/${K}_kernel_bench.v" "$HW/"
++# LANE_NORUN=1: build_bench.sh wrote no bitstream (nothing reads that one; the readers make it from the FASM), and none
++# is left here either -- not an earlier build's
++if [ "${LANE_NORUN:-0}" = 1 ]; then rm -f "$HW/${K}_bench_gen.bit"; else cp "$B/${K}_bench_gen.bit" "$HW/"; fi
+ flock -u 9   # the worktree is free for the next build; the run reads only HW
+ if [ "${LANE_NORUN:-0}" = 1 ]; then   # no full stack: only the prjxray SDF that corner_audit reads (auto_size.sh's
+   # intermediate routes; lane2_run.sh runs the full stack on the route the loop keeps)

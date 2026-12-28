@@ -41,6 +41,20 @@ CHECKS=(
   "Constant sinks routeVcc left unrouted|nextpnr-xilinx-const-sinks.patch|GND sinks routeVcc's 50k-wire BFS missed stayed unrouted (F7/F8 select read 1, constant-D flop had no FFMUX)"
 )
 
+# Fingerprints a flow PINS (opt-in): the image's binary (6e5d224472232d5d: Dynamatic's builds, the default $TC) and the
+# research_tc copies older flows run lack them, so they cannot sit in CHECKS (patches/README.md, a18: "added before, it
+# would fail every build that uses the image's binary"). A flow that runs one sets BD_NPNR_REQUIRE (flow v32: a21, set by
+# research/data/v32/v32_code.sh v32_tc). CHECKED (strings -a | grep -cF, 2026-12-22): a18's literal is 1 in npnr_a18
+# 8eb763d9512916cd and npnr_a21 e5015ac1c00ecc25, 0 in 6e5d224472232d5d; a21's literal is 1 in e5015ac1c00ecc25, 0 in
+# 8eb763d9512916cd and 6e5d224472232d5d.
+case "${BD_NPNR_REQUIRE:-}" in
+  "") ;;
+  a18|a21) CHECKS+=("MHz (--freq) after the first route: re-place|nextpnr-xilinx-async-timing.patch (a18)|in-place line sizing, re-place in process (flow v18 on)") ;;&
+  a21) CHECKS+=("chains of type %s column by column|nextpnr-xilinx-async-timing.patch (a21)|DSP cascades the strict legaliser gave up on, placed by scan / column compaction (x8 iterative_sqrt s1 / s3)") ;;
+  a18) ;;
+  *) echo "toolchain: BD_NPNR_REQUIRE=$BD_NPNR_REQUIRE names no pinned fingerprint" >&2; exit 2 ;;
+esac
+
 miss=0
 for c in "${CHECKS[@]}"; do
     IFS='|' read -r fp patch what <<< "$c"

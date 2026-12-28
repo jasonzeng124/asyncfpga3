@@ -1,0 +1,16 @@
+rev2fix MANIFEST (npnr review2's four shared findings; v34.1b). Patches apply (git apply --check, alone and stacked) at
+origin/claude/research 8cca605118d (and 2fa02a000fd: the four files are unchanged) AND on land341b stack n6
+(a3d7f8da28 + stacks/n6/landing.patch; n6 touches none of these files). Routes: rcache tm12 s1 / digitdiv s1 / countloop s1,
+nextpnr a18 8eb763d9512916cd; signoff_size.py --no-size at SLOW and FAST, rule()'s knobs. Report: keep/README.md.
+
+file	md5	touches	test (HEAD -> patched)	NEG	rows changed on the 6 route x corner runs
+patches/P1_unread_cut_gate.patch	1e19f9f4e855a35d144da3600385e7ae	cells/verify/tighten.py, research/tools/corner_audit.py	unread arc line (tests/mk_neg1_sdf.sh, 1 line on tm12): HEAD silent (A'j -176 -> +77 SLOW, NOT CLEAN -> CLEAN) -> P1 "G G-sdf sdf" GATE both corners	cone cut (tests/neg_cut.py NEG_LIMIT=20): HEAD silent (rule B FAST -208 -> +483, -95 -> +832) -> P1 4 "G S-cut" GATE both corners	none (byte-identical to HEAD, 6/6)
+patches/P2_ixclose_early.patch	37d2481b6c155fb3fdb05ae8be07d029	research/tools/corner_audit.py	tests/test_ixclose.py: HEAD FAIL (6/6, 33/33 closes unchanged) -> PASS	HEAD FAIL of the same test	Ix only: 176/176 down (SLOW -69..-177, FAST -29..-74 ps), all stay COVERED; band rule byte-identical
+patches/P3_minmax_sort.patch	56fffed1d2e5a6792548b84bfddcc245	research/tools/signoff_audit.py, research/tools/signoff_size.py	tests/test_twin_order.py FAST: HEAD FAIL (3/7/4 arcs credit < 0, worst -53/-57/-61) -> PASS (swapped 3/7/4)	HEAD FAIL of the same test; clamp-only variant also PASS	0 margins; tm12 FAST rule B replays 114->115, 132->134 pairs
+patches/P4_minmiss_gate.patch	c46763b19fa5edb96669968bead8e769	research/tools/corner_audit.py, research/tools/signoff_size.py, research/tools/signoff_audit.py	NEG4 (tests/neg4.py, 12 MIN lines dropped, 78 misses): HEAD silent (A'j -176 -> -61 SLOW) -> P4 "X signoff twin: 78 arc read(s) with no MIN value" GATE both corners	same	none (miss 0; byte-identical to HEAD, 6/6)
+
+run_unit.sh (land34, 45 tests): exit codes = v34p1/landing_a/unit_v341a.txt on 45/45 at HEAD and on the P1-P4 stack; no test moved.
+v34.1c: nothing deferred (all four ready).
+tests/: mk_neg1_sdf.sh neg_cut.py neg4.py test_ixclose.py test_twin_order.py cone_sizes.py (order_diff.py: earlier instance, unused)
+results/: runs/<arm>/<route_corner>/{verdict,negative_sized,signoff_rows,signoff}; diffs/ (head_vs_*, ix_deltas_p2, byte_compare); tests/; source/ (dbscan, xray_dbg, toolchain, routes); logs/
+written 2026-12-23T20:03:39Z

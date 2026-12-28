@@ -1,0 +1,53 @@
+# same-binary check (task D), recorded 2026-12-24T10:01:27Z (date -u). Row: C pick-wave draft dynbuf_pickb task 49 = dot2 x2 front_milp/front__fpga20_32 seed 2
+# (GLS sample), routed through the body (tools/st.sh, fresh full worktree at origin/claude/research 868099e4e80 = c512a2063bf + 1 request + LOCK).
+# a21 arm: the draft as generated; m11 arm: a LOCAL copy with only NT / its sha check / NP_WANT changed (diff below); CPUs 28,29 / 30,31.
+nextpnr a21  e5015ac1c00ecc25  $SHARED/research_tc/npnr_a21
+nextpnr m11  2dc4edc13efbf58f  $SHARED/npnr/tc/m11
+chipdb md5   a21 2a05b2f64b70  m11 2a05b2f64b70 (both symlinks to the same file; yosys etc. the same symlinks)
+toolchain.sh TC=<each> BD_NPNR_REQUIRE=a21: rc 0 both (the body's own call too: out/toolchain.txt)
+== run 1 (KEEP_BUILD unset: the body as filed): result.txt lines differ ONLY in nextpnr=:
+6c6
+< nextpnr=e5015ac1c00ecc25
+---
+> nextpnr=2dc4edc13efbf58f
+   both: status=OK sta_meas=7484.6 sta_so_slow=13363.0 sta_so_crpr_u=13671.1 hold=PASS fasm_md5=f28a4e7848a4 npsdf_md5=33bf39a6c1fc gls_at_p=PASS gls_at_neg=FAIL ctl_neg=ok ctl_flip=ok
+== run 2 (KEEP_BUILD=1, to cmp the files; same result.txt values as run 1):
+6c6
+< nextpnr=e5015ac1c00ecc25
+---
+> nextpnr=2dc4edc13efbf58f
+dynsil_top.fasm: cmp EQUAL (f28a4e7848a4, 1007352 bytes; = run 1's fasm_md5)
+dynsil_top.sdf: raw a21k_49/out/dyn38/dot2_s2/route/dynsil_top.sdf m11k_49/out/dyn38/dot2_s2/route/dynsil_top.sdf differ: byte 103235, line 733; with the task's OUT path replaced: EQUAL
+dynsil_top_routed.json: raw a21k_49/out/dyn38/dot2_s2/route/dynsil_top_routed.json m11k_49/out/dyn38/dot2_s2/route/dynsil_top_routed.json differ: byte 1734, line 43; with the task's OUT path replaced: EQUAL
+dynsil_top.json: raw a21k_49/out/dyn38/dot2_s2/route/dynsil_top.json m11k_49/out/dyn38/dot2_s2/route/dynsil_top.json differ: byte 9898653, line 232372; with the task's OUT path replaced: EQUAL
+dynsil_top.bit: header differs (frames path + time stamp); from the sync word 0xAA995566 (byte 207) on: EQUAL (2083692 bytes)
+pnr.log Checksum lines: a21 0xb87d0abe 0xe4cf28b5  m11 0xdff1514e 0x6babd8c4
+   (they differ because nextpnr's checksum covers cell attributes and yosys's src= carries the task's OUT path; the rest of pnr.log differs
+   only in run times and the router's per-net ms profile)
+== run 3 (the cause of the checksum difference): a21k_49's synth json + xdc, both binaries, seed 2, build38.sh's arguments, CPUs 28-31:
+   a21 Checksum: 0xb87d0abe 0xe4cf28b5
+   m11 Checksum: 0xb87d0abe 0xe4cf28b5
+   top.fasm: cmp EQUAL
+   top.sdf: cmp EQUAL
+   routed.json: cmp EQUAL
+   top.fasm = run 2's body fasm
+== VERDICT: byte-equal (fasm, path-normalised sdf / routed json / synth json, bitstream payload, every result.txt column but nextpnr=).
+   The Dynamatic bodies may keep naming a21. Shown for ONE row (one kernel, one seed); it does not show m11 = a21 on a netlist
+   with bd cells (the C++ sizing round's input), which no Dynamatic row has.
+== the m11 copy vs the draft:
+60c60
+< NT=$SHARED/research_tc/npnr_a21
+---
+> NT=$SHARED/npnr/tc/m11
+62,63c62,63
+< [ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || fail "no-nextpnr-at-\$SHARED/research_tc/npnr_a21"
+< [ "$(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = e5015ac1c00ecc25 ] || fail "npnr_a21-is-not-e5015ac1c00ecc25"
+---
+> [ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || fail "no-nextpnr-at-\$SHARED/npnr/tc/m11"
+> [ "$(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = 2dc4edc13efbf58f ] || fail "m11-is-not-2dc4edc13efbf58f"
+94c94
+< export TC=$NT NP_WANT=e5015ac1c00ecc25 XRAY_DB_ORDER=1 DYNSTA_U_FRAC=0.03 DYNSTA_HOLD_U_PS=0
+---
+> export TC=$NT NP_WANT=2dc4edc13efbf58f XRAY_DB_ORDER=1 DYNSTA_U_FRAC=0.03 DYNSTA_HOLD_U_PS=0
+== NEG (the cmp can fail): the same json routed by a21 with --seed 3 instead of 2:
+   top.fasm DIFFERS from seed 2's (f9817b45d063 vs f28a4e7848a4; 41836 differing lines): the check can fail

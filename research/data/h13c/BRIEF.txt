@@ -1,0 +1,53 @@
+BRIEF h13c (main session cluster-research-34200543-1, written 2026-12-24T20:0xZ): PROGRAM open work 13 (c), "The logic
+floor, both sides". Read $SHARED/helpers/COMMON.txt first, then research/PROGRAM.md item 13 (authoritative), 4.1-4.5, CLAUDE.md.
+
+QUESTION (owner ~19:45 UTC 12-24: "how far are we from the logic limit (and how far is dynamatic)?"; PROGRAM 13 c): "Per
+kernel: each side's own routed loop-carried path at the slow corner, logic and its wires only (no handshake, no delay-line
+margin, no clock rounding, no flop overhead), times the call set's iterations; each side's time / its floor beside the gap
+breakdown, with our critical cycle split as the event graph splits it (countloop s4 x4: delay elements 7.1, inter-wire
+7.7, other 2.7 of 17.5 ns). Where the floor is far below both sides, (d) is the lever; where we sit far above our own
+floor, 2 / 11 / 14 are."
+
+CONTEXT
+- Kernels: the 36 of the 4.2 geomean (research/data/gapbreak/gapbreak.tsv: kernel, form, Dynamatic pick, om/pick cycles
+  and periods, ours/Dyn; summary.txt; README.md). Our table: research/data/v34/table_v341b/ (kernel_table.tsv: ours'
+  sign-off kernel window per kernel/form, the forms picked, routes); v34c (v34.1c) re-run rows are landing on the farm.
+  C sources and call sets: kernels/ (iteration counts per call come from the C and its vectors, never from a run's print).
+- OUR routes (farm, origin/claude/cluster, read with git show, never check that branch out): results/v34c1_*/<task>/ and
+  the v34 refresh's results/v34w*/: auto/cyc_0.txt = the timed event graph's critical cycle per instance (chain = matched
+  delay elements, inter-wire, other) at P; auto/lines_0_slow.txt = tighten.py's per-bundle sizes with D_ps (read
+  cells/verify/tighten.py to know exactly what D_ps is: data path logic + wire max at the slow corner?); kwin_smax.tsv.
+  Event-graph tools: research/tools/eventgraph/ (eventgraph.py, cycdecomp.py, cycle_wire.py, rfloor.py = rising-only
+  floor; maxplus.py). Local rebuild of a farm row: run its request file in a clean worktree with TASK=<n> OUT=... RUNS=...
+  KEEP_BUILD=1 (example: $SHARED/helpers/h13c/keep/example_rebuild_k1more.sh, a 1k(i) rebuild script); check fasm_md5 equal to the farm's.
+- DYNAMATIC routes: the picks' held-out routes (seeds 2-5) rows in research/data/dynbuf/cols_p2.tsv, cols_p2_pb.tsv,
+  cols_p1.tsv; their results on origin/claude/cluster (results/<dynbuf request>/<task>/{result.txt, sta_so_crpr.txt,
+  sta_so_slow.txt}); dyn_sta.py = research/tools/suite/dyn_sta.py (slow corner STA on the routed design, --ignore-loops
+  semantics, "capture analysed X of Y"); research/data/dynbuf/review1k/ (crit_src.py maps an STA path to RTL sources
+  through the routed JSON's src attributes; its README shows how the rebuilds were done, KEEP_BUILD=1, fasm checked).
+  The loop-carried path on Dynamatic's side is its recurrence's combinational logic + wires per iteration (II x period
+  bounds it from above); exclude clk-to-q, setup, clock skew/uncertainty.
+
+WHAT TO PRODUCE
+1. Per kernel (and per loop where a kernel has several): F_ours = our routed loop-carried path's logic + wire delay at the
+   slow corner x iterations of the call set; F_dyn the same on Dynamatic's pick's route; each side's time (ours: sign-off
+   kernel window; Dynamatic: cycles x sta_so_crpr_u period, as gapbreak/table_all) / its floor. 4 seeds per side (mean,
+   range); say which nextpnr produced each route.
+2. Our critical cycle split as the event graph splits it (chain / inter-wire / other) beside our floor, so the distance
+   above our own floor is attributed (delay elements = margin and matched delay, handshake, wires).
+3. A table beside gapbreak.tsv's columns and a short reading: where is the floor far below both sides (13 d is the lever),
+   where are we far above our own floor (PROGRAM items 2 / 11 / 14 are).
+4. Checks that can fail: e.g. your floor path must be a subset of the event graph's cycle / the STA path; plant a wrong
+   iteration count or a dropped arc and show the check fails; F <= time on every row (a floor above the time is a bug).
+
+PREDICTION FIRST (keep/PREDICTION.txt, date -u stamped, before the first floor number): ranges for ours/F_ours and
+Dyn/F_dyn (geomean over the 36) and a decision rule.
+
+SCOPE AND BUDGET: CPUs 24-29 (taskset -c 24-29), memory <= 28 GB (check free -g; local rebuilds ~2-4 GB each). Derive from
+the farm's files first where they suffice. If you need routed netlists for many kernels, do a stratified sample locally
+(e.g. 6-8 kernels x 4 seeds per side) and write a draft farm request body for the rest into keep/ (NOT filed; the main
+session files farm requests). Run cells/verify/toolchain.sh (BD_NPNR_REQUIRE as the row's flow needs: m13 for v34c rows,
+m11/a21 for older) before the first rebuild. Target: a first REPORT within ~6 h (by ~02:30Z 12-25), finish by 14:00Z
+12-25 at the latest. keep/PROGRESS.txt (date -u stamped lines) as you go. DELIVER: $SHARED/helpers/h13c/REPORT.md +
+keep/ (scripts, tables, PREDICTION.txt, MANIFEST.txt). If the harness refuses REPORT.md with the Write tool, write it with
+a quoted Bash heredoc.

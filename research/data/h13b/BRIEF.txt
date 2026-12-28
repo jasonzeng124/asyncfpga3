@@ -1,0 +1,48 @@
+BRIEF h13b (main session cluster-research-34200543-1, written 2026-12-24T20:0xZ): PROGRAM open work 13 (b), "What a stage
+split can buy". Read $SHARED/helpers/COMMON.txt first, then research/PROGRAM.md item 13 (authoritative) and item 14, CLAUDE.md.
+
+QUESTION (owner's words, PROGRAM 13 b): "Pipe phase 2 found a stage's cycle is its matched delay rising (12-14 ns per 32-bit
+add) plus 'its return to zero and its input links re-arming: about 12-13 ns', and splitting divides only the first part
+(bound ~1.5). Break those 12-13 ns into arcs and cells (GLS probe of the pipe4 s1 route,
+research/data/pipe/phase2/keep/data/probe). It decides between 14 (the decoupled controller), fast fall in kernels with
+memory (BDC_AUTO sets BDC_LINK_FASTFALL only where a function has no memory port, as rule F is not audited there; bd_pipe's
+SDELAY and bd_mem stay slow by design, bd_link.v) and something else."
+
+CONTEXT
+- Phase 2 (helper pipe, 12-23): research/data/pipe/phase2/ (REPORT.md, RESULTS.txt, MANIFEST.txt, pipe.patch md5 796d31a4,
+  scripts/: run3.sh, probe.py, probe_an.py, collect.sh, ...; data/probe/pipe4_s1_max.txt = the probe output: per channel
+  net, median rise offset and high/low times over one period, period 26355 ps). Same files in $SHARED/helpers/pipe/keep/.
+  The routes themselves were NOT kept: rebuild pipe4 (straight kernel, pipe_emit fusion cap 4 + slack matching + output
+  link) seeds 1-4 from pipe.patch + the scripts, on npnr_a21 e5015ac1c00ecc25 ($SHARED/research_tc/npnr_a21; toolchain.sh
+  with BD_NPNR_REQUIRE=a21 first), --freq 100. Phase 2 reports re-runs reproduce to the ps: pipe4 s1 per_call 27692 ps
+  at SLOW_MAX. Reproduce that number (and record fasm md5) before trusting your rebuild.
+- GLS: cells/gls/ (gen.py, gen_probe.py); prjxray delays at SLOW_MAX and FAST_MIN; must print ANNOTATE_DONE with no SDF
+  warning/error.
+- Cells: cells/rtl/bd_link.v (fast fall vs slow fall, BDC_LINK_FASTFALL), bd_pipe (SDELAY), bd_mem; bdc/compute.py
+  (BDC_FASTFALL), bdc's BDC_AUTO logic. cells/rtl is frozen: read only.
+- Event graph (ours, timed from the routed SDF): research/tools/eventgraph/ (eventgraph.py, cycdecomp.py, cycle_wire.py,
+  rfloor.py = rising-only floor; README in research/data/eventgraph/). Every v34c farm route has auto/cyc_0.txt (critical
+  cycle per instance: chain = delay elements, inter-wire, other) under results/v34c1_*/<task>/ on origin/claude/cluster
+  (git show origin/claude/cluster:<path>; do not check that branch out).
+
+WHAT TO PRODUCE
+1. pipe4 s1-s4 at SLOW_MAX (and FAST_MIN for s1): for one full four-phase cycle of the binding region stage(s), every arc of
+   the return-to-zero + re-arm part as cell (which cell type / instance: C-element, ctl LUT, bd_link fall path, slow-fall
+   delay elements, SDELAY, completion OR, ...) or wire, with ps, summing to the measured part. Seeds 1-4: mean and range.
+2. The same split on 2-3 headline LOOP kernels' critical cycles (e.g. countloop s4 x4: chain 7.1 / inter-wire 7.7 / other
+   2.7 of 17.5 ns from the rising-only view; and one memory kernel, where fast fall is off): how much of a loop kernel's
+   cycle is fall / re-arm, by cell class, at 4 seeds (use the farm's v34c routes; rebuild locally with KEEP_BUILD=1 when
+   you need the SDF; check fasm equal to the farm's).
+3. A bound per option: what (A) item 14's decoupled controller (overlaps return to zero with the next rise), (B) fast fall in
+   memory kernels, (C) anything else you find (e.g. a wire-dominated re-arm) could remove, as a fraction of the cycle,
+   with the arcs that set each bound. Do not build the options; say which one the arcs point to and what would test it.
+4. A check that can fail: your arc decomposition must sum to the probe's measured interval within a stated tolerance; show a
+   planted error (e.g. a dropped arc or a 1 ns offset) fails it.
+
+PREDICTION FIRST (keep/PREDICTION.txt, date -u stamped, before the first decomposition): the split of the 12-13 ns into
+cells / wires / delay elements with ranges, and the decision rule between A / B / C.
+
+BUDGET: CPUs 21-23 (taskset -c 21-23), memory <= 16 GB. Never shorten a delay line; this is measurement only. Target: a first
+REPORT within ~6 h (by ~02:30Z 12-25), finish by 12:00Z 12-25 at the latest. keep/PROGRESS.txt (date -u stamped lines) as
+you go. DELIVER: $SHARED/helpers/h13b/REPORT.md + keep/ (scripts, tables, PREDICTION.txt, MANIFEST.txt). If the harness
+refuses REPORT.md with the Write tool, write it with a quoted Bash heredoc.

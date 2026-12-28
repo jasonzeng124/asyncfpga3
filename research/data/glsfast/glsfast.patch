@@ -1,0 +1,281 @@
+diff --git a/cells/gls/fid/bram/memport_gate.sh b/cells/gls/fid/bram/memport_gate.sh
+index c495d89836..7233fbecb9 100755
+--- a/cells/gls/fid/bram/memport_gate.sh
++++ b/cells/gls/fid/bram/memport_gate.sh
+@@ -20,6 +20,7 @@ export GLS_SDF_FIELD=band GLS_SDF_BAND=0.288 GLS_SDF_BAND_CELL=${BAND_CELL:-CARR
+ for kv in "$@"; do export "${kv?}"; done
+ "$R/research/tools/compile_slot.sh" "$G/ps/build_ps.sh" "$HW" "$W/run" "" bit > "$W/build.log" 2>&1
+ cd "$W/run"
++"$R/research/tools/compile_slot.sh" iverilog -gspecify -I. -o gate.vvp "$G/tb_gate.v" netlist.v "$G/prims.v" "$G/ps/$PS_HOST" > gate_build.log 2>&1 || true
+ vvp gate.vvp > gate.log 2>&1 || true
+ echo "gate: $(grep -c ANNOTATE_DONE gate.log) ANNOTATE_DONE, $(grep -ci 'warning' gate.log) warning line(s), $(grep -ci 'error' gate.log) error line(s)"
+ rm -f gate.vvp
+diff --git a/cells/gls/fid_core.vh b/cells/gls/fid_core.vh
+index 6b7152d36f..9a5b1f232e 100644
+--- a/cells/gls/fid_core.vh
++++ b/cells/gls/fid_core.vh
+@@ -216,6 +216,7 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
+     parameter [5:0] FB6 = 6'b0;
+     parameter [4:0] FB5 = 5'b0;
+     parameter integer SEED = 1;
++    parameter integer OUSE = 0;   // 6 / 5: the one output the cell drives; the other half is not built (0: both)
+     integer lv, d1, d2, d3, d4, d5, d6, e1, e2, e3, e4, e5;
+     initial begin
+         lv = 0;
+@@ -243,17 +244,17 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
+         b1 <= #(e1) A1; b2 <= #(e2) A2; b3 <= #(e3) A3;
+         b4 <= #(e4) A4; b5 <= #(e5) A5;
+     end
+-    always @(A1) a1 <= #(d1) A1;
+-    always @(A2) a2 <= #(d2) A2;
+-    always @(A3) a3 <= #(d3) A3;
+-    always @(A4) a4 <= #(d4) A4;
+-    always @(A5) a5 <= #(d5) A5;
+-    always @(A6) a6 <= #(d6) A6;
+-    always @(A1) b1 <= #(e1) A1;
+-    always @(A2) b2 <= #(e2) A2;
+-    always @(A3) b3 <= #(e3) A3;
+-    always @(A4) b4 <= #(e4) A4;
+-    always @(A5) b5 <= #(e5) A5;
++    if (OUSE != 5) begin : g_a1 always @(A1) a1 <= #(d1) A1; end
++    if (OUSE != 5) begin : g_a2 always @(A2) a2 <= #(d2) A2; end
++    if (OUSE != 5) begin : g_a3 always @(A3) a3 <= #(d3) A3; end
++    if (OUSE != 5) begin : g_a4 always @(A4) a4 <= #(d4) A4; end
++    if (OUSE != 5) begin : g_a5 always @(A5) a5 <= #(d5) A5; end
++    if (OUSE != 5) begin : g_a6 always @(A6) a6 <= #(d6) A6; end
++    if (OUSE != 6) begin : g_b1 always @(A1) b1 <= #(e1) A1; end
++    if (OUSE != 6) begin : g_b2 always @(A2) b2 <= #(e2) A2; end
++    if (OUSE != 6) begin : g_b3 always @(A3) b3 <= #(e3) A3; end
++    if (OUSE != 6) begin : g_b4 always @(A4) b4 <= #(e4) A4; end
++    if (OUSE != 6) begin : g_b5 always @(A5) b5 <= #(e5) A5; end
+ 
+     // Mux tree with A6 at the root, as on the die (UG474: two LUT5s and a
+     // mux on A6).  X behaviour is the same Kleene resolution as the default
+@@ -273,8 +274,19 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
+             m6 = s1 ? w1[1] : w1[0];
+         end
+     endfunction
+-    wire f6 = m6(INIT, a1, a2, a3, a4, a5, a6);
+-    wire f5 = m6({32'b0, INIT[31:0]}, b1, b2, b3, b4, b5, 1'b0);
++    // the mux tree as continuous ?: assigns: the same vector ?: as m6, so the same Kleene x behaviour; a zero-time
++    // glitch between its levels is filtered by the 1 ps sampler below, like the one between two pins of one step
++    wire [31:0] u5 = a6 ? INIT[63:32] : INIT[31:0];
++    wire [15:0] u4 = a5 ? u5[31:16] : u5[15:0];
++    wire [ 7:0] u3 = a4 ? u4[15:8] : u4[7:0];
++    wire [ 3:0] u2 = a3 ? u3[7:4] : u3[3:0];
++    wire [ 1:0] u1 = a2 ? u2[3:2] : u2[1:0];
++    wire f6 = a1 ? u1[1] : u1[0];
++    wire [15:0] v4 = b5 ? INIT[31:16] : INIT[15:0];
++    wire [ 7:0] v3 = b4 ? v4[15:8] : v4[7:0];
++    wire [ 3:0] v2 = b3 ? v3[7:4] : v3[3:0];
++    wire [ 1:0] v1 = b2 ? v2[3:2] : v2[1:0];
++    wire f5 = b1 ? v1[1] : v1[0];
+     // the same with the feedback pin(s) forced to 0 / 1 (see FID_RESOLVE);
+     // built only for an output that has a feedback pin
+     wire f6_0, f6_1, f5_0, f5_1;
+@@ -304,14 +316,18 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
+     // simulator artefact (it once fed the resolver a 0 ps "runt").  The
+     // sampler takes f 1 ps after its first change, once per step.
+     wire f6s, f5s, f6s0, f6s1, f5s0, f5s1;
+-    FID_SAMPLE s6 (.f(f6), .o(f6s));
+-    FID_SAMPLE s5 (.f(f5), .o(f5s));
++    generate if (OUSE != 5) begin : g_s6 FID_SAMPLE s6 (.f(f6), .o(f6s)); end else begin : g_ns6 assign f6s = 1'b0; end endgenerate
++    generate if (OUSE != 6) begin : g_s5 FID_SAMPLE s5 (.f(f5), .o(f5s)); end else begin : g_ns5 assign f5s = 1'b0; end endgenerate
+     FID_SAMPLE s60 (.f(f6_0), .o(f6s0));
+     FID_SAMPLE s61 (.f(f6_1), .o(f6s1));
+     FID_SAMPLE s50 (.f(f5_0), .o(f5s0));
+     FID_SAMPLE s51 (.f(f5_1), .o(f5s1));
+-    FID_RESOLVE #(.TLOOP(TLOOP6), .SEED(2 * SEED + 1)) r6 (.f(f6s), .f0(f6s0), .f1(f6s1), .en(EN6), .o(O6));
+-    FID_RESOLVE #(.TLOOP(TLOOP5), .SEED(2 * SEED))     r5 (.f(f5s), .f0(f5s0), .f1(f5s1), .en(EN5), .o(O5));
++    generate if (OUSE != 5) begin : g_r6
++        FID_RESOLVE #(.TLOOP(TLOOP6), .SEED(2 * SEED + 1)) r6 (.f(f6s), .f0(f6s0), .f1(f6s1), .en(EN6), .o(O6));
++    end else begin : g_nr6 assign O6 = 1'b0; end endgenerate
++    generate if (OUSE != 6) begin : g_r5
++        FID_RESOLVE #(.TLOOP(TLOOP5), .SEED(2 * SEED))     r5 (.f(f5s), .f0(f5s0), .f1(f5s1), .en(EN5), .o(O5));
++    end else begin : g_nr5 assign O5 = 1'b0; end endgenerate
+ endmodule
+ 
+ // Transport 2:1 mux (MUXF7/MUXF8 and anything shaped like one).
+diff --git a/cells/gls/gen.py b/cells/gls/gen.py
+index 7e9cb05eb1..5440587598 100644
+--- a/cells/gls/gen.py
++++ b/cells/gls/gen.py
+@@ -1090,8 +1090,11 @@ def main():
+             init = expand_lut_init(params.get("INIT", "0"), attrs, out_port)
+             L.append("  SLICE_LUTX #(.INIT(64'h%016x)) %s (%s);"
+                      % (init & ((1 << 64) - 1), nn, ", ".join(conn)))
+-            B.append("  SLICE_LUTX #(.INIT(64'h%016x)%s) %s (%s);"
+-                     % (init & ((1 << 64) - 1), tps, nn, ", ".join(conn)))
++            # the one output this bel drives (checked above: never both): prims.v's GLS_FID model builds only that
++            # half of the cell (pin copies, mux tree, sampler, resolver); the other half has no reader
++            ouse = (", .OUSE(%d)" % (6 if out_port == "O6" else 5)) if fid and not (conns.get("O6") and conns.get("O5")) else ""
++            B.append("  SLICE_LUTX #(.INIT(64'h%016x)%s%s) %s (%s);"
++                     % (init & ((1 << 64) - 1), tps, ouse, nn, ", ".join(conn)))
+         elif t == "SLICE_FFX" and attrs.get("X_ORIG_TYPE") in ("LDCE", "LDPE"):
+             # A transparent latch on the FF bel (nextpnr marks it X_FF_AS_LATCH).
+             # Simulating it as SLICE_FFX would make it edge-triggered.  Open
+diff --git a/cells/gls/prims.v b/cells/gls/prims.v
+index 81be955f83..c10ce47636 100644
+--- a/cells/gls/prims.v
++++ b/cells/gls/prims.v
+@@ -86,6 +86,7 @@ module SLICE_LUTX (
+     // read only by the GLS_FID model; accepted here so one testbench
+     // elaborates against both
+     parameter integer META6 = 0, META5 = 0, TLOOP6 = 0, TLOOP5 = 0, SEED = 1;
++    parameter integer OUSE = 0;       // GLS_FID: 6 / 5 = the one output the bel drives (0: both)
+     parameter [5:0] FB6 = 6'b0;
+     parameter [4:0] FB5 = 5'b0;
+ 
+@@ -124,9 +125,10 @@ module SLICE_LUTX (
+     parameter TA1O6=124, TA2O6=124, TA3O6=124, TA4O6=124, TA5O6=124, TA6O6=124;
+     parameter TA1O5=124, TA2O5=124, TA3O5=124, TA4O5=124, TA5O5=124;
+     parameter integer META6 = 0, META5 = 0, TLOOP6 = 0, TLOOP5 = 0, SEED = 1;
++    parameter integer OUSE = 0;       // GLS_FID: 6 / 5 = the one output the bel drives (0: both)
+     parameter [5:0] FB6 = 6'b0;
+     parameter [4:0] FB5 = 5'b0;
+-    FID_LUT6 #(.INIT(INIT),
++    FID_LUT6 #(.INIT(INIT), .OUSE(OUSE),
+         .T1_6(TA1O6), .T2_6(TA2O6), .T3_6(TA3O6), .T4_6(TA4O6), .T5_6(TA5O6), .T6_6(TA6O6),
+         .T1_5(TA1O5), .T2_5(TA2O5), .T3_5(TA3O5), .T4_5(TA4O5), .T5_5(TA5O5),
+         .TLOOP6(TLOOP6), .TLOOP5(TLOOP5), .FB6(FB6), .FB5(FB5), .SEED(SEED)) u (
+@@ -278,7 +280,7 @@ module SLICE_FFX (
+     integer tau, wff, seed, gseed, verbose, tsu, thd, ap, c0, noise, delta, ad, trp;
+     integer mpw, wm, n_meta, n_runt, gen, g_rise, lq_rise, dl, p;
+     real trr;
+-    reg choose, st, pre_rise, nw, od, rise_clean, outc;
++    reg choose, st, pre_rise, nw, od, rise_clean, outc, lowrunt, highrunt;
+     reg [63:0] cancelv = 64'b0;
+     initial begin
+         Q = INIT; st = INIT;
+@@ -367,12 +369,15 @@ module SLICE_FFX (
+     always @(ck) begin
+         if ((ckp === 1'b0 && ck !== 1'b0) || (ckp !== 1'b0 && ckp !== 1'b1 && ck === 1'b1)) begin
+             // ---- rising edge on the node
+-            newgen;
++            gen = gen + 1; cancelv[gen % 64] = 1'b0;          // newgen, inline (a task call is a thread in vvp)
+             pre_rise = st;
+             trp = 0;
+-            if (ckp === 1'b0 && ck === 1'b1 && mpw > 0 && t_fall > 0
+-                    && $time - t_fall < mpw + wm / 2
+-                    && (sr === 1'b1 || ce) && nsf(sr, ce, d, st) !== st) begin
++            lowrunt = 1'b0;                                   // the low-runt test, cheapest terms first
++            if (ckp === 1'b0 && ck === 1'b1 && mpw > 0 && t_fall > 0)
++                if ($time - t_fall < mpw + wm / 2)
++                    if (sr === 1'b1 || ce)
++                        if (nsf(sr, ce, d, st) !== st) lowrunt = 1'b1;
++            if (lowrunt) begin
+                 // low runt: did the master track the new inputs?
+                 runt($time - t_fall, nsf(sr, ce, d, st), st, 1);
+                 st = outc;
+@@ -388,9 +393,9 @@ module SLICE_FFX (
+                     launch(LQ + trp, gen, choose);
+                 end
+             end else if (sr === 1'b1) begin
+-                st = SRVAL; launch(LQ, gen, SRVAL);
++                st = SRVAL; tok <= #(LQ) {gen[31:0], SRVAL};       // launch, inline
+             end else if (ce) begin
+-                st = d; launch(LQ, gen, d);
++                st = d; tok <= #(LQ) {gen[31:0], d};
+             end
+             g_rise = gen; lq_rise = LQ + trp;
+             t_ck = $time;
+@@ -398,8 +403,10 @@ module SLICE_FFX (
+             t_rise = rise_clean ? $time : 0;
+         end else if ((ckp === 1'b1 && ck !== 1'b1) || (ckp !== 1'b0 && ckp !== 1'b1 && ck === 1'b0)) begin
+             // ---- falling edge: was the high pulse wide enough?
+-            if (ckp === 1'b1 && ck === 1'b0 && mpw > 0 && t_rise > 0
+-                    && $time - t_rise < mpw + wm / 2 && st !== pre_rise && g_rise == gen) begin
++            highrunt = 1'b0;                                  // the high-runt test, cheapest terms first
++            if (st !== pre_rise && ckp === 1'b1 && ck === 1'b0 && mpw > 0 && t_rise > 0)
++                if ($time - t_rise < mpw + wm / 2 && g_rise == gen) highrunt = 1'b1;
++            if (highrunt) begin
+                 p = $time - t_rise;
+                 runt(p, st, pre_rise, 0);
+                 if (!(outc === st && trp == 0)) begin
+diff --git a/cells/gls/ps/build_ps.sh b/cells/gls/ps/build_ps.sh
+index 288b9a6b56..57f5c38413 100755
+--- a/cells/gls/ps/build_ps.sh
++++ b/cells/gls/ps/build_ps.sh
+@@ -17,9 +17,21 @@ GLS=$(cd "$(dirname "$0")/.." && pwd); PS=$GLS/ps
+ D=${PS_DESIGN:-gcd_ps}; HOST=$PS/${PS_HOST:-ps7_master.v}
+ J=$HW/${D}_routed.json; S=${GLS_SDF:-$HW/$D.sdf}
+ if [ "$SRC" = bit ]; then
+-    python3 "$GLS/fid/fasm2net.py" --ps7 --bit "$HW/$D.bit" --out "$WORK/fid" --names "$J" --sdf "$S"
+-    python3 "$GLS/fid/fasm_equiv.py" "$J" "$WORK/fid/fasm_routed.json" "$WORK/fid/routes.tsv" \
+-        "$WORK/fid/stubs.tsv" --out "$WORK/fid/equiv.txt" --max 4 | grep -E "VERDICT" || true
++    # the netlist decoded from the bits and its equivalence verdict depend on the bits, the routed JSON and the SDF
++    # only: made once per route (gls_cache.sh's key: those files and both tools)
++    C=$HW/gls_cache; mkdir -p "$C"
++    K=$({ cat "$HW/$D.bit" "$J" "$S" "$GLS/fid/fasm2net.py" "$GLS/fid/fasm_equiv.py"
++          printf '%s|' "${TC-}" "${PRJXRAY_SRC-}" "${PRJXRAY_DB-}" "${PART-}"; } | md5sum | cut -c1-16)
++    if [ -s "$C/fid_$K/equiv.txt" ] && [ -s "$C/fid_$K.verdict" ]; then
++        rm -rf "$WORK/fid"; cp -r "$C/fid_$K" "$WORK/fid"; cat "$C/fid_$K.verdict"
++    else
++        python3 "$GLS/fid/fasm2net.py" --ps7 --bit "$HW/$D.bit" --out "$WORK/fid" --names "$J" --sdf "$S"
++        python3 "$GLS/fid/fasm_equiv.py" "$J" "$WORK/fid/fasm_routed.json" "$WORK/fid/routes.tsv" \
++            "$WORK/fid/stubs.tsv" --out "$WORK/fid/equiv.txt" --max 4 | grep -E "VERDICT" > "$WORK/fid.verdict" || true
++        cat "$WORK/fid.verdict"
++        rm -rf "$C/.f$$"; cp -r "$WORK/fid" "$C/.f$$" && cp "$WORK/fid.verdict" "$C/.f$$.verdict" \
++            && mv "$C/.f$$.verdict" "$C/fid_$K.verdict" && { [ -d "$C/fid_$K" ] && rm -rf "$C/.f$$" || mv "$C/.f$$" "$C/fid_$K"; }
++    fi
+     cp "$WORK/fid/fasm_routed.json" "$WORK/routed.json"; cp "$WORK/fid/fasm.sdf" "$WORK/routed.sdf"
+ else
+     cp "$J" "$WORK/routed.json"; cp "$S" "$WORK/routed.sdf"
+@@ -36,7 +48,8 @@ cat "$WORK/provenance.txt"
+ if [ -n "$VEC" ]; then cp "$VEC" "$WORK/ps_vec.hex"; else python3 "$PS/gen_vectors.py" "$WORK/ps_vec.hex"; fi
+ cd "$WORK"; export GLS_WORK=$WORK
+ python3 "$GLS/gen.py"
+-iverilog -gspecify -I. -o gate.vvp "$GLS/tb_gate.v" netlist.v "$GLS/prims.v" "$HOST"
++# (gate.vvp, the SDF through iverilog's annotator, is compiled by the callers that run it: bench_gate.sh with
++# GATE_ANNOTATE=1, fid/bram/memport_gate.sh)
+ FIDDEF=""; [ "${GLS_MODEL:-}" = fid ] && FIDDEF="-DGLS_FID -I$GLS"
+ # PS_BUNDLE=1: add gen_bundle_mon.py's out0 bundling monitor (the host cannot see an out0 bundling
+ # violation: it reads O_DATA two synchronizer clocks after o_req).
+diff --git a/cells/gls/ps/gls_cache.sh b/cells/gls/ps/gls_cache.sh
+new file mode 100755
+index 0000000000..fd23ca511c
+--- /dev/null
++++ b/cells/gls/ps/gls_cache.sh
+@@ -0,0 +1,20 @@
++#!/usr/bin/env bash
++# gls_cache.sh -- what is the same for every draw of one route, made once per route (2026-12-03; research/JOURNAL.md
++# "where the time goes": a collatz draw re-ran the prjxray delay calculation, the bitstream decode and its equivalence
++# check on the same route and bits, ~45 s of 535).  Sourced by bench_gate.sh and build_ps.sh.  Each result is filed
++# under the md5 of its inputs AND of the tool that made it, in the route's own directory ($HW/gls_cache), and copied
++# into the caller's work directory, so a later draw of the same route gets the same bytes the first one made; a changed
++# route, SDF, bitstream or tool gives a new key.  Writes go through a temporary name and mv, so two draws of one route
++# running at once each compute and the cache holds one complete copy.
++gls_key() { { cat "$@"; printf '%s|' "${XRAY_DB-}" "${XRAY_PART-}" "${XRAY_NEGCTL_WRONG_PIP-}"; } | md5sum | cut -c1-16; }   # + the tool's environment
++# gls_xray_sdf HW D OUT LOG: OUT = xray_delay.py --routed HW/D_routed.json --sdf HW/D.sdf (G and PX set by the caller)
++gls_xray_sdf() {
++    local hw=$1 d=$2 out=$3 log=$4 c k
++    c=$hw/gls_cache; mkdir -p "$c"
++    k=$(gls_key "$hw/${d}_routed.json" "$hw/$d.sdf" "$G/fid/xray_delay.py")
++    if [ -s "$c/xray_$k.sdf" ] && [ -s "$c/xray_$k.log" ]; then
++        cp "$c/xray_$k.sdf" "$out"; cp "$c/xray_$k.log" "$log"; return 0
++    fi
++    PYTHONPATH=$PX python3 "$G/fid/xray_delay.py" --routed "$hw/${d}_routed.json" --sdf "$hw/$d.sdf" --out "$out" > "$log" 2>&1 || return 1
++    cp "$out" "$c/.x$$.sdf" && cp "$log" "$c/.x$$.log" && mv "$c/.x$$.log" "$c/xray_$k.log" && mv "$c/.x$$.sdf" "$c/xray_$k.sdf"
++}
+diff --git a/research/tools/eventgraph/bench_gate.sh b/research/tools/eventgraph/bench_gate.sh
+index 26db4950af..936159424b 100755
+--- a/research/tools/eventgraph/bench_gate.sh
++++ b/research/tools/eventgraph/bench_gate.sh
+@@ -32,7 +32,8 @@ HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; W=$(cd "$3" && pwd); VEC=$(readlink -
+ R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
+ TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; PX=$TC/openxc7-src/prjxray
+ XS=$W/xray.sdf
+-[ -f "$XS" ] || PYTHONPATH=$PX python3 "$G/fid/xray_delay.py" --routed "$HW/${D}_routed.json" --sdf "$HW/$D.sdf" --out "$XS" > "$W/xray.log" 2>&1
++. "$G/ps/gls_cache.sh"   # the route's prjxray SDF, made once per route (gls_cache.sh)
++[ -f "$XS" ] || gls_xray_sdf "$HW" "$D" "$XS" "$W/xray.log"
+ export GLS_SDF=$XS GLS_MODEL=fid PS_DESIGN=$D PS_HOST=ps7_bench.v PYTHONPATH=$PX
+ case $COL in
+   max) export GLS_SDF_FIELD=max;; min) export GLS_SDF_FIELD=min;;
+@@ -71,6 +72,7 @@ cd "$W/$CD"
+ # cannot place) -- it must print ANNOTATE_DONE with no SDF warning or error (CLAUDE.md); the verdict line says which.
+ ANN=""
+ if [ "${GATE_ANNOTATE:-0}" = 1 ]; then
++  "$R/research/tools/compile_slot.sh" iverilog -gspecify -I. -o gate.vvp "$G/tb_gate.v" netlist.v "$G/prims.v" "$G/ps/$PS_HOST" > gate_build.log 2>&1 || true
+   vvp gate.vvp > annotate.log 2>&1 || true
+   ANN=" | annotate $(grep -q ANNOTATE_DONE annotate.log && echo DONE || echo MISSING) sdf-warn/err $(grep -ciE 'SDF (WARNING|ERROR)' annotate.log || true)"
+ fi

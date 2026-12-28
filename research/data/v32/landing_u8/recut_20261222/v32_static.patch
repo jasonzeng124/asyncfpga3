@@ -1,0 +1,581 @@
+diff --git a/research/data/v32/README.md b/research/data/v32/README.md
+index 3fce21e28d..683596ffbe 100644
+--- a/research/data/v32/README.md
++++ b/research/data/v32/README.md
+@@ -1,5 +1,39 @@
+ # v32: the next re-timing campaign, parameterised by which candidates are adopted -- PREPARED, NOT FILED
+ 
++## STATIC headline (owner 2026-12-22 22:38 UTC; helper x8land, times from date -u): v32 files builds only, on a21
++
++The owner made static timing the headline on both sides (research/PROGRAM.md, "the headline is STATIC timing"): edge
++searches are no longer a speed figure and are NOT filed for a new flow version. So v32 files NO edge request on either side
++(the old drafts v32e1_v / v32e1_l / v32e1_s and v32d are gone; their bodies v32_edge.sh / v32_dyn.sh stay as records).
++v32 = its builds (ship routes) + Dynamatic's routes for STA. The static table is helper sta's (Dynamatic's STA) and helper
++kwin's (our kernel-window re-time of the shipped routes); nothing here computes a speed figure.
++- **v32's nextpnr is npnr's a21** (FOR-NPNR 22:23; a18 + the DSP-chain legaliser fix, claude/npnr
++  npnr/patches/a21/npnr-async-timing.patch sha256 5d2a2f956ffb4977; binary e5015ac1c00ecc25 at $SHARED/npnr/tc/a21).
++  `v32_code.sh` pins it (`V32_NPNR`, `V32_NPNR_SHA`, `V32_NPNR_FP`); `v32_tc` refuses any other binary and exports
++  TC=$SHARED/research_tc/npnr_a21. **It is not installed there yet**: every v32b / v32r task stops with "no nextpnr at
++  $SHARED/research_tc/npnr_a21" until research installs it with patches/ and a cells/verify/toolchain.sh fingerprint that
++  fails on a18 (CLAUDE.md). `V32_NPNR_FP` ('chains of type %s column by column') is such a literal: present in
++  e5015ac1c00ecc25, absent in a18's 8eb763d9512916cd and in 6e5d224472232d5d (grep -ac, 2026-12-22).
++- **v32r_v / v32r_l / v32r_s** (`v32_route.sh`, PART = e1V / e1L / e1S of edge_tasks.txt; 32 tasks, 2 cores, 16G): the
++  ship routes v32 reuses are A/B arm routes made on a18. Each task rebuilds one with v32's nextpnr from its e1 spec, exactly
++  as edge_task.sh's step 1 does (board_rebuild.sh, INPLACE), after v32_edge.sh's checks, and reports SAME-ROUTE (the
++  rebuilt sdf is the arm's: the arm route IS v32's), ROUTE-DIFFERS (that kernel and seed becomes a v32b build:
++  `mk_v32.py --rebuild K:S`) or REBUILD-FAILED. No GLS, no edge. Time: 3x the kernels' longest farm build (an INPLACE
++  rebuild re-runs the route with the sizes fixed: if_convert s1 took 30 min locally against a 63 min build).
++- **v32dr** (`v32_dynroute.sh`, dyn_tasks.txt, 8 tasks, 2 cores, 16G, 60 min): v32_dyn.sh's checks and 8acc13adfc's tools,
++  then build38.sh + gls38.sh (the route and its prjxray SDF, as run38.sh makes them; Dynamatic's nextpnr stays
++  6e5d224472232d5d), then the five STA columns exactly as 8acc13adfc's edge38.sh computes them, with 8acc13adfc's
++  dyn_sta.py and with HEAD's (so helper sta's arc fixes count once they land), and both SDFs kept (gzip) for a later re-time.
++  No GLS run, no edge.
++- **v32b** is unchanged apart from v32_tc (tasks_build.txt is empty for ADOPTED = ifconv,storeonly: no v32b).
++- **Found by the real a21 run (2026-12-22 23:26Z): the request's `PART=e1S exec bash ...` EXPORTS PART, and
++  cells/hw/build_bench.sh reads PART as the FPGA part.** The rebuild routed (sdf b81780a4 = the arm's), then fasm2frames
++  failed ("Part None not found"). v32_route.sh now takes PART and unsets it. **v32_edge.sh (and v31_edge.sh) have the same
++  leak** (edge_task.sh step 1 calls board_rebuild.sh): every v32e1_* / v31 edge task would have ended REBUILD-FAILED. Neither
++  was filed. The dry runs could not see it (the step was stubbed); the board_rebuild stub now records PART.
++- Dry runs: stubs.diff now also stubs board_rebuild.sh (it records TC, its nextpnr sha, BQ_*, the spec and the fixture md5,
++  then exits 1, so a dry v32r task ends REBUILD-FAILED with "board_rebuild: STUB" after every check passed).
++
+ **State (helper retime, 2026-12-22, times from date -u): nothing here is filed or committed.** Flow v32 = flow v30 + the x8
+ form (u8m, ADOPTED by research at 42f9e2f848, 15:1x UTC; section 0) + M3 (landed, fcb428e871) + the candidates named in
+ `ADOPTED`; its rows start from u8m's (table_u8ms.txt, 0.782), not v30's. At writing `ADOPTED` = `ifconv`.
+@@ -301,6 +335,8 @@ ifconv,divack,exitmerge,storeonly: v32e1_l 16 x2 720min; v32e1_s 20 x2 240min; v
+ | `v32_edge.sh` | one OUR-edge task (edge_tasks.txt, PART=...): v32_check, then edge_task.sh (its sdf check) | v31_edge.sh |
+ | `v32_dynstage.sh FORM K...` | stage Dynamatic's export of v32's input at `$SHARED/dyn38/front_v32[_F]/K` (+ input_md5.txt, manifest) | vstage.sh |
+ | `v32_dyn.sh` | one Dynamatic-edge task (dyn_tasks.txt): committed fixture md5 = staged input md5 = the line's, then vdyn.sh's pipeline | vdyn.sh |
++| `v32_route.sh` | STATIC: one v32r task (edge_tasks.txt part e1*): v32_edge.sh's checks, v32_tc (a21), board_rebuild.sh, SAME-ROUTE / ROUTE-DIFFERS | v32_edge.sh |
++| `v32_dynroute.sh` | STATIC: one v32dr task (dyn_tasks.txt): v32_dyn.sh's checks, build38.sh + gls38.sh, the five STA columns (8acc13adfc's and HEAD's dyn_sta.py) | v32_dyn.sh |
+ | `research/tools/headline38/assemble_v32.sh` | ours_v32 / dyn_v32{s,best} / table_v32{s,best} + val21/ + rows_v32.tsv | assemble_v31.sh + the Dynamatic rows on v32's input |
+ | `hist/times.tsv` | farm seconds by kind (build_h, build_v, edge_h37, edge_val, dyn) and kernel: v31's hist + the A/B requests + val_dyn_* + dynedge38_b* | new |
+ | `dryrun/` | dryrun.sh (v31's), mkvar.sh (the dry-run heads), run_dry.sh (every run), stubs.diff, records/ | new |
+diff --git a/research/data/v32/dryrun/stubs.diff b/research/data/v32/dryrun/stubs.diff
+index d4b518214d..f72f13c950 100644
+--- a/research/data/v32/dryrun/stubs.diff
++++ b/research/data/v32/dryrun/stubs.diff
+@@ -27,6 +27,29 @@ index 65d0c758b7..f72bd65d34 100755
+  # edge_task.sh SPEC OUTDIR -- OUR GLS edge on one shipped route, research/data/ouredge/'s method for any kernel (the owner's
+  # headline of 2026-12-03 20:30: ours / Dynamatic with each design at its simulated GLS edge, through the same model).
+  #   SPEC    a board spec (research/data/suite/board/<flow>/K_sS.spec): the route, its sizes, its shipped trims.
++diff --git a/research/tools/suite/board_rebuild.sh b/research/tools/suite/board_rebuild.sh
++index 066247fbed..4d33c75c37 100755
++--- a/research/tools/suite/board_rebuild.sh
+++++ b/research/tools/suite/board_rebuild.sh
++@@ -1,4 +1,18 @@
++ #!/usr/bin/env bash
+++# === retime (v32) DRY-RUN STUB (uncommitted, local clone only): records what the body hands the flow step, then exits ===
+++R=$(cd "$(dirname "$0")/../../.." && pwd); SP=$1
+++L=${V32_DRYLOG:-/dev/stderr}
+++{ echo "STUB $(basename "$0") args: $*"
+++  echo "  cwd $PWD; checkout HEAD $(git -C "$R" log -1 --format='%h %s' | cut -c1-90)"
+++  echo "  TC=${TC:-} (nextpnr $(sha256sum "${TC:-/nonexistent}/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)) BQ_RUNS=${BQ_RUNS:-} BQ_LANE=${BQ_LANE:-} BQ_FASM_REPORT=${BQ_FASM_REPORT:-} NEXTPNR_ASYNC_GRAPH=${NEXTPNR_ASYNC_GRAPH:-unset} BDC_LINK_FASTFALL=${BDC_LINK_FASTFALL:-unset} PART=${PART:-unset} (build_bench.sh's FPGA part)"
+++  echo "  spec $SP: K=$(sed -n 's/^K=//p' $SP) SEED=$(sed -n 's/^SEED=//p' $SP | head -1) SDF=$(sed -n 's/^SDF=//p' $SP) MLIR=$(sed -n 's/^MLIR=//p' $SP) SIZES=$(sed -n 's/^SIZES=//p' $SP) ($( [ -f "$R/$(sed -n 's/^SIZES=//p' $SP)" ] && echo present || echo MISSING)) INPLACE=$(sed -n 's/^INPLACE=//p' $SP)"
+++  K=$(sed -n 's/^K=//p' $SP); FX=$R/build/frontend/$K/comp/handshake_transformed.mlir
+++  echo "  build/frontend/$K/comp/handshake_transformed.mlir md5 $(md5sum < "$FX" | cut -c1-8)"
+++  ML=$(sed -n 's/^MLIR=//p' $SP); [ "$ML" != - ] && echo "  MLIR override md5 $(md5sum < "$R/$ML" | cut -c1-8)"
+++} >> "$L"
+++echo "board_rebuild: STUB (retime (v32) dry run: board_rebuild.sh was not run)"
+++exit 1
+++# === end of stub; the original follows ===
++ # board_rebuild.sh SPEC -- rebuild one route of the automatic flow for the board, byte for byte, and put its bitstream
++ # where cells/hw/loop_cost.sh reads it (cells/build/hw/K_bench_gen/K_bench_gen.bit).  Exit 0 only when the route and
++ # the trimmed bits are the ones SPEC names; any mismatch exits 1 and copies nothing.
+ diff --git a/research/tools/suite/suite_one.sh b/research/tools/suite/suite_one.sh
+ index 030488e0e5..174ca0452e 100755
+ --- a/research/tools/suite/suite_one.sh
+diff --git a/research/data/v32/mk_v32.py b/research/data/v32/mk_v32.py
+index 5a26ba5a6b..d667ae1da3 100755
+--- a/research/data/v32/mk_v32.py
++++ b/research/data/v32/mk_v32.py
+@@ -17,12 +17,13 @@ Writes (into --out, default research/data/v32/):
+                      reuse.tsv) or MISSING;
+   tasks_build.txt    the MISSING builds (v32_build.sh: "kernel seed set form expect fixture"), as v31's;
+   reuse_counts.tsv   per A/B request, the arm tasks that count as v32 builds (mk_v32_specs.sh reads it);
+-  dyn_tasks.txt      Dynamatic's same-input edges v32 needs (an adopted fe patch changed the kernel's input; README
+-                     "Dynamatic side"): "kernel seed form group fixture_md5";
++  dyn_tasks.txt      Dynamatic's same-input routes v32 needs (an adopted fe patch changed the kernel's input; README
++                     "Dynamatic side"; v32dr: route + STA, no edge): "kernel seed form group fixture_md5";
+   fingerprints.txt   what v32_code.sh's v32_check tests at the filing head (emission and fixture md5s, the steps present);
+   plan.txt           the requests, their task counts, cores and farm time (3x the longest run of the same kernel and
+                      kind in hist/, cap 720 min), and what is reused;
+-  requests_NOT_FILED/v32*.sh  the request drafts (arrays from the lists above; PREDICTION placeholders).
++  requests_NOT_FILED/v32*.sh  the request drafts (arrays from the lists above; PREDICTION placeholders). STATIC headline
++                     (owner 2026-12-22 22:38): v32b / v32r_* / v32dr only, no edge request on either side.
+ --all-subsets: print one summary line per subset of the scanned patches (no files written).
+ """
+ import itertools, math, os, re, sys
+@@ -347,25 +348,32 @@ if NB:
+     tv, whyv = tmin("build_v", [K for K, s in sorted(set(NB)) if s == "v"]) if any(s == "v" for _, s in NB) else (0, [])
+     R.append(("v32b", "1-%d" % len(NB), 2, "16G", max(t, tv), why + whyv, "RQ=v32b exec bash research/data/v32/v32_build.sh",
+               "the builds no A/B arm made: tasks_build.txt (%d lines)" % len(NB)))
+-for part in sorted(parts):
++# STATIC headline (owner 2026-12-22 22:38, PROGRAM.md): no edge search is filed for a new flow version, on either side. v32's
++# requests are its builds: v32b (the builds no A/B arm made, on v32's nextpnr), v32r_* (each reused arm route rebuilt by v32's
++# nextpnr from its e1 spec: the arm routes are a18's, v32's toolchain is a21, v32_code.sh V32_NPNR; SAME-ROUTE keeps the
++# arm's route as v32's) and v32dr (Dynamatic's route + STA on v32's input). An e2 part (no arm route) is v32b's build: nothing
++# to rebuild. Time: 3x the kernels' longest farm BUILD (a rebuild re-runs the build's route with the sizes fixed: at most that).
++for part in sorted(p_ for p_ in parts if p_.startswith("e1")):
+     Ks = parts[part]
+     n = 4 * len(Ks)
+-    tw = [tmin("edge_" + ch[K]["group"], [K]) for K in Ks]
++    tw = [tmin("build_" + ("v" if ch[K]["group"] == "val" else "h"), [K]) for K in Ks]
+     t, why = max(x[0] for x in tw), [w for x in tw for w in x[1]]
+-    c, m = (4, "32G") if part.endswith("V") else (2, "16G")
+-    R.append(("v32%s_%s" % (part[:2], part[2].lower()), "1-%d" % n, c, m, t, why, "PART=%s exec bash research/data/v32/v32_edge.sh" % part,
+-              "OUR GLS edge, part %s of edge_tasks.txt (%s; written by mk_v32_specs.sh %s): up to %d routes" % (
+-                  part, " ".join(Ks), part[:2] + " " + " ".join(sorted({reuse_for(K, keys, ch)[0]["req"] for K in Ks if reuse_for(K, keys, ch)[0]}) or ["v32b"]), n)))
++    R.append(("v32r_%s" % part[2].lower(), "1-%d" % n, 2, "16G", t, why, "PART=%s exec bash research/data/v32/v32_route.sh" % part,
++              "v32's nextpnr rebuilds each reused A/B arm route, part %s of edge_tasks.txt (%s; written by mk_v32_specs.sh %s), "
++              "and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): %d routes, no GLS, no edge" % (
++                  part, " ".join(Ks), part[:2] + " " + " ".join(sorted({reuse_for(K, keys, ch)[0]["req"] for K in Ks if reuse_for(K, keys, ch)[0]})), n)))
+ if ND:
+-    t, why = tmin("dyn", sorted(set(ND)))
+-    R.append(("v32d", "1-%d" % len(ND), 4, "16G", t, why, "RQ=v32d exec bash research/data/v32/v32_dyn.sh",
+-              "Dynamatic's GLS edge on v32's input (dyn_tasks.txt, %d lines; staged by v32_dynstage.sh)" % len(ND)))
++    # build38.sh + gls38.sh: 56-62 s and 123-139 s in val_dyn_s2n/23, /29 (countnegative, xbingcd), so the 60 min floor
++    R.append(("v32dr", "1-%d" % len(ND), 2, "16G", 60, ["build + gls_build 179 s / 201 s (val_dyn_s2n/29, /23), floor 60"],
++              "RQ=v32dr exec bash research/data/v32/v32_dynroute.sh",
++              "Dynamatic's route and its static timing (dyn_sta.py, 8acc13adfc's and HEAD's) on v32's input (dyn_tasks.txt, %d lines; "
++              "staged by v32_dynstage.sh): no GLS run, no edge" % len(ND)))
+ with open(os.path.join(OUT, "plan.txt"), "w") as o:
+     o.write("# research/data/v32/plan.txt -- %s\n" % stamp)
+     o.write("changed: the 37: %d kernel(s) %s; the 21: %d kernel(s) %s\n" % (len(h), " ".join(h) or "-", len(v), " ".join(v) or "-"))
+     o.write("builds reused from A/B arms: %s\n" % (" ".join("%s<-%s" % (K, re_[K]["req"]) for K in sorted(ch) if re_[K]) or "none"))
+     o.write("builds MISSING (v32b): %s\n" % (" ".join(miss) or "none"))
+-    o.write("Dynamatic same-input (v32d): %s\n" % (" ".join(dyn) or "none (no adopted frontend step changes a kernel with a row)"))
++    o.write("Dynamatic same-input (v32dr): %s\n" % (" ".join(dyn) or "none (no adopted frontend step changes a kernel with a row)"))
+     for l_ in open(os.path.join(D, "provisional.txt")):
+         if l_.strip() and not l_.startswith("#"):
+             k_, f_, g_, w_ = l_.rstrip("\n").split("\t")[:4]
+@@ -375,6 +383,8 @@ with open(os.path.join(OUT, "plan.txt"), "w") as o:
+             "so v32's rows for them are u8m's (no build); new under this subset: %s (suite kernels only: the landing adds the fixture, no table row); "
+             "lost: %s\n" % (U8["tree"], U8["bt"], len(U8["forms"]), " ".join(sorted(U8["forms"])), " ".join(sorted(U8["new"])) or "none",
+                             " ".join(sorted(U8["lost"])) or "none"))
++    o.write("headline method: STATIC (owner 2026-12-22 22:38): no edge requests; ours = the shipped route's kernel-only time (helper kwin's re-time), "
++            "Dynamatic = cycles x its STA period (helper sta); v32's nextpnr: research/data/v32/v32_code.sh V32_NPNR\n")
+     o.write("request\tarray\tcores\tmem\ttime_min\ttasks x cores\ttime basis (3x the longest same-kind run, cap 720)\twhat\n")
+     for name, arr, c, m, t, why, body, what in R:
+         a, b = arr.split("-"); n = int(b) - int(a) + 1
+@@ -388,14 +398,19 @@ for name, arr, c, m, t, why, body, what in R:
+         o.write("# %s (research, NOT FILED; %s): flow v32 = v30 + x8 form (u8m) + M3 + %s (adopted in <ADOPTION COMMIT(S)>) -- %s.\n" % (name, stamp, ",".join(names) or "nothing", what))
+         o.write("# Body: %s. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:\n" % body.split()[-1])
+         o.write("# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.\n")
+-        o.write("# Sizing: cores %d, mem %s; time %d = 3x the farm's longest run of the same kernels and kind (research/data/v32/hist/times.tsv), cap 720: %s.\n" % (c, m, t, "; ".join(why)))
+-        if name.startswith("v32e"):
+-            o.write("# WHEN: after its builds have landed: research/data/v32/mk_v32_specs.sh %s <the requests whose arm tasks count: reuse_counts.tsv / v32b>, commit, set array to the part's line count (grep -c), file.\n" % name[3:5])
+-        if name == "v32d":
+-            o.write("# WHEN: after research/data/v32/v32_dynstage.sh staged every kernel of dyn_tasks.txt at $SHARED/dyn38/front_v32[_F] and its manifest is committed.\n")
++        o.write("# Sizing: cores %d, mem %s; time %d = 3x the farm's longest run of the same kernels and the kind named (research/data/v32/hist/times.tsv; a rebuild: the build), floor 60, cap 720: %s.\n" % (c, m, t, "; ".join(why)))
++        if name.startswith("v32r"):
++            o.write("# WHEN: after its arm requests are done and research/data/v32/mk_v32_specs.sh e1 <them> has written the part (set array to its line count, grep -c), and\n"
++                    "# after $SHARED/research_tc/%s is installed with patches/ and a cells/verify/toolchain.sh fingerprint (v32_code.sh v32_tc refuses otherwise).\n" % "npnr_a21")
++        if name == "v32b":
++            o.write("# WHEN: after $SHARED/research_tc/npnr_a21 is installed (v32_code.sh v32_tc).\n")
++        if name == "v32dr":
++            o.write("# WHEN: after research/data/v32/v32_dynstage.sh staged every kernel of dyn_tasks.txt at $SHARED/dyn38/front_v32[_F] and its manifest is committed.\n"
++                    "# Dynamatic's nextpnr is the default toolchain's (6e5d224472232d5d, as every Dynamatic row): v32's a21 is ours only.\n")
+         for l_ in open(os.path.join(D, "provisional.txt")):
+             if l_.strip() and not l_.startswith("#") and re.search(r"\b%s\b" % re.escape(l_.split("\t")[0]), what):
+                 o.write("# PROVISIONAL: %s's rows may move once the auto_size.sh marker fix lands (research/data/v32/provisional.txt).\n" % l_.split("\t")[0])
+         o.write("# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).\n# PREDICTION: <research, before filing>\n")
+-        o.write("# READ: result.txt per task; research/tools/headline38/assemble_v32.sh.\n%s\n" % body)
++        o.write("# READ: result.txt per task; %s.\n%s\n" % ("research/tools/headline38/assemble_v32.sh" if name == "v32b" else
++                "the status= line (no speed figure: the static table is helper sta's / kwin's)", body))
+ print(open(os.path.join(OUT, "plan.txt")).read(), end="")
+diff --git a/research/data/v32/plan.txt b/research/data/v32/plan.txt
+index 81e9a699c1..8c87c65fd4 100644
+--- a/research/data/v32/plan.txt
++++ b/research/data/v32/plan.txt
+@@ -2,12 +2,13 @@
+ changed: the 37: 4 kernel(s) if_convert loop_path nested_loop single_loop; the 21: 4 kernel(s) countnegative test_memory_10 test_memory_18 xbingcd
+ builds reused from A/B arms: countnegative<-if_ab if_convert<-so_ab loop_path<-so_ab nested_loop<-so_ab single_loop<-so_ab test_memory_10<-mt_ab test_memory_18<-mt_ab xbingcd<-if_ab
+ builds MISSING (v32b): none
+-Dynamatic same-input (v32d): countnegative xbingcd
++Dynamatic same-input (v32dr): countnegative xbingcd
+ PROVISIONAL (may move once a flow fix outside v32 lands; nothing is built around it): countnegative x2 (val; re-timed by v32): auto_size.sh compares P read on different loop levels (research/data/ffmem/firffm/REPORT.md section 3, 2283f552a7): all 4 if_ab arm seeds refused a faster BDC_LINK_DEPTHS route ("P not lower", an outer-loop marker); v32e1_v re-times those arm routes. Helper pmarker's fix (due 20:00 UTC 12-22, not filed) may change the shipped route.
+ PROVISIONAL (may move once a flow fix outside v32 lands; nothing is built around it): edn_fir u4 (val; v32 keeps the base row): same flaw (firffm section 3): v30's val_build_s2/79 and ffm_ab2 s1/s2/s4; v32 keeps v30's (validation table) rows for edn_fir, which may move when the fix lands.
+ x8 form (u8m; scan/u8/u8_forms.tsv, frontend tree if, bdc tree so): 14 kernels have one (brhash countloop crcu8 fibcall fold64 horner iterative_sqrt lfsrfind nested quadrec twoloops usqrt varshift xorshift); their x8 fixtures and netlists equal u8m's, so v32's rows for them are u8m's (no build); new under this subset: brhash (suite kernels only: the landing adds the fixture, no table row); lost: none
++headline method: STATIC (owner 2026-12-22 22:38): no edge requests; ours = the shipped route's kernel-only time (helper kwin's re-time), Dynamatic = cycles x its STA period (helper sta); v32's nextpnr: research/data/v32/v32_code.sh V32_NPNR
+ request	array	cores	mem	time_min	tasks x cores	time basis (3x the longest same-kind run, cap 720)	what
+-v32e1_l	1-8	2	16G	720	8 x 2 = 16 cores	loop_path 717 (tfedge_arm/77); nested_loop 412 (tfedge_cut2/34)	OUR GLS edge, part e1L of edge_tasks.txt (loop_path nested_loop; written by mk_v32_specs.sh e1 so_ab): up to 8 routes
+-v32e1_s	1-16	2	16G	200	16 x 2 = 32 cores	if_convert 126 (tfedge_v28/45); single_loop 195 (tfedge_comp4/9); test_memory_10 50 (val_edge_b2/40); test_memory_18 42 (val_edge_b2/49)	OUR GLS edge, part e1S of edge_tasks.txt (if_convert single_loop test_memory_10 test_memory_18; written by mk_v32_specs.sh e1 mt_ab so_ab): up to 16 routes
+-v32e1_v	1-8	4	32G	720	8 x 4 = 32 cores	countnegative 551 (val_edge_a2/13); xbingcd 763 (val_edge_b2/55)	OUR GLS edge, part e1V of edge_tasks.txt (countnegative xbingcd; written by mk_v32_specs.sh e1 if_ab): up to 8 routes
+-v32d	1-8	4	16G	720	8 x 4 = 32 cores	countnegative 815 (val_dyn_s2n/29); xbingcd 192 (val_dyn_s2n/23)	Dynamatic's GLS edge on v32's input (dyn_tasks.txt, 8 lines; staged by v32_dynstage.sh)
++v32r_l	1-8	2	16G	620	8 x 2 = 16 cores	loop_path 343 (tripfuse_a/92); nested_loop 619 (suite_v27/103)	v32's nextpnr rebuilds each reused A/B arm route, part e1L of edge_tasks.txt (loop_path nested_loop; written by mk_v32_specs.sh e1 so_ab), and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): 8 routes, no GLS, no edge
++v32r_s	1-16	2	16G	290	16 x 2 = 32 cores	if_convert 189 (suite_v27/55); single_loop 287 (suite_v27/120); test_memory_10 53 (mt_ab/9); test_memory_18 47 (val_build_s3/49)	v32's nextpnr rebuilds each reused A/B arm route, part e1S of edge_tasks.txt (if_convert single_loop test_memory_10 test_memory_18; written by mk_v32_specs.sh e1 mt_ab so_ab), and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): 16 routes, no GLS, no edge
++v32r_v	1-8	2	16G	710	8 x 2 = 16 cores	countnegative 623 (if_ab/4); xbingcd 705 (if_ab/8)	v32's nextpnr rebuilds each reused A/B arm route, part e1V of edge_tasks.txt (countnegative xbingcd; written by mk_v32_specs.sh e1 if_ab), and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): 8 routes, no GLS, no edge
++v32dr	1-8	2	16G	60	8 x 2 = 16 cores	build + gls_build 179 s / 201 s (val_dyn_s2n/29, /23), floor 60	Dynamatic's route and its static timing (dyn_sta.py, 8acc13adfc's and HEAD's) on v32's input (dyn_tasks.txt, 8 lines; staged by v32_dynstage.sh): no GLS run, no edge
+diff --git a/research/data/v32/requests_NOT_FILED/v32d.sh b/research/data/v32/requests_NOT_FILED/v32d.sh
+deleted file mode 100644
+index 67985b5f9f..0000000000
+--- a/research/data/v32/requests_NOT_FILED/v32d.sh
++++ /dev/null
+@@ -1,11 +0,0 @@
+-#!/bin/bash
+-#CLUSTER array=1-8 cores=4 mem=16G time=720
+-# v32d (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- Dynamatic's GLS edge on v32's input (dyn_tasks.txt, 8 lines; staged by v32_dynstage.sh).
+-# Body: research/data/v32/v32_dyn.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
+-# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
+-# Sizing: cores 4, mem 16G; time 720 = 3x the farm's longest run of the same kernels and kind (research/data/v32/hist/times.tsv), cap 720: countnegative 815 (val_dyn_s2n/29); xbingcd 192 (val_dyn_s2n/23).
+-# WHEN: after research/data/v32/v32_dynstage.sh staged every kernel of dyn_tasks.txt at $SHARED/dyn38/front_v32[_F] and its manifest is committed.
+-# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
+-# PREDICTION: <research, before filing>
+-# READ: result.txt per task; research/tools/headline38/assemble_v32.sh.
+-RQ=v32d exec bash research/data/v32/v32_dyn.sh
+diff --git a/research/data/v32/requests_NOT_FILED/v32dr.sh b/research/data/v32/requests_NOT_FILED/v32dr.sh
+new file mode 100644
+index 0000000000..6b1553938d
+--- /dev/null
++++ b/research/data/v32/requests_NOT_FILED/v32dr.sh
+@@ -0,0 +1,12 @@
++#!/bin/bash
++#CLUSTER array=1-8 cores=2 mem=16G time=60
++# v32dr (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- Dynamatic's route and its static timing (dyn_sta.py, 8acc13adfc's and HEAD's) on v32's input (dyn_tasks.txt, 8 lines; staged by v32_dynstage.sh): no GLS run, no edge.
++# Body: research/data/v32/v32_dynroute.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
++# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
++# Sizing: cores 2, mem 16G; time 60 = 3x the farm's longest run of the same kernels and the kind named (research/data/v32/hist/times.tsv; a rebuild: the build), floor 60, cap 720: build + gls_build 179 s / 201 s (val_dyn_s2n/29, /23), floor 60.
++# WHEN: after research/data/v32/v32_dynstage.sh staged every kernel of dyn_tasks.txt at $SHARED/dyn38/front_v32[_F] and its manifest is committed.
++# Dynamatic's nextpnr is the default toolchain's (6e5d224472232d5d, as every Dynamatic row): v32's a21 is ours only.
++# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
++# PREDICTION: <research, before filing>
++# READ: result.txt per task; the status= line (no speed figure: the static table is helper sta's / kwin's).
++RQ=v32dr exec bash research/data/v32/v32_dynroute.sh
+diff --git a/research/data/v32/requests_NOT_FILED/v32e1_l.sh b/research/data/v32/requests_NOT_FILED/v32e1_l.sh
+deleted file mode 100644
+index 9f2184975d..0000000000
+--- a/research/data/v32/requests_NOT_FILED/v32e1_l.sh
++++ /dev/null
+@@ -1,11 +0,0 @@
+-#!/bin/bash
+-#CLUSTER array=1-8 cores=2 mem=16G time=720
+-# v32e1_l (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- OUR GLS edge, part e1L of edge_tasks.txt (loop_path nested_loop; written by mk_v32_specs.sh e1 so_ab): up to 8 routes.
+-# Body: research/data/v32/v32_edge.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
+-# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
+-# Sizing: cores 2, mem 16G; time 720 = 3x the farm's longest run of the same kernels and kind (research/data/v32/hist/times.tsv), cap 720: loop_path 717 (tfedge_arm/77); nested_loop 412 (tfedge_cut2/34).
+-# WHEN: after its builds have landed: research/data/v32/mk_v32_specs.sh e1 <the requests whose arm tasks count: reuse_counts.tsv / v32b>, commit, set array to the part's line count (grep -c), file.
+-# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
+-# PREDICTION: <research, before filing>
+-# READ: result.txt per task; research/tools/headline38/assemble_v32.sh.
+-PART=e1L exec bash research/data/v32/v32_edge.sh
+diff --git a/research/data/v32/requests_NOT_FILED/v32e1_s.sh b/research/data/v32/requests_NOT_FILED/v32e1_s.sh
+deleted file mode 100644
+index ef5ea89947..0000000000
+--- a/research/data/v32/requests_NOT_FILED/v32e1_s.sh
++++ /dev/null
+@@ -1,11 +0,0 @@
+-#!/bin/bash
+-#CLUSTER array=1-16 cores=2 mem=16G time=200
+-# v32e1_s (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- OUR GLS edge, part e1S of edge_tasks.txt (if_convert single_loop test_memory_10 test_memory_18; written by mk_v32_specs.sh e1 mt_ab so_ab): up to 16 routes.
+-# Body: research/data/v32/v32_edge.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
+-# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
+-# Sizing: cores 2, mem 16G; time 200 = 3x the farm's longest run of the same kernels and kind (research/data/v32/hist/times.tsv), cap 720: if_convert 126 (tfedge_v28/45); single_loop 195 (tfedge_comp4/9); test_memory_10 50 (val_edge_b2/40); test_memory_18 42 (val_edge_b2/49).
+-# WHEN: after its builds have landed: research/data/v32/mk_v32_specs.sh e1 <the requests whose arm tasks count: reuse_counts.tsv / v32b>, commit, set array to the part's line count (grep -c), file.
+-# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
+-# PREDICTION: <research, before filing>
+-# READ: result.txt per task; research/tools/headline38/assemble_v32.sh.
+-PART=e1S exec bash research/data/v32/v32_edge.sh
+diff --git a/research/data/v32/requests_NOT_FILED/v32e1_v.sh b/research/data/v32/requests_NOT_FILED/v32e1_v.sh
+deleted file mode 100644
+index d1a968bfcc..0000000000
+--- a/research/data/v32/requests_NOT_FILED/v32e1_v.sh
++++ /dev/null
+@@ -1,12 +0,0 @@
+-#!/bin/bash
+-#CLUSTER array=1-8 cores=4 mem=32G time=720
+-# v32e1_v (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- OUR GLS edge, part e1V of edge_tasks.txt (countnegative xbingcd; written by mk_v32_specs.sh e1 if_ab): up to 8 routes.
+-# Body: research/data/v32/v32_edge.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
+-# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
+-# Sizing: cores 4, mem 32G; time 720 = 3x the farm's longest run of the same kernels and kind (research/data/v32/hist/times.tsv), cap 720: countnegative 551 (val_edge_a2/13); xbingcd 763 (val_edge_b2/55).
+-# WHEN: after its builds have landed: research/data/v32/mk_v32_specs.sh e1 <the requests whose arm tasks count: reuse_counts.tsv / v32b>, commit, set array to the part's line count (grep -c), file.
+-# PROVISIONAL: countnegative's rows may move once the auto_size.sh marker fix lands (research/data/v32/provisional.txt).
+-# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
+-# PREDICTION: <research, before filing>
+-# READ: result.txt per task; research/tools/headline38/assemble_v32.sh.
+-PART=e1V exec bash research/data/v32/v32_edge.sh
+diff --git a/research/data/v32/requests_NOT_FILED/v32r_l.sh b/research/data/v32/requests_NOT_FILED/v32r_l.sh
+new file mode 100644
+index 0000000000..4ac840098e
+--- /dev/null
++++ b/research/data/v32/requests_NOT_FILED/v32r_l.sh
+@@ -0,0 +1,12 @@
++#!/bin/bash
++#CLUSTER array=1-8 cores=2 mem=16G time=620
++# v32r_l (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- v32's nextpnr rebuilds each reused A/B arm route, part e1L of edge_tasks.txt (loop_path nested_loop; written by mk_v32_specs.sh e1 so_ab), and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): 8 routes, no GLS, no edge.
++# Body: research/data/v32/v32_route.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
++# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
++# Sizing: cores 2, mem 16G; time 620 = 3x the farm's longest run of the same kernels and the kind named (research/data/v32/hist/times.tsv; a rebuild: the build), floor 60, cap 720: loop_path 343 (tripfuse_a/92); nested_loop 619 (suite_v27/103).
++# WHEN: after its arm requests are done and research/data/v32/mk_v32_specs.sh e1 <them> has written the part (set array to its line count, grep -c), and
++# after $SHARED/research_tc/npnr_a21 is installed with patches/ and a cells/verify/toolchain.sh fingerprint (v32_code.sh v32_tc refuses otherwise).
++# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
++# PREDICTION: <research, before filing>
++# READ: result.txt per task; the status= line (no speed figure: the static table is helper sta's / kwin's).
++PART=e1L exec bash research/data/v32/v32_route.sh
+diff --git a/research/data/v32/requests_NOT_FILED/v32r_s.sh b/research/data/v32/requests_NOT_FILED/v32r_s.sh
+new file mode 100644
+index 0000000000..1eb5361dd6
+--- /dev/null
++++ b/research/data/v32/requests_NOT_FILED/v32r_s.sh
+@@ -0,0 +1,12 @@
++#!/bin/bash
++#CLUSTER array=1-16 cores=2 mem=16G time=290
++# v32r_s (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- v32's nextpnr rebuilds each reused A/B arm route, part e1S of edge_tasks.txt (if_convert single_loop test_memory_10 test_memory_18; written by mk_v32_specs.sh e1 mt_ab so_ab), and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): 16 routes, no GLS, no edge.
++# Body: research/data/v32/v32_route.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
++# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
++# Sizing: cores 2, mem 16G; time 290 = 3x the farm's longest run of the same kernels and the kind named (research/data/v32/hist/times.tsv; a rebuild: the build), floor 60, cap 720: if_convert 189 (suite_v27/55); single_loop 287 (suite_v27/120); test_memory_10 53 (mt_ab/9); test_memory_18 47 (val_build_s3/49).
++# WHEN: after its arm requests are done and research/data/v32/mk_v32_specs.sh e1 <them> has written the part (set array to its line count, grep -c), and
++# after $SHARED/research_tc/npnr_a21 is installed with patches/ and a cells/verify/toolchain.sh fingerprint (v32_code.sh v32_tc refuses otherwise).
++# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
++# PREDICTION: <research, before filing>
++# READ: result.txt per task; the status= line (no speed figure: the static table is helper sta's / kwin's).
++PART=e1S exec bash research/data/v32/v32_route.sh
+diff --git a/research/data/v32/requests_NOT_FILED/v32r_v.sh b/research/data/v32/requests_NOT_FILED/v32r_v.sh
+new file mode 100644
+index 0000000000..33a39b5e2b
+--- /dev/null
++++ b/research/data/v32/requests_NOT_FILED/v32r_v.sh
+@@ -0,0 +1,13 @@
++#!/bin/bash
++#CLUSTER array=1-8 cores=2 mem=16G time=710
++# v32r_v (research, NOT FILED; generated by research/data/v32/mk_v32.py for ADOPTED = ifconv,storeonly (subset if+so, frontend variant if)): flow v32 = v30 + x8 form (u8m) + M3 + ifconv,storeonly (adopted in <ADOPTION COMMIT(S)>) -- v32's nextpnr rebuilds each reused A/B arm route, part e1V of edge_tasks.txt (countnegative xbingcd; written by mk_v32_specs.sh e1 if_ab), and checks its sdf is the arm's (SAME-ROUTE / ROUTE-DIFFERS): 8 routes, no GLS, no edge.
++# Body: research/data/v32/v32_route.sh. It refuses a checkout that is not flow v32 for this ADOPTED set (research/data/v32/v32_code.sh v32_check:
++# research/data/v32/fingerprints.txt) and any input whose md5 is not the list's.
++# Sizing: cores 2, mem 16G; time 710 = 3x the farm's longest run of the same kernels and the kind named (research/data/v32/hist/times.tsv; a rebuild: the build), floor 60, cap 720: countnegative 623 (if_ab/4); xbingcd 705 (if_ab/8).
++# WHEN: after its arm requests are done and research/data/v32/mk_v32_specs.sh e1 <them> has written the part (set array to its line count, grep -c), and
++# after $SHARED/research_tc/npnr_a21 is installed with patches/ and a cells/verify/toolchain.sh fingerprint (v32_code.sh v32_tc refuses otherwise).
++# PROVISIONAL: countnegative's rows may move once the auto_size.sh marker fix lands (research/data/v32/provisional.txt).
++# LOCAL CHECK: research/data/v32/dryrun/ (the step stubbed).
++# PREDICTION: <research, before filing>
++# READ: result.txt per task; the status= line (no speed figure: the static table is helper sta's / kwin's).
++PART=e1V exec bash research/data/v32/v32_route.sh
+diff --git a/research/data/v32/v32_build.sh b/research/data/v32/v32_build.sh
+index 80179377f5..d434c30ac3 100755
+--- a/research/data/v32/v32_build.sh
++++ b/research/data/v32/v32_build.sh
+@@ -26,15 +26,9 @@ read -r K S SET F EXP < <(grep -v '^#' $D/tasks_build.txt | sed -n "${TASK}p")
+ fail() { echo "status=FLOW-FAILED ($*)" > "$OUT/result.txt"; exit 0; }
+ [ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${SET:-}" ] && [ -n "${F:-}" ] && [ -n "${EXP:-}" ] || fail "no line $TASK in tasks_build.txt"
+ rm -rf research/data/eventgraph/graphs/su_* research/data/eventgraph/graphs/u4_* research/data/eventgraph/graphs/p8_* research/data/eventgraph/graphs/u8_*   # flow v17: no committed graph files under a flow route's name
+-NT=$SHARED/research_tc/npnr_a18
+-[ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || fail "no nextpnr at \$SHARED/research_tc/npnr_a18"
+-[ "$(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = "8eb763d9512916cd" ] || fail "npnr_a18 is not 8eb763d9512916cd"
+-grep -aq "re-place: attempt" "$NT/openxc7/bin/nextpnr-xilinx" || fail "npnr_a18 lacks the in-process re-place"
+-grep -aq NEXTPNR_SIZER_DIR "$NT/openxc7/bin/nextpnr-xilinx" || fail "npnr_a18 lacks the sizer"
+-export TC=$NT
+-TC=$NT BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 || fail "toolchain.sh on npnr_a18"
+-unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
+ . $D/v32_code.sh
++v32_tc > "$RUNS/v32_tc.txt" || fail "$(head -1 "$RUNS/v32_tc.txt")"   # flow v32's nextpnr (v32_code.sh: a21 since FOR-NPNR 12-22 22:23; was npnr_a18)
++unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
+ why=$(v32_check) || fail "$why"
+ FXD=build/frontend/$K/comp
+ FXNOTE=""
+diff --git a/research/data/v32/v32_code.sh b/research/data/v32/v32_code.sh
+index 984455ea66..f7254dd615 100755
+--- a/research/data/v32/v32_code.sh
++++ b/research/data/v32/v32_code.sh
+@@ -49,3 +49,26 @@ v32_check() {
+   done < $FP
+   return 0
+ }
++# Flow v32's nextpnr (FOR-NPNR 2026-12-22 22:23: a21 ADOPTED for flow v32): npnr's a21 = a18 + the DSP-chain legaliser fix
++# (claude/npnr npnr/patches/a21/npnr-async-timing.patch, sha256 5d2a2f956ffb4977; npnr/data/a21/README.md), the binary
++# np_build_a21 made (sha256 e5015ac1c00ecc25; $SHARED/npnr/tc/a21), installed for the flow as $SHARED/research_tc/npnr_a21.
++# V32_NPNR_FP is a literal of the fix (its log_info when it packs a chain type column by column): CHECKED present in
++# e5015ac1c00ecc25 and absent in a18's 8eb763d9512916cd (helper x8land, 2026-12-22). cells/verify/toolchain.sh does not tell
++# a21 from a18 (10 ok on both); the flow's switch adds this fingerprint there (CLAUDE.md).
++V32_NPNR=npnr_a21; V32_NPNR_SHA=e5015ac1c00ecc25; V32_NPNR_FP='chains of type %s column by column'
++#   v32_tc  sets and exports TC = $SHARED/research_tc/$V32_NPNR after checking it (sha, fingerprint, sizer, in-process
++#           re-place, cells/verify/toolchain.sh into $OUT/toolchain.txt); else prints the first reason and returns 1.
++v32_tc() {
++  local NT=$SHARED/research_tc/$V32_NPNR B
++  B=$NT/openxc7/bin/nextpnr-xilinx
++  [ -x "$B" ] || { echo "no nextpnr at \$SHARED/research_tc/$V32_NPNR (flow v32's toolchain is not installed)"; return 1; }
++  [ "$(sha256sum "$B" | cut -c1-16)" = "$V32_NPNR_SHA" ] || { echo "$V32_NPNR is not $V32_NPNR_SHA"; return 1; }
++  grep -aqF -- "$V32_NPNR_FP" "$B" || { echo "$V32_NPNR lacks a21's legaliser fix ('$V32_NPNR_FP')"; return 1; }
++  grep -aq "re-place: attempt" "$B" || { echo "$V32_NPNR lacks the in-process re-place"; return 1; }
++  grep -aq NEXTPNR_SIZER_DIR "$B" || { echo "$V32_NPNR lacks the sizer"; return 1; }
++  local L=/dev/null; [ -n "${OUT:-}" ] && L=$OUT/toolchain.txt
++  TC=$NT BD_NPNR_REQUIRE=${V32_NPNR#npnr_} BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$L" 2>&1 || { echo "toolchain.sh on $V32_NPNR"; return 1; }
++  # BD_NPNR_REQUIRE: every toolchain.sh the flow step runs also asks for a21's fingerprint, once toolchain.sh has the opt-in
++  # check (helper x8land's toolchain_a21.patch; an older toolchain.sh ignores it)
++  export TC=$NT BD_NPNR_REQUIRE=${V32_NPNR#npnr_}
++}
+diff --git a/research/data/v32/v32_dynroute.sh b/research/data/v32/v32_dynroute.sh
+new file mode 100755
+index 0000000000..f155dae7c9
+--- /dev/null
++++ b/research/data/v32/v32_dynroute.sh
+@@ -0,0 +1,100 @@
++#!/bin/bash
++# v32_dynroute.sh -- one task of flow v32's Dynamatic side under the STATIC headline (owner 2026-12-22 22:38: both sides
++# timed statically; no edge search is filed for a new flow version): Dynamatic's ROUTE on the SAME input as ours where an
++# ADOPTED frontend step changed a kernel's fixture (form-matched rule), with its static timing. v32_dyn.sh up to its edge,
++# i.e. vdyn.sh's checks and 8acc13adfc's tools (the committed fixture = the staged export's input = the line's md5; the
++# manifest; v32_check; toolchain.sh at HEAD and at 8acc13adfc), then build38.sh + gls38.sh (8acc13adfc's: the same route
++# and prjxray SDF run38.sh makes), then the five STA columns exactly as 8acc13adfc's edge38.sh computes them (its lines,
++# verbatim), with research/tools/suite/dyn_sta.py of 8acc13adfc (comparable with every Dynamatic row so far) AND of this
++# checkout (helper sta's arc fixes, PROGRAM 22:38 "close the holes", once they land). No GLS run, no edge search.
++# Task N = line N of research/data/v32/dyn_tasks.txt. Result: status=ROUTED|BUILD-FAILED|GLS-FAILED|FLOW-FAILED kernel seed
++# form, the STA columns of both dyn_sta.py's, the route's sdf / prjxray sdf / fasm md5s; OUT/ keeps sta*.txt and the json.
++set -uo pipefail
++NAME=${RQ:-v32dr}
++read -r K S F G FXM < <(grep -v '^#' research/data/v32/dyn_tasks.txt | sed -n "${TASK}p")
++[ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${F:-}" ] && [ -n "${FXM:-}" ] || { echo "status=FLOW-FAILED task=$TASK (no line $TASK in research/data/v32/dyn_tasks.txt)" > "$OUT/result.txt"; exit 0; }
++SUF=; [ "$F" = x2 ] || SUF=_$F
++echo "$NAME task $TASK: kernel $K seed $S form $F group $G input $FXM (flow v32 = v30 + x8 form (u8m) + M3 + $(head -1 research/data/v32/ADOPTED) at $(git rev-parse --short HEAD 2>/dev/null))" > "$OUT/task.txt"
++if [ "$G" = val ]; then VF0=research/data/validation/fixtures; else VF0=cloud/fixtures; fi
++CF=$VF0/frontend$SUF/$K/comp/handshake_transformed.mlir
++[ "$(md5sum < "$CF" 2>/dev/null | cut -c1-8)" = "$FXM" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (the committed fixture $CF is $(md5sum < "$CF" 2>/dev/null | cut -c1-8), v32's input is $FXM)" > "$OUT/result.txt"; exit 0; }
++FR=$SHARED/dyn38/front_v32$SUF
++MF=research/data/v32/dyn/front_v32${SUF}_manifest.sha256
++grep " \./$K/" "$MF" > "$RUNS/manifest_$K.sha256"
++[ -s "$RUNS/manifest_$K.sha256" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (no manifest lines for $K)" > "$OUT/result.txt"; exit 0; }
++( cd "$FR" && sha256sum -c --quiet "$RUNS/manifest_$K.sha256" ) > "$OUT/manifest.txt" 2>&1 \
++  || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (staged export at \$SHARED/dyn38/front_v32$SUF/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
++[ "$(cat "$FR/$K/input_md5.txt" 2>/dev/null)" = "$FXM" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (the staged export's input is $(cat "$FR/$K/input_md5.txt" 2>/dev/null), v32's is $FXM)" > "$OUT/result.txt"; exit 0; }
++. research/data/v32/v32_code.sh
++why=$(v32_check) || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F ($why)" > "$OUT/result.txt"; exit 0; }
++cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
++  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
++T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++cd "$T8" || exit 0
++[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
++  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
++  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++# expint / xbingcd take 3 / 4 argument words; exp38.py's host format holds 2 -- our harness's limit, not Dynamatic's (the
++# wrapper, wrap38.py, takes up to 8). For the kernels of dyn/wide_args.txt only, dyn/wide_args.patch is applied here:
++# opt-in DYN38_WIDE_ARGS=1, N words per vec.hex line and the host's stride max(2, N); with 1-2 words the same vec.hex and
++# the same RTL run (fill, collatz64: every exp38 output and DYNRES line equal to 8acc13adfc's); a stride-2 host on the
++# wide file FAILS (the control). Every other kernel runs 8acc13adfc's tools unchanged.
++# crcu8 takes an 8- and a 16-bit argument: 8acc13adfc's research/tools/dynsil/oracle.sh (exp38.py's scalar oracle) refuses
++# arguments narrower than 32 bits and stops at a "//" line of the vector file (0 results; val_dyn_s1m tasks 7 / 71). For the
++# kernels of dyn/narrow_args.txt only, dyn/narrow_args.patch makes it take such an argument from one word's low bits (what
++# wrap38.py drives: arg[w-1:0]) and skip a line that is not two hex words (as exp38.py's own reader does); its answers equal
++# kernels/crcu8/vec.exp, and exp38.py checks them against the estimator's C run.
++for P in wide_args narrow_args; do
++  if grep -qx "$K" "$OLDPWD/research/data/validation/dyn/$P.txt"; then
++    git apply "$OLDPWD/research/data/validation/dyn/$P.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/$P.sha256" \
++      || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/$P.patch did not apply to 8acc13adfc's tools)" > "$OUT/result.txt"; exit 0; }
++    echo "dyn/$P.patch applied" >> "$OUT/task.txt"
++  fi
++done
++grep -qx "$K" "$OLDPWD/research/data/validation/dyn/wide_args.txt" && { export DYN38_WIDE_ARGS=1; echo "DYN38_WIDE_ARGS=1" >> "$OUT/task.txt"; }
++# a ported kernel's C (kernels/K, after 8acc13adfc): exp38.py's oracle compiles it; the tools and their tree ids are untouched
++if [ -d "$OLDPWD/kernels/$K" ] && [ ! -e "kernels/$K" ]; then cp -r "$OLDPWD/kernels/$K" "kernels/$K" || { echo "status=FLOW-FAILED (kernels/$K copy)" > "$OUT/result.txt"; exit 0; }; fi
++# a Dynamatic test's C that 8acc13adfc's research/data/suite/dynsrc lacks (test_memory_10 / 12 / 18, if_loop_3 were copied
++# there later; data, not tools: val_dyn_s1m tasks 13-17 found no source), and the validation fixture of the task's form as
++# build/frontend/K -- oracle_mem.sh reads the handshake's array list there, as it did when vstage.sh staged the export
++if [ -d "$OLDPWD/research/data/suite/dynsrc/$K" ] && [ ! -e "research/data/suite/dynsrc/$K" ]; then
++  cp -r "$OLDPWD/research/data/suite/dynsrc/$K" "research/data/suite/dynsrc/$K" || { echo "status=FLOW-FAILED (dynsrc/$K copy)" > "$OUT/result.txt"; exit 0; }; fi
++VF=$OLDPWD/$VF0; mkdir -p "build/frontend/$K/comp" && cp "$VF/frontend/$K/comp/"* "build/frontend/$K/comp/" \
++  && { [ "$F" = x2 ] || cp "$VF/frontend_$F/$K/comp/handshake_transformed.mlir" "build/frontend/$K/comp/handshake_transformed.mlir"; } \
++  || { echo "status=FLOW-FAILED (fixture copy for $K $F)" > "$OUT/result.txt"; exit 0; }
++echo "nextpnr $(sha256sum "${TC:-$HOME/dev2/lib/fpgatoolchain}"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
++W=$RUNS/dyn38/${K}_s$S; mkdir -p "$W"; D8=research/tools/dyn38
++ph() { echo "$1 $(( $(date +%s) - T0 ))" >> "$OUT/phases.txt"; T0=$(date +%s); }
++: > "$OUT/phases.txt"; T0=$(date +%s)
++"$D8/build38.sh" "$FR/$K" "$K" "$W" "$S" > "$W/build.log" 2>&1 \
++  || { echo "status=BUILD-FAILED kernel=$K seed=$S form=$F $(tail -1 "$W/build.log" | cut -c1-150)" > "$OUT/result.txt"; tail -20 "$W/build.log" > "$OUT/build_tail.txt"; exit 0; }
++ph build
++"$D8/gls38.sh" "$W" "$W/gls" > "$W/gls.log" 2>&1 \
++  || { echo "status=GLS-FAILED kernel=$K seed=$S form=$F $(tail -1 "$W/gls.log" | cut -c1-150)" > "$OUT/result.txt"; tail -20 "$W/gls.log" > "$OUT/gls_tail.txt"; exit 0; }
++ph gls_build
++# the STA columns: 8acc13adfc's edge38.sh lines (nextpnr's period; dyn_sta.py on nextpnr's SDF; prjxray SLOW_MAX; meas at
++# dyn_corner.sh's band; meas at the GLS band, with --paths 1 and its json), once per dyn_sta.py
++B=$W
++F_=$(grep -oP "(?<=Max frequency for clock 'clk': )[0-9.]+" "$B/route/pnr.log" | tail -1)
++pn=$(python3 -c "print('%.1f' % (1e6 / $F_))")
++cols() { local STA=$1 tag=$2 sn sm ma mb
++  sn=$(python3 "$STA" "$B/route/dynsil_top.sdf" --band 1 --paths 0 | grep -oP '(?<=period_ps )\S+')
++  sm=$(python3 "$STA" "$B/gls/xray.sdf" --band 1 --paths 0 | grep -oP '(?<=period_ps )\S+')
++  ma=$(python3 "$STA" "$B/gls/xray.sdf" --band 0.2305 --cell CARRY4=0.365,SELMUX2_1=0.32 --paths 0 | grep -oP '(?<=period_ps )\S+')
++  python3 "$STA" "$B/gls/xray.sdf" --band 0.2305 --cell CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30 \
++      --paths 1 --json "$OUT/sta_meas_gls_$tag.json" > "$OUT/sta_$tag.txt"
++  mb=$(grep -oP '(?<=period_ps )\S+' "$OUT/sta_$tag.txt" | head -1)
++  echo "nextpnr $pn ps; dyn_sta ($tag): nextpnr SDF $sn, prjxray SLOW_MAX $sm, meas (dyn_corner) $ma, meas (GLS band) $mb" >> "$OUT/sta_$tag.txt"
++  echo "${tag}_sta_nextpnr_sdf_ps=$sn ${tag}_sta_slowmax_ps=$sm ${tag}_sta_meas_dyncorner_ps=$ma ${tag}_sta_meas_gls_ps=$mb"; }
++C8=$(cols "$PWD/research/tools/suite/dyn_sta.py" at8acc13)
++CH=$(cols "$OLDPWD/research/tools/suite/dyn_sta.py" head)
++ph sta
++md() { md5sum 2>/dev/null < "$1" | cut -c1-8; }
++echo "status=ROUTED kernel=$K seed=$S form=$F nextpnr_ps=$pn $C8 $CH dyn_sta_head=$(git -C "$OLDPWD" rev-parse --short HEAD:research/tools/suite/dyn_sta.py) route_sdf=$(md "$B/route/dynsil_top.sdf") xray_sdf=$(md "$B/gls/xray.sdf") fasm=$(md "$(ls "$B"/route/*.fasm 2>/dev/null | head -1)") nextpnr=$(head -1 "$W/toolchain.txt" 2>/dev/null | cut -d' ' -f2)" > "$OUT/result.txt"
++cp "$W/toolchain.txt" "$OUT/toolchain_route.txt" 2>/dev/null; cp "$B/route/route.txt" "$OUT/route.txt" 2>/dev/null
++cp "$B/route/fasm_audit.log" "$OUT/fasm_audit.log" 2>/dev/null; cp "$B/gls/provenance.txt" "$OUT/gls_provenance.txt" 2>/dev/null
++# the two SDFs the STA reads (gzip), so a later dyn_sta.py (helper sta's arc fixes) re-times this route without rebuilding it
++gzip -c "$B/route/dynsil_top.sdf" > "$OUT/dynsil_top.sdf.gz" 2>/dev/null; gzip -c "$B/gls/xray.sdf" > "$OUT/xray.sdf.gz" 2>/dev/null
++cat "$OUT/result.txt" >> "$OUT/task.txt"
++exit 0
+diff --git a/research/data/v32/v32_route.sh b/research/data/v32/v32_route.sh
+new file mode 100755
+index 0000000000..8d5533ece4
+--- /dev/null
++++ b/research/data/v32/v32_route.sh
+@@ -0,0 +1,65 @@
++#!/bin/bash
++# v32_route.sh -- one task of flow v32 under the STATIC headline (owner 2026-12-22 22:38, PROGRAM "the headline is STATIC
++# timing on both sides": no edge search is filed for a new flow version). It checks that a ship route v32 reuses (an A/B arm
++# route, research/data/v32/reuse_counts.tsv -> the e1 lines of edge_tasks.txt, made by mk_v32_specs.sh e1) IS a route of
++# flow v32's toolchain: flow v32's nextpnr (v32_code.sh v32_tc: a21) rebuilds the spec, exactly as edge_task.sh's step 1
++# does (board_rebuild.sh for an INPLACE spec, else rebuild_prefix.sh), and the rebuilt route's sdf must be the arm's.
++#   SAME-ROUTE      the arm's route is v32's route: its ship figures (and kwin's kernel-window re-time) stand for v32;
++#   ROUTE-DIFFERS   v32's toolchain places it otherwise: (kernel, seed) becomes a v32b build (mk_v32.py --rebuild K:S);
++#   REBUILD-FAILED  the rebuild did not finish (log tail in the line).
++# Task N = the N-th line of research/data/v32/edge_tasks.txt ("part set form kernel seed spec") whose part is $PART (e1V / e1L /
++# e1S: mk_v32.py's requests v32r_v / v32r_l / v32r_s), or the N-th e1 line in file order when PART is unset. The checks before the rebuild are v32_edge.sh's (spec, fixture, vectors, v32_check).
++# No GLS, no edge.
++set -uo pipefail
++D=research/data/v32
++# The request's PART (e1V / e1L / e1S) arrives in the ENVIRONMENT ("PART=e1S exec bash ..."), and cells/hw/build_bench.sh
++# reads PART as the FPGA part (${PART:-xc7z010clg400-1}): left exported, the rebuild routes and then fails at fasm2frames
++# ("Part None not found"; helper x8land's real a21 run of if_convert s1, 2026-12-22). Take it and unset it.
++P_=${PART:-}; unset PART
++IFS=$'\t' read -r PT SET F K S SPEC < <(grep -v '^#' $D/edge_tasks.txt | awk -F'\t' -v p="$P_" '$1 ~ /^e1/ && (p == "" || $1 == p)' | sed -n "${TASK}p")
++fail() { echo "status=FLOW-FAILED ($*) spec=${SPEC:-}" > "$OUT/result.txt"; exit 0; }
++[ -n "${SPEC:-}" ] || fail "no e1 line $TASK${P_:+ of part $P_} in edge_tasks.txt"
++[ -f "$SPEC" ] || fail "no $SPEC"
++. $D/v32_code.sh
++v32_tc > "$RUNS/v32_tc.txt" || fail "$(head -1 "$RUNS/v32_tc.txt")"
++export BQ_FASM_REPORT=1
++unset NEXTPNR_ASYNC_GRAPH BDC_LINK_FASTFALL
++why=$(v32_check) || fail "$why"
++[ "$(sed -n 's/^K=//p' "$SPEC")" = "$K" ] && [ "$(sed -n 's/^SEED=//p' "$SPEC" | head -1)" = "$S" ] || fail "spec is not $K s$S"
++FXD=build/frontend/$K/comp
++case $SET in
++  h|f) if ! cmp -s cloud/fixtures/frontend/$K/comp/handshake_transformed.mlir "$FXD/handshake_transformed.mlir" 2>/dev/null; then
++       mkdir -p "$FXD" && cp cloud/fixtures/frontend/$K/comp/handshake_transformed.mlir "$FXD/" || fail "fixture refresh"
++     fi
++     ML=$(sed -n 's/^MLIR=//p' "$SPEC")
++     case $F in x2) [ "$ML" = - ] || fail "x2 spec with MLIR=$ML";; *) [ "$ML" = cloud/fixtures/frontend_$F/$K/comp/handshake_transformed.mlir ] || fail "$F spec with MLIR=$ML";; esac;;
++  v) V=research/data/validation
++     rm -rf "$FXD" && mkdir -p "$FXD" && cp $V/fixtures/frontend/$K/comp/* "$FXD/" \
++       && { [ "$F" = x2 ] || cp $V/fixtures/frontend_$F/$K/comp/handshake_transformed.mlir "$FXD/handshake_transformed.mlir"; } \
++       || fail "fixture copy $K $F"
++     if [ -f $V/vec/$K.hex ]; then
++       [ ! -e kernels/$K ] || fail "$K has a kernels/ dir and a validation vec"
++       [ ! -f research/data/suite/vec/$K.hex ] || cmp -s $V/vec/$K.hex research/data/suite/vec/$K.hex || fail "research/data/suite/vec/$K.hex differs from the validation vec"
++       cp $V/vec/$K.hex research/data/suite/vec/$K.hex || fail "vec copy"
++     fi;;
++  *) fail "set $SET";;
++esac
++WS=$(sed -n 's/^SDF=//p' "$SPEC")
++echo "v32_route e1 task $TASK ($PT): $SPEC set $SET form $F, arm sdf $WS (flow v32 = v30 + x8 form (u8m) + M3 + $(head -1 $D/ADOPTED | tr -s ' ,' ',') at $(git rev-parse --short HEAD 2>/dev/null); fixture md5 $(md5sum < "$FXD/handshake_transformed.mlir" | cut -c1-8); nextpnr $(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16))" > "$OUT/task.txt"
++python3 research/tools/prof/phase_prof.py $$ "$OUT/phases.txt" 2 & PP=$!
++BQ=$RUNS/bq; mkdir -p "$BQ"
++if grep -q '^INPLACE=1' "$SPEC"; then
++  BQ_RUNS=$BQ BQ_LANE=v32r research/tools/suite/board_rebuild.sh "$SPEC" > "$OUT/rebuild.log" 2>&1 < /dev/null
++else
++  research/tools/rebuild_prefix.sh "$SPEC" "$BQ" v32r > "$OUT/rebuild.log" 2>&1 < /dev/null
++fi
++rc=$?
++kill $PP 2>/dev/null; wait $PP 2>/dev/null
++GS=$(md5sum 2>/dev/null < "$BQ/hw/bq_${K}_$S/${K}_bench_gen.sdf" | cut -c1-8)
++L=$(grep -E "^board_rebuild: " "$OUT/rebuild.log" | tail -1 | cut -c1-200)
++if grep -q "board_rebuild: $K seed $S OK" "$OUT/rebuild.log" && [ "$GS" = "$WS" ]; then st=SAME-ROUTE
++elif grep -q "^board_rebuild: sdf [0-9a-f]*, not $WS" "$OUT/rebuild.log"; then st=ROUTE-DIFFERS
++else st=REBUILD-FAILED; fi
++echo "status=$st kernel=$K seed=$S form=$F set=$SET arm_sdf=$WS sdf=${GS:-NA} rc=$rc nextpnr=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16) ($L)" > "$OUT/result.txt"
++cat "$OUT/result.txt" >> "$OUT/task.txt"
++exit 0

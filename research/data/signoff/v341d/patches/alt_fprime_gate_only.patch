@@ -1,0 +1,54 @@
+diff --git a/research/data/signoff/v341d/tests/test_v341d_rule.py b/research/data/signoff/v341d/tests/test_v341d_rule.py
+index 93d84e0f11e..35606c1e040 100644
+--- a/research/data/signoff/v341d/tests/test_v341d_rule.py
++++ b/research/data/signoff/v341d/tests/test_v341d_rule.py
+@@ -23,8 +23,8 @@ read from a run.
+  5. ... and gates a polarity-only no-path: case 2 with n's node + on A2 (a rise of the tail can only raise S0; the blind
+     graph still reaches S0): NA "no path from the tail back to its input", a gap.
+  6. a walk that passes its expansion limit is a gap for F' (WalkLimit, never "no path"): case 2 with limit 1.
+- 7. corner_audit: parse_logs turns F' rows into "F' <base>" rows (rule "F'", sized: in SIZED_RULES, so below slack they
+-    gate); gap_triage reads the F' section: "-- not audited" -> F'-unmeasured GATE, the exhaustive no-path -> COVERED.
++ 7. corner_audit: parse_logs turns F' rows into "F' <base>" rows (rule "F'", gating only: in GATE_ONLY, not in
++    SIZED_RULES, so below slack they gate and size no line); gap_triage reads the F' section: "-- not audited" -> F'-unmeasured GATE, the exhaustive no-path -> COVERED.
+  8. the tie order: find_chains' bases and skew.stop_order in name order, and skew.walk's predecessor on a tie the same,
+     under PYTHONHASHSEED 0..7 (subprocesses), in the compiled walk and the Python loop.
+  9. part (3): tighten.unescape keeps an escaped backslash ('\\$flatten\\\\b\\.u' -> '$flatten\\b.u').
+@@ -200,8 +200,9 @@ check("6: past the walk limit: a gap that names the limit", (r6[0].startswith("t
+ fr_rows = fprime(e3, u3) + [("x.uack", 2, T.NO_PATH_BACK, None, None, None)]
+ cons = CA.parse_logs({"tighten_log": "", "skew_log": "", "arb_log": ""}, [], T, fr_rows)
+ k7 = cons.get("F' n.uack")
+-check("7a: parse_logs: an F' row, rule F', sized (SIZED_RULES)",
+-      (k7["rule"], k7["margin"], k7["rule"] in CA.SIZED_RULES) if k7 else None, ("F'", -760, True))
++check("7a: parse_logs: an F' row, rule F', gating only (GATE_ONLY, not SIZED_RULES)",
++      (k7["rule"], k7["margin"], k7["rule"] in CA.GATE_ONLY, k7["rule"] in CA.SIZED_RULES) if k7 else None,
++      ("F'", -760, True, False))
+ log = ("F'. a fast-rise line is filled before its input can fall again\n" + "-" * 78 + "\n"
+        "  x.uack                                   %s: no rule F walk crosses this line\n" % T.NO_PATH_BACK +
+        "  y.uack                                   chain not traceable in the SDF -- not audited\n")
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 04b7310e22f..5bbfd112493 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -191,9 +191,10 @@ DIP_CAPTURE = False
+ _ORIG = {}                     # the functions worker() wraps, as first imported (CA_FAST: as ca_fast wrapped them)
+ BASE_ARB = []                  # CA_FAST: the base run's (arb_rc, arb_log); rule J reads no scaled arc
+ NOMINAL = {"E": None}          # rule E: the request leg is guarded at GUARD_LO; set from args
+-SIZED_RULES = set("AEFHIKLBCSW") | {"F'"}  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C
+-# + one stage).  F': tighten.py rule F' (a FASTRISE line filled before its input falls, premise P3 of rule F's polarity
+-# walk; formal A124): sized like F (no knob), and below slack it gates like every sized row
++SIZED_RULES = set("AEFHIKLBCSW")  # D is a screen; J has no delay line; S: research/tools/station_row.py (rule C
++# + one stage).  F' (tighten.py rule F': a FASTRISE line filled before its input falls, premise P3 of rule F's polarity
++# walk; formal A124) is GATE_ONLY below: its rows gate the verdict but size no line, so a line that only an F' walk
++# crosses stays "on no measured constraint: kept" as before
+ # W: tighten.py rule W, the mux acknowledge race (formal A121 Q2): sized like F (no knob; padded on the line it depends on
+ # most -- the select link's line or the mux's own, both on its later side), and below slack it gates like every sized row
+ # THE VERDICT (PROGRAM 2026-12-22 23:16 item 4: "CLEAN can mean a check did not run"; research/data/signoff/README.md).
+@@ -211,7 +212,7 @@ SIZED_RULES = set("AEFHIKLBCSW") | {"F'"}  # D is a screen; J has no delay line;
+ #       RESOLVED", ...) that GAP triage (gap_triage()) does not find covered by another measured row.
+ # Superseded rows (SUPERSEDED: rule -> what measures it instead) and covered gaps are written to verdict.tsv with the
+ # reason, never dropped silently; a margin of -1 on a gating row means "not measured".
+-GATE_ONLY = {"J", "Ch"}
++GATE_ONLY = {"J", "Ch", "F'"}
+ SUPERSEDED = {
+     "D": "rule E (skew.py) measures the same select gates from the divergence point with guards; D is tighten's screen",
+     "a": "the cell is re-measured by A' / A'm / A'j (rule A, sized)",

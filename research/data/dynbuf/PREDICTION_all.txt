@@ -1,0 +1,25 @@
+# dynbuf_all PREDICTION, written 2026-12-23T07:17:18Z by helper dynbuf2, before any route of this request (pass 1 or its start-test). (edited 07:17:24Z, still before any route)
+# Known before writing: the 5-kernel sample (a18): pick / on-merges factor on held-out seeds 0.197 memsum, 0.234 fir,
+# 0.544 ipow (fpl22), 0.785 fold64, 0.832 collatz; and the local MILP sweep's model numbers (cycles, buffers), no routes.
+PREDICTION (pass 1 + pass 2, a21, figure = cycles over the suite call set x sta_so_slow; factor = pick's held-out mean
+over seeds 2-5 / on-merges' held-out mean over seeds 2-5, same form, same nextpnr, same STA):
+- every kernel with an on-merges row gets a factor; factor <= 1.05 on every kernel (the pick is chosen on seed 1 among
+  candidates that include on-merges; a factor above 1 is selection luck, reported as it is, never re-picked).
+- distribution over the kernels that have a factor: median 0.70 (0.55-0.85); geomean 0.62 (0.45-0.78); factor < 0.40 on
+  10-20 kernels (the memory / multiply loops that on-merges serialises: memsum's and fir's kind); factor 0.75-1.00 on
+  the tight scalar loops (collatz's and fold64's kind); pick = on-merges on at most 6 kernels.
+- the pick is fpga20 on most kernels; fpl22 on 5-15. The pick's CP lies inside the grid (not at its last extension)
+  on all but at most 5 kernels.
+- ours / Dynamatic (the re-based table's ratio) rises on every kernel whose factor < 1 by 1 / factor; over the 37 the
+  geomean ratio rises by 1.4-2.2x.
+DECISION RULE: pass 2 (the picks' seeds 2-5) runs for every kernel whose seed-1 pick is not on-merges. The reported
+Dynamatic best-clock figure per kernel = the held-out mean of its pick (its on-merges figure where the pick is
+on-merges), whatever it is, and replaces the on-merges figure in the Dynamatic column of the re-based table (PROGRAM
+4.2: it is the fair figure even where it makes our ratio worse). A pick at a grid edge whose extension stopped at the
+cap (not at infeasibility / no change) is flagged "edge: may improve" and its kernel gets one more CP step in a
+follow-up. A kernel whose factor is above 1 (its seed-1 pick loses to on-merges on the held-out
+seeds) is reported with that factor and called "selection noisy" beside its row; nothing is re-picked.
+ADDED 2026-12-23T07:25:29Z, while the early start-test (task 54 = branchloop p8 on-merges s1) runs, before its
+result: pass 1 status OK on every row but at most 2 % NO-CHECK / FLOW-FAILED; on-merges seeds 1-4 equal
+dyn_cols_a21.tsv's rows of the same kernel / form / seed (same body, nextpnr and input: the same route; sta_meas and
+sta_so_slow equal to 0.1 ps); every GLS-sample row gls_at_p PASS and gls_at_neg FAIL.

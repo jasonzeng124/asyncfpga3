@@ -1,0 +1,1221 @@
+diff --git a/research/data/speed/gen/bench_dyn.c b/research/data/speed/gen/bench_dyn.c
+index 5affb5a5fb..1b72b68f7c 100644
+--- a/research/data/speed/gen/bench_dyn.c
++++ b/research/data/speed/gen/bench_dyn.c
+@@ -302,6 +302,7 @@ static w4 rd(uint32_t a) {
+     return rdvec(ps_rdata, 32);
+ }
+ 
++static void bench_loop(int j0);
+ static void bench_main(void) {
+     nhang = 0; necho = 0;
+     b_delay(1);
+@@ -322,8 +323,16 @@ static void bench_main(void) {
+         printf("DYNSUMMARY PLUMBING FAILED: status %s, FSM not idle after reset\n", h1);
+         b_finish(HL(270));
+     }
++    bench_loop(0);
++}
++// the calls from j0 on (j0 = 0 after the preamble; a checkpoint's call on resume, rt.c ck_restore): the call index is the
++// loop's only state carried from one call to the next (echo, stt and the text buffers are set before each use)
++static void bench_loop(int j0) {
++    w4 echo, stt;
++    char h1[16], h2[16], h3[16], h4[16], h5[16], d1[16];
+     int j;
+-    for (j = 0; j < ncall && !aborted; j++) {
++    for (j = j0; j < ncall && !aborted; j++) {
++        ck_call(j);                                   // rt.c: a checkpoint at the top of a call, every CK_PERIOD_S
+         int eok = 1, tcj;
+         if (isxw(tcm[j])) tcj = tcall;
+         else if (tcm[j].b) { fprintf(stderr, "tcall.hex word %d partly x: not covered\n", j); exit(4); }
+diff --git a/research/data/speed/gen/rt.c b/research/data/speed/gen/rt.c
+index 4eafde4785..719b1dc097 100644
+--- a/research/data/speed/gen/rt.c
++++ b/research/data/speed/gen/rt.c
+@@ -136,13 +136,13 @@ static int finished;
+ static uint64_t n_ramb18;   // "RAMB18 " lines printed so far (rt_ext.c): bench.c's +STOPEXP rule (a RAMB18 line fails the run)
+ static uint64_t n_events, n_kind[64], n_steps;
+ 
++static uint32_t ev_used = 1;   // pool entries ever handed out (file scope so that a checkpoint can save it)
+ static inline uint32_t ev_new(uint32_t code, uint32_t a, uint32_t b) {
+     uint32_t e = pool_free;
+     if (e) pool_free = pool[e].next;
+     else {
+-        static uint32_t used = 1;
+-        if (used == pool_cap) { pool_cap *= 2; pool = realloc(pool, pool_cap * sizeof(ev_t)); if (!pool) { perror("pool"); exit(3); } }
+-        e = used++;
++        if (ev_used == pool_cap) { pool_cap *= 2; pool = realloc(pool, pool_cap * sizeof(ev_t)); if (!pool) { perror("pool"); exit(3); } }
++        e = ev_used++;
+     }
+     pool[e].next = 0; pool[e].code = code; pool[e].a = a; pool[e].b = b;
+     return e;
+@@ -809,11 +809,371 @@ static void model_body1(void) { gs_ocomb(); gs_outc(); model_wait = 1; }
+ 
+ // ------------------------------------------------------------------------------------------- the PS7 bench (ps7_bench.v, v1 vector files)
+ #ifdef HOST_DYN38
++static void ck_call(int j);   // the checkpoint below: bench_dyn.c calls it at the top of each call
+ #include "bench_dyn.c"
+ #else
+ #include "bench.c"
+ #endif
+ 
++// ------------------------------------------------------------------------------------------- checkpoint / resume (Dynamatic host)
++#ifdef HOST_DYN38
++// Helper ckpt, 2026-12-23 (owner 2026-12-22 22:10 UTC, item 5 "Lost work": checkpoint inside a run, resume exactly).
++// A run of the Dynamatic host (+MEMOUT=DIR given, as research/tools/dyn38/sweep38.sh always passes) saves its whole
++// state into DIR.ckpt (beside its array-dump dir, which sweep38.sh empties before a run) at the top of a call, at the
++// first call that starts CK_PERIOD_S wall seconds or more after the last save (or the start). A run that finds DIR.ckpt
++// continues from it, and the output is the uninterrupted run's, byte for byte:
++//   - the state: every static object of the program in .data / .bss (registered below; at setup the binary reads its
++//     own ELF symbol table and checks that EVERY object symbol of .data / .bss lies inside a registered entry, so a
++//     variable added later and not registered switches the checkpoint off -- never a silent partial save), and the
++//     contents of every heap block they point to (sizes from the saved counters). Not saved, and so listed as
++//     excluded: what init derives again from the same inputs (argv / env pointers, the delay table, the stop table)
++//     and the bench coroutine, which is made again at the call boundary (its only loop-carried local is the call index);
++//   - stdout so far (read back from the log file itself) and the array dumps the run wrote so far in DIR;
++//   - the key: a hash of this binary's bytes, the delay file, argv as given, the GENSIM_*_SRC strings the bench prints,
++//     and the contents of +VECFILE / +TCFILE / +STOPEXP, every file of +MEMDIR and of the stop table's memdir.
++// A checkpoint whose magic, version, length, payload hash or key does not match (truncated, corrupted, stale, another
++// route / vector set / simulator) is refused: one stderr line "gensim: checkpoint refused: WHY", the file removed, the
++// run starts at time 0. On resume the run prints "gensim: resumed from checkpoint at call J" to stderr (the .err file).
++// The file is replaced by write-to-temp + rename and removed when the run ends ($finish, or exit after a refusal); its
++// size is the state (~ the event pool's high-water mark x 16 B + the cell tables + 1.5 MB of time wheel). Off with
++// -trace / -vcd, or when stdout is not a regular file. CK_PERIOD_S is a define (an A/B arm or a test: -DCK_PERIOD_S=0
++// saves at every call), not a setting.
++#include <fcntl.h>
++#include <unistd.h>
++#include <dirent.h>
++#include <sys/stat.h>
++#include <elf.h>
++#ifndef CK_PERIOD_S
++#define CK_PERIOD_S 30
++#endif
++#define CK_MAGIC "GSCKPT01"
++enum { CK_RAW, CK_EXCL, CK_HEAP };
++typedef struct { const char *nm; void *a; size_t n; int kind; size_t (*len)(void); } ck_e;
++static ck_e ck_tab[256]; static int ck_n;
++static int ck_on, ck_resume, ck_j0 = -1, ck_lastj = -1, ck_nulfd = -1, ck_outfd = -1;
++static char ck_path[1200], ck_tmp[1220], ck_why[300];
++static uint64_t ck_key; static double ck_last;
++static unsigned char *ck_buf; static size_t ck_bufn;     // the validated checkpoint (resume)
++
++static double ck_wall(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
++static uint64_t ck_mix(uint64_t h, const void *p, size_t n) {    // word-wise multiply / xor-shift hash (integrity + key)
++    const unsigned char *c = p; uint64_t w;
++    h ^= (uint64_t)n * 0x9E3779B97F4A7C15ULL;
++    while (n >= 8) { memcpy(&w, c, 8); h = (h ^ w) * 0xff51afd7ed558ccdULL; h ^= h >> 32; c += 8; n -= 8; }
++    w = 0; memcpy(&w, c, n); h = (h ^ w ^ ((uint64_t)n << 56)) * 0xc4ceb9fe1a85ec53ULL; h ^= h >> 29;
++    return h;
++}
++static unsigned char ck_hb[1 << 16]; static char ck_vb[1 << 20];   // read / write buffers
++static int ck_hash_file(const char *fn, uint64_t *h) {
++    FILE *fp = fopen(fn, "rb"); if (!fp) return 0;
++    size_t k;
++    while ((k = fread(ck_hb, 1, sizeof ck_hb, fp)) > 0) *h = ck_mix(*h, ck_hb, k);
++    fclose(fp); return 1;
++}
++static int ck_cmps(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
++static int ck_hash_dir(const char *dn, uint64_t *h) {             // sorted names + contents of the regular files
++    DIR *d = opendir(dn); if (!d) { *h = ck_mix(*h, "nodir", 5); return 1; }
++    char **nm = NULL; int n = 0, cap = 0; struct dirent *e;
++    while ((e = readdir(d))) {
++        if (e->d_name[0] == '.') continue;
++        if (n == cap) { cap = cap ? 2 * cap : 64; nm = realloc(nm, cap * sizeof *nm); }
++        nm[n++] = strdup(e->d_name);
++    }
++    closedir(d);
++    qsort(nm, n, sizeof *nm, ck_cmps);
++    int ok = 1; char fn[2400];
++    for (int i = 0; i < n; i++) {
++        snprintf(fn, sizeof fn, "%s/%s", dn, nm[i]); struct stat st;
++        if (stat(fn, &st) == 0 && S_ISREG(st.st_mode)) { *h = ck_mix(*h, nm[i], strlen(nm[i])); if (!ck_hash_file(fn, h)) ok = 0; }
++        free(nm[i]);
++    }
++    free(nm); return ok;
++}
++static void ck_add(const char *nm, void *a, size_t n, int kind, size_t (*len)(void)) {
++    if (ck_n >= (int)(sizeof ck_tab / sizeof ck_tab[0])) { fprintf(stderr, "gensim: checkpoint registry full\n"); exit(3); }
++    ck_tab[ck_n++] = (ck_e){nm, a, n, kind, len};
++}
++#define CKR(x) ck_add(#x, (void *)&(x), sizeof(x), CK_RAW, 0)
++#define CKX(x) ck_add(#x, (void *)&(x), sizeof(x), CK_EXCL, 0)
++#define CKH(x, f) ck_add(#x, (void *)&(x), sizeof(x), CK_HEAP, f)
++#define CKLEN(f, e) static size_t f(void) { return (size_t)(e); }
++CKLEN(ckl_pool, (size_t)ev_used * sizeof(ev_t))
++CKLEN(ckl_ovf, (size_t)novf * sizeof(ovf_t))
++CKLEN(ckl_sig, N_SIG)
++CKLEN(ckl_pin, N_PIN)
++CKLEN(ckl_L, (size_t)N_LUT * sizeof(lut_s))
++CKLEN(ckl_X, (size_t)N_MUX * sizeof(mux_s))
++CKLEN(ckl_C, (size_t)(N_C4 ? N_C4 : 1) * sizeof(c4_s))
++CKLEN(ckl_F, (size_t)(N_FF ? N_FF : 1) * sizeof(ff_s))
++CKLEN(ckl_LT, (size_t)(N_LAT ? N_LAT : 1) * sizeof(lat_s))
++CKLEN(ckl_RAM, (size_t)(N_RAM ? N_RAM : 1) * sizeof(ram_s))
++CKLEN(ckl_RB, (size_t)(N_RAM ? N_RAM : 1) * sizeof(ramb_s))
++CKLEN(ckl_DSPS, (size_t)N_DSP * sizeof(dsp_s))
++CKLEN(ckl_RG, (size_t)N_DSP * sizeof(rg_s))
++static void ck_register(void) {
++    ck_n = 0;
++    // rt.c: scheduler, counters, cell state (heap blocks by content; their pointer variables are the entries)
++    CKH(pool, ckl_pool); CKR(pool_cap); CKR(pool_free); CKR(ev_used); CKR(wheel); CKR(wbits);
++    CKH(ovf, ckl_ovf); CKR(novf); CKR(covf); CKR(ovf_seq); CKR(now); CKR(finished); CKR(n_ramb18);
++    CKR(n_events); CKR(n_kind); CKR(n_steps); CKR(LM0);
++    CKH(ic_wait, ckl_sig); CKR(faithful); CKH(pin_wait, ckl_pin); CKH(ic_par, ckl_sig); CKH(val, ckl_sig);
++    CKH(L, ckl_L); CKH(X, ckl_X); CKH(C, ckl_C); CKH(F, ckl_F); CKH(LT, ckl_LT);
++    CKR(meta_off); CKR(meta_tau); CKR(meta_win); CKR(meta_gseed); CKR(meta_verbose); CKR(meta_x);
++    CKR(meta_init_on); CKR(meta_init_v); CKR(meta_init_t); CKR(fid_level);
++    CKR(ff_tau); CKR(ff_wff); CKR(ff_mpw); CKR(ff_wm); CKR(ff_mpw_set); CKR(ff_wm_set);
++    CKR(n_dist); CKR(dist_log); CKR(bench_wait_aclk); CKR(model_wait); CKR(gs_tprev); CKR(gs_half);
++    CKR(M); CKR(NN); CKR(c4_);
++    // rt.c: the trace (checkpoint off when it is on) and the delay table (the delay file is in the key)
++    CKX(trace_f); CKX(trace_end); CKX(trace_last); CKX(trace_chg); CKX(trace_n); CKX(trace_mark);
++    CKX(trace_t); CKX(trace_from); CKX(trace_on); CKX(trace_pending); CKX(DLY); CKX(g_argc); CKX(g_argv);
++#if GENSIM_VCD
++    CKX(vcd_f); CKX(vcd_on); CKX(vcd_t); CKX(vcd_cur); CKX(vcd_hdr); CKX(vcd_mark); CKX(vcd_chg); CKX(vcd_n); CKX(vcd_id);
++    CKX(VCD_GH); CKX(VCD_GT);
++#endif
++    // rt_ext.c: block RAMs, the DSP models, the runt and kernel-window monitors
++    CKH(RAM, ckl_RAM); CKH(RB, ckl_RB); CKH(DSPS, ckl_DSPS); CKH(RG, ckl_RG);
++    CKR(kw_w); CKR(kw_armed); CKR(kw_up); CKR(kw_acked); CKR(kw_t0); CKR(kw_t1); CKR(kw_ta); CKR(kw_n);
++    CKR(rm_t1); CKR(rm_t2); CKR(rm_t3); CKR(rm_maxl); CKR(rm_nl); CKR(rm_batch);
++    CKR(rm_tl); CKR(rm_tf); CKR(rm_mn); CKR(rm_ts); CKR(rm_pv); CKR(rm_cv); CKR(rm_w); CKR(rb_w); CKR(rb_q);
++    CKR(rm_c1); CKR(rm_c2); CKR(rm_c3); CKR(rm_ch); CKR(rm_cl); CKR(rm_cx);
++    CKR(dsp_pg); CKR(dsp_pb); CKR(n_dsp_ev); CKR(n_dsp_mp); CKR(n_dsp_kind); CKR(n_dsp_clip); CKR(n_dsp_multi); CKR(n_dsp_wg);
++    CKR(n_rg_ev); CKR(n_rg_edge);
++    // bench_dyn.c: the host's registers and plusargs, the .part functors, the vectors, the stop's state
++    CKR(fclk_ps); CKR(hi_ps); CKR(lo_ps); CKR(nwords); CKR(ncall); CKR(tcall); CKR(settle); CKR(nhang); CKR(necho);
++    CKR(nvf); CKR(noabort); CKR(aborted); CKR(tend_ns); CKR(vmem); CKR(tcm); CKR(vs); CKR(fclk); CKR(fclk_phase_hi);
++    CKR(wait_fclk); CKR(r_aresetn); CKR(r_go); CKR(r_ld); CKR(hp_val); CKR(hp_has); CKR(hp_pend);
++    CKR(stop_on); CKR(stop_ncall); CKR(stop_ngeo); CKR(stopped);
++    CKX(stop_exp); CKX(stop_expv); CKX(stop_cyc); CKX(stop_gname); CKX(stop_gsize); CKX(stop_gew); CKX(stop_memdir);
++    CKX(ctx_main); CKX(ctx_bench); CKX(bench_stack); CKX(BENCH_SRC); CKX(TB_SRC); CKX(MEM_SRC); CKX(dm_dir); CKX(dm_out);
++    // this module
++    CKX(ck_tab); CKX(ck_n); CKX(ck_on); CKX(ck_resume); CKX(ck_j0); CKX(ck_lastj); CKX(ck_nulfd); CKX(ck_outfd);
++    CKX(ck_path); CKX(ck_tmp); CKX(ck_why); CKX(ck_key); CKX(ck_last); CKX(ck_buf); CKX(ck_bufn); CKX(ck_hb); CKX(ck_vb);
++}
++// every OBJECT symbol of .data / .bss inside a registered entry (crt / libc objects aside): else no checkpoint
++static int ck_selfcheck(void) {
++    static const char *const crt[] = {"completed.0", "__dso_handle", "stdout", "stderr", "stdin", "__TMC_END__", 0};
++    FILE *fp = fopen("/proc/self/exe", "rb"); if (!fp) { snprintf(ck_why, sizeof ck_why, "no /proc/self/exe"); return 0; }
++    fseek(fp, 0, SEEK_END); long sz = ftell(fp); fseek(fp, 0, SEEK_SET);
++    unsigned char *b = malloc(sz > 0 ? (size_t)sz : 1); int ok = 0;
++    if (sz <= (long)sizeof(Elf64_Ehdr) || fread(b, 1, sz, fp) != (size_t)sz) { snprintf(ck_why, sizeof ck_why, "cannot read the binary"); goto out; }
++    Elf64_Ehdr *eh = (Elf64_Ehdr *)b;
++    if (memcmp(eh->e_ident, ELFMAG, SELFMAG) || eh->e_ident[EI_CLASS] != ELFCLASS64 || eh->e_shoff + (size_t)eh->e_shnum * sizeof(Elf64_Shdr) > (size_t)sz)
++        { snprintf(ck_why, sizeof ck_why, "not an ELF64 binary"); goto out; }
++    Elf64_Shdr *sh = (Elf64_Shdr *)(b + eh->e_shoff); const char *shs = (const char *)b + sh[eh->e_shstrndx].sh_offset;
++    int sym = -1, data = -1, bss = -1;
++    for (int i = 0; i < eh->e_shnum; i++) {
++        if (sh[i].sh_type == SHT_SYMTAB) sym = i;
++        if (!strcmp(shs + sh[i].sh_name, ".data")) data = i;
++        if (!strcmp(shs + sh[i].sh_name, ".bss")) bss = i;
++    }
++    if (sym < 0) { snprintf(ck_why, sizeof ck_why, "no symbol table (stripped binary)"); goto out; }
++    Elf64_Sym *st = (Elf64_Sym *)(b + sh[sym].sh_offset); size_t ns = sh[sym].sh_size / sizeof(Elf64_Sym);
++    const char *str = (const char *)b + sh[sh[sym].sh_link].sh_offset;
++    intptr_t bias = 0; int found = 0;
++    for (size_t i = 0; i < ns; i++) if (!strcmp(str + st[i].st_name, "ck_tab") && ELF64_ST_TYPE(st[i].st_info) == STT_OBJECT)
++        { bias = (intptr_t)(uintptr_t)ck_tab - (intptr_t)st[i].st_value; found++; }
++    if (found != 1) { snprintf(ck_why, sizeof ck_why, "symbol ck_tab found %d times", found); goto out; }
++    for (size_t i = 0; i < ns; i++) {
++        if (ELF64_ST_TYPE(st[i].st_info) != STT_OBJECT || !st[i].st_size || (st[i].st_shndx != data && st[i].st_shndx != bss)) continue;
++        const char *nm = str + st[i].st_name; uintptr_t a = (uintptr_t)((intptr_t)st[i].st_value + bias); int cov = 0;
++        for (int k = 0; k < ck_n && !cov; k++) cov = a >= (uintptr_t)ck_tab[k].a && a + st[i].st_size <= (uintptr_t)ck_tab[k].a + ck_tab[k].n;
++        size_t nl = strcspn(nm, "@");                             // stdout@GLIBC_2.2.5: libc's copy relocation
++        for (int k = 0; crt[k] && !cov; k++) cov = strlen(crt[k]) == nl && !strncmp(nm, crt[k], nl);
++        if (!cov) { snprintf(ck_why, sizeof ck_why, "object %s (%lu bytes) is not registered", nm, (unsigned long)st[i].st_size); goto out; }
++    }
++    ok = 1;
++out:
++    fclose(fp); free(b); return ok;
++}
++static int ck_stdout_prefix(unsigned char **p, size_t *n) {     // the bytes written to stdout so far (a regular file)
++    fflush(stdout);
++    struct stat s; off_t off = lseek(1, 0, SEEK_CUR);
++    if (fstat(1, &s) || !S_ISREG(s.st_mode) || off < 0) return 0;
++    *n = (size_t)off; *p = malloc(*n ? *n : 1);
++    int fd = open("/proc/self/fd/1", O_RDONLY); if (fd < 0) { free(*p); return 0; }
++    size_t got = 0; ssize_t k;
++    while (got < *n && (k = pread(fd, *p + got, *n - got, (off_t)got)) > 0) got += (size_t)k;
++    close(fd);
++    if (got != *n) { free(*p); return 0; }
++    return 1;
++}
++typedef struct { FILE *f; uint64_t h, n; } ck_w;
++static void ck_put(ck_w *w, const void *p, size_t n) {
++    if (!n || w->n == ~0ULL) return;
++    if (fwrite(p, 1, n, w->f) != n) { w->n = ~0ULL; return; }
++    w->h = ck_mix(w->h, p, n); w->n += n;
++}
++static void ck_rec(ck_w *w, const char *nm, const void *p, uint64_t n) { uint32_t l = (uint32_t)strlen(nm); ck_put(w, &l, 4); ck_put(w, nm, l); ck_put(w, &n, 8); ck_put(w, p, n); }
++static void ck_save(int j) {
++    unsigned char *so; size_t son;
++    if (!ck_stdout_prefix(&so, &son)) { ck_on = 0; fprintf(stderr, "gensim: checkpoint off: stdout is not a readable regular file\n"); return; }
++    ck_w w = {fopen(ck_tmp, "wb"), 0, 0};
++    if (!w.f) { free(so); return; }
++    setvbuf(w.f, ck_vb, _IOFBF, sizeof ck_vb);
++    unsigned char hdr[40] = {0}; fwrite(hdr, 1, sizeof hdr, w.f);  // magic, key, payload length, payload hash: filled below
++    for (int k = 0; k < ck_n; k++) {
++        ck_e *e = &ck_tab[k];
++        if (e->kind == CK_RAW) ck_rec(&w, e->nm, e->a, e->n);
++        else if (e->kind == CK_HEAP) ck_rec(&w, e->nm, *(void **)e->a, e->len());
++    }
++    int32_t jj = j; ck_rec(&w, "#call", &jj, 4);
++    ck_rec(&w, "#stdout", so, son); free(so);
++    DIR *d = opendir(dm_out);                                     // the array dumps written so far (calls < j)
++    if (d) {
++        struct dirent *e; char fn[2400], nm[600];
++        while ((e = readdir(d))) {
++            if (e->d_name[0] == '.' || strlen(e->d_name) > 500) continue;
++            snprintf(fn, sizeof fn, "%s/%s", dm_out, e->d_name); struct stat st;
++            if (stat(fn, &st) || !S_ISREG(st.st_mode)) continue;
++            FILE *fp = fopen(fn, "rb"); if (!fp) { w.n = ~0ULL; continue; }
++            unsigned char *c = malloc(st.st_size ? (size_t)st.st_size : 1);
++            size_t k = fread(c, 1, (size_t)st.st_size, fp); fclose(fp);
++            if (k != (size_t)st.st_size) w.n = ~0ULL;
++            snprintf(nm, sizeof nm, "@%s", e->d_name); ck_rec(&w, nm, c, k); free(c);
++        }
++        closedir(d);
++    }
++    ck_rec(&w, "#end", "", 0);
++    memcpy(hdr, CK_MAGIC, 8); memcpy(hdr + 8, &ck_key, 8); memcpy(hdr + 16, &w.n, 8); memcpy(hdr + 24, &w.h, 8);
++    int ok = w.n != ~0ULL && fseek(w.f, 0, SEEK_SET) == 0 && fwrite(hdr, 1, sizeof hdr, w.f) == sizeof hdr;
++    ok = (fclose(w.f) == 0) && ok;
++    if (ok && rename(ck_tmp, ck_path) == 0) ck_lastj = j; else unlink(ck_tmp);
++}
++static void ck_call(int j) {
++    if (!ck_on || j == ck_lastj || ck_wall() - ck_last < CK_PERIOD_S) return;
++    ck_save(j); ck_last = ck_wall();
++}
++// setup (main, after the arguments, before init): the key, the self-check, and a checkpoint to resume from
++static void ck_refuse(const char *why) {
++    fprintf(stderr, "gensim: checkpoint refused: %s; running from the start\n", why);
++    unlink(ck_path); free(ck_buf); ck_buf = NULL; ck_resume = 0;
++}
++static int ck_find(const char *nm, unsigned char **p, uint64_t *n, size_t *pos) {   // records in file order
++    while (*pos + 4 <= ck_bufn) {
++        uint32_t l; memcpy(&l, ck_buf + *pos, 4);
++        if (*pos + 4 + l + 8 > ck_bufn) return 0;
++        const char *r = (const char *)ck_buf + *pos + 4; uint64_t m; memcpy(&m, ck_buf + *pos + 4 + l, 8);
++        if (*pos + 12 + l + m > ck_bufn) return 0;
++        int hit = strlen(nm) == l && !memcmp(r, nm, l);
++        *p = ck_buf + *pos + 12 + l; *n = m; *pos += 12 + l + m;
++        if (hit) return 1;
++        if (nm[0] != '@') return 0;                               // fixed records come in registry order
++    }
++    return 0;
++}
++static void ck_setup(const char *dly, int traced) {
++    const char *mo = plusarg("MEMOUT");
++    if (!mo || !*mo || strlen(mo) >= 1100) return;
++    snprintf(ck_path, sizeof ck_path, "%s.ckpt", mo); snprintf(ck_tmp, sizeof ck_tmp, "%s.ckpt.tmp", mo);
++    unlink(ck_tmp);
++    if (traced) return;                                           // -trace / -vcd: no checkpoint (a stale one stays unread)
++    ck_register();
++    if (!ck_selfcheck()) { fprintf(stderr, "gensim: checkpoint off: %s\n", ck_why); return; }
++    uint64_t h = ck_mix(0, "gsckpt-key-1", 12); int ok = 1; const char *e;
++    ok &= ck_hash_file("/proc/self/exe", &h); ok &= ck_hash_file(dly, &h);
++    for (int i = 1; i < g_argc; i++) h = ck_mix(h, g_argv[i], strlen(g_argv[i]) + 1);
++    const char *envs[] = {"GENSIM_BENCH_SRC", "GENSIM_TB_SRC", "GENSIM_MEM_SRC"};
++    for (int i = 0; i < 3; i++) { e = getenv(envs[i]); h = ck_mix(h, e ? e : "-unset-", e ? strlen(e) + 1 : 7); }
++    if ((e = plusarg("VECFILE"))) ok &= ck_hash_file(e, &h);
++    if ((e = plusarg("TCFILE"))) ok &= ck_hash_file(e, &h);
++    if ((e = plusarg("MEMDIR"))) ok &= ck_hash_dir(e, &h);
++    if ((e = plusarg("STOPEXP"))) {
++        ok &= ck_hash_file(e, &h);
++        FILE *fp = fopen(e, "r"); char l[1400], md[1100];
++        if (fp) { if (fgets(l, sizeof l, fp) && sscanf(l, "stop38 calls %*d geo %*d memdir %1023s", md) == 1) ok &= ck_hash_dir(md, &h); fclose(fp); }
++    }
++    if (!ok) { fprintf(stderr, "gensim: checkpoint off: an input could not be read for the key\n"); return; }
++    ck_key = h; ck_on = 1; ck_last = ck_wall();
++    FILE *fp = fopen(ck_path, "rb");
++    if (!fp) return;
++    struct stat s; unsigned char hdr[40];
++    if (fstat(fileno(fp), &s) || s.st_size < 40 || fread(hdr, 1, 40, fp) != 40) { fclose(fp); ck_refuse("shorter than its header"); return; }
++    uint64_t key, n, ph; memcpy(&key, hdr + 8, 8); memcpy(&n, hdr + 16, 8); memcpy(&ph, hdr + 24, 8);
++    if (memcmp(hdr, CK_MAGIC, 8)) { fclose(fp); ck_refuse("not a checkpoint of this format"); return; }
++    if ((uint64_t)s.st_size != 40 + n) { fclose(fp); ck_refuse("length differs from its header (truncated or extended)"); return; }
++    if (key != ck_key) { fclose(fp); ck_refuse("made by other inputs (binary, delays, arguments, vectors, memories or stop table)"); return; }
++    ck_buf = malloc(n ? n : 1); ck_bufn = n;
++    if (fread(ck_buf, 1, n, fp) != n) { fclose(fp); ck_refuse("unreadable"); return; }
++    fclose(fp);
++    { uint64_t hh = 0; size_t pos = 0;
++      while (pos + 4 <= n) {
++          uint32_t l; memcpy(&l, ck_buf + pos, 4); if (pos + 12 + l > n) break;
++          uint64_t m; memcpy(&m, ck_buf + pos + 4 + l, 8); if (pos + 12 + l + m > n) break;
++          hh = ck_mix(hh, ck_buf + pos, 4); hh = ck_mix(hh, ck_buf + pos + 4, l); hh = ck_mix(hh, ck_buf + pos + 4 + l, 8);
++          if (m) hh = ck_mix(hh, ck_buf + pos + 12 + l, m);
++          pos += 12 + l + m;
++      }
++      if (pos != n || hh != ph) { ck_refuse("payload hash differs (corrupted)"); return; } }
++    size_t pos = 0; unsigned char *p; uint64_t m;
++    for (int k = 0; k < ck_n; k++) {
++        ck_e *e = &ck_tab[k];
++        if (e->kind == CK_EXCL) continue;
++        if (!ck_find(e->nm, &p, &m, &pos) || (e->kind == CK_RAW && m != e->n)) { snprintf(ck_why, sizeof ck_why, "record %s missing or of another size", e->nm); ck_refuse(ck_why); return; }
++    }
++    if (!ck_find("#call", &p, &m, &pos) || m != 4) { ck_refuse("no call record"); return; }
++    int32_t jj; memcpy(&jj, p, 4); ck_j0 = jj;
++    ck_resume = 1;
++    fflush(stdout); ck_outfd = dup(1); ck_nulfd = open("/dev/null", O_WRONLY);   // init prints again: to /dev/null
++    if (ck_outfd < 0 || ck_nulfd < 0 || dup2(ck_nulfd, 1) < 0) { ck_refuse("cannot redirect stdout during init"); return; }
++}
++static void bench_entry_resume(void) { bench_loop(ck_j0); for (;;) bench_yield(); }
++static void ck_restart_clean(const char *why) {   // a failure after init: start this process again without the checkpoint
++    fflush(stdout); dup2(ck_outfd, 1); lseek(1, 0, SEEK_SET); if (ftruncate(1, 0)) {}
++    fprintf(stderr, "gensim: checkpoint refused: %s; running from the start\n", why);
++    unlink(ck_path); execv("/proc/self/exe", g_argv); perror("execv"); exit(3);
++}
++// resume (main, after init, before the loop): overwrite the state, write back stdout and the dumps, make the bench
++// coroutine again at call J and run it to its first wait, as the saving run did right after the save
++static void ck_restore(void) {
++    size_t fresh[256]; size_t pos = 0; unsigned char *p; uint64_t m;
++    for (int k = 0; k < ck_n; k++) fresh[k] = ck_tab[k].kind == CK_HEAP ? ck_tab[k].len() : 0;
++    // pool / ovf can grow by realloc: their allocated sizes now (fresh init) are pool_cap / covf entries
++    size_t fpool = (size_t)pool_cap * sizeof(ev_t), fovf = (size_t)covf * sizeof(ovf_t);
++    for (int k = 0; k < ck_n; k++) {          // the static objects first (the heap blocks' sizes come from them)
++        if (ck_tab[k].kind == CK_EXCL) continue;
++        if (!ck_find(ck_tab[k].nm, &p, &m, &pos)) ck_restart_clean("a record went missing");
++        if (ck_tab[k].kind == CK_RAW) memcpy(ck_tab[k].a, p, m);
++    }
++    pos = 0;
++    for (int k = 0; k < ck_n; k++) {
++        ck_e *e = &ck_tab[k];
++        if (e->kind == CK_EXCL) continue;
++        ck_find(e->nm, &p, &m, &pos);
++        if (e->kind != CK_HEAP) continue;
++        void **pp = (void **)e->a;
++        if (m != e->len()) ck_restart_clean("a heap record's size differs from its saved counters");
++        if (*pp == (void *)pool) { size_t c = (size_t)pool_cap * sizeof(ev_t); if (c > fpool) { pool = realloc(pool, c); if (!pool) exit(3); } }
++        else if (*pp == (void *)ovf) { size_t c = (size_t)covf * sizeof(ovf_t); if (c > fovf) { ovf = realloc(ovf, c); if (!ovf) exit(3); } }
++        else if (m != fresh[k]) ck_restart_clean("a heap block's size differs from this binary's");
++        if (m) memcpy(*pp, p, m);
++    }
++    ck_find("#call", &p, &m, &pos);
++    if (!ck_find("#stdout", &p, &m, &pos)) ck_restart_clean("no stdout record");
++    fflush(stdout); dup2(ck_outfd, 1); close(ck_outfd); close(ck_nulfd); ck_outfd = ck_nulfd = -1;
++    if (m) fwrite(p, 1, m, stdout);
++    char fn[2400];
++    for (;;) {
++        size_t save = pos;
++        if (ck_find("#end", &p, &m, &pos)) break;
++        pos = save;
++        uint32_t l; memcpy(&l, ck_buf + pos, 4); char nm[600];
++        if (l < 2 || l >= sizeof nm || ck_buf[pos + 4] != '@') ck_restart_clean("a malformed dump record");
++        memcpy(nm, ck_buf + pos + 5, l - 1); nm[l - 1] = 0; memcpy(&m, ck_buf + pos + 4 + l, 8); p = ck_buf + pos + 12 + l; pos += 12 + l + m;
++        snprintf(fn, sizeof fn, "%s/%s", dm_out, nm);
++        FILE *fp = fopen(fn, "wb"); if (!fp || fwrite(p, 1, m, fp) != m) ck_restart_clean("cannot write back an array dump");
++        fclose(fp);
++    }
++    free(ck_buf); ck_buf = NULL;
++    fprintf(stderr, "gensim: resumed from checkpoint at call %d (t=%llu ps)\n", ck_j0, (unsigned long long)now);
++    ck_lastj = ck_j0; ck_last = ck_wall();
++    getcontext(&ctx_bench);
++    ctx_bench.uc_stack.ss_sp = bench_stack; ctx_bench.uc_stack.ss_size = 1 << 20; ctx_bench.uc_link = NULL;
++    makecontext(&ctx_bench, bench_entry_resume, 0);
++    bench_resume();
++}
++static void ck_done(void) { if (ck_path[0]) { unlink(ck_path); unlink(ck_tmp); } }
++#endif
++
+ // ------------------------------------------------------------------------------------------- dispatch
+ static void dispatch(ev_t *e) {
+     uint32_t a = e->a, b = e->b;
+@@ -1097,6 +1457,10 @@ int main(int argc, char **argv) {
+     }
+     dist_log = getenv("GENSIM_DIST") != NULL;
+     if (!dly) { fprintf(stderr, "usage: %s -d DELAYS.bin [+plusargs ...] [-trace FILE -trace-end PS]\n", argv[0]); return 2; }
++#ifdef HOST_DYN38
++    ck_setup(dly, trace != NULL || vcd != NULL);   // the checkpoint: its key, and a saved state to resume from
++    if (ck_on) atexit(ck_done);
++#endif
+     load_delays(dly);
+     pool_cap = 1 << 20; pool = malloc(pool_cap * sizeof(ev_t));
+     init_state();
+@@ -1140,6 +1504,9 @@ int main(int argc, char **argv) {
+     sched(GS_INIT_T, QA, K_MODELI, 0, 0);
+ #endif
+     sched(0, QI, K_T0, 0, 0);
++#ifdef HOST_DYN38
++    if (ck_resume) ck_restore();   // the saved state over init's, then the bench from the saved call to its first wait
++#endif
+     // ---- the loop
+     struct timespec ts0, ts1; clock_gettime(CLOCK_MONOTONIC, &ts0);
+     for (;;) {
+diff --git a/research/data/unroll8/dynedge38_u8.sh b/research/data/unroll8/dynedge38_u8.sh
+index 99ce2fe964..4d1937c408 100644
+--- a/research/data/unroll8/dynedge38_u8.sh
++++ b/research/data/unroll8/dynedge38_u8.sh
+@@ -40,6 +40,13 @@ if [ "${DYN38_RESUME:-0}" = 1 ]; then
+   git apply "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.sha256" \
+     || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache_gensim.patch did not apply to the pin's edge38.sh)" > "$OUT/result.txt"; exit 0; }
+   echo "research/tools/dyn38c/edge38_cache_gensim.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
++  # the simulator checkpoint (research/tools/ckpt, helper ckpt 2026-12-23; rt.c "checkpoint / resume"): the pin's
++  # generator with research/tools/ckpt/gen_ckpt_pin.patch, so a run killed mid-way resumes from its last checkpoint
++  # (OUT/sweep/mem_pP_mM.ckpt, every 30 s at a call boundary, saved with the rows by the wrapper's sweepsave.sh) and
++  # gives the uninterrupted run's log, dumps and row byte for byte; a checkpoint of other inputs is refused
++  git apply "$OLDPWD/research/tools/ckpt/gen_ckpt_pin.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/ckpt/gen_ckpt_pin.sha256" \
++    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/ckpt/gen_ckpt_pin.patch did not apply to the pin's generator)" > "$OUT/result.txt"; exit 0; }
++  echo "research/tools/ckpt/gen_ckpt_pin.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
+ fi
+ echo "nextpnr $NP" >> "$OUT/task.txt"
+ export DYN38_J=${JOBS:-4}
+diff --git a/research/data/unroll8/local_tools/job_dyn.sh b/research/data/unroll8/local_tools/job_dyn.sh
+index b0bff63e0c..7f60772e01 100644
+--- a/research/data/unroll8/local_tools/job_dyn.sh
++++ b/research/data/unroll8/local_tools/job_dyn.sh
+@@ -2,7 +2,7 @@
+ # job_dyn.sh BODY T NAME -- job_dyn.sh made requeue-proof (2026-12-18: four requeues in one day each lost the Dynamatic
+ # edges in flight, 4-24 h apiece). The body, its worktree commit and the pinned tools (run38.sh / edge38.sh at
+ # 8acc13adfc) are unchanged. What is added, all in this runner:
+-#  - a saver (every 5 min while the body runs) copies the edge sweep (sweep.tsv, each run's .log / .judge, the passing
++#  - a saver (within 15 s of a change since 2026-12-23, research/tools/ckpt/sweepsave.sh; every 5 min before) copies the edge sweep (sweep.tsv, each run's .log / .judge, the passing
+ #    runs' array dumps) and the route's identity (md5 of route/*.fasm and route/*.sdf, once they exist) to
+ #    $SHARED/local_parts/u8_v30/dynstate/NAME/;
+ #  - a restart of NAME with saved state rebuilds the route from the top (same body, same seed) and re-enters the sweep only
+@@ -27,13 +27,14 @@ git -C $R worktree add -q --detach $WT $COMMIT || exit 1
+ # the build dir in yosys names of ordered compares (fold64 / fibcall ...), so `md5sum *.fasm *.sdf` differed between the
+ # local runner's and the farm's dirs for the SAME route (dynedge38_u4bc, helper dynroute 2026-12-22).
+ RID=$B/route_id.sh; cp $R/research/tools/dyn38c/route_id.sh $RID || exit 1
++SAVE=$B/sweepsave.sh; git -C $R show $COMMIT:research/tools/ckpt/sweepsave.sh > $SAVE || exit 1
+ RES=no
+ if [ -s $ST/sweep/sweep.tsv ] && [ -s $ST/route.md5 ]; then
+   mkdir -p $B/resume_sweep && cp -r $ST/sweep/. $B/resume_sweep/ && RES=pending
+   echo "$(date -u +%FT%TZ) $NAME: saved sweep found ($(wc -l < $ST/sweep/sweep.tsv) rows), waiting for the rebuilt route" >> $ST/resume.log
+ fi
+ saver() {   # runs beside the body; exits when the body's pid ends
+-  local bp=$1 last=0
++  local bp=$1
+   while kill -0 $bp 2>/dev/null; do
+     if [ "$RES" = pending ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/route/route.txt ]; then
+       bash $RID $W > $B/route.md5.new 2>/dev/null; ( cd $W/route && md5sum *.fasm *.sdf ) > $B/route.md5.raw 2>/dev/null
+@@ -46,10 +47,8 @@ saver() {   # runs beside the body; exits when the body's pid ends
+     if [ "$RES" != pending ] && [ ! -s $ST/route.md5.cur ] && [ -s $W/route/route.txt ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/gls/xray.sdf ]; then
+       bash $RID $W > $ST/route.md5.cur
+     fi
+-    if [ $(( $(date +%s) - last )) -ge 300 ] && [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then
+-      rsync -a --max-size=200M $W/edge/sweep/ $ST/sweep.tmp/ && rm -rf $ST/sweep.old && { [ -d $ST/sweep ] && mv $ST/sweep $ST/sweep.old; true; } \
+-        && mv $ST/sweep.tmp $ST/sweep && cp $ST/route.md5.cur $ST/route.md5 && rm -rf $ST/sweep.old; last=$(date +%s)
+-    fi
++    # every poll: research/tools/ckpt/sweepsave.sh saves what changed (rows, the simulator's checkpoints) incrementally
++    if [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then bash $SAVE $W/edge/sweep $ST $ST/route.md5.cur; fi
+     sleep 15
+   done
+ }
+@@ -58,6 +57,7 @@ O0=$(awk '/^oom_kill /{print $2}' $F); T0=$(date +%s)
+ ( cd $WT && export DYN38_RESUME=1 && TASK=$T OUT=$B/out RUNS=$B/runs JOBS=4 timeout -k 120 86400 bash $BODY ) > $B/out/request.log 2>&1 &
+ BP=$!; saver $BP & SP=$!
+ wait $BP; RC=$?; wait $SP
++[ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ] && bash $SAVE $W/edge/sweep $ST $ST/route.md5.cur   # a last save
+ RES=$(cat $B/resume.state 2>/dev/null); [ "$RES" = pending-or-no ] && RES=$( [ -s $B/resume_sweep/sweep.tsv ] && echo never-checked || echo no)
+ O1=$(awk '/^oom_kill /{print $2}' $F); W_S=$(( $(date +%s) - T0 ))
+ RL=$(grep -h status= $B/out/result.txt 2>/dev/null | head -1); [ -n "$RL" ] || RL="status=NO-RESULT (rc $RC)"
+diff --git a/research/data/validation/vdyn.sh b/research/data/validation/vdyn.sh
+index c1c8eedf4e..e0b78f5c37 100644
+--- a/research/data/validation/vdyn.sh
++++ b/research/data/validation/vdyn.sh
+@@ -71,6 +71,13 @@ if [ "${DYN38_RESUME:-0}" = 1 ]; then
+   git apply "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.sha256" \
+     || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache_gensim.patch did not apply to the pin's edge38.sh)" > "$OUT/result.txt"; exit 0; }
+   echo "research/tools/dyn38c/edge38_cache_gensim.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
++  # the simulator checkpoint (research/tools/ckpt, helper ckpt 2026-12-23; rt.c "checkpoint / resume"): the pin's
++  # generator with research/tools/ckpt/gen_ckpt_pin.patch, so a run killed mid-way resumes from its last checkpoint
++  # (OUT/sweep/mem_pP_mM.ckpt, every 30 s at a call boundary, saved with the rows by the wrapper's sweepsave.sh) and
++  # gives the uninterrupted run's log, dumps and row byte for byte; a checkpoint of other inputs is refused
++  git apply "$OLDPWD/research/tools/ckpt/gen_ckpt_pin.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/ckpt/gen_ckpt_pin.sha256" \
++    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/ckpt/gen_ckpt_pin.patch did not apply to the pin's generator)" > "$OUT/result.txt"; exit 0; }
++  echo "research/tools/ckpt/gen_ckpt_pin.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
+ fi
+ echo "nextpnr $NP" >> "$OUT/task.txt"
+ export DYN38_J=${JOBS:-4}
+diff --git a/research/data/validation/vdynr.sh b/research/data/validation/vdynr.sh
+index f9062c889a..976c09992d 100644
+--- a/research/data/validation/vdynr.sh
++++ b/research/data/validation/vdynr.sh
+@@ -1,8 +1,9 @@
+ #!/bin/bash
+ # vdynr.sh -- research/data/validation/vdyn.sh (one Dynamatic validation task, task N = line N of tasks_dyn.txt) under the
+ # resume wrapper of research/cluster/requests/dynedge38_u8r.sh (the local runner's, research/data/unroll8/local_tools/
+-# job_dyn.sh): vdyn.sh runs unchanged in a worktree at this checkout with DYN38_RESUME=1, inside a 690-min timeout; every
+-# 5 min its edge sweep and the route's fasm / sdf md5 go to $SHARED/local_parts/val_dyn/dynstate/NAME; a task that finds
++# job_dyn.sh): vdyn.sh runs unchanged in a worktree at this checkout with DYN38_RESUME=1, inside a 690-min timeout; within
++# 15 s of any change (since 2026-12-23, research/tools/ckpt/sweepsave.sh: a finished row, a simulator checkpoint; it was
++# every 5 min) its edge sweep and the route's identity go to $SHARED/local_parts/val_dyn/dynstate/NAME; a task that finds
+ # saved state re-enters the sweep only if its rebuilt route has the same fasm and sdf md5 (run38.sh then runs only the
+ # periods not yet run). So a Dynamatic validation edge longer than one farm task (prime: the call set is ~86600 cycles
+ # with a divider on the loop's exit test) finishes over several starts. EDGE does not depend on the number of starts.
+@@ -23,13 +24,14 @@ git worktree add -q --detach $WT $COMMIT || { echo "status=FLOW-FAILED $NAME (wo
+ # the build dir in yosys names of ordered compares (fold64 / fibcall ...), so `md5sum *.fasm *.sdf` differed between the
+ # local runner's and the farm's dirs for the SAME route (dynedge38_u4bc, helper dynroute 2026-12-22).
+ RID=$B/route_id.sh; cp research/tools/dyn38c/route_id.sh $RID || { echo "status=FLOW-FAILED $NAME (no research/tools/dyn38c/route_id.sh)" > "$OUT/result.txt"; exit 0; }
++SAVE=$B/sweepsave.sh; cp research/tools/ckpt/sweepsave.sh $SAVE || { echo "status=FLOW-FAILED $NAME (no research/tools/ckpt/sweepsave.sh)" > "$OUT/result.txt"; exit 0; }
+ RES=no
+ if [ -s $ST/sweep/sweep.tsv ] && [ -s $ST/route.md5 ]; then
+   mkdir -p $B/resume_sweep && cp -r $ST/sweep/. $B/resume_sweep/ && RES=pending
+   echo "$(date -u +%FT%TZ) $NAME (farm ${RQ:-val_dynr}): saved sweep found ($(wc -l < $ST/sweep/sweep.tsv) rows), waiting for the rebuilt route" >> $ST/resume.log
+ fi
+ saver() {   # dynedge38_u8r.sh's saver, unchanged but for the log tag
+-  local bp=$1 last=0
++  local bp=$1
+   while kill -0 $bp 2>/dev/null; do
+     if [ "$RES" = pending ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/route/route.txt ]; then
+       bash $RID $W > $B/route.md5.new 2>/dev/null; ( cd $W/route && md5sum *.fasm *.sdf ) > $B/route.md5.raw 2>/dev/null
+@@ -42,10 +44,8 @@ saver() {   # dynedge38_u8r.sh's saver, unchanged but for the log tag
+     if [ "$RES" != pending ] && [ ! -s $ST/route.md5.cur ] && [ -s $W/route/route.txt ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/gls/xray.sdf ]; then
+       bash $RID $W > $ST/route.md5.cur
+     fi
+-    if [ $(( $(date +%s) - last )) -ge 300 ] && [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then
+-      rsync -a --max-size=200M $W/edge/sweep/ $ST/sweep.tmp/ && rm -rf $ST/sweep.old && { [ -d $ST/sweep ] && mv $ST/sweep $ST/sweep.old; true; } \
+-        && mv $ST/sweep.tmp $ST/sweep && cp $ST/route.md5.cur $ST/route.md5 && rm -rf $ST/sweep.old; last=$(date +%s)
+-    fi
++    # every poll: research/tools/ckpt/sweepsave.sh saves what changed (rows, the simulator's checkpoints) incrementally
++    if [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then bash $SAVE $W/edge/sweep $ST $ST/route.md5.cur; fi
+     sleep 15
+   done
+ }
+@@ -55,6 +55,8 @@ T0=$(date +%s)
+ ( cd $WT && export DYN38_RESUME=1 && TASK=$T OUT=$B/out RUNS=$B/runs JOBS=${JOBS:-4} RQ=${RQ:-val_dynr} timeout -k 120 ${VR_TIMEOUT:-41400} bash $BODY ) > $B/out/request.log 2>&1 &
+ BP=$!; saver $BP & SP=$!
+ wait $BP; RC=$?; wait $SP
++# a last save after the body ends (the 690-min stop kills its runs: their checkpoints and the rows since the last poll)
++[ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ] && bash $SAVE $W/edge/sweep $ST $ST/route.md5.cur
+ RES=$(cat $B/resume.state 2>/dev/null); [ "$RES" = pending-or-no ] && RES=$( [ -s $B/resume_sweep/sweep.tsv ] && echo never-checked || echo no)
+ W_S=$(( $(date +%s) - T0 ))
+ cp $B/out/*.txt $B/out/*.tsv $B/out/*.log "$OUT/" 2>/dev/null
+diff --git a/research/tools/ckpt/dieafter.c b/research/tools/ckpt/dieafter.c
+new file mode 100644
+index 0000000000..576d9ce83c
+--- /dev/null
++++ b/research/tools/ckpt/dieafter.c
+@@ -0,0 +1,17 @@
++// test shim (LD_PRELOAD): rename() as libc's, but after the Nth rename onto a *.ckpt file the process dies at once with
++// _exit(9) -- a SIGKILL right after a checkpoint, with the simulator binary itself unchanged (its bytes are in the key).
++// CK_DIE_AFTER=N (the test harness's own variable).
++#define _GNU_SOURCE
++#include <dlfcn.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++static int n;
++int rename(const char *a, const char *b) {
++    int (*real)(const char *, const char *) = (int (*)(const char *, const char *))dlsym(RTLD_NEXT, "rename");
++    int r = real(a, b);
++    size_t l = strlen(b);
++    const char *e = getenv("CK_DIE_AFTER");
++    if (r == 0 && e && l > 5 && !strcmp(b + l - 5, ".ckpt") && ++n == atoi(e)) _exit(9);
++    return r;
++}
+diff --git a/research/tools/ckpt/gen_ckpt_pin.patch b/research/tools/ckpt/gen_ckpt_pin.patch
+new file mode 100644
+index 0000000000..43c044f5b6
+--- /dev/null
++++ b/research/tools/ckpt/gen_ckpt_pin.patch
+@@ -0,0 +1,443 @@
++diff --git a/research/data/speed/gen/bench_dyn.c b/research/data/speed/gen/bench_dyn.c
++index 5affb5a5fb..1b72b68f7c 100644
++--- a/research/data/speed/gen/bench_dyn.c
+++++ b/research/data/speed/gen/bench_dyn.c
++@@ -302,6 +302,7 @@ static w4 rd(uint32_t a) {
++     return rdvec(ps_rdata, 32);
++ }
++ 
+++static void bench_loop(int j0);
++ static void bench_main(void) {
++     nhang = 0; necho = 0;
++     b_delay(1);
++@@ -322,8 +323,16 @@ static void bench_main(void) {
++         printf("DYNSUMMARY PLUMBING FAILED: status %s, FSM not idle after reset\n", h1);
++         b_finish(HL(270));
++     }
+++    bench_loop(0);
+++}
+++// the calls from j0 on (j0 = 0 after the preamble; a checkpoint's call on resume, rt.c ck_restore): the call index is the
+++// loop's only state carried from one call to the next (echo, stt and the text buffers are set before each use)
+++static void bench_loop(int j0) {
+++    w4 echo, stt;
+++    char h1[16], h2[16], h3[16], h4[16], h5[16], d1[16];
++     int j;
++-    for (j = 0; j < ncall && !aborted; j++) {
+++    for (j = j0; j < ncall && !aborted; j++) {
+++        ck_call(j);                                   // rt.c: a checkpoint at the top of a call, every CK_PERIOD_S
++         int eok = 1, tcj;
++         if (isxw(tcm[j])) tcj = tcall;
++         else if (tcm[j].b) { fprintf(stderr, "tcall.hex word %d partly x: not covered\n", j); exit(4); }
++diff --git a/research/data/speed/gen/rt.c b/research/data/speed/gen/rt.c
++index ef4120b6d8..f59539a70a 100644
++--- a/research/data/speed/gen/rt.c
+++++ b/research/data/speed/gen/rt.c
++@@ -125,13 +125,13 @@ static int finished;
++ static uint64_t n_ramb18;   // "RAMB18 " lines printed so far (rt_ext.c): bench.c's +STOPEXP rule (a RAMB18 line fails the run)
++ static uint64_t n_events, n_kind[64], n_steps;
++ 
+++static uint32_t ev_used = 1;   // pool entries ever handed out (file scope so that a checkpoint can save it)
++ static inline uint32_t ev_new(uint32_t code, uint32_t a, uint32_t b) {
++     uint32_t e = pool_free;
++     if (e) pool_free = pool[e].next;
++     else {
++-        static uint32_t used = 1;
++-        if (used == pool_cap) { pool_cap *= 2; pool = realloc(pool, pool_cap * sizeof(ev_t)); if (!pool) { perror("pool"); exit(3); } }
++-        e = used++;
+++        if (ev_used == pool_cap) { pool_cap *= 2; pool = realloc(pool, pool_cap * sizeof(ev_t)); if (!pool) { perror("pool"); exit(3); } }
+++        e = ev_used++;
++     }
++     pool[e].next = 0; pool[e].code = code; pool[e].a = a; pool[e].b = b;
++     return e;
++@@ -793,11 +793,370 @@ static void model_body1(void) { gs_ocomb(); gs_outc(); model_wait = 1; }
++ 
++ // ------------------------------------------------------------------------------------------- the PS7 bench (ps7_bench.v, v1 vector files)
++ #ifdef HOST_DYN38
+++static void ck_call(int j);   // the checkpoint below: bench_dyn.c calls it at the top of each call
++ #include "bench_dyn.c"
++ #else
++ #include "bench.c"
++ #endif
++ 
+++// ------------------------------------------------------------------------------------------- checkpoint / resume (Dynamatic host)
+++#ifdef HOST_DYN38
+++// Helper ckpt, 2026-12-23 (owner 2026-12-22 22:10 UTC, item 5 "Lost work": checkpoint inside a run, resume exactly).
+++// A run of the Dynamatic host (+MEMOUT=DIR given, as research/tools/dyn38/sweep38.sh always passes) saves its whole
+++// state into DIR.ckpt (beside its array-dump dir, which sweep38.sh empties before a run) at the top of a call, at the
+++// first call that starts CK_PERIOD_S wall seconds or more after the last save (or the start). A run that finds DIR.ckpt
+++// continues from it, and the output is the uninterrupted run's, byte for byte:
+++//   - the state: every static object of the program in .data / .bss (registered below; at setup the binary reads its
+++//     own ELF symbol table and checks that EVERY object symbol of .data / .bss lies inside a registered entry, so a
+++//     variable added later and not registered switches the checkpoint off -- never a silent partial save), and the
+++//     contents of every heap block they point to (sizes from the saved counters). Not saved, and so listed as
+++//     excluded: what init derives again from the same inputs (argv / env pointers, the delay table, the stop table)
+++//     and the bench coroutine, which is made again at the call boundary (its only loop-carried local is the call index);
+++//   - stdout so far (read back from the log file itself) and the array dumps the run wrote so far in DIR;
+++//   - the key: a hash of this binary's bytes, the delay file, argv as given, the GENSIM_*_SRC strings the bench prints,
+++//     and the contents of +VECFILE / +TCFILE / +STOPEXP, every file of +MEMDIR and of the stop table's memdir.
+++// A checkpoint whose magic, version, length, payload hash or key does not match (truncated, corrupted, stale, another
+++// route / vector set / simulator) is refused: one stderr line "gensim: checkpoint refused: WHY", the file removed, the
+++// run starts at time 0. On resume the run prints "gensim: resumed from checkpoint at call J" to stderr (the .err file).
+++// The file is replaced by write-to-temp + rename and removed when the run ends ($finish, or exit after a refusal); its
+++// size is the state (~ the event pool's high-water mark x 16 B + the cell tables + 1.5 MB of time wheel). Off with
+++// -trace / -vcd, or when stdout is not a regular file. CK_PERIOD_S is a define (an A/B arm or a test: -DCK_PERIOD_S=0
+++// saves at every call), not a setting.
+++#include <fcntl.h>
+++#include <unistd.h>
+++#include <dirent.h>
+++#include <sys/stat.h>
+++#include <elf.h>
+++#ifndef CK_PERIOD_S
+++#define CK_PERIOD_S 30
+++#endif
+++#define CK_MAGIC "GSCKPT01"
+++enum { CK_RAW, CK_EXCL, CK_HEAP };
+++typedef struct { const char *nm; void *a; size_t n; int kind; size_t (*len)(void); } ck_e;
+++static ck_e ck_tab[256]; static int ck_n;
+++static int ck_on, ck_resume, ck_j0 = -1, ck_lastj = -1, ck_nulfd = -1, ck_outfd = -1;
+++static char ck_path[1200], ck_tmp[1220], ck_why[300];
+++static uint64_t ck_key; static double ck_last;
+++static unsigned char *ck_buf; static size_t ck_bufn;     // the validated checkpoint (resume)
+++
+++static double ck_wall(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+++static uint64_t ck_mix(uint64_t h, const void *p, size_t n) {    // word-wise multiply / xor-shift hash (integrity + key)
+++    const unsigned char *c = p; uint64_t w;
+++    h ^= (uint64_t)n * 0x9E3779B97F4A7C15ULL;
+++    while (n >= 8) { memcpy(&w, c, 8); h = (h ^ w) * 0xff51afd7ed558ccdULL; h ^= h >> 32; c += 8; n -= 8; }
+++    w = 0; memcpy(&w, c, n); h = (h ^ w ^ ((uint64_t)n << 56)) * 0xc4ceb9fe1a85ec53ULL; h ^= h >> 29;
+++    return h;
+++}
+++static unsigned char ck_hb[1 << 16]; static char ck_vb[1 << 20];   // read / write buffers
+++static int ck_hash_file(const char *fn, uint64_t *h) {
+++    FILE *fp = fopen(fn, "rb"); if (!fp) return 0;
+++    size_t k;
+++    while ((k = fread(ck_hb, 1, sizeof ck_hb, fp)) > 0) *h = ck_mix(*h, ck_hb, k);
+++    fclose(fp); return 1;
+++}
+++static int ck_cmps(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+++static int ck_hash_dir(const char *dn, uint64_t *h) {             // sorted names + contents of the regular files
+++    DIR *d = opendir(dn); if (!d) { *h = ck_mix(*h, "nodir", 5); return 1; }
+++    char **nm = NULL; int n = 0, cap = 0; struct dirent *e;
+++    while ((e = readdir(d))) {
+++        if (e->d_name[0] == '.') continue;
+++        if (n == cap) { cap = cap ? 2 * cap : 64; nm = realloc(nm, cap * sizeof *nm); }
+++        nm[n++] = strdup(e->d_name);
+++    }
+++    closedir(d);
+++    qsort(nm, n, sizeof *nm, ck_cmps);
+++    int ok = 1; char fn[2400];
+++    for (int i = 0; i < n; i++) {
+++        snprintf(fn, sizeof fn, "%s/%s", dn, nm[i]); struct stat st;
+++        if (stat(fn, &st) == 0 && S_ISREG(st.st_mode)) { *h = ck_mix(*h, nm[i], strlen(nm[i])); if (!ck_hash_file(fn, h)) ok = 0; }
+++        free(nm[i]);
+++    }
+++    free(nm); return ok;
+++}
+++static void ck_add(const char *nm, void *a, size_t n, int kind, size_t (*len)(void)) {
+++    if (ck_n >= (int)(sizeof ck_tab / sizeof ck_tab[0])) { fprintf(stderr, "gensim: checkpoint registry full\n"); exit(3); }
+++    ck_tab[ck_n++] = (ck_e){nm, a, n, kind, len};
+++}
+++#define CKR(x) ck_add(#x, (void *)&(x), sizeof(x), CK_RAW, 0)
+++#define CKX(x) ck_add(#x, (void *)&(x), sizeof(x), CK_EXCL, 0)
+++#define CKH(x, f) ck_add(#x, (void *)&(x), sizeof(x), CK_HEAP, f)
+++#define CKLEN(f, e) static size_t f(void) { return (size_t)(e); }
+++CKLEN(ckl_pool, (size_t)ev_used * sizeof(ev_t))
+++CKLEN(ckl_ovf, (size_t)novf * sizeof(ovf_t))
+++CKLEN(ckl_sig, N_SIG)
+++CKLEN(ckl_pin, N_PIN)
+++CKLEN(ckl_L, (size_t)N_LUT * sizeof(lut_s))
+++CKLEN(ckl_X, (size_t)N_MUX * sizeof(mux_s))
+++CKLEN(ckl_C, (size_t)(N_C4 ? N_C4 : 1) * sizeof(c4_s))
+++CKLEN(ckl_F, (size_t)(N_FF ? N_FF : 1) * sizeof(ff_s))
+++CKLEN(ckl_LT, (size_t)(N_LAT ? N_LAT : 1) * sizeof(lat_s))
+++CKLEN(ckl_RAM, (size_t)(N_RAM ? N_RAM : 1) * sizeof(ram_s))
+++CKLEN(ckl_RB, (size_t)(N_RAM ? N_RAM : 1) * sizeof(ramb_s))
+++CKLEN(ckl_DSPS, (size_t)N_DSP * sizeof(dsp_s))
+++CKLEN(ckl_RG, (size_t)N_DSP * sizeof(rg_s))
+++static void ck_register(void) {
+++    ck_n = 0;
+++    // rt.c: scheduler, counters, cell state (heap blocks by content; their pointer variables are the entries)
+++    CKH(pool, ckl_pool); CKR(pool_cap); CKR(pool_free); CKR(ev_used); CKR(wheel); CKR(wbits);
+++    CKH(ovf, ckl_ovf); CKR(novf); CKR(covf); CKR(ovf_seq); CKR(now); CKR(finished); CKR(n_ramb18);
+++    CKR(n_events); CKR(n_kind); CKR(n_steps); CKR(LM0);
+++    CKH(ic_wait, ckl_sig); CKR(faithful); CKH(pin_wait, ckl_pin); CKH(ic_par, ckl_sig); CKH(val, ckl_sig);
+++    CKH(L, ckl_L); CKH(X, ckl_X); CKH(C, ckl_C); CKH(F, ckl_F); CKH(LT, ckl_LT);
+++    CKR(meta_off); CKR(meta_tau); CKR(meta_win); CKR(meta_gseed); CKR(meta_verbose); CKR(meta_x);
+++    CKR(meta_init_on); CKR(meta_init_v); CKR(meta_init_t); CKR(fid_level);
+++    CKR(ff_tau); CKR(ff_wff); CKR(ff_mpw); CKR(ff_wm); CKR(ff_mpw_set); CKR(ff_wm_set);
+++    CKR(n_dist); CKR(dist_log); CKR(bench_wait_aclk); CKR(model_wait); CKR(gs_tprev); CKR(gs_half);
+++    CKR(M); CKR(NN); CKR(c4_);
+++    // rt.c: the trace (checkpoint off when it is on) and the delay table (the delay file is in the key)
+++    CKX(trace_f); CKX(trace_end); CKX(trace_last); CKX(trace_chg); CKX(trace_n); CKX(trace_mark);
+++    CKX(trace_t); CKX(trace_from); CKX(trace_on); CKX(trace_pending); CKX(DLY); CKX(g_argc); CKX(g_argv);
+++#if GENSIM_VCD
+++    CKX(vcd_f); CKX(vcd_on); CKX(vcd_t); CKX(vcd_cur); CKX(vcd_hdr); CKX(vcd_mark); CKX(vcd_chg); CKX(vcd_n); CKX(vcd_id);
+++    CKX(VCD_GH); CKX(VCD_GT);
+++#endif
+++    // rt_ext.c: block RAMs, the DSP models, the runt and kernel-window monitors
+++    CKH(RAM, ckl_RAM); CKH(RB, ckl_RB); CKH(DSPS, ckl_DSPS); CKH(RG, ckl_RG);
+++    CKR(rm_t1); CKR(rm_t2); CKR(rm_t3); CKR(rm_maxl); CKR(rm_nl); CKR(rm_batch);
+++    CKR(rm_tl); CKR(rm_tf); CKR(rm_mn); CKR(rm_ts); CKR(rm_pv); CKR(rm_cv); CKR(rm_w); CKR(rb_w); CKR(rb_q);
+++    CKR(rm_c1); CKR(rm_c2); CKR(rm_c3); CKR(rm_ch); CKR(rm_cl); CKR(rm_cx);
+++    CKR(dsp_pg); CKR(dsp_pb); CKR(n_dsp_ev); CKR(n_dsp_mp); CKR(n_dsp_kind); CKR(n_dsp_clip); CKR(n_dsp_multi); CKR(n_dsp_wg);
+++    CKR(n_rg_ev); CKR(n_rg_edge);
+++    // bench_dyn.c: the host's registers and plusargs, the .part functors, the vectors, the stop's state
+++    CKR(fclk_ps); CKR(hi_ps); CKR(lo_ps); CKR(nwords); CKR(ncall); CKR(tcall); CKR(settle); CKR(nhang); CKR(necho);
+++    CKR(nvf); CKR(noabort); CKR(aborted); CKR(tend_ns); CKR(vmem); CKR(tcm); CKR(vs); CKR(fclk); CKR(fclk_phase_hi);
+++    CKR(wait_fclk); CKR(r_aresetn); CKR(r_go); CKR(r_ld); CKR(hp_val); CKR(hp_has); CKR(hp_pend);
+++    CKR(stop_on); CKR(stop_ncall); CKR(stop_ngeo); CKR(stopped);
+++    CKX(stop_exp); CKX(stop_expv); CKX(stop_cyc); CKX(stop_gname); CKX(stop_gsize); CKX(stop_gew); CKX(stop_memdir);
+++    CKX(ctx_main); CKX(ctx_bench); CKX(bench_stack); CKX(BENCH_SRC); CKX(TB_SRC); CKX(MEM_SRC); CKX(dm_dir); CKX(dm_out);
+++    // this module
+++    CKX(ck_tab); CKX(ck_n); CKX(ck_on); CKX(ck_resume); CKX(ck_j0); CKX(ck_lastj); CKX(ck_nulfd); CKX(ck_outfd);
+++    CKX(ck_path); CKX(ck_tmp); CKX(ck_why); CKX(ck_key); CKX(ck_last); CKX(ck_buf); CKX(ck_bufn); CKX(ck_hb); CKX(ck_vb);
+++}
+++// every OBJECT symbol of .data / .bss inside a registered entry (crt / libc objects aside): else no checkpoint
+++static int ck_selfcheck(void) {
+++    static const char *const crt[] = {"completed.0", "__dso_handle", "stdout", "stderr", "stdin", "__TMC_END__", 0};
+++    FILE *fp = fopen("/proc/self/exe", "rb"); if (!fp) { snprintf(ck_why, sizeof ck_why, "no /proc/self/exe"); return 0; }
+++    fseek(fp, 0, SEEK_END); long sz = ftell(fp); fseek(fp, 0, SEEK_SET);
+++    unsigned char *b = malloc(sz > 0 ? (size_t)sz : 1); int ok = 0;
+++    if (sz <= (long)sizeof(Elf64_Ehdr) || fread(b, 1, sz, fp) != (size_t)sz) { snprintf(ck_why, sizeof ck_why, "cannot read the binary"); goto out; }
+++    Elf64_Ehdr *eh = (Elf64_Ehdr *)b;
+++    if (memcmp(eh->e_ident, ELFMAG, SELFMAG) || eh->e_ident[EI_CLASS] != ELFCLASS64 || eh->e_shoff + (size_t)eh->e_shnum * sizeof(Elf64_Shdr) > (size_t)sz)
+++        { snprintf(ck_why, sizeof ck_why, "not an ELF64 binary"); goto out; }
+++    Elf64_Shdr *sh = (Elf64_Shdr *)(b + eh->e_shoff); const char *shs = (const char *)b + sh[eh->e_shstrndx].sh_offset;
+++    int sym = -1, data = -1, bss = -1;
+++    for (int i = 0; i < eh->e_shnum; i++) {
+++        if (sh[i].sh_type == SHT_SYMTAB) sym = i;
+++        if (!strcmp(shs + sh[i].sh_name, ".data")) data = i;
+++        if (!strcmp(shs + sh[i].sh_name, ".bss")) bss = i;
+++    }
+++    if (sym < 0) { snprintf(ck_why, sizeof ck_why, "no symbol table (stripped binary)"); goto out; }
+++    Elf64_Sym *st = (Elf64_Sym *)(b + sh[sym].sh_offset); size_t ns = sh[sym].sh_size / sizeof(Elf64_Sym);
+++    const char *str = (const char *)b + sh[sh[sym].sh_link].sh_offset;
+++    intptr_t bias = 0; int found = 0;
+++    for (size_t i = 0; i < ns; i++) if (!strcmp(str + st[i].st_name, "ck_tab") && ELF64_ST_TYPE(st[i].st_info) == STT_OBJECT)
+++        { bias = (intptr_t)(uintptr_t)ck_tab - (intptr_t)st[i].st_value; found++; }
+++    if (found != 1) { snprintf(ck_why, sizeof ck_why, "symbol ck_tab found %d times", found); goto out; }
+++    for (size_t i = 0; i < ns; i++) {
+++        if (ELF64_ST_TYPE(st[i].st_info) != STT_OBJECT || !st[i].st_size || (st[i].st_shndx != data && st[i].st_shndx != bss)) continue;
+++        const char *nm = str + st[i].st_name; uintptr_t a = (uintptr_t)((intptr_t)st[i].st_value + bias); int cov = 0;
+++        for (int k = 0; k < ck_n && !cov; k++) cov = a >= (uintptr_t)ck_tab[k].a && a + st[i].st_size <= (uintptr_t)ck_tab[k].a + ck_tab[k].n;
+++        size_t nl = strcspn(nm, "@");                             // stdout@GLIBC_2.2.5: libc's copy relocation
+++        for (int k = 0; crt[k] && !cov; k++) cov = strlen(crt[k]) == nl && !strncmp(nm, crt[k], nl);
+++        if (!cov) { snprintf(ck_why, sizeof ck_why, "object %s (%lu bytes) is not registered", nm, (unsigned long)st[i].st_size); goto out; }
+++    }
+++    ok = 1;
+++out:
+++    fclose(fp); free(b); return ok;
+++}
+++static int ck_stdout_prefix(unsigned char **p, size_t *n) {     // the bytes written to stdout so far (a regular file)
+++    fflush(stdout);
+++    struct stat s; off_t off = lseek(1, 0, SEEK_CUR);
+++    if (fstat(1, &s) || !S_ISREG(s.st_mode) || off < 0) return 0;
+++    *n = (size_t)off; *p = malloc(*n ? *n : 1);
+++    int fd = open("/proc/self/fd/1", O_RDONLY); if (fd < 0) { free(*p); return 0; }
+++    size_t got = 0; ssize_t k;
+++    while (got < *n && (k = pread(fd, *p + got, *n - got, (off_t)got)) > 0) got += (size_t)k;
+++    close(fd);
+++    if (got != *n) { free(*p); return 0; }
+++    return 1;
+++}
+++typedef struct { FILE *f; uint64_t h, n; } ck_w;
+++static void ck_put(ck_w *w, const void *p, size_t n) {
+++    if (!n || w->n == ~0ULL) return;
+++    if (fwrite(p, 1, n, w->f) != n) { w->n = ~0ULL; return; }
+++    w->h = ck_mix(w->h, p, n); w->n += n;
+++}
+++static void ck_rec(ck_w *w, const char *nm, const void *p, uint64_t n) { uint32_t l = (uint32_t)strlen(nm); ck_put(w, &l, 4); ck_put(w, nm, l); ck_put(w, &n, 8); ck_put(w, p, n); }
+++static void ck_save(int j) {
+++    unsigned char *so; size_t son;
+++    if (!ck_stdout_prefix(&so, &son)) { ck_on = 0; fprintf(stderr, "gensim: checkpoint off: stdout is not a readable regular file\n"); return; }
+++    ck_w w = {fopen(ck_tmp, "wb"), 0, 0};
+++    if (!w.f) { free(so); return; }
+++    setvbuf(w.f, ck_vb, _IOFBF, sizeof ck_vb);
+++    unsigned char hdr[40] = {0}; fwrite(hdr, 1, sizeof hdr, w.f);  // magic, key, payload length, payload hash: filled below
+++    for (int k = 0; k < ck_n; k++) {
+++        ck_e *e = &ck_tab[k];
+++        if (e->kind == CK_RAW) ck_rec(&w, e->nm, e->a, e->n);
+++        else if (e->kind == CK_HEAP) ck_rec(&w, e->nm, *(void **)e->a, e->len());
+++    }
+++    int32_t jj = j; ck_rec(&w, "#call", &jj, 4);
+++    ck_rec(&w, "#stdout", so, son); free(so);
+++    DIR *d = opendir(dm_out);                                     // the array dumps written so far (calls < j)
+++    if (d) {
+++        struct dirent *e; char fn[2400], nm[600];
+++        while ((e = readdir(d))) {
+++            if (e->d_name[0] == '.' || strlen(e->d_name) > 500) continue;
+++            snprintf(fn, sizeof fn, "%s/%s", dm_out, e->d_name); struct stat st;
+++            if (stat(fn, &st) || !S_ISREG(st.st_mode)) continue;
+++            FILE *fp = fopen(fn, "rb"); if (!fp) { w.n = ~0ULL; continue; }
+++            unsigned char *c = malloc(st.st_size ? (size_t)st.st_size : 1);
+++            size_t k = fread(c, 1, (size_t)st.st_size, fp); fclose(fp);
+++            if (k != (size_t)st.st_size) w.n = ~0ULL;
+++            snprintf(nm, sizeof nm, "@%s", e->d_name); ck_rec(&w, nm, c, k); free(c);
+++        }
+++        closedir(d);
+++    }
+++    ck_rec(&w, "#end", "", 0);
+++    memcpy(hdr, CK_MAGIC, 8); memcpy(hdr + 8, &ck_key, 8); memcpy(hdr + 16, &w.n, 8); memcpy(hdr + 24, &w.h, 8);
+++    int ok = w.n != ~0ULL && fseek(w.f, 0, SEEK_SET) == 0 && fwrite(hdr, 1, sizeof hdr, w.f) == sizeof hdr;
+++    ok = (fclose(w.f) == 0) && ok;
+++    if (ok && rename(ck_tmp, ck_path) == 0) ck_lastj = j; else unlink(ck_tmp);
+++}
+++static void ck_call(int j) {
+++    if (!ck_on || j == ck_lastj || ck_wall() - ck_last < CK_PERIOD_S) return;
+++    ck_save(j); ck_last = ck_wall();
+++}
+++// setup (main, after the arguments, before init): the key, the self-check, and a checkpoint to resume from
+++static void ck_refuse(const char *why) {
+++    fprintf(stderr, "gensim: checkpoint refused: %s; running from the start\n", why);
+++    unlink(ck_path); free(ck_buf); ck_buf = NULL; ck_resume = 0;
+++}
+++static int ck_find(const char *nm, unsigned char **p, uint64_t *n, size_t *pos) {   // records in file order
+++    while (*pos + 4 <= ck_bufn) {
+++        uint32_t l; memcpy(&l, ck_buf + *pos, 4);
+++        if (*pos + 4 + l + 8 > ck_bufn) return 0;
+++        const char *r = (const char *)ck_buf + *pos + 4; uint64_t m; memcpy(&m, ck_buf + *pos + 4 + l, 8);
+++        if (*pos + 12 + l + m > ck_bufn) return 0;
+++        int hit = strlen(nm) == l && !memcmp(r, nm, l);
+++        *p = ck_buf + *pos + 12 + l; *n = m; *pos += 12 + l + m;
+++        if (hit) return 1;
+++        if (nm[0] != '@') return 0;                               // fixed records come in registry order
+++    }
+++    return 0;
+++}
+++static void ck_setup(const char *dly, int traced) {
+++    const char *mo = plusarg("MEMOUT");
+++    if (!mo || !*mo || strlen(mo) >= 1100) return;
+++    snprintf(ck_path, sizeof ck_path, "%s.ckpt", mo); snprintf(ck_tmp, sizeof ck_tmp, "%s.ckpt.tmp", mo);
+++    unlink(ck_tmp);
+++    if (traced) return;                                           // -trace / -vcd: no checkpoint (a stale one stays unread)
+++    ck_register();
+++    if (!ck_selfcheck()) { fprintf(stderr, "gensim: checkpoint off: %s\n", ck_why); return; }
+++    uint64_t h = ck_mix(0, "gsckpt-key-1", 12); int ok = 1; const char *e;
+++    ok &= ck_hash_file("/proc/self/exe", &h); ok &= ck_hash_file(dly, &h);
+++    for (int i = 1; i < g_argc; i++) h = ck_mix(h, g_argv[i], strlen(g_argv[i]) + 1);
+++    const char *envs[] = {"GENSIM_BENCH_SRC", "GENSIM_TB_SRC", "GENSIM_MEM_SRC"};
+++    for (int i = 0; i < 3; i++) { e = getenv(envs[i]); h = ck_mix(h, e ? e : "-unset-", e ? strlen(e) + 1 : 7); }
+++    if ((e = plusarg("VECFILE"))) ok &= ck_hash_file(e, &h);
+++    if ((e = plusarg("TCFILE"))) ok &= ck_hash_file(e, &h);
+++    if ((e = plusarg("MEMDIR"))) ok &= ck_hash_dir(e, &h);
+++    if ((e = plusarg("STOPEXP"))) {
+++        ok &= ck_hash_file(e, &h);
+++        FILE *fp = fopen(e, "r"); char l[1400], md[1100];
+++        if (fp) { if (fgets(l, sizeof l, fp) && sscanf(l, "stop38 calls %*d geo %*d memdir %1023s", md) == 1) ok &= ck_hash_dir(md, &h); fclose(fp); }
+++    }
+++    if (!ok) { fprintf(stderr, "gensim: checkpoint off: an input could not be read for the key\n"); return; }
+++    ck_key = h; ck_on = 1; ck_last = ck_wall();
+++    FILE *fp = fopen(ck_path, "rb");
+++    if (!fp) return;
+++    struct stat s; unsigned char hdr[40];
+++    if (fstat(fileno(fp), &s) || s.st_size < 40 || fread(hdr, 1, 40, fp) != 40) { fclose(fp); ck_refuse("shorter than its header"); return; }
+++    uint64_t key, n, ph; memcpy(&key, hdr + 8, 8); memcpy(&n, hdr + 16, 8); memcpy(&ph, hdr + 24, 8);
+++    if (memcmp(hdr, CK_MAGIC, 8)) { fclose(fp); ck_refuse("not a checkpoint of this format"); return; }
+++    if ((uint64_t)s.st_size != 40 + n) { fclose(fp); ck_refuse("length differs from its header (truncated or extended)"); return; }
+++    if (key != ck_key) { fclose(fp); ck_refuse("made by other inputs (binary, delays, arguments, vectors, memories or stop table)"); return; }
+++    ck_buf = malloc(n ? n : 1); ck_bufn = n;
+++    if (fread(ck_buf, 1, n, fp) != n) { fclose(fp); ck_refuse("unreadable"); return; }
+++    fclose(fp);
+++    { uint64_t hh = 0; size_t pos = 0;
+++      while (pos + 4 <= n) {
+++          uint32_t l; memcpy(&l, ck_buf + pos, 4); if (pos + 12 + l > n) break;
+++          uint64_t m; memcpy(&m, ck_buf + pos + 4 + l, 8); if (pos + 12 + l + m > n) break;
+++          hh = ck_mix(hh, ck_buf + pos, 4); hh = ck_mix(hh, ck_buf + pos + 4, l); hh = ck_mix(hh, ck_buf + pos + 4 + l, 8);
+++          if (m) hh = ck_mix(hh, ck_buf + pos + 12 + l, m);
+++          pos += 12 + l + m;
+++      }
+++      if (pos != n || hh != ph) { ck_refuse("payload hash differs (corrupted)"); return; } }
+++    size_t pos = 0; unsigned char *p; uint64_t m;
+++    for (int k = 0; k < ck_n; k++) {
+++        ck_e *e = &ck_tab[k];
+++        if (e->kind == CK_EXCL) continue;
+++        if (!ck_find(e->nm, &p, &m, &pos) || (e->kind == CK_RAW && m != e->n)) { snprintf(ck_why, sizeof ck_why, "record %s missing or of another size", e->nm); ck_refuse(ck_why); return; }
+++    }
+++    if (!ck_find("#call", &p, &m, &pos) || m != 4) { ck_refuse("no call record"); return; }
+++    int32_t jj; memcpy(&jj, p, 4); ck_j0 = jj;
+++    ck_resume = 1;
+++    fflush(stdout); ck_outfd = dup(1); ck_nulfd = open("/dev/null", O_WRONLY);   // init prints again: to /dev/null
+++    if (ck_outfd < 0 || ck_nulfd < 0 || dup2(ck_nulfd, 1) < 0) { ck_refuse("cannot redirect stdout during init"); return; }
+++}
+++static void bench_entry_resume(void) { bench_loop(ck_j0); for (;;) bench_yield(); }
+++static void ck_restart_clean(const char *why) {   // a failure after init: start this process again without the checkpoint
+++    fflush(stdout); dup2(ck_outfd, 1); lseek(1, 0, SEEK_SET); if (ftruncate(1, 0)) {}
+++    fprintf(stderr, "gensim: checkpoint refused: %s; running from the start\n", why);
+++    unlink(ck_path); execv("/proc/self/exe", g_argv); perror("execv"); exit(3);
+++}
+++// resume (main, after init, before the loop): overwrite the state, write back stdout and the dumps, make the bench
+++// coroutine again at call J and run it to its first wait, as the saving run did right after the save
+++static void ck_restore(void) {
+++    size_t fresh[256]; size_t pos = 0; unsigned char *p; uint64_t m;
+++    for (int k = 0; k < ck_n; k++) fresh[k] = ck_tab[k].kind == CK_HEAP ? ck_tab[k].len() : 0;
+++    // pool / ovf can grow by realloc: their allocated sizes now (fresh init) are pool_cap / covf entries
+++    size_t fpool = (size_t)pool_cap * sizeof(ev_t), fovf = (size_t)covf * sizeof(ovf_t);
+++    for (int k = 0; k < ck_n; k++) {          // the static objects first (the heap blocks' sizes come from them)
+++        if (ck_tab[k].kind == CK_EXCL) continue;
+++        if (!ck_find(ck_tab[k].nm, &p, &m, &pos)) ck_restart_clean("a record went missing");
+++        if (ck_tab[k].kind == CK_RAW) memcpy(ck_tab[k].a, p, m);
+++    }
+++    pos = 0;
+++    for (int k = 0; k < ck_n; k++) {
+++        ck_e *e = &ck_tab[k];
+++        if (e->kind == CK_EXCL) continue;
+++        ck_find(e->nm, &p, &m, &pos);
+++        if (e->kind != CK_HEAP) continue;
+++        void **pp = (void **)e->a;
+++        if (m != e->len()) ck_restart_clean("a heap record's size differs from its saved counters");
+++        if (*pp == (void *)pool) { size_t c = (size_t)pool_cap * sizeof(ev_t); if (c > fpool) { pool = realloc(pool, c); if (!pool) exit(3); } }
+++        else if (*pp == (void *)ovf) { size_t c = (size_t)covf * sizeof(ovf_t); if (c > fovf) { ovf = realloc(ovf, c); if (!ovf) exit(3); } }
+++        else if (m != fresh[k]) ck_restart_clean("a heap block's size differs from this binary's");
+++        if (m) memcpy(*pp, p, m);
+++    }
+++    ck_find("#call", &p, &m, &pos);
+++    if (!ck_find("#stdout", &p, &m, &pos)) ck_restart_clean("no stdout record");
+++    fflush(stdout); dup2(ck_outfd, 1); close(ck_outfd); close(ck_nulfd); ck_outfd = ck_nulfd = -1;
+++    if (m) fwrite(p, 1, m, stdout);
+++    char fn[2400];
+++    for (;;) {
+++        size_t save = pos;
+++        if (ck_find("#end", &p, &m, &pos)) break;
+++        pos = save;
+++        uint32_t l; memcpy(&l, ck_buf + pos, 4); char nm[600];
+++        if (l < 2 || l >= sizeof nm || ck_buf[pos + 4] != '@') ck_restart_clean("a malformed dump record");
+++        memcpy(nm, ck_buf + pos + 5, l - 1); nm[l - 1] = 0; memcpy(&m, ck_buf + pos + 4 + l, 8); p = ck_buf + pos + 12 + l; pos += 12 + l + m;
+++        snprintf(fn, sizeof fn, "%s/%s", dm_out, nm);
+++        FILE *fp = fopen(fn, "wb"); if (!fp || fwrite(p, 1, m, fp) != m) ck_restart_clean("cannot write back an array dump");
+++        fclose(fp);
+++    }
+++    free(ck_buf); ck_buf = NULL;
+++    fprintf(stderr, "gensim: resumed from checkpoint at call %d (t=%llu ps)\n", ck_j0, (unsigned long long)now);
+++    ck_lastj = ck_j0; ck_last = ck_wall();
+++    getcontext(&ctx_bench);
+++    ctx_bench.uc_stack.ss_sp = bench_stack; ctx_bench.uc_stack.ss_size = 1 << 20; ctx_bench.uc_link = NULL;
+++    makecontext(&ctx_bench, bench_entry_resume, 0);
+++    bench_resume();
+++}
+++static void ck_done(void) { if (ck_path[0]) { unlink(ck_path); unlink(ck_tmp); } }
+++#endif
+++
++ // ------------------------------------------------------------------------------------------- dispatch
++ static void dispatch(ev_t *e) {
++     uint32_t a = e->a, b = e->b;
++@@ -1080,6 +1439,10 @@ int main(int argc, char **argv) {
++     }
++     dist_log = getenv("GENSIM_DIST") != NULL;
++     if (!dly) { fprintf(stderr, "usage: %s -d DELAYS.bin [+plusargs ...] [-trace FILE -trace-end PS]\n", argv[0]); return 2; }
+++#ifdef HOST_DYN38
+++    ck_setup(dly, trace != NULL || vcd != NULL);   // the checkpoint: its key, and a saved state to resume from
+++    if (ck_on) atexit(ck_done);
+++#endif
++     load_delays(dly);
++     pool_cap = 1 << 20; pool = malloc(pool_cap * sizeof(ev_t));
++     init_state();
++@@ -1123,6 +1486,9 @@ int main(int argc, char **argv) {
++     sched(GS_INIT_T, QA, K_MODELI, 0, 0);
++ #endif
++     sched(0, QI, K_T0, 0, 0);
+++#ifdef HOST_DYN38
+++    if (ck_resume) ck_restore();   // the saved state over init's, then the bench from the saved call to its first wait
+++#endif
++     // ---- the loop
++     struct timespec ts0, ts1; clock_gettime(CLOCK_MONOTONIC, &ts0);
++     for (;;) {
+diff --git a/research/tools/ckpt/gen_ckpt_pin.sha256 b/research/tools/ckpt/gen_ckpt_pin.sha256
+new file mode 100644
+index 0000000000..7d15e955c2
+--- /dev/null
++++ b/research/tools/ckpt/gen_ckpt_pin.sha256
+@@ -0,0 +1,2 @@
++4798bcb6101c9901b08de104b2e6c4cbb6f5d80a76865832bcc200fc08fd4739  research/data/speed/gen/rt.c
++16d625d4194048958549f10ac4304eafb6034e46d23ad35a478570b543bca520  research/data/speed/gen/bench_dyn.c
+diff --git a/research/tools/ckpt/sweepsave.sh b/research/tools/ckpt/sweepsave.sh
+new file mode 100755
+index 0000000000..3026c87d3d
+--- /dev/null
++++ b/research/tools/ckpt/sweepsave.sh
+@@ -0,0 +1,31 @@
++#!/usr/bin/env bash
++# sweepsave.sh SWEEP ST ROUTE_ID -- one save of a Dynamatic edge sweep (research/tools/dyn38/edge38.sh's OUT/sweep) into
++# a resume state ST (ST/sweep + ST/route.md5), for the resume wrappers' saver loops (research/data/validation/vdynr.sh,
++# research/data/unroll8/local_tools/job_dyn.sh). Helper ckpt, 2026-12-23 (owner 2026-12-22 22:10 UTC, item 5).
++# Called every poll (15 s); saves only when something changed (the row tables or a simulator checkpoint), and then
++# incrementally, so a finished row or a new checkpoint reaches ST within one poll -- the saver it replaces copied the
++# whole sweep every 300 s, and a stop lost every row finished since (measured: 8-10 rows of prime s2, 412-495 core-s).
++# Safe to kill at any point:
++#   - a state of ANOTHER route is never mixed with this one: when ST/route.md5 is not ROUTE_ID (this start's route,
++#     research/tools/dyn38c/route_id.sh), ST/sweep is removed and ST/route.md5 written BEFORE any row is copied;
++#   - the row tables (sweep.tsv, cache.tsv) are copied first to temp names, then every other file by rsync (each file
++#     written to a temp name and renamed), then the tables renamed into place: a row in ST names only runs whose logs,
++#     judges and dumps were complete before the copy (sweep38.sh writes them before it appends the row);
++#   - the simulator's checkpoints (OUT/sweep/mem_pP_mM.ckpt, research/data/speed/gen/rt.c) are files like the others
++#     (temp files *.ckpt.tmp are skipped); one the simulator deleted at its run's end is deleted here too (--delete).
++# Disk: ST/sweep mirrors OUT/sweep (at most one checkpoint per run in flight, deleted when the run ends); the wrappers
++# remove ST when the task ends with a result.
++set -uo pipefail
++S=$1; ST=$2; RID=$3; T=$ST/sweep
++[ -d "$S" ] && [ -s "$RID" ] || exit 0
++mkdir -p "$ST"
++sig=$(find "$S" -maxdepth 1 \( -name sweep.tsv -o -name cache.tsv -o -name '*.ckpt' \) -printf '%f %s %T@\n' | sort | md5sum | cut -c1-32)
++if cmp -s "$RID" "$ST/route.md5" && [ -d "$T" ] && [ "$(cat "$ST/.savesig" 2>/dev/null)" = "$sig" ]; then exit 0; fi
++if ! cmp -s "$RID" "$ST/route.md5"; then
++  rm -rf "$T" "$ST/.savesig" && cp "$RID" "$ST/.route.md5.new" && mv -f "$ST/.route.md5.new" "$ST/route.md5" || exit 1
++fi
++mkdir -p "$T"
++for f in cache.tsv sweep.tsv; do [ -f "$S/$f" ] && { cp "$S/$f" "$T/.$f.new" || exit 1; }; done
++rsync -a --delete --max-size=200M --exclude sweep.tsv --exclude cache.tsv --exclude '.*.tsv.new' --exclude '*.ckpt.tmp' "$S/" "$T/" || exit 1
++for f in cache.tsv sweep.tsv; do [ -f "$T/.$f.new" ] && { mv -f "$T/.$f.new" "$T/$f" || exit 1; }; done
++echo "$sig" > "$ST/.savesig"
+diff --git a/research/tools/ckpt/test_ckpt.sh b/research/tools/ckpt/test_ckpt.sh
+new file mode 100755
+index 0000000000..563ceb4889
+--- /dev/null
++++ b/research/tools/ckpt/test_ckpt.sh
+@@ -0,0 +1,114 @@
++#!/usr/bin/env bash
++# test_ckpt.sh BUILD_DIR PERIOD_PS OUT [REF_BIN] [KILL_S...] -- the simulator checkpoint (research/data/speed/gen/rt.c,
++# "checkpoint / resume") on one Dynamatic route: BUILD_DIR is a build38.sh + gls38.sh dir (gls/netlist_baked.v,
++# gls/dyn38_mem.v, host/, vec.hex, tcall.hex, mem/, est.txt). Helper ckpt, 2026-12-23. Exit 0 only if every check holds.
++# Binaries, all from this checkout's generator on the route's net_gen.c (gen_sim.py code), gcc -O1 as gensim.sh:
++#   B0   -DCK_PERIOD_S=0 (a checkpoint at the top of EVERY call: the most kill points);  B  the default period;
++#   NEG  B0 with one byte of state (r_go, the host's go toggle) registered as excluded, i.e. not restored: its resume
++#        must DIFFER (the exactness check can fail);  NEGU  B0 with an unregistered static: its self-check must refuse.
++# REF: REF_BIN uninterrupted (e.g. the simulator without this patch), else B uninterrupted. Each run is sweep38.sh's
++# command (same plusargs, env and cwd; the log truncated and the dump dir emptied before each start).
++# Checks (log, every array dump and judge38.py's verdict line byte for byte against REF; no .ckpt left at the end):
++#   U      B0 and B uninterrupted;
++#   Kn     killed right after the n-th checkpoint (dieafter.so, LD_PRELOAD: the binary itself unchanged, its bytes are
++#          in the key), resumed; every n up to the call count;  KK  killed twice (after checkpoint 2, then after the
++#          next one), resumed;  Ts   SIGKILL s seconds into the run (inside the simulator), resumed, for each KILL_S;
++#   refused (each must say "checkpoint refused", run from time 0 and give REF): one bit flipped mid-payload, truncated
++#          to half, cut inside the header, another period's checkpoint, another META_SEED's, another binary's (B given
++#          B0's), a checkpoint made before an input change (one vec.hex bit; one delay of the route), each run must
++#          equal an uninterrupted run on the new input, and a temp file left by a kill mid-save (ignored);
++#   NEG must differ from REF; NEGU must print "checkpoint off: object ... is not registered" and write no checkpoint.
++set -uo pipefail
++B=$(cd "$1" && pwd); P=$2; mkdir -p "$3"; O=$(cd "$3" && pwd); REFBIN=${4:-}; shift 4 2>/dev/null || shift $#
++R=$(cd "$(dirname "$0")/../../.." && pwd); GEN=$R/research/data/speed/gen; J=$R/research/tools/dyn38/judge38.py
++GL=$R/cells/gls; FAIL=0
++ok() { echo "PASS $*"; }; bad() { echo "FAIL $*"; FAIL=1; }
++# --- binaries
++mkdir -p "$O/gen"
++( cd "$B/gls" && GENSIM_HOST=dyn38 GENSIM_DYN_HOST=$B/host/dynsil_ps7.v GENSIM_DYN_MEM=$B/gls/dyn38_mem.v \
++    python3 -I "$GEN/gen_sim.py" code netlist_baked.v "$O/gen" > "$O/gen/gen.log" 2>&1 ) || { echo "FAIL gen_sim.py"; exit 1; }
++for v in B0 B NEG NEGU; do
++  mkdir -p "$O/$v"; cp "$GEN"/rt.c "$GEN"/rt_ext.c "$GEN"/bench.c "$GEN"/bench_dyn.c "$O/gen/net_gen.c" "$O/$v/"
++done
++sed -i 's/CKR(r_go);/CKX(r_go);/' "$O/NEG/rt.c"
++sed -i 's/^static int ck_on, ck_resume/static int ck_neg_unregistered = 7; static int ck_on, ck_resume/; s/^static void ck_call(int j) {/static void ck_call(int j) { ck_neg_unregistered += j;/; s/^static void ck_done(void) {/static void ck_done(void) { if (ck_neg_unregistered == 8) fputs("x", stderr);/' "$O/NEGU/rt.c"
++grep -q 'CKX(r_go)' "$O/NEG/rt.c" && grep -q 'ck_neg_unregistered += j' "$O/NEGU/rt.c" || { echo "FAIL the negative builds' edits did not apply"; exit 1; }
++for v in B0 NEG NEGU; do ( cd "$O/$v" && gcc -O1 -w -DCK_PERIOD_S=0 -o gensim rt.c -lm ) || { echo "FAIL gcc $v"; exit 1; }; done
++( cd "$O/B" && gcc -O1 -w -o gensim rt.c -lm ) || { echo "FAIL gcc B"; exit 1; }
++gcc -O1 -shared -fPIC -o "$O/dieafter.so" "$(dirname "$0")/dieafter.c" -ldl || { echo "FAIL gcc dieafter.so"; exit 1; }
++cp "$O/gen/delays.bin" "$O/delays.bin"
++python3 "$J" --stoptab "$O/stop38.txt" - "$B" "$B/est.txt" || { echo "FAIL judge38.py --stoptab"; exit 1; }
++NW=$(cat "$B/nwords"); TCM=$(python3 -c "print(max(int(x, 16) for x in open('$B/tcall.hex').read().split()))")
++run() {   # run BIN DIR [META_SEED] [PERIOD]
++  local ms=${3:-0} p=${4:-$P}; mkdir -p "$2"; rm -rf "$2/mem_p${p}_m$ms"; mkdir -p "$2/mem_p${p}_m$ms"
++  ( cd "$B/gls" && GENSIM_BENCH_SRC=$B/host/dynsil_ps7.v GENSIM_TB_SRC=$GL/ps/tb_ps.v "$1" -d "${DLY:-$O/delays.bin}" +FCLK_PS="$p" \
++      +NWORDS="$NW" +VECFILE="$B/vec.hex" +TCFILE="$B/tcall.hex" +TCALL="$TCM" +MEMDIR="$B/mem" +MEMOUT="$2/mem_p${p}_m$ms" \
++      +META_SEED="$ms" +TEND=200000000 +STOPEXP="$O/stop38.txt" > "$2/p${p}_m$ms.log" 2> "$2/p${p}_m$ms.err" )
++}
++die() { LD_PRELOAD=$O/dieafter.so CK_DIE_AFTER=$1 run "${@:2}"; }
++row() { python3 "$J" "$1/p${P}_m0.log" "$B" "$B/est.txt" --memout "$1/mem_p${P}_m0" 2>&1 | head -1; }
++notes() { grep -h '^gensim: \(resumed\|checkpoint\)' "$1/p${P}_m0.err" | tr '\n' ' '; }
++same() {  # DIR: log, dumps, verdict as REF's, no checkpoint left
++  cmp -s "$O/REF/p${P}_m0.log" "$1/p${P}_m0.log" && diff -rq "$O/REF/mem_p${P}_m0" "$1/mem_p${P}_m0" > /dev/null \
++    && [ "$(row "$1")" = "$RR" ] && [ -z "$(ls "$1"/*.ckpt* 2>/dev/null)" ]
++}
++run "${REFBIN:-$O/B/gensim}" "$O/REF"; RR=$(row "$O/REF"); echo "REF ($( [ -n "$REFBIN" ] && echo "$REFBIN" || echo B)): $RR"
++NC=$(grep -c '^DYNRES ' "$O/REF/p${P}_m0.log"); SZ=""
++for v in B0 B; do run "$O/$v/gensim" "$O/U_$v"; same "$O/U_$v" && ok "U_$v uninterrupted = REF" || bad "U_$v uninterrupted differs from REF"; done
++for n in $(seq 1 "$NC"); do
++  D=$O/K$n; die "$n" "$O/B0/gensim" "$D"; [ -s "$D/mem_p${P}_m0.ckpt" ] || { bad "K$n: no checkpoint after the kill"; continue; }
++  SZ="$SZ $(stat -c %s "$D/mem_p${P}_m0.ckpt")"
++  run "$O/B0/gensim" "$D"; same "$D" && notes "$D" | grep -q resumed && ok "K$n killed after checkpoint $n, resumed = REF ($(notes "$D"))" || bad "K$n ($(notes "$D"))"
++done
++D=$O/KK; die 2 "$O/B0/gensim" "$D"; die 1 "$O/B0/gensim" "$D"; run "$O/B0/gensim" "$D"
++same "$D" && ok "KK killed twice, resumed = REF ($(notes "$D"))" || bad "KK ($(notes "$D"))"
++for s in "$@"; do
++  D=$O/T$s; mkdir -p "$D"; setsid bash -c "$(declare -f run); B='$B' O='$O' P='$P' NW='$NW' TCM='$TCM' GL='$GL' run '$O/B0/gensim' '$D'" < /dev/null > /dev/null 2>&1 & pid=$!
++  sleep "$s"; sid=$(ps -o sid= -p $pid | tr -d ' '); [ -n "$sid" ] && kill -9 $(ps -o pid= -s "$sid") 2>/dev/null; wait $pid 2>/dev/null
++  c=$(ls "$D"/*.ckpt 2>/dev/null | wc -l); run "$O/B0/gensim" "$D"
++  same "$D" && ok "T$s SIGKILL ${s}s into the run (checkpoint there: $c), resumed = REF ($(notes "$D"))" || bad "T$s ($(notes "$D"))"
++done
++mk() { rm -rf "$1"; die 2 "$O/B0/gensim" "$1"; }
++refused() { run "${3:-$O/B0/gensim}" "$1"; same "$1" && notes "$1" | grep -q 'checkpoint refused' && ok "refused: $2 ($(notes "$1"))" || bad "not refused or not REF: $2 ($(notes "$1"))"; }
++D=$O/n_flip; mk "$D"; python3 -c "import sys; p = sys.argv[1]; b = bytearray(open(p, 'rb').read()); b[len(b) // 2] ^= 1; open(p, 'wb').write(b)" "$D/mem_p${P}_m0.ckpt"; refused "$D" "one bit flipped mid-payload"
++D=$O/n_half; mk "$D"; f=$D/mem_p${P}_m0.ckpt; truncate -s $(( $(stat -c %s "$f") / 2 )) "$f"; refused "$D" "truncated to half"
++D=$O/n_hdr; mk "$D"; f=$D/mem_p${P}_m0.ckpt; truncate -s 20 "$f"; refused "$D" "cut inside the header"
++P2=$(( P + 100 )); rm -rf "$O/src_p"; die 2 "$O/B0/gensim" "$O/src_p" 0 "$P2"; D=$O/n_period; rm -rf "$D"; mkdir -p "$D"
++cp "$O/src_p/mem_p${P2}_m0.ckpt" "$D/mem_p${P}_m0.ckpt" && refused "$D" "another period's checkpoint ($P2 ps)"
++rm -rf "$O/src_m"; die 2 "$O/B0/gensim" "$O/src_m" 1; D=$O/n_seed; rm -rf "$D"; mkdir -p "$D"
++cp "$O/src_m/mem_p${P}_m1.ckpt" "$D/mem_p${P}_m0.ckpt" && refused "$D" "another META_SEED's checkpoint (1)"
++D=$O/n_bin; mk "$D"; refused "$D" "another binary's checkpoint (B given B0's)" "$O/B/gensim"
++# another input: a symlink copy of the build whose vec.hex is a real file; the checkpoint is made on it, then the last
++# vector word's low bit is flipped (a later call's argument) and the same run is started again
++B1=$B; B2=$O/bcopy; rm -rf "$B2"; cp -as "$B" "$B2" && rm -f "$B2/vec.hex" && cp "$B/vec.hex" "$B2/vec.hex"
++D=$O/n_input; rm -rf "$D"; B=$B2; die 2 "$O/B0/gensim" "$D"
++python3 - "$B2/vec.hex" <<'PY'
++import sys, re
++p = sys.argv[1]; t = open(p).read(); m = list(re.finditer(r'(?m)^([0-9a-fA-F]+)\b', t))[-1]   # the last call's first word
++w = m.group(1); w2 = w[:-1] + '%x' % (int(w[-1], 16) ^ 1); open(p, 'w').write(t[:m.start(1)] + w2 + t[m.end(1):])
++PY
++run "$O/B0/gensim" "$D"; run "$O/B/gensim" "$O/REF_input"; B=$B1
++if notes "$D" | grep -q 'checkpoint refused: made by other inputs' && cmp -s "$O/REF_input/p${P}_m0.log" "$D/p${P}_m0.log"; then
++  ok "refused: a checkpoint made before an input change (vec.hex, one bit) -- the run equals an uninterrupted run on the new input"
++else bad "input change not refused ($(notes "$D"))"; fi
++# another route: the same structure with one delay changed (delays.bin's first interconnect delay, 1 ps more or less; a reroute that
++# moved one wire); the checkpoint was made on the original delays
++python3 - "$O/delays.bin" "$O/delays2.bin" <<'PY'
++import sys
++b = bytearray(open(sys.argv[1], 'rb').read()); b[68] ^= 1; open(sys.argv[2], 'wb').write(b)
++PY
++D=$O/n_route; mk "$D"; DLY=$O/delays2.bin run "$O/B0/gensim" "$D"; DLY=$O/delays2.bin run "$O/B/gensim" "$O/REF_route"
++if notes "$D" | grep -q 'checkpoint refused: made by other inputs' && cmp -s "$O/REF_route/p${P}_m0.log" "$D/p${P}_m0.log"; then
++  ok "refused: a checkpoint made before a delay change (delays.bin, one bit) -- the run equals an uninterrupted run on the new delays (log $(cmp -s "$O/REF/p${P}_m0.log" "$D/p${P}_m0.log" && echo "= REF's: this bit did not move the result" || echo "differs from REF's"))"
++else bad "delay change not refused ($(notes "$D"))"; fi
++D=$O/n_tmp; rm -rf "$D"; mkdir -p "$D"; head -c 1000 /dev/urandom > "$D/mem_p${P}_m0.ckpt.tmp"; run "$O/B0/gensim" "$D"
++same "$D" && ok "a partial temp file from a kill mid-save is ignored and removed" || bad "temp file case"
++D=$O/neg; rm -rf "$D"; LD_PRELOAD=$O/dieafter.so CK_DIE_AFTER=2 run "$O/NEG/gensim" "$D"; run "$O/NEG/gensim" "$D"
++if notes "$D" | grep -q resumed && ! same "$D"; then ok "NEG (r_go not restored) resumed and DIFFERS from REF: the check can fail ($(python3 "$J" "$D/p${P}_m0.log" "$B" "$B/est.txt" --memout "$D/mem_p${P}_m0" 2>&1 | head -1 | grep -o 'VERDICT.*'))"
++else bad "NEG did not differ (resume: $(notes "$D")): this route does not exercise r_go at the 2nd checkpoint, or the check cannot fail"; fi
++D=$O/negu; rm -rf "$D"; LD_PRELOAD=$O/dieafter.so CK_DIE_AFTER=1 run "$O/NEGU/gensim" "$D"
++grep -q 'checkpoint off: object ck_neg_unregistered' "$D/p${P}_m0.err" && [ -z "$(ls "$D"/*.ckpt 2>/dev/null)" ] \
++  && ok "NEGU: an unregistered static switches the checkpoint off ($(grep -h 'checkpoint off' "$D/p${P}_m0.err"))" || bad "NEGU"
++echo "checkpoint sizes after checkpoint 1..$NC (bytes):$SZ"
++[ $FAIL = 0 ] && echo "ALL PASS" || echo "SOME FAILED"
++exit $FAIL

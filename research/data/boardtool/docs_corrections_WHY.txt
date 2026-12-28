@@ -1,0 +1,67 @@
+docs_corrections.patch -- why each changed row changed (helper boardtool, fork d; 2026-12-23, times from date -u)
+Patch base: /tmp/bot/repo HEAD 50388a0c84422db3ca9abbc9b86afb36109ec655 (neither file changed since d165cef4ab).
+`git apply --check` passes at that HEAD. Files changed: research/SIM-VS-BOARD.md (rows 1 and 10),
+research/data/headline38/README.md (the v25 section's "Does NOT show" bullet, old line 169; the v29 section's, old
+line 279). Nothing else changed. Line 243 ("silicon (BOARD-QUEUE item 72 ... not run yet)") is still true, so it is
+left as it is: item 72 was superseded by 73 and never ran, and no board item ran v26's routes.
+
+1. research/SIM-VS-BOARD.md row 1 (Delay of each arc), column "August board evidence"
+   OLD: opens with "**2026-11-29 night (one session):** the August ring route re-measured: every ring x 0.9229 of
+        August ..., i.e. x ~ 0.2306 that night; ..." and ends "The ring / kernel gap is not explained."
+   NEW: a "Corrected 2026-12-23" lead before it. The ring window is timed by the host's wall clock: in
+        cells/hw/ro_many_measure.py's TCL, `set t0 [clock microseconds]` ... `after {window_ms}` ... `set t1`, between
+        the run=1 and run=0 JTAG writes, and ro_many_top.v has no on-chip time reference (no PS7, no clock: BSCANE2 only).
+        The kernels count FCLK0 cycles on the chip. So the 7.7 % could be the die or August's host clock, and that is
+        open (JOURNAL 2026-11-29 20:50). Every session since reads 0.9229-0.9257, and item 48 shows the on-chip-timed
+        kernel did not move (R 1.0005). "x ~ 0.2306 that night" becomes "... if August's window was right". The
+        closing sentence now gives the host-clock reading as an unproven explanation (it cannot be read back from
+        August's logs).
+   WHY: owner PROGRAM 2026-12-22 23:16 item 7. The row presented the 0.9229 as a property of the die.
+   EVIDENCE: cells/hw/ro_many_measure.py (TCL block, the WINDOW line); cells/hw/ro_many_top.v (module ports and
+        instances); JOURNAL.md "### progress 20:50" of 2026-11-29; BOARD-QUEUE item 48's heading ("R 1.0005, ring
+        0.9238"). Ring ratios: the median of every ratio.txt / *.ratio under origin/claude/board results/ (86 files, 2026-11-29 .. 12-22: 0.9235-0.9257),
+        the READMEs of 2026-12-21/22 items 68a/68b/69/71/73/73b/74/75/76
+        (0.9240-0.9257), and 2026-11-29-ring128-aug-rerun (0.9229). Together that is about 100 readings, 0.9229-0.9257.
+
+2. research/SIM-VS-BOARD.md row 10 (Voltage and temperature), column "August board evidence"
+   OLD: "**The operating point moves between sessions:** 2026-11-29 the August ring route ran 7.7 % faster than in
+        August, one factor on every ring (0.9229; cause -- temperature, supply -- not measured). ..."
+   NEW: "**Corrected 2026-12-23 ...: it is NOT shown that the operating point moves between sessions.** ... read 7.7 %
+        faster ... Its cause is open: the die (temperature, supply: not measured; the XADC reads 0 on this board) or the
+        host clock that times the ring window ... The kernels, timed on the chip, did not move (item 48 ...). Since then
+        every session reads 0.9229-0.9257 (... a 0.3 % range) on one host: no move between sessions has been seen. ...
+        counting FCLK0 inside the ring window (BOARD-QUEUE RUN ORDER NOW, coming (d)) removes the host clock from it."
+   WHY: the bold claim is the "die moved 7.7 %" line that item 7 asks to correct. The only movement ever seen is
+        August -> 11-29, and that is also a change of host. Every reading on the current host since then lies within
+        0.3 %.
+   EVIDENCE: as for row 1, plus BOARD-QUEUE line 47 ("the XADC reads 0 on this board").
+
+3. research/data/headline38/README.md, flow v25 section (old line 169)
+   OLD: "- Does NOT show: silicon for the x4 routes (board item 71 waits for sc_u4s5); the shipped column (0.607) is v24's
+        ship-to-ship figure carried with the same rows."
+   NEW: a "Silicon (corrected 2026-12-23)" bullet. Item 71 ran 5 of the 16 x4 routes and all 5 passed (countloop s5-s8,
+        quadrec s5, 10/10 calls each). It was stopped on purpose, and its other 11 are superseded. x4 routes of later
+        flows passed too: item 73 (countloop/twoloops/xorshift s1), 73b s2 (countloop/quadrec/twoloops/xorshift) and
+        item 75 (8 x4 routes). These are pass/fail runs, not timing. The "Does NOT show" bullet now names the 11 routes
+        that were not run.
+   WHY: "waits for sc_u4s5" is stale. The item ran, partially, on 2026-12-22 20:36-23:34 UTC.
+   EVIDENCE: origin/claude/board results/2026-12-22-item71-u4-partial/README.md (verdict table, "Stopped on purpose");
+        results/2026-12-22-item73-v28-seed1/kernels/{countloop,twoloops,xorshift}_s1/judge.txt (PASS 10/10, 11/11,
+        19/19); results/2026-12-22-item73b-v28-seed2/kernels/{countloop,quadrec,twoloops,xorshift}_s2/judge.txt (PASS
+        10/10, 10/10, 11/11, 19/19); x4 = the specs whose MLIR names frontend_u4 (research/data/suite/board/v28/*.spec:
+        countloop/twoloops/xorshift s1-4, quadrec s2-4; v29/*.spec: countloop, fold64, horner, iterative_sqrt, quadrec,
+        twoloops, varshift, xorshift s1); BOARD-QUEUE RUN ORDER NOW ("71's remaining 11 routes: superseded").
+
+4. research/data/headline38/README.md, flow v29 section (old line 279)
+   OLD: "- Does NOT show: silicon (BOARD-QUEUE item 75, v29's 35 seed-1 routes, not run); fold64 seeds 2-4 on Dynamatic's
+        side; digitsum s1 on ours (covered by digitdiv s1, the same circuit)."
+   NEW: "- Silicon (corrected 2026-12-23): BOARD-QUEUE item 75 ran v29's 35 seed-1 shipped routes on 2026-12-22: 35 / 35
+        PASS (8 of the 35 are x4), 277 / 277 calls (...). A pass / fail check of the shipped bits on the gate's vectors
+        (1-19 calls per route), not of this table's edge figures." The "Does NOT show" bullet keeps its two old items
+        and adds three: silicon for v29's seeds 2-4, silicon for the edge-trimmed bits the rows are measured on, and the
+        board's per-call time against the model (not computed for item 75).
+   WHY: "not run" is stale. The item ran 2026-12-22 08:15-18:19 UTC. The table's figures are GLS edges of trimmed lines,
+        while the board ran the shipped bits. So the silicon result is a correctness result for the shipped routes and
+        says nothing about the edge numbers.
+   EVIDENCE: origin/claude/board results/2026-12-22-item75-v29-seed1/README.md and board_suite.log (35 lines PASS, the
+        last line "board_suite: 35 of 35 kernels PASS"; call counts 1..19).

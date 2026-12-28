@@ -1,0 +1,24 @@
+a115_raw PREDICTION (formal A116 Q-A115-1: rule Ch's delta on the RAW arc set; a patch on origin/claude/research 6683e5b625,
+whose sign-off files are a3cb05fa07's = 0647ce6577 + a115.patch). Written before any code change or run.
+Before = a115's patched sign-off results (keep/a115/results/patched; same code as a3cb05fa07, same routes).
+Routes re-made as in a115 (gather_s4 soak_xray.sdf 3116f8cb, mul_s1 b2b54b78); nextpnr npnr_a18 8eb763d9512916cd.
+
+1. Tests: a115_q3_delta_test (constructed, calls hold_delta directly) PASS unchanged. a115_q3_gather_test (updated: part 2
+   now wants tighten main's delta == formal's table): PASS at the new code, 8 of 8 deltas equal formal's; FAIL at
+   a3cb05fa07 (main's delta +154..+158 / +315). The twin follows (its wrapper twins whatever dict it is handed), so the
+   sign-off's Ch (a) fast on gather = formal's column exactly. No-path test PASS.
+2. Sign-off, gather_s4 (a / b):
+   fast Ch umem_controller2 umem0 1947/2613 -> 1789/2455; umem1 2360/3017 -> 2202/2859;
+        umem_controller3 umem0 1786/3016 -> 1632/2862; umem1 1503/2693 -> 1349/2539   (-158, -158, -154, -154)
+   slow Ch: each -315: 5635/6827 -> 5320/6512; 6763/7934 -> 6448/7619; 5039/7617 -> 4724/7302; 4593/7057 -> 4278/6742
+   mul_s1 (a / b): fast -179, -179, -224, -224: umem0 2458/3112 -> 2279/2933; umem1 2684/3366 -> 2505/3187;
+        umem2 2820/3442 -> 2596/3218; umem3 2866/3559 -> 2642/3335
+   slow -340, -340, -504, -504: 6503/7837 -> 6163/7497; 7123/8477 -> 6783/8137; 7228/8718 -> 6724/8214; 7306/8964 -> 6802/8460
+   (from keep/a115/results/delta_raw_vs_pruned.txt: raw minus pruned delta per line at FAST_MIN / SLOW_MIN)
+   No verdict change; no other row (C, S, A'j, ...) moves; cost unchanged.
+3. Plain runs (run_ca.sh, band 0.20, --no-size) at a3cb05fa07 and at the new code: only Ch rows move, each down by its
+   line's false-arc detour at that run's delays (gather about 150-330 ps, mul about 175-510 ps), all still far above 0;
+   verdict line unchanged.
+4. Memory: one more copy of the arc lists per tighten process (and its MIN twin under the sign-off): peak RSS up by a
+   few percent to ~20 %; well under 8 GB.
+written 2026-12-23T11:48:40Z
