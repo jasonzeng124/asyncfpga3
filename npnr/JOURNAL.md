@@ -3,6 +3,15 @@
 Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
+
+- **12-29 23:05 UTC: np_s11c done; abc9 INCONCLUSIVE, depth REJECT.** Farm b9283836607, m14 aea5366f9f929858.
+  Four-part score in npnr/data/s11ab/{judge_s11c.txt,rows_s11c.tsv}: 192/192 CLEAN, equivalent, zero annotation
+  warnings at both corners, no sizer fallback. The 16 DSP reruns preserved both timing values as predicted.
+  abc9 time 0.9781x, kernel LUTs 0.984x; only the 0.97 time gate misses. Depth 1.0010x. No adoption.
+  Afpga approved exactly the prescribed extension (11 close forms, 88 rows); no adoption or further expansion.
+  Shared capacity cleared. Predict ~0.98x time again: the five fixed forms include the largest gains and loss,
+  while the other 11 had overlapping ranges. Keep the five four-seed means, apply the same thresholds.
+  Retention 12-29: runs/ 19546 MB. Keep m13 for item 80. Placement and cov34 still gated.
 - **12-29 16:16 UTC: resumed; np_s11c** (runs/ 20 GB). Answered the unpark message (replies/2026-12-29-1615-unpark.md).
   Horner s1 (np_s11b_r1, row 22) PASS, bits EQUIVALENT, both annotations DONE/51, like the other 15 DSP rows.
   The full memsum s3 smoke with annot_noload_arc passed at both corners with DONE/0, unchanged 3845665 ps.

@@ -3132,3 +3132,14 @@ np_s11c (the 16 abc9 DSP rows with all three fixes) is written but not filed: Ja
 The memsum s3 smoke at m14 passed with DONE/0 at both corners and the same 3845665 ps. Horner s1 finished on
 np_s11b_r1 with DONE/51 at both corners. I expect all 16 to retain their timing and pass annotation with the third
 fix. No gate changes: score the full sample before selecting any extra seeds. Placement and cov34 remain on hold.
+
+## 12-29 23:05 UTC -- synth11 four-seed score: abc9 INCONCLUSIVE, depth REJECT
+
+np_s11a + b + b_r1 + c on m14, 16 forms x 4 seeds per arm: all 192 CLEAN, EQUIVALENT, DONE/0 at both corners.
+The 16 DSP reruns kept both kwin timings. abc9 0.9781x time, 0.984x kernel LUTs, passes gates 2-6; depth 1.0010x.
+No adoption. Full score and rows: npnr/data/s11ab/judge_s11c.txt and rows_s11c.tsv.
+
+PREDICTION's half-range rule selects digitdiv x2, horner u8, crcu8 u4, branchloop p8, lfsrfind x2, xbingcd x2,
+countloop u8, gather x2, if_loop_1 x2, memsum x2 and collatz64 p8 for seeds 5-8 on base and abc9. Referred that
+extension to afpga, who approved those 88 rows only. The other five forms keep their four-seed means.
+Prediction before any extra seeds: ~0.98x time again; no adoption or further expansion.
