@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12-29 23:09 UTC: np_s11d** (runs/ 19546 MB). Follow the 11 forms frozen at 14f40924bda, seeds 5-8,
+  base and abc9, 88 rows. Same m14 and all three fixes as c. seed58.patch only appends the 37 missing task IDs,
+  so the flow hash changes but the rule hash must not. Four tasks per seed, 4 cores each, two rows in parallel.
+  Pair horner only with gather (previous peaks sum to <58 GiB); two smaller-kernel tasks take 8 and 10 rows.
+  Judge with `collect_s11.py --extend-s11c results/np_np_s11d`: 108 rows per arm including the frozen sample;
+  no depth rerun, no new selection. Report to afpga, not a change to the flow.
+
 - **12-29 23:05 UTC: np_s11c done; abc9 INCONCLUSIVE, depth REJECT.** Farm b9283836607, m14 aea5366f9f929858.
   Four-part score in npnr/data/s11ab/{judge_s11c.txt,rows_s11c.tsv}: 192/192 CLEAN, equivalent, zero annotation
   warnings at both corners, no sizer fallback. The 16 DSP reruns preserved both timing values as predicted.

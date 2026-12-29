@@ -102,8 +102,8 @@
 # DESKTOP SMOKE (scratch/s11ab/README.md): this file's body on the desktop with tc/m13 (S11_NPV=m13; m13 falls back to
 # the Python step by hash on the patched tree, as expected), crcu8 u4 s1: base / depth without patches; abc9 with both
 # s11t patches (kwin no-monitor: hence patch 3); base / depth / abc9 with all three patches.
-main() {
-RQ=np_s11c
+main() {  # request name and optional task-list patch (np_s11d)
+RQ=$1
 set -uo pipefail
 C=7c175acc38159ec798f165e134e1529e29ce4038       # research v34.1c LANDED (pins), on code ea5c9fd7c4c
 V34_RC0=f21ecea3e632; V34_FC0=c8694ee0c33b       # its codes (v34_code.sh at C)
@@ -114,6 +114,7 @@ S11T_APPLY="sdf_unescape_all.patch kwin_start.patch"   # applied in this order, 
 # cells/gls/ps/gen_runt_mon.py finds bench_busy's flop by its next-state LUT where abc9 drops the net's name (desktop
 # smoke: every A1 suite draw died in build_ps.sh, "no placed driver for bridge_i.bench_busy", bench_gate silent: draws=0/2)
 NPA="lane2_synth_json.patch:34b7d378027abdb5d896fb9c91e844cc runt_busy_flop.patch:6710c9af7e3b6c39f904b49526647647 dsp_noload_arc.patch:8c5c89da8753d8d238041ea72b7e903e rmon_noesc.patch:8e67e7d7d8d80db102a7a5a76e268034 annot_noload_arc.patch:7f18fa3f401e3e0fb9d09f177e1a80c9"   # npnr/data/s11ab/, in order, required
+[ -z "${2:-}" ] || NPA="$NPA $2"
 # ---- THE TOOLCHAIN (set NPW and NPLIT at filing, from m14's build; a placeholder left = every row FLOW-FAILED) ----
 NPV=m14                                          # $SHARED/npnr/tc/$NPV
 NPW="aea5366f9f929858"                            # its nextpnr-xilinx's sha256, first 16 hex
@@ -229,7 +230,7 @@ for a in base abc9 depth; do
   mkdir -p "$SB/$a/npnr/tc" "$SB/done"; [ -e "$SB/$a/npnr/tc/$NPV" ] || ln -s "$NT" "$SB/$a/npnr/tc/$NPV" 2> /dev/null
   [ -x "$SB/$a/npnr/tc/$NPV/openxc7/bin/nextpnr-xilinx" ] || fail_all "cannot link $NPV into the $a arm's SHARED"
 done
-{ echo "np_s11a task $TASK: research $C + $PL -> local commit $H"
+{ echo "$RQ task $TASK: research $C + $PL -> local commit $H"
   echo "codes: rule_code=$RC flow_code=$FC (v34.1c: $V34_RC0 / $V34_FC0); s11t=$S11T; m13 REV34 files: $REVST"
   echo "rows: ${#MY[@]}, $P at a time; time limit ${TLIM}s; start $(date -u +%FT%TZ)"; cat "$RUNS/s11/skipped.txt" 2> /dev/null; } > "$OUT/task_s11.txt"
 # ---- one row: v34_build.sh unchanged, in its own worktree of HEAD, with the arm's knob
@@ -338,4 +339,4 @@ cat <<'PACK_EOF'
 6 abc9 130 memsum x2 4 4534
 PACK_EOF
 }
-main "$@"
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main np_s11c; fi
