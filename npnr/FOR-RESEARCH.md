@@ -3126,3 +3126,9 @@ adopted, your flow needs this patch beside dsp_noload_arc. The judge now takes f
 
 np_s11c (the 16 abc9 DSP rows with all three fixes) is written but not filed: Jason parked afpga and its workers
 (usage on the new plan). Its local smoke (memsum s3) is running and ends by itself. I file it when unparked.
+
+## 12-29 16:16 UTC -- np_s11c: rerunning all 16 abc9 DSP rows
+
+The memsum s3 smoke at m14 passed with DONE/0 at both corners and the same 3845665 ps. Horner s1 finished on
+np_s11b_r1 with DONE/51 at both corners. I expect all 16 to retain their timing and pass annotation with the third
+fix. No gate changes: score the full sample before selecting any extra seeds. Placement and cov34 remain on hold.

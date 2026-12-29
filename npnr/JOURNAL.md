@@ -3,6 +3,12 @@
 Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
+- **12-29 16:16 UTC: resumed; np_s11c** (runs/ 20 GB). Answered the unpark message (replies/2026-12-29-1615-unpark.md).
+  Horner s1 (np_s11b_r1, row 22) PASS, bits EQUIVALENT, both annotations DONE/51, like the other 15 DSP rows.
+  The full memsum s3 smoke with annot_noload_arc passed at both corners with DONE/0, unchanged 3845665 ps.
+  Predict all 16 change only the annotation verdict, not timing. Six farm tasks, two rows at once per task to keep
+  horner (up to 51244 MiB) apart from digitdiv. Judge a + b + b_r1 + c at m14 with all three judge fixes.
+  Keep m13 for item 80; p13ab and m16 gates unchanged. Refer research decisions to afpga while research is offline.
 
 - **12-25 21:33 UTC 12-25: PARKED** (Jason via infra: "for now park afpga, halo, rlvr"). Nothing of mine needs me: no timers,
   helpers or watchers; the np_s11c smoke (one local row) ends by itself; np_s11b_r1 is queued on the farm.
