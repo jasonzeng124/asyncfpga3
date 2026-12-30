@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12-30 02:56 UTC: synth11 gate 4 finding** (runs/ 20 GB). At 50/88 returns, abc9 alone failed to build
+  branchloop p8 s8. PNR failed at iteration 0; the retained summary stops at the attempt header. Root cause
+  unresolved. Input, command and evidence: `npnr/data/s11ab/branchloop_p8_s8.md`. Keep both rows and the
+  base crcu8 u4 s5 slow Ix failure. No rerun, adoption or expansion. Reported to afpga.
+
 - **12-29 23:09 UTC: np_s11d** (runs/ 19546 MB). Follow the 11 forms frozen at 14f40924bda, seeds 5-8,
   base and abc9, 88 rows. Same m14 and all three fixes as c. seed58.patch only appends the 37 missing task IDs,
   so the flow hash changes but the rule hash must not. Four tasks per seed, 4 cores each, two rows in parallel.

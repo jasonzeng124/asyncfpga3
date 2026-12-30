@@ -3143,3 +3143,9 @@ PREDICTION's half-range rule selects digitdiv x2, horner u8, crcu8 u4, branchloo
 countloop u8, gather x2, if_loop_1 x2, memsum x2 and collatz64 p8 for seeds 5-8 on base and abc9. Referred that
 extension to afpga, who approved those 88 rows only. The other five forms keep their four-seed means.
 Prediction before any extra seeds: ~0.98x time again; no adoption or further expansion.
+
+## 12-30 02:56 UTC -- synth11 gate 4 finding: branchloop p8 seed 8
+
+abc9 failed PNR at iteration 0; the base row passed. Unresolved arm-only tool failure, not a timing measurement.
+See `npnr/data/s11ab/branchloop_p8_s8.md` for the pinned input, commands and retained logs. Both rows stay in the
+score. No rerun or adoption.
